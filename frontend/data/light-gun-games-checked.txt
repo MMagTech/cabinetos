@@ -54,7 +54,7 @@ x psx "Moorhuhn Kart (Germany)" ; a kart racing game, matched only by its name h
 + ps2 residentevildeadaim ; Wikipedia "Resident Evil: Dead Aim": the GunCon 2 "was also confirmed to be compatible with the game"
 + ps2 gunsurvivor4biohazardheroesneverdie ; Wikipedia "Resident Evil: Dead Aim": Gun Survivor 4, its Japanese release
 + ps2 police247 justifier ; Wikipedia "Konami Justifier" lists Police 24/7 (Europe) for Konami's gun
-+ ps2 keisatsukanshinjuku24ji justifier ; Wikipedia "Konami Justifier" lists The Keisatsukan: Shinjuku Ni Juu Yon Ji (Japan), Police 24/7's Japanese release
++ ps2 shinjuku24ji justifier ; Wikipedia "Konami Justifier" lists The Keisatsukan: Shinjuku Ni Juu Yon Ji (Japan), Police 24/7's Japanese release
 + ps2 starskyhutch ; Wikipedia "GunCon": the GunCon 2 in its co-op mode, where one player drives and the other shoots
 
 # PlayStation 3
