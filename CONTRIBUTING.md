@@ -319,7 +319,7 @@ direction it holds, the stick's own place back when it lets go, and the
 d-pad leaving the stick alone everywhere else. Never run it while a PS3 game
 runs on the same console: RPCS3 finds the devices by name.
 
-**Every flag is in `frontend/src/cli.cpp`**, 143 of them plus
+**Every flag is in `frontend/src/cli.cpp`**, 147 of them plus
 `--check-option-tables` in `main.cpp`; there is no `--help`.
 `frontend/README.md` holds the build recipe and the storage tree. What it
 said about running and the flags in September 2026 is history, in
