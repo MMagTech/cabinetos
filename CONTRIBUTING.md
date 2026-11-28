@@ -219,7 +219,7 @@ walking the route a person would, as do `--screen settings --tile N`,
 `--screen search --query <text>` and `--screen howto` (`testhooks.cpp`);
 `--screen gun-calibration --tile N` opens the light guns' calibration screen
 as it shows N (0 opening, 1 setting the camera, 2 done, 3 couldn't see the
-screen, 4 Sinden calibrating, 5 done to a pad, 6 the finish, 7 both cameras being set) with two made-up guns'
+screen, 4 Sinden calibrating, 5 done to a pad, 6 the finish, 7 both cameras being set, 8 couldn't set the camera) with two made-up guns'
 crosshairs, since its route needs guns that aim, and `--light-guns-for-capture N` (1 gun 1, 2 gun 2, 3 both) has
 Settings show its light gun rows, and the Controllers panel and the top bar
 those guns, on a machine with no gun, none of them read; `--focus N` starts with a card

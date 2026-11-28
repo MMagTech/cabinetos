@@ -297,7 +297,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     becomes a check and "Pull the trigger to finish" (Press (A) to finish to
     a pad): "Camera set for this room" for half a second, then the screen
     fades out as the pause menu does. Or "Couldn't see the screen" and "Pull the trigger to
-    try again". The pump or B leaves. A gun's D-pad held left
+    try again", or "Couldn't set the camera" and the same when the console
+    could not reach the camera or it refused a setting. The pump or B leaves. A gun's D-pad held left
     three seconds, Sinden's own calibration, opens the same screen in the
     menus and over a game, which it pauses; its crosshair then sits at the
     middle until the trigger sets Sinden's calibration, kept in the gun. In a

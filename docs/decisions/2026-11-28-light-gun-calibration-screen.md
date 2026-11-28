@@ -16,8 +16,9 @@
   seen on the screen. A gun never aimed is never swept and shows no failure.
   Then the target's middle becomes a check, and "Pull the trigger to finish"
   (Press (A) to finish to a pad), or "Couldn't see the screen" and "Pull the
-  trigger to try again". The finish adds "Camera set for this room" for half
-  a second; every close fades out with the pause
+  trigger to try again", or, when the console could not set the camera at
+  all, "Couldn't set the camera" and the same. The finish adds "Camera set
+  for this room" for half a second; every close fades out with the pause
   menu's own fade (`kOverlayFade`), into a game too.
   While Sinden's software holds a gun's aim at the middle after the hold,
   its crosshair sits there, the words stay the same, its trigger is

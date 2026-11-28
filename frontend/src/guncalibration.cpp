@@ -23,7 +23,9 @@
 // live again once the camera is set. Then the target's middle becomes a
 // check, and "Pull the trigger to finish" (Press (A) to finish to a pad).
 // When no gun's camera saw the border at any exposure, "Couldn't see the
-// screen" and "Pull the trigger to try again".
+// screen" and "Pull the trigger to try again"; when no gun's camera could be
+// set (none the console can reach, or one that refused an exposure or left
+// USB in the sweep), "Couldn't set the camera" and the same.
 //
 // THE FINISH: the check with "Camera set for this room" for half a second,
 // then the screen closes with the pause menu's own fade
@@ -171,7 +173,7 @@ void App::followGunCalibration(float dt) {
         return;
     }
     View v;
-    bool setting = false, set = false, unseen = false, held = false;
+    bool setting = false, set = false, unseen = false, notSet = false, held = false;
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         GunCalibration::Gun& g = gunCal.guns[n];
         if (!(plugged & (1u << n))) {
@@ -218,7 +220,9 @@ void App::followGunCalibration(float dt) {
         } else if (g.camera == Camera::Setting) {
             const guncamera::Progress p = guncamera::progress(n);
             if (p.done) {
-                g.camera = p.exposure >= 0 || p.noCamera ? Camera::Set : Camera::Unseen;
+                g.camera = p.noCamera        ? Camera::NotSet
+                           : p.exposure >= 0 ? Camera::Set
+                                             : Camera::Unseen;
                 std::fprintf(stderr, "[guncal] gun %d: %s\n", n + 1,
                              p.noCamera          ? "no camera to set"
                              : p.exposure >= 0   ? "camera set"
@@ -228,6 +232,7 @@ void App::followGunCalibration(float dt) {
         setting = setting || g.camera == Camera::Setting;
         set = set || g.camera == Camera::Set;
         unseen = unseen || g.camera == Camera::Unseen;
+        notSet = notSet || g.camera == Camera::NotSet;
         // ITS CROSSHAIR: live, or while its camera is set, kept where the
         // gun was last seen on the screen, dimmed.
         const lightgun::Gun aim = lightgun::gun(n);
@@ -249,11 +254,12 @@ void App::followGunCalibration(float dt) {
     v.line = held       ? View::Line::None
              : setting  ? View::Line::Setting
              : settled && !set && unseen ? View::Line::Unseen
+             : settled && !set && notSet ? View::Line::NotSet
                                          : View::Line::None;
-    v.prompt = !settled  ? View::Prompt::None
-               : set     ? View::Prompt::Finish
-               : unseen  ? View::Prompt::TryAgain
-                         : View::Prompt::None;
+    v.prompt = !settled           ? View::Prompt::None
+               : set              ? View::Prompt::Finish
+               : unseen || notSet ? View::Prompt::TryAgain
+                                  : View::Prompt::None;
     v.check = v.prompt == View::Prompt::Finish;
     gunCal.view = v;
 }
@@ -307,7 +313,8 @@ bool App::gunCalibrationTakes(const SDL_Event& e) {
     // camera set at once, as when "Pull the trigger to try again" asks.
     if (from >= 0) {
         GunCalibration::Gun& g = gunCal.guns[from];
-        if ((g.camera == Camera::Waiting || g.camera == Camera::Unseen) &&
+        if ((g.camera == Camera::Waiting || g.camera == Camera::Unseen ||
+             g.camera == Camera::NotSet) &&
             !lightgun::gun(from).seen) {
             std::fprintf(stderr, "[guncal] gun %d shot with the screen unseen: setting its "
                                  "camera\n",
@@ -329,7 +336,7 @@ bool App::gunCalibrationTakes(const SDL_Event& e) {
         case View::Prompt::TryAgain:
             sound::play(sound::Cue::Activate);
             for (GunCalibration::Gun& g : gunCal.guns)
-                if (g.camera == Camera::Unseen) {
+                if (g.camera == Camera::Unseen || g.camera == Camera::NotSet) {
                     g.camera = Camera::Waiting;
                     g.waitingSince = lightgun::clockMs();
                 }
@@ -405,6 +412,9 @@ void App::drawGunCalibration(float sc) {
                 ui::Color::white(0.5f));
     else if (v.line == View::Line::Unseen)
         centred("Couldn't see the screen", ui::TextStyle::Callout, 905.0f,
+                ui::Color::white(0.92f));
+    else if (v.line == View::Line::NotSet)
+        centred("Couldn't set the camera", ui::TextStyle::Callout, 905.0f,
                 ui::Color::white(0.92f));
     const float promptBase = 975.0f;
     if (v.prompt != View::Prompt::None) {

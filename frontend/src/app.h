@@ -1396,9 +1396,11 @@ struct App {
     struct GunCalibration {
         bool isOpen = false;
         // Each gun's camera on this screen: waiting for the gun to be aimed
-        // at the screen, being set (guncamera.h's sweep), set, or the border
-        // seen at no exposure. Two, lightgun::kMaxGuns.
-        enum class Camera { Waiting, Setting, Set, Unseen };
+        // at the screen, being set (guncamera.h's sweep), set, the border
+        // seen at no exposure, or not set (no camera the console can reach,
+        // or one that refused an exposure or left USB in the sweep). Two,
+        // lightgun::kMaxGuns.
+        enum class Camera { Waiting, Setting, Set, Unseen, NotSet };
         struct Gun {
             Camera camera = Camera::Waiting;
             int64_t waitingSince = 0;   // lightgun::clockMs()
@@ -1426,7 +1428,7 @@ struct App {
             float along[2] = {-1.0f, -1.0f};
             bool check = false;
             bool finished = false;
-            enum class Line { None, Setting, Unseen } line = Line::None;
+            enum class Line { None, Setting, Unseen, NotSet } line = Line::None;
             enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;
         } view;
         // The last line names the trigger to a gun in hand, and A to a pad.
