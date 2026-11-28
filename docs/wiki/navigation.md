@@ -150,7 +150,7 @@ A mouse works too: point and click.
 | Trigger | Select | Shoot |
 | Pump (or front left) | Back | The second button |
 | Front right | Nothing | The third button |
-| Rear left | Start | Start |
+| Rear left | Start | Start. On player 1's gun in an arcade game, held a second: the game's own settings, as Start held on a controller |
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
 | D-pad | Move. Held left three seconds: [calibration](controllers.md#sinden-light-guns) | The D-pad. Held left three seconds: calibration, with the game paused |
 

@@ -585,11 +585,13 @@ bool App::readGameInput(cab::Core& core) {
                     core.setOptionLive(kv.first, kv.second);
         // HOLDING START IN AN ARCADE GAME (#577, arcadesettings.h): player
         // 1's buttons as the game is about to hear them, so a hold kept from
-        // the game above does not count.
+        // the game above does not count; and in a light-gun game the rear
+        // left of player 1's gun, gun 1, by the same rule (#575 rule 10).
         if (p == 0)
             core.setKey(arcadesettings::kMenuKey,
-                        arcadesettings::step(arcadeHold, session.arcadeCore(), st.buttons,
-                                             core.framesRun()));
+                        arcadesettings::step(
+                            arcadeHold, session.arcadeCore(), st.buttons, core.framesRun(),
+                            session.gunDevice && (lightgun::gun(0).buttons & lightgun::kStart)));
         else
             arcadesettings::keepClicks(session.arcadeCore(), st.buttons);
         core.setPad(p, st);
