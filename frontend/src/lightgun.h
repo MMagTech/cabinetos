@@ -147,7 +147,7 @@ struct Takes {
     // (padPresses). -1 where gun 1 is in player 1's own port (FinalBurn Neo).
     int padPort = -1;
     // A GUN WITH ONLY A TRIGGER (the Zapper): its second and third buttons
-    // are the pad's A and B, not the gun's.
+    // are the pad's B and A, not the gun's.
     bool triggerOnly = false;
 };
 
@@ -155,8 +155,8 @@ Takes takes(const std::string& core);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the
-// D-pad; on a gun with only a trigger also the second button as A and the
-// third as B.
+// D-pad; on a gun with only a trigger also the second button as B and the
+// third as A.
 uint32_t padPresses(uint16_t buttons, bool triggerOnly);
 
 // The share of the screen's height the border takes on each side (#575 rule

@@ -5,7 +5,7 @@
   gun 1 also presses that pad: its rear left button is Start, its rear
   right button Select, its D-pad the D-pad. Where the real gun had only a
   trigger (the Zapper), its second button (the pump or front left) is the
-  pad's A and its third (front right) the pad's B, and those two are no
+  pad's B and its third (front right) the pad's A, and those two are no
   longer the gun's own. Gun 2 presses no pad. A real pad in that port
   keeps working.
 - **Date:** 2026-11-28
@@ -13,7 +13,9 @@
   gun game that wants one. The games' manuals say what they want from the
   pad: Duck Hunt, Hogan's Alley and Wild Gunman take Start and Select from
   it, Shooting Range and Gotcha! its D-pad, Operation Wolf throws a grenade
-  with the trigger and B, Mechanized Attack with A. Answering the Zapper's
+  with the trigger and B, Mechanized Attack with A. The pump is the gun's
+  grenade button (rule 10), so it is B, where the one game known on two
+  systems, Operation Wolf, has its grenade. Answering the Zapper's
   pump as its reload as well would fire an off-screen shot with every
   grenade; an off-screen shot is the trigger aimed off the picture, as on
   the real Zapper.

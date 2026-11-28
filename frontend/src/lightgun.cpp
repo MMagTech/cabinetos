@@ -653,8 +653,8 @@ uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
     press(kLeft, RETRO_DEVICE_ID_JOYPAD_LEFT);
     press(kRight, RETRO_DEVICE_ID_JOYPAD_RIGHT);
     if (triggerOnly) {
-        press(kSecond, RETRO_DEVICE_ID_JOYPAD_A);
-        press(kThird, RETRO_DEVICE_ID_JOYPAD_B);
+        press(kSecond, RETRO_DEVICE_ID_JOYPAD_B);
+        press(kThird, RETRO_DEVICE_ID_JOYPAD_A);
     }
     return pad;
 }
@@ -896,8 +896,12 @@ int test() {
                   (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_SELECT) | dpad),
               "gun 1 presses the pad beside it with Start, the coin as Select and the D-pad");
         check(padPresses(all, true) == (padPresses(all, false) | b(RETRO_DEVICE_ID_JOYPAD_A) |
-                                        b(RETRO_DEVICE_ID_JOYPAD_B)),
-              "and a gun with only a trigger with its second button as A and its third as B");
+                                        b(RETRO_DEVICE_ID_JOYPAD_B)) &&
+                  padPresses(kSecond, true) == b(RETRO_DEVICE_ID_JOYPAD_B) &&
+                  padPresses(kThird, true) == b(RETRO_DEVICE_ID_JOYPAD_A) &&
+                  padPresses(kSecond | kThird, false) == 0,
+              "and a gun with only a trigger with its second button, the pump, as B, where "
+              "Operation Wolf's grenade is, and its third as A");
         check(padPresses(kTrigger, true) == 0, "never with its trigger");
     }
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
