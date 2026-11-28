@@ -49,7 +49,9 @@
 // numbered as they were last time, remembered by their USB ports in
 // config/settings.json ("lightgun_order"). Settings, Controllers lists each
 // as "Light gun" and swaps the two (swap, controllers.cpp); the top bar shows
-// a mark for each (batteryrow.cpp).
+// a mark for each (batteryrow.cpp). A third gun gets no number and is
+// ignored: its devices are grabbed, so nothing else reads them, and never
+// read.
 
 #pragma once
 

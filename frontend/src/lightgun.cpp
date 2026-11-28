@@ -378,18 +378,28 @@ void readRanges(Device& d) {
     }
 }
 
+// THE ORDER REMEMBERED ("lightgun_order"), as gSlots holds it now. Called
+// without gLock: prefs::set syncs the file to the disk, and the frame's reads
+// of the guns (gun, plugged) wait on gLock. The order is read under gLock
+// and written under a lock of its own, so the last write is the newest order.
 void saveOrder() {
+    static std::mutex writing;
+    std::lock_guard<std::mutex> w(writing);
     std::string order;
-    for (const std::string& s : gSlots) {
-        if (s.empty()) continue;
-        if (!order.empty()) order += ",";
-        order += s;
+    {
+        std::lock_guard<std::mutex> lk(gLock);
+        for (const std::string& s : gSlots) {
+            if (s.empty()) continue;
+            if (!order.empty()) order += ",";
+            order += s;
+        }
     }
     if (prefs::get("lightgun_order", "") != order) prefs::set("lightgun_order", order);
 }
 
-// Guns in, guns out. Called with gLock held.
-void rescan() {
+// Guns in, guns out. Called with gLock held. True when guns came: their order
+// is then saveOrder's to write, once gLock is let go.
+bool rescan() {
     bool changed = false;
     // GONE: a node no longer there, or no longer the same device.
     for (Device& d : gDevices) {
@@ -421,7 +431,7 @@ void rescan() {
     std::vector<std::string> arrived;
     std::set<std::string> waiting;
     DIR* dir = ::opendir(gSysInput.c_str());
-    if (!dir) return;
+    if (!dir) return false;
     while (dirent* e = ::readdir(dir)) {
         const std::string node = e->d_name;
         if (node.rfind("event", 0) != 0) continue;
@@ -501,10 +511,10 @@ void rescan() {
                              d.keysNode.empty() ? "no keys yet" : d.keysNode.c_str());
         }
     }
-    if (!arrived.empty()) saveOrder();
     int n = 0;
     for (const Device& d : gDevices) n += d.slot >= 0 && d.aimFd >= 0;
     if (changed || n != gCount) gCount = n;
+    return !arrived.empty();
 }
 
 void handle(Device& d, const input_event& ev, int64_t t) {
@@ -595,23 +605,36 @@ bool drain(Device& d, int fd, int64_t t) {
     return true;
 }
 
+// THE NODES THE READER WAITS ON: a numbered gun's only. A third gun's are
+// grabbed (EVIOCGRAB), so nothing else reads them, and never read: waited on,
+// what it sends would wake the reader at once, every time, with nothing to
+// take it. Called with gLock held.
+std::vector<pollfd> watched() {
+    std::vector<pollfd> fds;
+    for (const Device& d : gDevices) {
+        if (d.slot < 0) continue;
+        if (d.aimFd >= 0) fds.push_back({d.aimFd, POLLIN, 0});
+        if (d.keysFd >= 0) fds.push_back({d.keysFd, POLLIN, 0});
+    }
+    return fds;
+}
+
 void run() {
     int64_t lastScan = 0;
     for (;;) {
         std::vector<pollfd> fds;
         int64_t every = kScanMs;
+        bool arrived = false;
         {
             std::lock_guard<std::mutex> lk(gLock);
             if (nowMs() - lastScan >= scanEvery(gRefused, nowMs())) {
-                rescan();
+                arrived = rescan();
                 lastScan = nowMs();
             }
             every = scanEvery(gRefused, nowMs());
-            for (const Device& d : gDevices) {
-                if (d.aimFd >= 0) fds.push_back({d.aimFd, POLLIN, 0});
-                if (d.keysFd >= 0) fds.push_back({d.keysFd, POLLIN, 0});
-            }
+            fds = watched();
         }
+        if (arrived) saveOrder();
         if (fds.empty()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(std::min<int64_t>(every, 250)));
             continue;
@@ -667,25 +690,28 @@ unsigned plugged() {
 }
 
 bool swap() {
-    std::lock_guard<std::mutex> lk(gLock);
-    if (gInGame) return false;
-    const bool twoHere = std::any_of(gDevices.begin(), gDevices.end(), [](const Device& d) {
-        return d.slot == 1 && d.aimFd >= 0;
-    });
-    if (!twoHere) return false;
-    for (Device& d : gDevices) {
-        if (d.slot < 0) continue;
-        // What the menus were told is down is let go under the number it was
-        // pressed with, and kept from them until it is let go: the trigger
-        // that chose Make player 2 is not pressed again as the other gun.
-        d.keptFromMenus |= d.held;
-        tellMenus(d);
-        d.slot = 1 - d.slot;
+    {
+        std::lock_guard<std::mutex> lk(gLock);
+        if (gInGame) return false;
+        const bool twoHere = std::any_of(gDevices.begin(), gDevices.end(), [](const Device& d) {
+            return d.slot == 1 && d.aimFd >= 0;
+        });
+        if (!twoHere) return false;
+        for (Device& d : gDevices) {
+            if (d.slot < 0) continue;
+            // What the menus were told is down is let go under the number it
+            // was pressed with, and kept from them until it is let go: the
+            // trigger that chose Make player 2 is not pressed again as the
+            // other gun.
+            d.keptFromMenus |= d.held;
+            tellMenus(d);
+            d.slot = 1 - d.slot;
+        }
+        std::swap(gSlots[0], gSlots[1]);
+        std::fprintf(stderr, "[lightgun] gun 1 and gun 2 swapped: gun 1 is at %s\n",
+                     gSlots[0].c_str());
     }
-    std::swap(gSlots[0], gSlots[1]);
     saveOrder();
-    std::fprintf(stderr, "[lightgun] gun 1 and gun 2 swapped: gun 1 is at %s\n",
-                 gSlots[0].c_str());
     return true;
 }
 
@@ -1049,8 +1075,12 @@ int test() {
                 return ::open(p.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
             };
             auto look = [] {
-                std::lock_guard<std::mutex> lk(gLock);
-                rescan();
+                bool arrived = false;
+                {
+                    std::lock_guard<std::mutex> lk(gLock);
+                    arrived = rescan();
+                }
+                if (arrived) saveOrder();
             };
             gSysInput = root + "/class/input";
             gDevInput = root + "/dev";
@@ -1201,6 +1231,23 @@ int test() {
             std::filesystem::remove(root + "/class/input/event14", ec);
             look();
             check(gDevices.empty() && plugged() == 0, "both unplugged");
+            {
+                // Three guns' nodes, the third with no number.
+                std::lock_guard<std::mutex> lk(gLock);
+                for (int slot : {0, 1, -1}) {
+                    Device d;
+                    d.slot = slot;
+                    d.aimFd = 100 + 2 * (slot + 1);
+                    d.keysFd = 101 + 2 * (slot + 1);
+                    gDevices.push_back(d);
+                }
+                const std::vector<pollfd> fds = watched();
+                bool third = false;
+                for (const pollfd& p : fds) third = third || p.fd == 100 || p.fd == 101;
+                check(fds.size() == 4 && !third,
+                      "a third gun's nodes are never waited on: what it sends costs nothing");
+                gDevices.clear();
+            }
             for (int fd : {aimA, keysB, aimB})
                 if (fd >= 0) ::close(fd);
 
