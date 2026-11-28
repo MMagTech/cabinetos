@@ -170,6 +170,18 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   preferred pad keeps its number while both stay on) **and Forget** for a
   Bluetooth pad, with "Forget <name>?" and Cancel focused. No PIN. A lone
   wired pad has nothing to press.
+- **Sinden light guns in the panel** (#575 rule 11): after the pads, a row
+  per gun plugged in, **"Light gun" with "Player 1" or "Player 2"**, gun 1
+  first, the first gun plugged in being player 1. The gun last pressed has
+  the dot, as a pad does, which is how the two guns are told apart. Pressing
+  one: **"Make player N"** swaps gun 1 and gun 2, offered while the other
+  gun is in and to a gun 2 alone (its gun 1 went while the console ran); a
+  gun 1 alone has nothing to press. The order is kept for the next start.
+  A gun is never a pad's player (rule 3), so a gun and a pad can both say
+  "Player 1". The row's count counts the guns too: one pad and two guns are
+  "3 connected", the rows the panel lists. A gun pressed while Add a
+  controller is open moves in it, as a pad already on does, and does not
+  close it.
 - **Add a controller** (#65): **a window over Settings, like Wi-Fi's**, no
   PIN. (First run's full pairing screen was built for it first and
   compared: it felt like leaving Settings. First run keeps that screen.)
@@ -215,6 +227,15 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   fades in as the others slide aside; one switching off fades out, then
   the rest close up. A long name gives way (shortened with "…") rather
   than the row running into Settings.
+  - **A light gun's mark** (#575): left of the pads, a small gun and its
+    number for each Sinden gun plugged in, in the labels' grey; a gun has
+    no battery. Gun 1 sits next to "P1" and gun 2 outside it, so a gun
+    coming or going moves nothing already in the bar (measured on 4K
+    captures: only the marks' own columns change); while gun 2 is in
+    without gun 1, gun 1's place stays empty and gun 2 stays where it was.
+    Offline and the download ring, left of the row, move left past a mark
+    as they do past a pad. While someone streams the guns leave the row, as
+    the Wii Remotes do.
   - **Which pads show one:** any whose Linux driver reports its battery,
     which covers Xbox, Switch-type (an 8BitDo in Switch mode included),
     PlayStation and Steam pads; Wii Remotes, read by the console itself;

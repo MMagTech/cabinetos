@@ -548,7 +548,14 @@ void run() {
 // --- Public ------------------------------------------------------------------------
 
 void start() {
-    std::call_once(gStarted, [] { std::thread(run).detach(); });
+    std::call_once(gStarted, [] {
+        if (const char* env = std::getenv("CABINETOS_LIGHT_GUNS"); env && *env) {
+            gSysInput = std::string(env) + "/class/input";
+            gDevInput = std::string(env) + "/dev";
+            std::fprintf(stderr, "[lightgun] looking for guns in %s\n", env);
+        }
+        std::thread(run).detach();
+    });
 }
 
 int count() { return gCount; }
@@ -559,6 +566,29 @@ unsigned plugged() {
     for (const Device& d : gDevices)
         if (d.slot >= 0 && d.aimFd >= 0) bits |= 1u << d.slot;
     return bits;
+}
+
+bool swap() {
+    std::lock_guard<std::mutex> lk(gLock);
+    if (gInGame) return false;
+    const bool twoHere = std::any_of(gDevices.begin(), gDevices.end(), [](const Device& d) {
+        return d.slot == 1 && d.aimFd >= 0;
+    });
+    if (!twoHere) return false;
+    for (Device& d : gDevices) {
+        if (d.slot < 0) continue;
+        // What the menus were told is down is let go under the number it was
+        // pressed with, and kept from them until it is let go: the trigger
+        // that chose Make player 2 is not pressed again as the other gun.
+        d.keptFromMenus |= d.held;
+        tellMenus(d);
+        d.slot = 1 - d.slot;
+    }
+    std::swap(gSlots[0], gSlots[1]);
+    saveOrder();
+    std::fprintf(stderr, "[lightgun] gun 1 and gun 2 swapped: gun 1 is at %s\n",
+                 gSlots[0].c_str());
+    return true;
 }
 
 Gun gun(int n) {
@@ -603,6 +633,8 @@ bool takePauseHold() { return gPauseHold.exchange(false); }
 bool takePressInGame() { return gPressInGame.exchange(false); }
 
 bool isGun(uint32_t padId) { return padId >= kGunId && padId < kGunId + kMaxGuns; }
+
+uint32_t padId(int n) { return kGunId + static_cast<SDL_JoystickID>(n); }
 
 bool onPicture(float x, float y, float picX, float picY, float picW, float picH, int16_t* outX,
                int16_t* outY) {
@@ -829,6 +861,80 @@ int test() {
             check(left && refusedAlone && gRefused.empty() &&
                       scanEvery(gRefused, nowMs()) == kScanMs,
                   "a gun unplugged is gone, and a node refused that goes is no longer tried");
+
+            // ---- Two guns swapped in Settings, Controllers (#575 rule 11), as
+            // the console starts: gun A back in port 1.2.2 and gun B in 2.2.2,
+            // each with its keyboard and its mouse.
+            for (std::string& s : gSlots) s.clear();
+            prefs::set("lightgun_order", "");
+            const std::string usbB =
+                root + "/devices/pci0000:00/0000:c8:00.0/usb3/3-2/3-2.2/3-2.2.2";
+            const std::string inputB = usbB + "/3-2.2.2:1.2/0003:16C0:0F02.0013/input";
+            cab::writeBytes(usbB + "/idVendor", std::string("16c0\n"));
+            cab::writeBytes(usbB + "/product", std::string(kProduct) + "\n");
+            cab::writeBytes(inputB + "/input49/name",
+                            std::string("Unknown SindenLightgun Keyboard\n"));
+            cab::writeBytes(inputB + "/input50/name",
+                            std::string("Unknown SindenLightgun Mouse\n"));
+            auto sysNodeB = [&](const std::string& node, const std::string& dev) {
+                const std::string at = inputB + "/" + dev + "/" + node;
+                std::filesystem::create_directories(at, ec);
+                std::filesystem::create_directory_symlink("..", at + "/device", ec);
+                std::filesystem::create_directory_symlink(at, root + "/class/input/" + node, ec);
+            };
+            sysNode("event13", "input47");
+            sysNode("event14", "input48");
+            sysNodeB("event15", "input49");
+            sysNodeB("event16", "input50");
+            const int aimA = devNode("event14");
+            const int keysB = devNode("event15");
+            const int aimB = devNode("event16");
+            auto slotOf = [](const std::string& port) {
+                std::lock_guard<std::mutex> lk(gLock);
+                for (const Device& d : gDevices)
+                    if (d.port == port) return d.slot;
+                return -1;
+            };
+            const std::string portA = "0000:c8:00.0-1.2.2", portB = "0000:c8:00.0-2.2.2";
+            look();
+            check(aimA >= 0 && keysB >= 0 && aimB >= 0 && plugged() == 3u && slotOf(portA) == 0 &&
+                      slotOf(portB) == 1,
+                  "two guns found at once with no order remembered: gun 1 and gun 2 by port");
+            setInGame(true);
+            const bool inGameSwap = swap();
+            setInGame(false);
+            check(!inGameSwap && slotOf(portA) == 0, "no swap in a game");
+            const bool swapped = swap();
+            check(swapped && slotOf(portA) == 1 && slotOf(portB) == 0 && plugged() == 3u &&
+                      prefs::get("lightgun_order", "") == portB + "," + portA,
+                  "swapped, gun A is gun 2 and gun B gun 1, and the order is remembered");
+            // The next start: nothing open, no numbers, the guns in.
+            {
+                std::lock_guard<std::mutex> lk(gLock);
+                for (Device& d : gDevices) {
+                    closeNode(d.aimFd, d.aimNode);
+                    closeNode(d.keysFd, d.keysNode);
+                }
+                gDevices.clear();
+                for (std::string& s : gSlots) s.clear();
+            }
+            look();
+            check(slotOf(portB) == 0 && slotOf(portA) == 1,
+                  "and at the next start gun B is gun 1 again");
+            std::filesystem::remove(root + "/class/input/event15", ec);
+            std::filesystem::remove(root + "/class/input/event16", ec);
+            look();
+            const unsigned twoAlone = plugged();
+            const bool loneSwap = swap();
+            check(twoAlone == 2u && loneSwap && slotOf(portA) == 0 && plugged() == 1u,
+                  "gun 2 left alone when gun 1 goes is made gun 1 by a swap");
+            check(!swap() && slotOf(portA) == 0, "and a gun 1 alone has nothing to swap with");
+            std::filesystem::remove(root + "/class/input/event13", ec);
+            std::filesystem::remove(root + "/class/input/event14", ec);
+            look();
+            check(gDevices.empty() && plugged() == 0, "both unplugged");
+            for (int fd : {aimA, keysB, aimB})
+                if (fd >= 0) ::close(fd);
 
             if (keys >= 0) ::close(keys);
             if (aim >= 0) ::close(aim);

@@ -14,7 +14,9 @@ one you install, so you only ever install the newest.
   the pump is the second button, the front right the third and the rear left
   Start; a tap of the rear right puts in a coin, and holding it a second
   opens the pause menu, in any game. In the menus the D-pad moves, the
-  trigger selects and the pump goes back. See
+  trigger selects and the pump goes back. Settings, Controllers lists each
+  gun as *Light gun*, where **Make player N** swaps the two, and the top bar
+  shows a small gun and its number for each gun plugged in. See
   [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **Changed:** a controller that switches off in a game pauses it only if

@@ -1115,11 +1115,14 @@ struct App {
     // Each is the pad itself (its key) or the Remote (its address), so a number
     // closing up (P3 becoming P2) slides rather than swaps. The bar coming
     // back (from a game, a game's page) lays it out at once: nothing slides
-    // that was not seen to change.
+    // that was not seen to change. A light gun's (#575) is its number, and
+    // its place is kept, drawn as nothing, while gun 2 is in without gun 1.
     struct BatteryEntry {
-        std::string id;   // "pad:<key>" or "wii:<address>"
+        std::string id;   // "pad:<key>", "wii:<address>" or "gun:<number>"
         std::string label;
         battery::Reading r;
+        bool gun = false;      // a gun symbol before the label
+        bool hidden = false;   // its place kept, nothing drawn
     };
     struct BatterySlot {
         BatteryEntry e;
@@ -1659,10 +1662,13 @@ struct App {
     // The paired Wii Remotes as the Wii Remotes panel last listed them.
     std::vector<wiiremote::Paired> wiiRowsShown;
     // The controllers the Controllers rows were built from, to rebuild them
-    // when one connects or goes (players::generation).
+    // when one connects or goes (players::generation), and the light guns
+    // plugged in (lightgun::plugged).
     int settingsPadsSeen = -1;
+    unsigned settingsGunsSeen = 0;
     // The pad last pressed in Settings, whose row has the dot. Kept as the
-    // pad, not its row: a swap moves it to another row.
+    // pad, not its row: a swap moves it to another row. A light gun's is the
+    // id its number carries (lightgun::padId), so a gun swap changes it too.
     SDL_JoystickID settingsLastPad = 0;
     // THE SHORTCUT BUTTON ROW IS LISTENING for this pad's next press, 0 when
     // not (shortcuts.h). And the press it took, so the gamepad event SDL sends
@@ -1920,13 +1926,18 @@ struct App {
     // controller. Pressing a pad gives it another number (the two swap) or
     // forgets a Bluetooth pad; a lone wired pad has neither. After either,
     // back to this panel, on the same row (after a swap that row is the other
-    // pad: the rows are in seat order).
+    // pad: the rows are in seat order). The light guns plugged in (#575 rule
+    // 11) are listed after the pads, each "Light gun" and its player, and a
+    // gun pressed swaps with the other gun (lightgun::swap).
     std::vector<players::Pad> padsShown;
+    std::vector<int> gunsShown;   // the guns' numbers, 0 for gun 1, in row order
     bool padsPanelSeenOpen = false;
     int padsPanelGen = -1;
+    unsigned padsPanelGuns = 0;
     SDL_JoystickID padsPanelHand = 0;
     void padsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values);
     void openPadsPanelAt(int focus);
+    void pressGunRow(int row);
     void askWifi();
     // JOINING BLOCKS FOR UP TO 45 SECONDS (net::join), so it is a job too. The
     // row being joined says so; the answer arrives in the notice pill.

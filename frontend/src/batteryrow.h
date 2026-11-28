@@ -15,3 +15,5 @@ constexpr float kToName = 36.0f, kBetween = 36.0f, kLabelGap = 12.0f;
 constexpr float kBodyW = 44.0f, kBodyH = 23.0f, kNubW = 4.0f, kNubH = 9.0f;
 constexpr float kInset = 5.0f, kSegGap = 2.5f;
 constexpr float kBoltGap = 7.0f, kBoltW = 13.0f, kBoltH = 23.0f;
+// A LIGHT GUN'S MARK (#575): the gun as tall as a battery, then its number.
+constexpr float kGunW = 34.5f, kGunH = 23.0f, kGunGap = 8.0f;

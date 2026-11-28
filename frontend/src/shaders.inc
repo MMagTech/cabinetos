@@ -42,7 +42,7 @@ uniform vec4 uBorderColor;
 uniform vec2 uShadowParams;  // blur, offsetY
 uniform vec4 uShadowColor;
 uniform vec4 uEdgeLight;     // alpha 0 = off
-uniform int uShape;          // 0 box, 1 heart, 2 trophy, 3 bolt, 4 book (ui::Rect::Shape)
+uniform int uShape;          // 0 box, 1 heart, 2 trophy, 3 bolt, 4 book, 5 gun (ui::Rect::Shape)
 out vec4 fragColor;
 
 float roundedBoxSDF(vec2 p, vec2 halfSize, float r) {
@@ -124,9 +124,40 @@ float bookSDF(vec2 p) {
     return s * sqrt(d);
 }
 
+// A light gun (#575), y pointing down: a pistol pointing left, its barrel
+// along the top, its grip slanting back under the rear and a trigger guard
+// in front of the grip, open inside. 1.5 wide and 1 tall in its own units,
+// centred; the outline is the same polygon distance as the bolt's, and the
+// guard's opening a box cut away up to the grip's front edge.
+float gunSDF(vec2 p) {
+    vec2 v[9] = vec2[9](vec2(-0.75, -0.50), vec2(0.66, -0.50), vec2(0.66, -0.16),
+                        vec2(0.76, 0.50), vec2(0.38, 0.50), vec2(0.28, 0.12),
+                        vec2(-0.03, 0.12), vec2(-0.10, -0.16), vec2(-0.75, -0.16));
+    float d = dot(p - v[0], p - v[0]);
+    float s = 1.0;
+    int j = 8;
+    for (int i = 0; i < 9; i++) {
+        vec2 e = v[j] - v[i];
+        vec2 w = p - v[i];
+        vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+        d = min(d, dot(b, b));
+        bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+        if (all(c) || all(not(c))) s *= -1.0;
+        j = i;
+    }
+    float outline = s * sqrt(d);
+    float behindGrip = dot(p - vec2(0.28, 0.12), normalize(vec2(0.38, -0.10)));
+    float opening = max(boxSDF(p - vec2(0.14, -0.06), vec2(0.13, 0.10)), behindGrip);
+    return max(outline, -opening);
+}
+
 // The distance to whichever shape this is, in design points, from the centre.
 // The heart and the cup fit their rectangle's shorter side, centred.
 float shapeSDF(vec2 p, vec2 halfSize, float r) {
+    if (uShape == 5) {
+        float k = min(2.0 * halfSize.x / 1.5, 2.0 * halfSize.y);
+        return gunSDF(p / k) * k - r;
+    }
     if (uShape == 4) {
         float k = min(2.0 * halfSize.x / 1.4, 2.0 * halfSize.y / 0.92);
         return bookSDF(p / k) * k - r;

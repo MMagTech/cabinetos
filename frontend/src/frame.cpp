@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include "core.h"
+#include "lightgun.h"
 #include "powerprofile.h"
 #include "storage.h"
 
@@ -80,7 +81,8 @@ void App::runFrameLoop() {
         // its own too.
         players::setInGame(playing || standaloneRun.active());
         if (playing) cab::Core::shared().setPlayers(players::count());
-        if (here() == Screen::Settings && players::generation() != settingsPadsSeen)
+        if (here() == Screen::Settings && (players::generation() != settingsPadsSeen ||
+                                           lightgun::plugged() != settingsGunsSeen))
             buildSettings();
 
         repeatHeld(dt);

@@ -140,6 +140,20 @@ how it is documented; it has not been tried on a console yet. A wireless Xbox
 360 guitar on Microsoft's own Xbox 360 receiver shows as a pad and plays as
 one.
 
+## Sinden light guns
+
+Plug in one or two Sinden light guns; there is nothing to set up. The first
+gun plugged in is player 1's. Settings, Controllers, **Controllers** lists
+each as **Light gun** with its player, after the controllers, and the gun you
+last pressed a button on has a dot. Press a gun and choose **Make player N**
+to swap the two guns; the order stays the same the next time the console
+starts. A gun never takes a controller's place, so a gun and a controller can
+both be player 1.
+
+The top bar shows a small gun and its number for each gun plugged in, beside
+the controllers. For what each button does, see
+[Buttons and shortcuts](navigation.md#a-sinden-light-gun).
+
 ## Wii Remotes
 
 Real Wii Remotes play Wii games, pointer included. **TechKen's Wii Remote Plus

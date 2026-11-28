@@ -47,7 +47,9 @@
 // and a gun that drops off USB and comes back gets its own number back, while
 // the console runs (rule 6). When the console starts with both in, they are
 // numbered as they were last time, remembered by their USB ports in
-// config/settings.json ("lightgun_order").
+// config/settings.json ("lightgun_order"). Settings, Controllers lists each
+// as "Light gun" and swaps the two (swap, controllers.cpp); the top bar shows
+// a mark for each (batteryrow.cpp).
 
 #pragma once
 
@@ -86,11 +88,25 @@ struct Gun {
 // Starts the thread that finds guns, keeps up with them coming and going, and
 // reads them. A gun's node that cannot be opened yet, as one udev has just
 // made, is tried again until it opens or goes. Idempotent.
+//
+// CABINETOS_LIGHT_GUNS, when set, is the folder guns are looked for in
+// instead of the machine's own: its `class/input` stands for
+// /sys/class/input and its `dev` for /dev/input. An empty folder keeps a
+// console's own guns out of a headless run; one laid out as the self-test
+// lays out its gun puts guns in a capture.
 void start();
 
 // How many guns are plugged in now, and which: bit n for gun n + 1. Cheap.
 int count();
 unsigned plugged();
+
+// GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as Settings, Controllers asks:
+// each plugged-in gun takes the other number, and the order is remembered
+// ("lightgun_order"), so it holds at the next start. Allowed while gun 2 is
+// plugged in, alone too (its gun 1 went while the console ran); refused in a
+// game and with no gun 2. A button held on a gun as they swap is let go
+// under its old number and does nothing more until it is let go.
+bool swap();
 
 // Gun `n` (0 or 1) now. Cheap: a copy taken under the reader's lock, read
 // once a frame by the game's input (App::readGameInput).
@@ -117,6 +133,9 @@ bool takePressInGame();
 
 // True for a press a gun made in the menus.
 bool isGun(uint32_t padId);
+// The pad id gun `n`'s presses in the menus carry (0 or 1): which row of
+// Settings, Controllers has the dot for the gun last pressed.
+uint32_t padId(int n);
 
 // WHERE THE AIM LANDS ON THE GAME'S PICTURE. `x`, `y` are the gun's aim as a
 // share of the screen (Gun::x, Gun::y); the picture is the rectangle it is
