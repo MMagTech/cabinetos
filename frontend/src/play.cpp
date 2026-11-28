@@ -294,8 +294,7 @@ void App::drawGunBorder(float edge) {
 // rear right button held a second opens the pause menu in every game, an
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
-// player's port, and once a gun has been in, the border stays for the game;
-// PCSX2's own window is fitted inside it then (fitPs2WindowInBorder).
+// player's port, and once a gun has been in, the border stays for the game.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -313,7 +312,7 @@ void App::followGunsInGame() {
         if (plugged && !session.gunBorder) {
             session.gunBorder = true;
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
-            fitPs2WindowInBorder();
+            ps2ClearFrames = 30;
         }
     }
     if (!lightgun::takePauseHold()) return;
@@ -683,7 +682,8 @@ bool App::readGameInput(cab::Core& core) {
 // emulator draws its own picture; this window draws none of it.
 void App::drawGamePicture(cab::Core& core, int dh) {
     // PCSX2 IN ITS OWN WINDOW draws the game (ps2window.cpp); over it, in a
-    // light-gun game once a gun has come, this window draws the border.
+    // light-gun game once a gun has come, this window draws the border, over
+    // the picture's edges (followPs2Picture says why).
     if (playing && ps2Window && session.gunDevice && session.gunBorder) {
         drawGunBorder(gunBorderEdge(dh));
         return;

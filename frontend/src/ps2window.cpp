@@ -1,7 +1,7 @@
 // The PS2 window (#226): PCSX2 drawing into a window of its own under
 // gamescope, opened before the load and closed after the unload, and the
 // frame over it, where this window draws only what is over the game
-// (#398, restructure batch f); and a light gun's border and aim with it
+// (#398, restructure batch f); and a light gun's border and aim over it
 // (#575).
 
 #include "app.h"
@@ -54,46 +54,24 @@ void App::openPs2Window() {
     std::fprintf(stderr, "[ps2] its own window 0x%lx, %dx%d\n", xid, w, h);
 }
 
-// THE LIGHT GUN'S BORDER OVER PCSX2's OWN WINDOW (#575 rule 9), once it is
-// up (followGunsInGame): the window is made the screen's width and the height
-// the border leaves, which gamescope shows unscaled in the middle of the
-// screen, and this window, over it, draws the border round the whole screen
-// (frameOverPs2Window, drawGamePicture). PCSX2's picture is then inside the
-// border at the top and bottom; at the sides it is narrower than the window
-// by more than the border at any shape up to 16:9. PCSX2 follows the new size
-// itself at its next picture, when it finds its swap chain out of date.
-void App::fitPs2WindowInBorder() {
-    if (!ps2Window) return;
-    int w = 0, h = 0;
-    SDL_GetWindowSizeInPixels(window, &w, &h);
-    const int edge = static_cast<int>(std::lround(gunBorderEdge(h) * h / ui::kCanvasHeight));
-    if (w <= 0 || h <= 4 * edge) return;
-    SDL_SetWindowFullscreen(ps2Window, false);
-    SDL_SetWindowSize(ps2Window, w, h - 2 * edge);
-    SDL_SetWindowPosition(ps2Window, 0, edge);
-    ps2WindowArea[0] = 0.0f;
-    ps2WindowArea[1] = static_cast<float>(edge) / static_cast<float>(h);
-    ps2WindowArea[2] = 1.0f;
-    ps2WindowArea[3] = static_cast<float>(h - 2 * edge) / static_cast<float>(h);
-    ps2ClearFrames = 30;
-    std::fprintf(stderr, "[ps2] its window inside the light gun's border: %dx%d, %d px from the top\n",
-                 w, h - 2 * edge, edge);
-}
-
-// WHERE PCSX2's PICTURE IS ON THE SCREEN, for a light gun's aim (#575): PCSX2
-// says where it drew it in its window (ps2::gunPicture), laid onto where its
-// window is. Only with PCSX2 in its own window; otherwise this window draws
-// the picture and knows (drawGamePicture). The last place stays while PCSX2
-// has none to give.
+// A LIGHT GUN WITH PCSX2 IN ITS OWN WINDOW (#575). A PS2 light-gun game
+// started with a gun plugged in has no window of its own: this window draws
+// it, frames copied back, so the border goes round the picture as in every
+// gun game (App::loadLaunchedGame). One started with pads only keeps PCSX2's
+// window; when a gun comes later, the border is drawn over PCSX2's picture
+// (frameOverPs2Window, drawGamePicture) and covers its outer 2%: under gamescope no window of a game is any smaller than the
+// screen (measured 2026-11-28 in gamescope 3.17: neither SDL nor xdotool
+// could resize PCSX2's window, and gamescope's Vulkan layer keeps PCSX2's
+// pictures at the window's size), so the picture cannot be fitted inside it.
+//
+// WHERE PCSX2's PICTURE IS ON THE SCREEN, for the aim: where PCSX2 says it
+// drew it in its window (ps2::gunPicture), which is the whole screen. The
+// last place stays while PCSX2 has none to give.
 void App::followPs2Picture() {
     if (!ps2Window || !session.gunDevice) return;
     float p[4];
-    if (!ps2::gunPicture(p)) return;
-    const float* a = ps2WindowArea;
-    gunPicture[0] = a[0] + p[0] * a[2];
-    gunPicture[1] = a[1] + p[1] * a[3];
-    gunPicture[2] = p[2] * a[2];
-    gunPicture[3] = p[3] * a[3];
+    if (ps2::gunPicture(p))
+        for (int i = 0; i < 4; ++i) gunPicture[i] = p[i];
 }
 
 // After the game has stopped, which is when PCSX2 has let go of it.
@@ -106,8 +84,6 @@ void App::closePs2Window() {
     SDL_ShowWindow(window);
     renderer.setTransparentBackground(false);
     ps2InputOurs = false;
-    ps2WindowArea[0] = ps2WindowArea[1] = 0.0f;
-    ps2WindowArea[2] = ps2WindowArea[3] = 1.0f;
 }
 
 // OVER PCSX2'S OWN WINDOW (#226) this window draws only what is over

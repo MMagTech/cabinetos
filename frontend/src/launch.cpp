@@ -907,7 +907,11 @@ void App::restoreBeforeLoad(LaunchContext& c) {
 // on the game's screen.
 bool App::loadLaunchedGame(LaunchContext& c) {
     c.core.setPlayers(players::count());
-    if (c.core.isPs2()) openPs2Window();
+    // A PS2 LIGHT-GUN GAME STARTED WITH A GUN PLUGGED IN is drawn by this
+    // window, its frames copied back as before #226, so the gun's border goes
+    // round the picture as in every gun game (#575 rule 9); PCSX2's own window
+    // can never be smaller than the screen (App::followPs2Picture).
+    if (c.core.isPs2() && !(c.gunDevice && lightgun::plugged())) openPs2Window();
     if (!c.core.loadGame(c.romForCore, storage::biosDir(), c.saveDir)) {
         closePs2Window();
         // AND SAY IT ON THE SCREEN, NOT ONLY TO STDERR — 2026-09-21.

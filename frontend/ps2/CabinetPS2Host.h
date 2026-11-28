@@ -230,7 +230,8 @@ namespace CabinetPS2
 		kGunSecond = 1u << 1, // the pump, and the front left button
 		kGunThird = 1u << 2,  // the front right button
 		kGunStart = 1u << 3,  // the rear left button
-		kGunCoin = 1u << 4,   // the rear right button, as a game is given it
+		kGunCoin = 1u << 4,   // the rear right button, as a game is given it:
+		                      // here PCSX2's calibration shot (CabinetPS2Gun.cpp)
 		kGunUp = 1u << 5,
 		kGunDown = 1u << 6,
 		kGunLeft = 1u << 7,

@@ -29,11 +29,20 @@
 // trigger; off the picture it is PCSX2's ShootOffscreen instead, the trigger
 // with a 0,0 report, so a game that reloads on a shot off the screen does so
 // whatever the picture's shape. The pump and the front left button are A, the
-// front right button B, the rear left Start, the rear right Select, and the
-// D-pad the GunCon's own D-pad. The GunCon's C and PCSX2's calibration shot
-// have no gun button. Bind numbers are looked up by PCSX2's own names for
-// them, so a pin that renumbers them changes nothing here, and one that
-// renames one is said in the log.
+// front right button B, the rear left Start, and the D-pad the GunCon's own
+// D-pad. THE REAR RIGHT BUTTON IS PCSX2's CALIBRATION SHOT, not Select: Time
+// Crisis II, 3 and Crisis Zone, Ninja Assault, Dino Stalker and Dead Aim open
+// a GunCon 2 calibration at start-up ("Aim and shoot the center crosshair",
+// their US manuals), which waits for the gun to see a black frame after the
+// shot. A shot of PCSX2's never does: its GunCon reports where it aims. Its
+// calibration shot fires, then reports 0,0 for a moment, as the real gun did
+// over the black frame (guncon2.cpp), and is the only way past that screen
+// (measured headless with Time Crisis II on 2026-11-28: the trigger, A and
+// Start leave it where it is, the calibration shot passes it with the sight
+// on the centre). Select does nothing in those games' manuals but skip Dino
+// Stalker's demos. The GunCon's C has no gun button. Bind numbers are looked
+// up by PCSX2's own names for them, so a pin that renumbers them changes
+// nothing here, and one that renames one is said in the log.
 //
 // NO CROSSHAIR (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md):
 // PCSX2 draws one only for a port given a cursor image (`guncon2_cursor_path`),
@@ -92,7 +101,7 @@ namespace
 		kA,
 		kB,
 		kStart,
-		kSelect,
+		kCalibrate,
 		kUp,
 		kDown,
 		kLeft,
@@ -104,7 +113,7 @@ namespace
 		kBinds
 	};
 	constexpr const char* kBindNames[kBinds] = {"Trigger", "ShootOffscreen", "A", "B", "Start",
-		"Select", "Up", "Down", "Left", "Right", "RelativeLeft", "RelativeRight", "RelativeUp",
+		"Recalibrate", "Up", "Down", "Left", "Right", "RelativeLeft", "RelativeRight", "RelativeUp",
 		"RelativeDown"};
 	// -1 for a name PCSX2 no longer has.
 	std::array<int, kBinds> s_bind{};
@@ -305,7 +314,7 @@ void CabinetPS2::ApplyGuns()
 		Set(port, kA, down(kGunSecond));
 		Set(port, kB, down(kGunThird));
 		Set(port, kStart, down(kGunStart));
-		Set(port, kSelect, down(kGunCoin));
+		Set(port, kCalibrate, down(kGunCoin));
 		Set(port, kUp, down(kGunUp));
 		Set(port, kDown, down(kGunDown));
 		Set(port, kLeft, down(kGunLeft));
