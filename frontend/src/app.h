@@ -946,6 +946,9 @@ struct App {
     // for a press that starts a game (refuseStartWithoutController). Any other
     // controller's press, a key or a click clears it.
     bool lastPressFromRemote = false;
+    // And from a light gun: the calibration screen's last line names the
+    // trigger for a gun and A for a pad (guncalibration.cpp).
+    bool lastPressFromGun = false;
 
 
     // Starting a game from the UI. Everything it needs was decided elsewhere:
@@ -1387,6 +1390,56 @@ struct App {
     // never waits. The press that ends it is kept from the game.
     bool stateHold = false, stateHoldWaiting = false, stateHoldJustEnded = false;
 
+    // THE LIGHT GUNS' CALIBRATION SCREEN (#575 rules 12 and 13,
+    // guncalibration.cpp): over everything, a game paused under it while it
+    // is open, as under the pause menu.
+    struct GunCalibration {
+        bool isOpen = false;
+        // Each gun's camera on this screen: waiting for the gun to be aimed
+        // at the screen, being set (guncamera.h's sweep), set, or the border
+        // seen at no exposure. Two, lightgun::kMaxGuns.
+        enum class Camera { Waiting, Setting, Set, Unseen };
+        struct Gun {
+            Camera camera = Camera::Waiting;
+            int64_t waitingSince = 0;   // lightgun::clockMs()
+            // Where its reading was last on the screen, which its crosshair
+            // keeps while its camera is set and the reading is lost.
+            float last[2] = {0, 0};
+            bool haveLast = false;
+            // For the log, which tells whether Sinden's software saw the
+            // D-pad held: when this gun's hold opened or reopened the
+            // screen, and whether its aim has been seen held at the middle.
+            int64_t heldAt = -1;
+            bool sawHeld = false, saidHeld = false;
+        } guns[2];
+        // WHAT IT SHOWS, made each frame from the above (or held by a
+        // capture): each gun's crosshair where its latest reading on the
+        // screen puts it, dimmed while its camera is set; how far each gun's
+        // camera is set, which the target's rings fill with (-1 for a gun
+        // not being set); the check that takes the target's middle once a
+        // camera is set; the line under the words, the last line, and the
+        // finish ("Camera set for this room").
+        struct View {
+            bool aimShown[2] = {};
+            bool aimDim[2] = {};
+            float aim[2][2] = {};
+            float along[2] = {-1.0f, -1.0f};
+            bool check = false;
+            bool finished = false;
+            enum class Line { None, Setting, Unseen } line = Line::None;
+            enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;
+        } view;
+        // The last line names the trigger to a gun in hand, and A to a pad.
+        bool gunInUse = true;
+        // The finish shows until then, and the screen closes; -1 while not
+        // finishing.
+        int64_t finishUntil = -1;
+        // Opened at a state by a capture (--screen gun-calibration): held there.
+        bool capture = false;
+        design::Animated shown;
+        bool open() const { return isOpen; }
+    } gunCal;
+
     // A GAME'S MANUAL, FETCHED (#364): into the `Manuals` folder beside the
     // game when the game is on a drive (cache.h), so it is there offline and
     // follows the game from then on; for a game that is not, into /tmp for as
@@ -1663,7 +1716,8 @@ struct App {
     std::vector<wiiremote::Paired> wiiRowsShown;
     // The controllers the Controllers rows were built from, to rebuild them
     // when one connects or goes (players::generation), and the light guns
-    // plugged in (lightgun::plugged).
+    // plugged in (lightgun::plugged): the panel lists them, and the light gun
+    // rows show only while one is.
     int settingsPadsSeen = -1;
     unsigned settingsGunsSeen = 0;
     // The pad last pressed in Settings, whose row has the dot. Kept as the
@@ -2501,6 +2555,17 @@ struct App {
     void followGunsInGame();
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
+    // The light gun's border (#575 rule 9): its width in canvas points on a
+    // screen `dh` pixels high, whole pixels; and drawn around the whole
+    // screen, by the game and by the calibration screen.
+    float gunBorderEdge(int dh) const;
+    void drawGunBorder(float edge);
+    // guncalibration.cpp
+    void openGunCalibration(int gun);
+    void closeGunCalibration(const char* why);
+    void followGunCalibration(float dt);
+    bool gunCalibrationTakes(const SDL_Event& e);
+    void drawGunCalibration(float sc);
     void leaveGameAtExit();
     void reportAndUnloadCore();
     // pace.cpp

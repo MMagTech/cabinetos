@@ -59,6 +59,7 @@ and **A** steps through it.
 | Power button | The Power menu, with **Resume** first |
 | Hold **HOME** (Wii Remote) | The pause menu, in every game |
 | Hold the **rear right** button (Sinden light gun) | The pause menu, in every game. A tap is a coin in an arcade light-gun game |
+| Hold the **D-pad left** three seconds (Sinden light gun) | The game pauses for [calibration](controllers.md#sinden-light-guns); the same in the menus |
 | Hold **Select** (Remote Play device) | The pause menu |
 | Tap **Home** ([8BitDo Arcade Stick](controllers.md#fight-sticks)) | The pause menu, in every game |
 
@@ -151,8 +152,9 @@ A mouse works too: point and click.
 | Front right | Nothing | The third button |
 | Rear left | Start | Start |
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
-| D-pad | Move | The D-pad |
+| D-pad | Move. Held left three seconds: [calibration](controllers.md#sinden-light-guns) | The D-pad. Held left three seconds: calibration, with the game paused |
 
 In any other game the gun does nothing but open the pause menu with the rear
-right button. The pause menu answers it as it does a pad: the D-pad moves,
+right button and, in most games, calibration with the D-pad held left. The
+pause menu answers it as it does a pad: the D-pad moves,
 the trigger selects, the pump goes back.

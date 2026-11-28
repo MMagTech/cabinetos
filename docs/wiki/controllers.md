@@ -142,17 +142,36 @@ one.
 
 ## Sinden light guns
 
-Plug in one or two Sinden light guns; there is nothing to set up. The first
-gun plugged in is player 1's. Settings, Controllers, **Controllers** lists
-each as **Light gun** with its player, after the controllers, and the gun you
-last pressed a button on has a dot. Press a gun and choose **Make player N**
-to swap the two guns; the order stays the same the next time the console
-starts. A gun never takes a controller's place, so a gun and a controller can
-both be player 1.
+Plug in one or two Sinden light guns and play light-gun games: nothing to
+install or set up. The first gun plugged in is player 1's. They can stay
+plugged in while you play anything else. For what each button does, see
+[Buttons and shortcuts](navigation.md#a-sinden-light-gun).
+
+Settings, Controllers, **Controllers** lists each as **Light gun** with its
+player, after the controllers, and the gun you last pressed a button on has a
+dot. Press a gun and choose **Make player N** to swap the two guns; the order
+stays the same the next time the console starts. A gun never takes a
+controller's place, so a gun and a controller can both be player 1.
 
 The top bar shows a small gun and its number for each gun plugged in, beside
-the controllers. For what each button does, see
-[Buttons and shortcuts](navigation.md#a-sinden-light-gun).
+the controllers.
+
+**The camera sets itself.** The console keeps each gun's camera at a setting
+it sees the white border at, remembered for each gun and TV, and finds a new
+one by itself when the gun keeps losing the border, as when the room gets
+brighter.
+
+**Calibration.** Settings, Controllers, **Light gun calibration**: each gun's
+crosshair shows where it points. Aim at the target for a few seconds while the
+console sets the camera for the room, then pull the trigger to finish. If the
+crosshair isn't on the target, **hold the gun's D-pad left for three seconds**,
+then aim at the target and pull the trigger: that re-aims the gun (Sinden's own
+calibration, kept in the gun). The hold works in the menus and in light-gun
+games too: the game pauses and the same screen opens. The pump leaves.
+
+**Recoil** is off to start: Settings, Controllers, **Light gun recoil**. On,
+it is the same in every game: a tap kicks once and holding the trigger keeps
+kicking. Sinden's licence advises against recoil for anyone under 18.
 
 ## Wii Remotes
 

@@ -278,6 +278,41 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   pad. B cancels. A button games or the shortcuts need is ignored, and it goes
   on listening; Select, Start, L3 and R3 are refused, and the row says why
   ("Games use Select"). **Built.**
+- **Light guns' two settings, the last two rows, only while a Sinden light
+  gun is plugged in** (#575 rule 2): with none, neither does anything, and
+  last, nothing above them moves when a gun comes or goes. Their names, place
+  and the rows hidden with no gun were the build session's call (2026-11-28),
+  for MMagTech to judge on the TV. **Built; not yet judged on the TV.**
+  - **Light gun calibration** opens the calibration screen: black, the
+    border around it, a target at its middle, and a crosshair for each gun
+    plugged in, in its own colour, where it points, from the start. "Aim at
+    the target with the gun's sights. If the crosshair isn't on the target,
+    hold the D-pad left for 3 seconds, then aim at the target and pull the
+    trigger." Once a gun is aimed at the screen the console tries its camera
+    at eleven exposures, about four seconds, the target's outer ring filling
+    in the gun's colour over one small line, "Setting the camera for this
+    room", its crosshair kept, a little dimmed, where it was last seen
+    meanwhile, and keeps the middle of those it saw the border at, for that
+    gun and TV; a gun never aimed is left alone. Then the target's middle
+    becomes a check and "Pull the trigger to finish" (Press (A) to finish to
+    a pad): "Camera set for this room" for half a second, then the screen
+    fades out as the pause menu does. Or "Couldn't see the screen" and "Pull the trigger to
+    try again". The pump or B leaves. A gun's D-pad held left
+    three seconds, Sinden's own calibration, opens the same screen in the
+    menus and over a game, which it pauses; its crosshair then sits at the
+    middle until the trigger sets Sinden's calibration, kept in the gun. In a
+    game nothing says so; this screen and the wiki do
+    (docs/wiki/controllers.md;
+    docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
+    MMagTech in its words, 2026-11-28, after the first form confused him at
+    the TV. The console
+    also keeps the camera at that exposure while a gun game plays, and tries
+    again by itself when the gun keeps losing the border
+    (docs/decisions/2026-11-28-light-gun-camera-sets-itself.md).
+  - **Light gun recoil: Off / On, off by default** (rule 14;
+    docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
+    same in every game: a tap kicks once and a hold keeps kicking. Sinden's
+    software starts again for it, so a gun aims again a few seconds after.
 
 ## Network
 

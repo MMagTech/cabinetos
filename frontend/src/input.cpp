@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "lightgun.h"
 #include "power.h"
 #include "savepush.h"
 #include "saves.h"
@@ -94,11 +95,15 @@ void App::handleEvent(const SDL_Event& e) {
     // event, so a press a dark screen swallows still counts.
     if (touched && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) players::used(e.gbutton.which);
     if (touched && e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) players::used(e.gaxis.which);
-    // WHO PRESSED, for a press that starts a game (refuseStartWithoutController).
-    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+    // WHO PRESSED, for a press that starts a game (refuseStartWithoutController),
+    // and for the calibration screen's words (guncalibration.cpp).
+    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
-    else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+        lastPressFromGun = lightgun::isGun(e.gbutton.which);
+    } else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
         lastPressFromRemote = false;
+        lastPressFromGun = false;
+    }
     // The power and Sleep keys are never swallowed: on a dark screen
     // they light it AND open the Power menu, which is what the person
     // reaching for that button wants.
@@ -114,6 +119,9 @@ void App::handleEvent(const SDL_Event& e) {
     if (touched && (idleWatch.input(clockSeconds()) || power::justWoke()) &&
         owner != InputOwner::Game && !powerKey)
         return;
+    // THE LIGHT GUNS' CALIBRATION SCREEN takes every press while it is up
+    // (guncalibration.cpp), the power key's aside.
+    if (gunCalibrationTakes(e)) return;
     // THE PRESS THAT ENDS THE WAIT after a state loads: A, as the
     // prompt says (Return on a keyboard). It was any button, and
     // MMagTech: "it says press A to continue and any button works".
