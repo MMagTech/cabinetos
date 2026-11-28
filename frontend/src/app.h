@@ -671,6 +671,9 @@ struct App {
     bool manualShown = false;
     std::string detailManualPath;
     std::string detailManualTitle;
+    // The light guns plugged in (lightgun::plugged) when the open page last
+    // asked whether its game plays (followGunsOnDetail).
+    unsigned detailGunsSeen = 0;
     screens::SearchScreen searchScreen;
     screens::AccountScreen accountScreen;
     screens::QrLinkScreen addAccountScreen;
@@ -2400,6 +2403,7 @@ struct App {
     // detail.cpp
     void showDetailProgress();
     void tickDetail(float dt);
+    void followGunsOnDetail();
     // coverfill.cpp
     void drainCovers();
     // home.cpp
