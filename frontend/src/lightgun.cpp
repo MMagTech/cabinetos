@@ -701,6 +701,11 @@ Gun gun(int n) {
         g.y = std::clamp(static_cast<float>(d.rawY - d.minY) / static_cast<float>(d.maxY - d.minY),
                          0.0f, 1.0f);
         g.seen = onScreen(d);
+        // While a menu is up its buttons are the menus' (tellMenus), and the
+        // game hears none, as it hears none of a pad's (#103): the frames the
+        // pause menu runs to redraw the game under it would take them as
+        // shots.
+        if (gInMenus) continue;
         g.buttons = static_cast<uint16_t>(d.held & ~d.keptFromGame & ~kCoin);
         if (coinOn(d.rear, t)) g.buttons |= kCoin;
     }
@@ -708,8 +713,13 @@ Gun gun(int n) {
 }
 
 void setInMenus(bool inMenus) {
-    if (gInMenus.exchange(inMenus) == inMenus) return;
+    // Only the frame's thread changes it, here, so a look without the lock
+    // tells whether it changes; the change itself is made under gLock with
+    // the buttons kept from each side, so the reader never sees the new side
+    // with the buttons kept as they were for the old one.
+    if (gInMenus == inMenus) return;
     std::lock_guard<std::mutex> lk(gLock);
+    gInMenus = inMenus;
     for (Device& d : gDevices) {
         if (d.slot < 0) continue;
         if (inMenus) d.keptFromMenus = d.held;
@@ -1074,17 +1084,35 @@ int test() {
             press[0].value = 1;
             press[1].type = EV_SYN;
             press[1].code = SYN_REPORT;
-            const bool pressed = aim >= 0 && ::write(aim, press, sizeof press) == sizeof press;
-            {
+            auto send = [&](int value) {
+                press[0].value = value;
+                const bool sent = aim >= 0 && ::write(aim, press, sizeof press) == sizeof press;
                 std::lock_guard<std::mutex> lk(gLock);
                 for (Device& d : gDevices)
                     if (d.aimFd >= 0) drain(d, d.aimFd, nowMs());
-            }
+                return sent;
+            };
+            setInMenus(false);   // in a game
+            const bool pressed = send(1);
             const Gun g = gun(0);
             check(pressed && count() == 1 && plugged() == 1u && g.present &&
                       (g.buttons & kTrigger) && gRefused.empty() &&
                       scanEvery(gRefused, nowMs()) == kScanMs,
                   "once it opens, gun 1 has its aim and its trigger, as if it had opened at once");
+            setInMenus(true);   // the pause menu, the trigger still held
+            const Gun inMenu = gun(0);
+            setInMenus(false);  // and closed with it
+            const Gun closed = gun(0);
+            const bool letGo = send(0);
+            const bool again = send(1);
+            const Gun shot = gun(0);
+            const bool done = send(0);
+            setInMenus(true);
+            check(inMenu.present && inMenu.buttons == 0 && closed.present &&
+                      !(closed.buttons & kTrigger) && letGo && again && done &&
+                      (shot.buttons & kTrigger),
+                  "while a menu is up the game hears none of its buttons, the trigger held as the "
+                  "menu closes not until it is let go, and the next pull again");
 
             // Unplugged: both go, and a mouse node left refused when it goes
             // is forgotten, not looked for every 50 ms.

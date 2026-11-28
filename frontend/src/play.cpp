@@ -596,7 +596,9 @@ bool App::readGameInput(cab::Core& core) {
     }
     // THE LIGHT GUNS (#575), in a light-gun game on a core that takes them:
     // gun n in port n, its aim laid onto the picture where it was drawn last
-    // frame. In any other game a gun plays nothing.
+    // frame, and while a menu is up none of its buttons (lightgun::gun), as
+    // a pad's are kept from the game above. In any other game a gun plays
+    // nothing.
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
         if (session.gunDevice) {

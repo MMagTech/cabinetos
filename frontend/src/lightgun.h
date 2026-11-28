@@ -112,7 +112,8 @@ unsigned plugged();
 bool swap();
 
 // Gun `n` (0 or 1) now. Cheap: a copy taken under the reader's lock, read
-// once a frame by the game's input (App::readGameInput).
+// once a frame by the game's input (App::readGameInput). While the menus have
+// the guns (setInMenus) it has no buttons: they are the menus' presses.
 Gun gun(int n);
 
 // WHERE THE GUN'S PRESSES GO. In the menus (nothing playing, or the pause
