@@ -18,8 +18,12 @@
 namespace gunaim {
 namespace {
 
-std::mutex gLock;
-std::condition_variable gWake;
+// NEVER DESTROYED, as powerprofile.cpp's: the worker is detached and waits on
+// gWake while nothing is wanted, and destroying a condition variable somebody
+// waits on blocks in glibc, so the console's exit hung on it (2026-11-28, the
+// reference console; the light gun reader then woke into freed memory).
+std::mutex& gLock = *new std::mutex;
+std::condition_variable& gWake = *new std::condition_variable;
 bool gWanted = false;   // under gLock
 std::once_flag gStarted;
 
