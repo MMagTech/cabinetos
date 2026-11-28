@@ -884,8 +884,10 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // goes in then (App::followGunsInGame). Any game on a core that puts its
     // own gun in: its ports are left to it, and the game is a gun game once
     // the core reads a gun.
-    const lightgun::Takes guns = lightgun::takes(launchJob.coreName);
-    c.core.setGuns(guns, launchJob.lightGunGame, lightgun::plugged());
+    const unsigned plugged = lightgun::plugged();
+    const lightgun::Takes guns =
+        lightgun::takes(launchJob.coreName, launchJob.platformSlug, plugged != 0);
+    c.core.setGuns(guns, launchJob.lightGunGame, plugged);
     c.gunDevice = launchJob.lightGunGame ? guns.device : 0;
     c.gunsByCore = guns.corePorts != 0;
     if (launchJob.platformSlug == "wii") {

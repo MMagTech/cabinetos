@@ -13,6 +13,7 @@
 #include <dirent.h>
 
 #include <algorithm>
+#include <cctype>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
@@ -169,7 +170,7 @@ std::optional<int> App::startDisplay() {
     // is plugged in, and greys otherwise (rule 8).
     lightgun::start();
     arcadematch::setGunReady([](const char* core) {
-        return lightgun::count() > 0 && lightgun::takes(core).device != 0;
+        return lightgun::count() > 0 && lightgun::takes(core, "", true).device != 0;
     });
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
@@ -707,9 +708,12 @@ std::optional<int> App::startDeveloperLaunch() {
         }
         core.setPlayers(players::count());
         // THE GUNS AS FROM THE LIBRARY (#575): an arcade light-gun game by its
-        // zip's name, on a core the console puts the gun in for; any game on a
-        // core that puts its own gun in. The core by the catalogue's name for
-        // the file --core names, as the library has it.
+        // zip's name, or a home one by the console's own list, on a core the
+        // console puts the gun in for; any game on a core that puts its own
+        // gun in. The core by the catalogue's name for the file --core names,
+        // as the library has it, and the platform by the game file's ending:
+        // a Master System or Game Gear game by its own, any other Genesis Plus
+        // GX game taken as a Genesis one.
         {
             std::string file = corePath;
             file.erase(0, file.find_last_of('/') + 1);
@@ -718,8 +722,12 @@ std::optional<int> App::startDeveloperLaunch() {
                 if (catalog::coreFileName(served.first) == file) name = served.first;
             std::string zip = romPath;
             zip.erase(0, zip.find_last_of('/') + 1);
-            const lightgun::Takes guns = lightgun::takes(name);
-            const bool gunGame = guns.device && arcadematch::byName(zip, false).gun;
+            std::string ending = zip.substr(std::min(zip.size(), zip.find_last_of('.')));
+            for (char& ch : ending) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            const std::string slug = ending == ".sms" ? "sms" : ending == ".gg" ? "gamegear" : "genesis";
+            const lightgun::Takes guns = lightgun::takes(name, slug, lightgun::plugged() != 0);
+            const bool gunGame = guns.device && (arcadematch::byName(zip, false).gun ||
+                                                 lightgun::listedGunGame(slug, romPath));
             core.setGuns(guns, gunGame, lightgun::plugged());
             session.gunDevice = gunGame ? guns.device : 0;
             session.gunsByCore = guns.corePorts != 0;

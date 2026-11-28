@@ -426,9 +426,9 @@ public:
     //    lists name (`gunGame`): each port in `portsWithGun`, one bit each, is
     //    told the gun's device is plugged in, in place of a pad, when the core
     //    offers that device there (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO);
-    //  - where the core puts it in itself, in every game: its ports are left
-    //    to it (lightgun::Takes::corePorts), and a gun answers wherever the
-    //    core reads one (gunPortsRead).
+    //  - where the core puts it in itself: its ports are left to it
+    //    (lightgun::Takes::corePorts), and a gun answers wherever the core
+    //    reads one (gunPortsRead).
     // Cleared when the game unloads; nothing, the default, for every other
     // core.
     void setGuns(const lightgun::Takes& takes, bool gunGame, unsigned portsWithGun);

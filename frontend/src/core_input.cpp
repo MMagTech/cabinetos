@@ -115,13 +115,18 @@ int gunAt(unsigned port) {
 // GUN 1 ALSO PRESSES THE PAD BESIDE IT (#575 rule 4): in a gun game whose
 // gun 1 answers on another port than the pad its game reads beside the gun,
 // that pad is pressed by gun 1's buttons (lightgun::padPresses) as well as
-// by its own player's. Gun 2 presses no pad. Nothing in a game whose core
-// read no gun: there a gun does nothing (rule 3).
+// by its own player's; and where that pad is not in player 1's port (a
+// Master System's, in port 2), by player 1's own pad too, which has no port
+// of its own then, so a real pad keeps working. Gun 2 presses no pad, and a
+// pad port holding a gun is no pad. Nothing in a game whose core read no
+// gun: there a gun does nothing (rule 3).
 uint32_t gunPresses(unsigned port) {
-    if (gGunPadPort < 0 || port != static_cast<unsigned>(gGunPadPort)) return 0;
-    const int at = portOfGun(0);
-    if (at < 0 || gunAt(port) >= 0 || !gGuns[0].present) return 0;
-    return lightgun::padPresses(gGuns[0].buttons, gGunTriggerOnly);
+    if (gGunPadPort < 0 || port != static_cast<unsigned>(gGunPadPort) || gunAt(port) >= 0)
+        return 0;
+    if (portOfGun(0) < 0) return 0;
+    uint32_t pressed = port != 0 ? gPads[0].buttons : 0;
+    if (gGuns[0].present) pressed |= lightgun::padPresses(gGuns[0].buttons, gGunTriggerOnly);
+    return pressed;
 }
 
 // Once per game, like the rotation line. Cleared in loadGame.

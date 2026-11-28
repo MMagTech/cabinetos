@@ -133,7 +133,9 @@ struct LaunchJob {
     bool arcadePicked = false;
     bool coreChanged = false;
     // A LIGHT-GUN GAME by the arcade lists (arcadematch::Answer::gun), set
-    // with the pick: the guns go to its emulator (#575, lightgun.h).
+    // with the pick, or by the console's own list for a system whose core
+    // picks no gun itself (lightgun::listedGunGame), set as the worker
+    // finishes: the guns go to its emulator (#575, lightgun.h).
     bool lightGunGame = false;
     std::string title;
     std::string message;

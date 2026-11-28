@@ -596,13 +596,16 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // whose core the console puts the gun in for (#575, Core::setGuns), in
     // place of a pad: gun 1 in port 1, gun 2 in port 2. A pad in such a port
     // keeps its Start, Select and D-pad through the gun's answer
-    // (core_input.cpp).
+    // (core_input.cpp). The pad that game reads beside the gun is plugged in
+    // whoever is playing (a Master System's, in port 2), as gun 1 presses it.
     //
-    // AND A PORT LEFT TO A CORE THAT PUTS ITS OWN GUN IN, in every game
+    // AND A PORT LEFT TO A CORE THAT PUTS ITS OWN GUN IN
     // (lightgun::Takes::corePorts): told the core's own "choose for this
     // game", whoever is playing, so the gun is there in a gun game and the
     // pad the core picks in any other. FCEUmm's Duck Hunt has its Zapper in
     // port 2 only so: a port 2 told nothing for an absent player 2 had none.
+    // A core that chose as the game loaded is told nothing at all, since
+    // any word would replace its choice (Genesis Plus GX's Menacer).
     for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
     gGunsRead = 0;
     if (g.set_controller_port_device) {
@@ -622,13 +625,19 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
         } else {
             for (unsigned p = 0; p < ports; ++p) {
                 if (p < 4 && (gGunCorePorts >> p) & 1u) {
-                    tell(p, gGunAutoDevice);
+                    if (gGunAutoDevice) tell(p, gGunAutoDevice);
                     std::fprintf(stderr, "[input] port %u is the core's to fill, a light gun "
                                          "in a game that takes one\n", p + 1);
                     continue;
                 }
                 const bool gun = gunPortAtLoad(p);
-                tell(p, gun ? gGunDevice : p < players ? gPadDevice : RETRO_DEVICE_NONE);
+                const bool padBeside = gGunDevice && static_cast<int>(p) == gGunPadPort;
+                tell(p, gun                          ? gGunDevice
+                        : p < players || padBeside ? gPadDevice
+                                                   : RETRO_DEVICE_NONE);
+                if (!gun && padBeside)
+                    std::fprintf(stderr, "[input] port %u holds the pad beside the light gun\n",
+                                 p + 1);
                 if (gun) std::fprintf(stderr, "[input] port %u holds a light gun\n", p + 1);
             }
             if (gGunDevice && gGunPorts && !gunPortAtLoad(0) && !gunPortAtLoad(1))

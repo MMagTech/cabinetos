@@ -131,27 +131,42 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // HOW AN EMULATOR TAKES A GUN (#575), read from each core's source at our pin.
 // One of two ways, and nothing for a core the console hands no gun yet:
 struct Takes {
-    // THE CONSOLE PUTS THE GUN IN: in a light-gun game the arcade lists name,
-    // each gun plugged in goes into its player's port as this device, gun 1
-    // in port 1 and gun 2 in port 2 (Core::setGuns). FinalBurn Neo.
+    // THE CONSOLE PUTS THE GUN IN: in a light-gun game a list names (the
+    // arcade lists, listedGunGame), each gun plugged in goes into its player's
+    // port as this device, gun 1 in port 1 and gun 2 in port 2
+    // (Core::setGuns). FinalBurn Neo; Genesis Plus GX on a Master System,
+    // whose Light Phaser the core never picks itself.
     unsigned device = 0;
     // THE CORE PUTS THE GUN IN, per game, from what it knows of the game:
-    // these ports, one bit each, are left to it in every game, told
-    // `autoDevice`, its own "choose for this game". Each gun answers on a
-    // port the core reads a light gun from, gun 1 on the first
-    // (core_input.cpp). FCEUmm.
+    // these ports, one bit each, are left to it, told `autoDevice`, its own
+    // "choose for this game", or nothing at all where it chose as the game
+    // loaded (0). Each gun answers on a port the core reads a light gun from,
+    // gun 1 on the first (core_input.cpp). FCEUmm; Genesis Plus GX on a
+    // Genesis or Sega CD.
     unsigned corePorts = 0;
     unsigned autoDevice = 0;
     // THE PAD BESIDE GUN 1 (#575 rule 4): the port of the pad a gun game of
     // this system reads beside the gun, which gun 1 also presses
-    // (padPresses). -1 where gun 1 is in player 1's own port (FinalBurn Neo).
+    // (padPresses), and player 1's own pad when it is not player 1's port.
+    // A gun game the console puts the gun in for has a pad there always. -1
+    // where gun 1 is in player 1's own port (FinalBurn Neo).
     int padPort = -1;
-    // A GUN WITH ONLY A TRIGGER (the Zapper): its second and third buttons
-    // are the pad's B and A, not the gun's.
+    // A GUN WITH ONLY A TRIGGER (the Zapper, the Light Phaser): its second and
+    // third buttons are the pad's B and A, not the gun's.
     bool triggerOnly = false;
 };
 
-Takes takes(const std::string& core);
+// `platformSlug` is RomM's slug, `gunPlugged` whether a gun is plugged in as
+// the game starts: Genesis Plus GX's own gun takes player 2's pad port, so on
+// a Genesis or Sega CD the console leaves that port to the core only then.
+Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged);
+
+// A HOME GAME THAT TAKES A GUN BY THE CONSOLE'S OWN LIST, for a system whose
+// core never picks its gun itself: a Master System game the Light Phaser
+// plays, by the CRC32 of its ROM, `romPath` (phaserGame). False for any
+// other platform, a file that cannot be read, and every other game.
+bool listedGunGame(const std::string& platformSlug, const std::string& romPath);
+bool phaserGame(uint32_t crc);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the

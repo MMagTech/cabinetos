@@ -14,6 +14,7 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <zlib.h>
 
 #include <algorithm>
 #include <atomic>
@@ -615,7 +616,7 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
     return true;
 }
 
-Takes takes(const std::string& core) {
+Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged) {
     Takes t;
     // FinalBurn Neo offers a "Lightgun" on every player port (its
     // SetControllerInfo at our pin), and with it reads the aim as libretro's
@@ -638,7 +639,71 @@ Takes takes(const std::string& core) {
         t.padPort = 0;
         t.triggerOnly = true;
     }
+    // Genesis Plus GX (libretro/libretro.c and core/loadrom.c at our pin).
+    // On a GENESIS OR SEGA CD it puts the Menacer, or two Justifiers, in port
+    // 2 itself, by the game's header (Menacer 6-Game, Body Count, T2, the Mad
+    // Dog games, Crime Patrol, Who Shot Johnny Rock?, Corpse Killer; Lethal
+    // Enforcers and Snatcher take the Justifiers), with its own aim offsets
+    // for each, as the game loads; any later word on port 2 replaces it with
+    // what it says, and nothing can bring it back. So port 2 is told nothing,
+    // but only while a gun is plugged in as the game starts: Body Count and
+    // Lethal Enforcers also play with two pads, and a player with pads only
+    // keeps player 2's. The pad stays in port 1, which those games read for
+    // Start and their menus. The gun's own buttons are the Menacer's and
+    // Justifier's: the trigger, B, C and Start.
+    // On a MASTER SYSTEM the core picks no Light Phaser: the console's list
+    // does (listedGunGame), and the Phaser goes in the gun's player's port,
+    // port 1 for gun 1, where every Phaser game reads it. A Phaser is a
+    // trigger only; Operation Wolf's grenades and Laser Ghost's special
+    // weapon are a pad's buttons, the pad in port 2 (reviews of both games;
+    // no manual of either was found).
+    if (core == "genesis_plus_gx") {
+        if (platformSlug == "sms") {
+            t.device = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
+            t.padPort = 1;
+            t.triggerOnly = true;
+        } else if ((platformSlug == "genesis" || platformSlug == "segacd") && gunPlugged) {
+            t.corePorts = 0b10u;
+            t.padPort = 0;
+        }
+    }
     return t;
+}
+
+// THE MASTER SYSTEM'S LIGHT PHASER GAMES: the thirteen Batocera's gamesdb.xml
+// marks as gun games (batocera-emulationstation 7772b79f, 2026-11-08), each
+// dump of them No-Intro lists (libretro-database's "Sega - Master System -
+// Mark III" DAT of 2026-11-14), by its CRC32. Only Assault City's Light
+// Phaser version: its other version plays with a pad, which Batocera's
+// name-only list cannot tell apart. Not Hang-On & Safari Hunt, whose Hang-On
+// is a pad game in port 1. By the ROM, not its name: a server's files can be
+// named anything ("Rambo III.7z").
+bool phaserGame(uint32_t crc) {
+    static constexpr uint32_t kPhaser[] = {
+        0x861B6E79,   // Assault City (Europe, Brazil) (En) (Light Phaser)
+        0x5FC74D2A,   // Gangster Town (USA, Europe, Brazil) (En)
+        0x0CA95637,   // Laser Ghost (Europe)
+        0xE8215C2E,   // Marksman Shooting & Trap Shooting & Safari Hunt (Europe)
+        0xE8EA842C,   // Marksman Shooting & Trap Shooting (USA, Brazil) (En)
+        0xFBE5CFBB,   // Missile Defense 3-D (USA, Europe, Brazil) (En)
+        0x43DEF05D,   // Missile Defense 3-D (USA, Europe, Brazil) (En) (Sample)
+        0x205CAAE8,   // Operation Wolf (Europe, Brazil) (En)
+        0xDA5A7013,   // Rambo III (USA, Europe, Brazil) (En)
+        0x79AC8E7F,   // Rescue Mission (USA, Europe, Brazil) (En)
+        0x4B051022,   // Shooting Gallery (USA, Europe, Brazil) (En)
+        0xA908CFF5,   // Space Gun (Europe)
+        0x5359762D,   // Wanted (USA, Europe, Brazil) (En)
+    };
+    return std::find(std::begin(kPhaser), std::end(kPhaser), crc) != std::end(kPhaser);
+}
+
+bool listedGunGame(const std::string& platformSlug, const std::string& romPath) {
+    if (platformSlug != "sms") return false;
+    const std::vector<uint8_t> rom = cab::readBytes(romPath);
+    if (rom.empty()) return false;
+    const uint32_t crc =
+        static_cast<uint32_t>(::crc32(0L, rom.data(), static_cast<uInt>(rom.size())));
+    return phaserGame(crc);
 }
 
 uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
@@ -874,18 +939,42 @@ int test() {
 
     // ---- Which emulators get a gun
     {
-        const Takes fbneo = takes("fbneo_libretro");
+        const Takes fbneo = takes("fbneo_libretro", "arcade", true);
         check(fbneo.device == RETRO_DEVICE_LIGHTGUN && fbneo.corePorts == 0 && fbneo.padPort < 0,
               "FinalBurn Neo is given libretro's light gun in the gun's player's port");
-        const Takes nes = takes("fceumm");
+        const Takes nes = takes("fceumm", "nes", false);
         check(nes.device == 0 && nes.corePorts == 0b11u && nes.autoDevice == RETRO_DEVICE_JOYPAD &&
                   nes.padPort == 0 && nes.triggerOnly,
               "FCEUmm puts its Zapper in itself, in port 1 or 2 told Auto, beside player 1's "
-              "pad, a gun with only a trigger");
-        const Takes none = takes("mame2003_plus");
-        check(none.device == 0 && none.corePorts == 0 && takes("").device == 0,
+              "pad, a gun with only a trigger, gun or no gun");
+        const Takes md = takes("genesis_plus_gx", "genesis", true);
+        const Takes cd = takes("genesis_plus_gx", "segacd", true);
+        check(md.device == 0 && md.corePorts == 0b10u && md.autoDevice == 0 && md.padPort == 0 &&
+                  !md.triggerOnly && cd.corePorts == 0b10u,
+              "Genesis Plus GX on a Genesis or Sega CD, with a gun plugged in, keeps its own gun "
+              "in port 2, told nothing, beside player 1's pad, with the gun's own buttons");
+        check(takes("genesis_plus_gx", "genesis", false).corePorts == 0 &&
+                  takes("genesis_plus_gx", "segacd", false).corePorts == 0,
+              "and with none plugged in, player 2's port is told as before");
+        const Takes sms = takes("genesis_plus_gx", "sms", false);
+        check(sms.device == RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0) &&
+                  sms.corePorts == 0 && sms.padPort == 1 && sms.triggerOnly,
+              "on a Master System it is given the Light Phaser in the gun's player's port, a "
+              "trigger only, the pad in port 2");
+        check(takes("genesis_plus_gx", "gamegear", true).device == 0 &&
+                  takes("genesis_plus_gx", "gamegear", true).corePorts == 0,
+              "and nothing on a Game Gear");
+        const Takes none = takes("mame2003_plus", "arcade", true);
+        check(none.device == 0 && none.corePorts == 0 && takes("", "", true).device == 0,
               "no other emulator is given a gun yet");
     }
+    check(phaserGame(0x205CAAE8) && phaserGame(0x861B6E79) && phaserGame(0x5FC74D2A),
+          "Operation Wolf, Assault City's Light Phaser version and Gangster Town take the "
+          "Light Phaser");
+    check(!phaserGame(0x0BD8DA96) && !phaserGame(0),
+          "Assault City's pad version does not, nor any other game");
+    check(!listedGunGame("genesis", "/nonexistent") && !listedGunGame("sms", "/nonexistent"),
+          "no game of another system, and no file that cannot be read, is on the list");
     {
         constexpr auto b = [](unsigned id) { return 1u << id; };
         const uint32_t dpad = b(RETRO_DEVICE_ID_JOYPAD_UP) | b(RETRO_DEVICE_ID_JOYPAD_DOWN) |
