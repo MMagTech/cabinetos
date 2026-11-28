@@ -34,7 +34,9 @@
 //   Trigger                 BTN_LEFT    menus: Select   game: shoot
 //   Pump, or front left     BTN_RIGHT   menus: Back     game: second button
 //   Front right             BTN_MIDDLE  menus: nothing  game: third button
-//   Rear left               KEY_1 or 2  menus: Start    game: Start
+//   Rear left               KEY_1 or 2  menus: Start    game: Start; gun 1's
+//                                       held a second in an arcade game,
+//                                       its own settings (arcadesettings.h)
 //   Rear right              KEY_5 or 6  menus: nothing  game: coin or Select;
 //                                       held a second, the pause menu
 //   D-pad                   arrows      menus: moves    game: the D-pad

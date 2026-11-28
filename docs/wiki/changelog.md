@@ -12,9 +12,10 @@ one you install, so you only ever install the newest.
   aim by. Without a gun they stay greyed, *Needs a light gun*. Sinden's
   software is already on the console, with recoil off. The trigger shoots,
   the pump is the second button, the front right the third and the rear left
-  Start; a tap of the rear right puts in a coin, and holding it a second
-  opens the pause menu, in any game. In the menus the D-pad moves, the
-  trigger selects and the pump goes back. See
+  Start, which held a second on player 1's gun opens the game's own settings
+  as Start held on a controller does; a tap of the rear right puts in a
+  coin, and holding it a second opens the pause menu, in any game. In the
+  menus the D-pad moves, the trigger selects and the pump goes back. See
   [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 

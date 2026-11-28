@@ -6,6 +6,12 @@
 // rest), and on FinalBurn Neo and on a Naomi or Atomiswave board in Flycast
 // the board's own test menu. A game that has neither gets nothing.
 //
+// PLAYER 1'S LIGHT GUN HOLDS START TOO (#575 rule 10): in a light-gun arcade
+// game, the rear left button of gun 1, player 1's gun, is player 1's Start
+// here, by the same rule, and reaches the game as player 1's pad Start, where
+// FinalBurn Neo's own hold looks (PollDiagInput in src/burner/libretro/
+// retro_input.cpp at our pin reads port 1's pad, whatever the port holds).
+//
 // ONE RULE FOR BOTH: player 1 holds Start for 60 frames, about a second, as
 // FinalBurn Neo does by itself (its fbneo-diagnostic-input, "Hold Start", left
 // at its default: SetDiagInpHoldFrameDelay(60) in src/burner/libretro/
@@ -75,8 +81,9 @@ struct Hold {
 // about to hear them (cab::Button bits) and the core's frame count. Changes
 // them to what the game should hear, and returns whether the menu key is down.
 // `core` is the session's arcadeCore (gamesession.h): empty for a game that
-// is not an arcade game.
-bool step(Hold& h, const std::string& core, uint32_t& buttons, uint64_t frame);
+// is not an arcade game. `gunStart`: gun 1's rear left held, in a light-gun
+// game (lightgun::kStart), false in every other game.
+bool step(Hold& h, const std::string& core, uint32_t& buttons, uint64_t frame, bool gunStart);
 
 // The same for every other player: their L3 and R3 kept from a Naomi or
 // Atomiswave board, and nothing changed for any other game.
