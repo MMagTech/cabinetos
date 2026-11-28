@@ -59,6 +59,7 @@ TESTS=(
     --fightstick-test
     --guitar-test
     --light-gun-test
+    --mame-home-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test

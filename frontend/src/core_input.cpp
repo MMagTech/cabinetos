@@ -43,6 +43,8 @@ unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
 // Core::setGunDevice.
 unsigned gGunDevice = 0;
 unsigned gGunPorts = 0;
+// A gun's Start and coin on the pad of its port too. See Core::setGunDevice.
+bool gGunStartOnPad = false;
 GunState gGuns[kMaxPorts];
 // The first port given to real Wii Remotes, or -1 for none. See
 // Core::setRealRemotesFrom.
@@ -149,8 +151,18 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     if (port >= kMaxPorts) return 0;
     const PadState& pad = gPads[port];
     if (device == RETRO_DEVICE_JOYPAD) {
-        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return static_cast<int16_t>(pad.buttons);
-        return (pad.buttons >> id) & 1;
+        // A LIGHT GUN'S START AND COIN ON ITS PLAYER'S PAD, for a core that
+        // takes them from nowhere else (Core::setGunDevice, MAME 0.289): the
+        // rear left and rear right buttons, in a light-gun game only.
+        uint32_t buttons = pad.buttons;
+        if (gGunStartOnPad) {
+            if (gGuns[port].buttons & lightgun::kStart)
+                buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_START;
+            if (gGuns[port].buttons & lightgun::kCoin)
+                buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
+        }
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return static_cast<int16_t>(buttons);
+        return (buttons >> id) & 1;
     }
     if (device == RETRO_DEVICE_ANALOG) {
         // HOW FAR A TRIGGER IS PRESSED. A third index, and it is NOT a stick:
@@ -420,9 +432,10 @@ void Core::setPadDevice(unsigned device) {
     gPadDevice = device ? device : RETRO_DEVICE_JOYPAD;
 }
 
-void Core::setGunDevice(unsigned device, unsigned portsWithGun) {
+void Core::setGunDevice(unsigned device, unsigned portsWithGun, bool startAndCoinOnPad) {
     gGunDevice = device;
     gGunPorts = device ? portsWithGun : 0;
+    gGunStartOnPad = device && startAndCoinOnPad;
 }
 
 void Core::plugGun(int port) {

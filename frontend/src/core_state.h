@@ -75,6 +75,7 @@ extern unsigned gPortDevice[4];
 extern unsigned gPadDevice;
 extern unsigned gGunDevice;
 extern unsigned gGunPorts;
+extern bool gGunStartOnPad;
 extern GunState gGuns[4];
 extern int gRealRemotesFrom;
 extern unsigned gCorePorts;

@@ -625,11 +625,25 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // (coreOptions): osd_xy_device_read and osd_is_joy_pressed in
 // src/mame2003/mame2003.c at our pin. So a gun's port holds the plain pad,
 // which is what a player's port is told there in every game.
+//
+// MAME 0.289 offers one port with a pad and does nothing when told what a
+// port holds (retro_set_controller_port_device is empty at our pin); once its
+// light-gun mode is on (coreOptions) it reads every player's gun on that
+// player's port (process_lightgun_state in src/osd/modules/input/
+// input_retro.cpp). The pad's device all the same, so the port is told what
+// it is told in every game.
 unsigned deviceFor(const std::string& core) {
     if (core == "fbneo_libretro") return RETRO_DEVICE_LIGHTGUN;
-    if (core == "mame2003_plus") return RETRO_DEVICE_JOYPAD;
+    if (core == "mame2003_plus" || core == "mame_libretro") return RETRO_DEVICE_JOYPAD;
     return 0;
 }
+
+// MAME 0.289 gives a gun's Start and Select to MAME's per-player Start and
+// Select (input_retro.cpp, configure), which home systems read and arcade
+// games do not: their 1 Player Start and Coin 1 are the keyboard's or the
+// pad's of that player (JOYCODE_START_INDEXED, JOYCODE_SELECT_INDEXED in
+// src/emu/inpttype.ipp at our pin).
+bool startAndCoinOnPad(const std::string& core) { return core == "mame_libretro"; }
 
 // MAME 2003-PLUS: its X-Y device a light gun, not the mouse it reads by
 // default, so the gun aims, shoots and has Start and coin (JOYCODE_GUN_n_*,
@@ -638,12 +652,20 @@ unsigned deviceFor(const std::string& core) {
 // to. It declares that option only with a gun game loaded (set_variables in
 // src/mame2003/core_options.c), so cores/check-options.sh lists its options
 // with one loaded too.
+//
+// MAME 0.289: its light-gun mode, which it reads as the game loads and which
+// starts MAME with its light guns on (`-lightgun`, Set_Default_Option in
+// retro_init.cpp at our pin). Off the picture its default, `free`, puts the
+// aim in the bottom right corner, where a reload is shot. It has no option
+// for MAME's own crosshair: the game's settings file turns that off
+// (mamehome::crosshairsOff).
 std::map<std::string, std::string> coreOptions(const std::string& core) {
     if (core == "mame2003_plus")
         return {
             {"mame2003-plus_xy_device", "lightgun"},
             {"mame2003-plus_crosshair_enabled", "disabled"},
         };
+    if (core == "mame_libretro") return {{"mame_lightgun_mode", "lightgun"}};
     return {};
 }
 
@@ -874,8 +896,18 @@ int test() {
               "MAME 2003-Plus keeps the pad in a gun's port, reads the gun beside it, and draws "
               "no crosshair");
     }
-    check(deviceFor("mame_libretro") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0 &&
-              coreOptions("mame_libretro").empty() && coreOptions("fceumm").empty(),
+    {
+        const std::map<std::string, std::string> o = coreOptions("mame_libretro");
+        check(deviceFor("mame_libretro") == RETRO_DEVICE_JOYPAD && o.size() == 1 &&
+                  o.count("mame_lightgun_mode") && o.at("mame_lightgun_mode") == "lightgun" &&
+                  startAndCoinOnPad("mame_libretro"),
+              "MAME 0.289 keeps the pad in a gun's port, turns its light guns on, and takes a "
+              "gun's Start and coin as that pad's");
+    }
+    check(!startAndCoinOnPad("fbneo_libretro") && !startAndCoinOnPad("mame2003_plus"),
+          "FinalBurn Neo and MAME 2003-Plus take a gun's Start and coin from the gun");
+    check(deviceFor("fceumm") == 0 && deviceFor("flycast") == 0 && deviceFor("") == 0 &&
+              coreOptions("fceumm").empty() && !startAndCoinOnPad("fceumm"),
           "no other emulator is given a gun yet, nor an option for one");
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900),

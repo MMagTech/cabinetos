@@ -882,8 +882,16 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // and its crosshair off, which only a gun game gets: known only now, once
     // the arcade pick has looked inside the game, after loadCore.
     c.gunDevice = launchJob.lightGunGame ? lightgun::deviceFor(launchJob.coreName) : 0;
-    c.core.setGunDevice(c.gunDevice, lightgun::plugged());
+    c.core.setGunDevice(c.gunDevice, lightgun::plugged(),
+                        lightgun::startAndCoinOnPad(launchJob.coreName));
     if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName));
+    // And MAME 0.289's own crosshair off, in the settings file of the set the
+    // core is handed, which it reads as the machine is built (mamehome.h).
+    if (c.gunDevice && launchJob.coreName == "mame_libretro") {
+        std::string set = launchJob.romPath.substr(launchJob.romPath.find_last_of('/') + 1);
+        set = set.substr(0, set.find_last_of('.'));
+        mamehome::crosshairsOff(c.saveDir, set);
+    }
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
         sessionNeedsRemote = device == 0;

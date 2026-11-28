@@ -291,6 +291,7 @@ bool Core::load(const std::string& soPath) {
     gRealRemotesFrom = -1;
     gGunDevice = 0;
     gGunPorts = 0;
+    gGunStartOnPad = false;
     // And the devices each port offers are the new core's to say.
     forgetPortOffers();
 
@@ -733,6 +734,7 @@ void Core::unloadGame() {
     gRealRemotesFrom = -1;
     gGunDevice = 0;
     gGunPorts = 0;
+    gGunStartOnPad = false;
     for (GunState& gun : gGuns) gun = {};
     gHWFrame = false;
     destroyHWTarget();

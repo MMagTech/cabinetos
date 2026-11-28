@@ -37,6 +37,7 @@
 #include "gonegames.h"
 #include "gpu.h"
 #include "lightgun.h"
+#include "mamehome.h"
 #include "offline_sync.h"
 #include "overlaywin.h"
 #include "prefs.h"
@@ -708,8 +709,8 @@ std::optional<int> App::startDeveloperLaunch() {
         core.setPlayers(players::count());
         // AN ARCADE LIGHT-GUN GAME gets the guns as from the library (#575):
         // by its zip's name, on a core that takes a gun, with that core's gun
-        // options. The core by the manifest's name for its file, which for
-        // MAME 2003-Plus is not the file's stem.
+        // options and MAME 0.289's crosshair off. The core by the manifest's
+        // name for its file, which for MAME 2003-Plus is not the file's stem.
         {
             std::string file = corePath;
             file.erase(0, file.find_last_of('/') + 1);
@@ -721,8 +722,10 @@ std::optional<int> App::startDeveloperLaunch() {
             const unsigned gun = lightgun::deviceFor(name);
             if (gun && arcadematch::byName(zip, false).gun) {
                 session.gunDevice = gun;
-                core.setGunDevice(gun, lightgun::plugged());
+                core.setGunDevice(gun, lightgun::plugged(), lightgun::startAndCoinOnPad(name));
                 core.addOptionOverrides(lightgun::coreOptions(name));
+                if (name == "mame_libretro")
+                    mamehome::crosshairsOff(saveDir, zip.substr(0, zip.find_last_of('.')));
                 std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
             }
         }
