@@ -224,9 +224,9 @@ Where where(int n);
 // THE RECOIL SWITCH (#575 rule 14), in Settings: saved as "lightgun_recoil" in
 // settings.json, "off" unless it says "on". The console does not kick the gun:
 // Sinden's software does, set at its start, and Sinden's launcher
-// (cabinetos-sinden, #575 phase 1) reads this word for each gun's copy and
-// starts the copy again when it changes. On is the same in every game: a tap
-// kicks once and a hold keeps kicking.
+// (system_files/usr/libexec/cabinetos-sinden) reads this word for each gun's
+// copy and starts the copy again when it changes. On is the same in every
+// game: a tap kicks once and a hold keeps kicking.
 bool recoil();
 void setRecoil(bool on);
 

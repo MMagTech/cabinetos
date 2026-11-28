@@ -36,10 +36,12 @@
 # And the launcher stays to watch it use its camera (THE WATCH, at the end).
 #
 # Its settings are Sinden's own file with the keys set_key names below: the
-# gun and camera of this world, recoil off with its switch-on shortcut held
-# back (docs/decisions/2026-11-02-sinden-software-in-the-image.md promises it
-# is never on by default), and its log quiet. Every other line is as Sinden
-# ships it, so the gun's buttons and the hold-left calibration are Sinden's.
+# gun and camera of this world, recoil as the console's Light gun recoil
+# switch says, off unless it says on, with its switch-on shortcut held back
+# while off (docs/decisions/2026-11-02-sinden-software-in-the-image.md
+# promises it is never on by default), and its log quiet. Every other line is
+# as Sinden ships it, so the gun's buttons and the hold-left calibration are
+# Sinden's.
 
 set -euo pipefail
 
@@ -167,12 +169,35 @@ set_key SerialPortWrite 0
 # Its camera, by name, though it is the only one in this world: Sinden's own
 # search is what gave guns each other's cameras (#575, the first day).
 set_key VideoDevice "${capture}"
-# Recoil off, and its D-pad up shortcut with it: "Enable recoil system so
-# dpad up toggle works and recoil can be enabled", the file says. Gun 2's
-# too, though no world here has a second gun.
-set_key EnableRecoil 0
+# RECOIL (#575 rule 14): the console's Light gun recoil switch, in Settings,
+# which the console writes as "lightgun_recoil", "on" or "off", in its
+# settings file (frontend/src/lightgun.h); off when the file or the word is
+# missing. Off: recoil off, and its D-pad up shortcut with it ("Enable recoil
+# system so dpad up toggle works and recoil can be enabled", the file says).
+# On: the same in every game, Sinden's mixed mode, a tap kicks once and a
+# hold keeps kicking (TriggerRecoilNormalOrRepeat 1 with AutoRecoilStartDelay
+# 10, measured on the reference console on 2026-11-28). Gun 2's keys stay
+# off: no world here has a second gun. THE WATCH, at the end, starts the
+# copy again when the switch changes, since Sinden's software reads its
+# settings only as it starts.
+readonly CONSOLE_SETTINGS=/var/lib/cabinetos/config/settings.json
+recoil_word() {
+    local word
+    word=$(sed -n -E 's/.*"lightgun_recoil"[[:space:]]*:[[:space:]]*"([a-z]+)".*/\1/p' \
+        "${CONSOLE_SETTINGS}" 2>/dev/null | head -n 1) || true
+    if [[ "${word}" == on ]]; then echo on; else echo off; fi
+}
+recoil=$(recoil_word)
+if [[ "${recoil}" == on ]]; then
+    set_key IAgreeRecoilTermsInLicense 1
+    set_key EnableRecoil 1
+    set_key TriggerRecoilNormalOrRepeat 1
+    set_key AutoRecoilStartDelay 10
+else
+    set_key IAgreeRecoilTermsInLicense 0
+    set_key EnableRecoil 0
+fi
 set_key EnableRecoilP2 0
-set_key IAgreeRecoilTermsInLicense 0
 set_key IAgreeRecoilTermsInLicenseP2 0
 # Quiet: 2, as shipped, logs every camera frame, about a hundred lines a
 # second; 0 logs its start and nothing after.
@@ -287,6 +312,9 @@ args+=(--ro-bind "${runtime}/input-devices" /proc/bus/input/devices)
 # every 2 seconds the launcher looks:
 #   - at the camera: when its USB device or its capture node is no longer
 #     the one this world was built with, the copy is stopped at once;
+#   - at the console's Light gun recoil switch: when it is no longer what
+#     this copy was started with, the copy is stopped, and its count of
+#     failed starts set to 0, since that is no failure;
 #   - for the camera's capture buffers mapped into a process of this copy,
 #     which Sinden's software has only while it streams from the camera
 #     (measured: a copy that could not have the camera opened it but never
@@ -356,6 +384,10 @@ while [[ -z "${stopping}" ]] && kill -0 "${copy}" 2>/dev/null; do
     [[ -z "${stopping}" ]] || break
     if camera_changed; then
         stop_copy "its camera ${capture} is gone or is a new device"
+    fi
+    if [[ "$(recoil_word)" != "${recoil}" ]]; then
+        echo 0 > "${FAILED_STARTS}"
+        stop_copy "the console's recoil switch is now $(recoil_word)"
     fi
     was=${user}
     was_ticks=${ticks}
