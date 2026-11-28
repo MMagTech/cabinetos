@@ -232,6 +232,10 @@ struct Device {
     // hold has been told (takeCalibrateHold).
     int64_t leftSince = -1;
     bool leftTold = false;
+    // The aim at the middle as of the latest reading, and when it last left
+    // it (parkedLately); -1 for never.
+    bool atMid = false;
+    int64_t leftMidAt = -1;
 };
 
 // ON THE SCREEN: in between on both axes. Sinden's readings off the border's
@@ -249,6 +253,9 @@ bool atMiddle(int x, int y, int minX, int maxX, int minY, int maxY) {
 // The latest reading's class into the time line, and what is older than
 // kSightKeepMs out of it (but the change the window starts in).
 void noteSight(Device& d, int64_t t) {
+    const bool mid = atMiddle(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY);
+    if (d.atMid && !mid) d.leftMidAt = t;
+    d.atMid = mid;
     const bool on = onScreen(d);
     if (d.seen.empty() || d.seen.back().second != on) d.seen.emplace_back(t, on);
     while (d.seen.size() > 1 && d.seen[1].first <= t - kSightKeepMs) d.seen.pop_front();
@@ -662,6 +669,7 @@ Gun gun(int n) {
                          0.0f, 1.0f);
         g.y = std::clamp(static_cast<float>(d.rawY - d.minY) / static_cast<float>(d.maxY - d.minY),
                          0.0f, 1.0f);
+        g.seen = onScreen(d);
         g.buttons = static_cast<uint16_t>(d.held & ~d.keptFromGame & ~kCoin);
         if (coinOn(d.rear, t)) g.buttons |= kCoin;
     }
@@ -725,6 +733,14 @@ bool parked(int n) {
     for (const Device& d : gDevices)
         if (d.slot == n && d.aimFd >= 0)
             return atMiddle(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY);
+    return false;
+}
+
+bool parkedLately(int n, int64_t withinMs) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices)
+        if (d.slot == n && d.aimFd >= 0)
+            return d.atMid || (d.leftMidAt >= 0 && nowMs() - d.leftMidAt <= withinMs);
     return false;
 }
 
@@ -890,6 +906,16 @@ int test() {
         noteSight(d, 12000);
         const size_t at12 = d.seen.size();   // the window from 2000 starts in the first
         noteSight(d, 15000);                 // from 5000: in the second
+        Device m;
+        m.rawX = 16384;
+        m.rawY = 16383;
+        noteSight(m, 100);
+        const bool heldThere = m.atMid && m.leftMidAt == -1;
+        m.rawX = 16500;
+        noteSight(m, 900);
+        check(heldThere && !m.atMid && m.leftMidAt == 900,
+              "the aim held at the middle, and when it leaves it, kept for the shot that let it "
+              "go");
         check(at12 == 3 && d.seen.size() == 2 && d.seen[0].first == 4000 && !d.seen[0].second &&
                   d.seen[1].first == 12000 && d.seen[1].second,
               "only changes are kept, and what is older than ten seconds goes but for the change "

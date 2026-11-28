@@ -946,6 +946,9 @@ struct App {
     // for a press that starts a game (refuseStartWithoutController). Any other
     // controller's press, a key or a click clears it.
     bool lastPressFromRemote = false;
+    // And from a light gun: the calibration screen's last line names the
+    // trigger for a gun and A for a pad (guncalibration.cpp).
+    bool lastPressFromGun = false;
 
 
     // Starting a game from the UI. Everything it needs was decided elsewhere:
@@ -1386,27 +1389,37 @@ struct App {
 
     // THE LIGHT GUNS' CALIBRATION SCREEN (#575 rules 12 and 13,
     // guncalibration.cpp): over everything, a game paused under it while it
-    // is open, as under the pause menu. Its steps are guncalibration.cpp's.
+    // is open, as under the pause menu.
     struct GunCalibration {
-        enum class Step { Closed, Shoot, Sweep, Done, Missed };
-        Step step = Step::Closed;
-        int gun = -1;                // the gun it calibrates; -1 until one shoots
-        // The shot was taken with Sinden's software holding the gun's aim at
-        // the middle: the screen waits for it to let go (Sinden's set).
-        bool waitForSinden = false;
-        int64_t shotAt = 0;          // lightgun::clockMs()
-        // For the log, which tells whether Sinden's software saw the D-pad
-        // held (guncalibration.cpp): when the screen opened from a hold, and
-        // whether the gun's aim has been seen held at the middle since.
-        int64_t heldAt = -1;
-        bool sawHeld = false, saidHeld = false;
-        float along = 0.0f;          // the sweep, 0 to 1
-        bool aimShown = false;       // Done: where the gun lands now
-        float aim[2] = {0, 0};
-        // Opened at a step by a capture (--screen gun-calibration): held there.
+        bool isOpen = false;
+        // Each gun's camera on this screen: waiting for the gun to be aimed
+        // at the screen, being set (guncamera.h's sweep), set, or the border
+        // seen at no exposure. Two, lightgun::kMaxGuns.
+        enum class Camera { Waiting, Setting, Set, Unseen };
+        struct Gun {
+            Camera camera = Camera::Waiting;
+            int64_t waitingSince = 0;   // lightgun::clockMs()
+            // For the log, which tells whether Sinden's software saw the
+            // D-pad held: when this gun's hold opened or reopened the
+            // screen, and whether its aim has been seen held at the middle.
+            int64_t heldAt = -1;
+            bool sawHeld = false, saidHeld = false;
+        } guns[2];
+        // WHAT IT SHOWS, made each frame from the above (or held by a
+        // capture): each gun's crosshair where its latest reading on the
+        // screen puts it, the line under the words, and the last line.
+        struct View {
+            bool aimShown[2] = {};
+            float aim[2][2] = {};
+            enum class Line { None, Setting, Unseen } line = Line::None;
+            enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;
+        } view;
+        // The last line names the trigger to a gun in hand, and A to a pad.
+        bool gunInUse = true;
+        // Opened at a state by a capture (--screen gun-calibration): held there.
         bool capture = false;
         design::Animated shown;
-        bool open() const { return step != Step::Closed; }
+        bool open() const { return isOpen; }
     } gunCal;
 
     // A GAME'S MANUAL, FETCHED (#364): into the `Manuals` folder beside the

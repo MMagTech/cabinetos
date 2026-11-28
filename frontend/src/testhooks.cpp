@@ -82,19 +82,32 @@ void App::openScreenForCapture() {
         settingsScreen.focusCategory(initialTile, initialRow > 0);
     } else if (initialScreen && SDL_strcmp(initialScreen, "gun-calibration") == 0) {
         // `--screen gun-calibration --tile N`: the light guns' calibration
-        // screen at its step N, 0 Shoot, 1 Sweep, 2 Done, 3 Missed
-        // (guncalibration.cpp). Its route needs a gun that shoots, so a
-        // capture opens it at the step and holds it there, with a sweep part
-        // way along and an aim a little off the middle, both made up.
-        using Step = GunCalibration::Step;
-        static constexpr Step kSteps[] = {Step::Shoot, Step::Sweep, Step::Done, Step::Missed};
-        openGunCalibration(0);
+        // screen as it shows (guncalibration.cpp): 0 opening, 1 setting the
+        // camera, 2 done, 3 couldn't see the screen, 4 Sinden calibrating gun
+        // 1 (its crosshair held at the middle), 5 done to a pad. Its route
+        // needs guns that aim, so a capture opens it at the state and holds
+        // it there, with two made-up guns' crosshairs.
+        using View = GunCalibration::View;
+        openGunCalibration(-1);
         gunCal.capture = true;
-        gunCal.step = kSteps[std::clamp(initialTile, 0, 3)];
-        gunCal.along = 0.45f;
-        gunCal.aimShown = true;
-        gunCal.aim[0] = 0.53f;
-        gunCal.aim[1] = 0.46f;
+        View v;
+        const int at = std::clamp(initialTile, 0, 5);
+        const float aims[6][2][2] = {
+            {{0.555f, 0.440f}, {0.380f, 0.600f}}, {{0.540f, 0.455f}, {0.420f, 0.580f}},
+            {{0.502f, 0.497f}, {0.493f, 0.506f}}, {{0, 0}, {0, 0}},
+            {{0.500f, 0.500f}, {0.640f, 0.360f}}, {{0.502f, 0.497f}, {0.493f, 0.506f}},
+        };
+        for (int n = 0; n < 2; ++n) {
+            v.aimShown[n] = at != 3;
+            v.aim[n][0] = aims[at][n][0];
+            v.aim[n][1] = aims[at][n][1];
+        }
+        v.line = at == 1 ? View::Line::Setting : at == 3 ? View::Line::Unseen : View::Line::None;
+        v.prompt = at == 2 || at == 5 ? View::Prompt::Finish
+                   : at == 3          ? View::Prompt::TryAgain
+                                      : View::Prompt::None;
+        gunCal.view = v;
+        gunCal.gunInUse = at != 5;
         gunCal.shown.settle(1.0f);
     } else if (initialScreen && SDL_strcmp(initialScreen, "search") == 0) {
         goToDestination(2);

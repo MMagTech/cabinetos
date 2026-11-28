@@ -189,12 +189,13 @@ it sees the white border at, remembered for each gun and TV, and finds a new
 one by itself when the gun keeps losing the border, as when the room gets
 brighter.
 
-**Calibration.** Settings, Controllers, **Light gun calibration**: shoot the
-middle, then keep aiming at it for a few seconds while the console sets the
-camera. A dot shows where the gun lands. To re-aim the gun itself, **hold its
-D-pad left for three seconds**, anywhere: in a game, the game pauses and the
-same screen opens, and the shot at the middle sets the gun's aim (Sinden's own
-calibration, kept in the gun) as well as its camera. The pump cancels.
+**Calibration.** Settings, Controllers, **Light gun calibration**: each gun's
+crosshair shows where it points. Aim at the target for a few seconds while the
+console sets the camera for the room, then pull the trigger to finish. If the
+crosshair isn't on the target, **hold the gun's D-pad left for three seconds**,
+then aim at the target and pull the trigger: that re-aims the gun (Sinden's own
+calibration, kept in the gun). The hold works anywhere: in a game, the game
+pauses and the same screen opens. The pump leaves.
 
 **Recoil** is off to start: Settings, Controllers, **Light gun recoil**. On,
 it is the same in every game: a tap kicks once and holding the trigger keeps

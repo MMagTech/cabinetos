@@ -1,25 +1,37 @@
-# The light guns' calibration screen: the shot first, the camera after
+# The light guns' calibration screen: crosshairs, the words, the camera set quietly
 
 - **Decided:** Settings' Light gun calibration row and a gun's D-pad held
   left three seconds open one screen (#575 rule 13), anywhere: in the menus,
-  and over a game, which it pauses. It asks for a shot at the middle first,
-  then sweeps the camera while the player keeps aiming there, then shows the
-  gun's aim. The console opens it from the hold it reads on the gun's own
-  keys, and takes the shot as Sinden's calibration only when the gun's aim
-  was held at exactly the middle, waiting for Sinden to let go. While Sinden
-  holds a gun's aim, only that gun can leave the screen or shoot.
+  and over a game, which it pauses. From the moment it opens it shows a
+  target at the middle and a crosshair for each gun plugged in, each gun in
+  its own colour (gun 1 the console's cyan, gun 2 its amber), where the gun
+  points; and the words "Aim at the target with the gun's sights. If the
+  crosshair isn't on the target, hold the D-pad left for 3 seconds, then aim
+  at the target and pull the trigger." Each gun's camera is set quietly once
+  it is aimed at the screen, with one small line, "Setting the camera for
+  this room"; then "Pull the trigger to finish" (Press (A) to finish to a
+  pad), or "Couldn't see the screen" and "Pull the trigger to try again".
+  While Sinden's software holds a gun's aim at the middle after the hold,
+  its crosshair sits there, the words stay the same, its trigger is
+  Sinden's and never the screen's finish, and only that gun can leave.
 - **Date:** 2026-11-28
-- **Why:** while Sinden's software calibrates it holds the aim at the middle,
-  so the camera cannot be judged until the shot ends it; and the shot says
-  which of two guns is calibrating and that it points at the middle. The
-  hold opens the screen in the menus too, since Sinden's software calibrates
-  wherever the hold happens, and an unseen calibration would be set by the
-  gun's next shot wherever it pointed. Reading the hold on the console's own
-  side works whether or not Sinden's software sees the D-pad while the
-  console holds the gun's input devices, which was not known before a gun
-  was in hand: the screen's log says whether the aim was held at the
-  middle.
-  Not over an emulator run as a program yet: none is handed a gun.
+- **Why:** the first form, a shot at the middle to start, then "Keep aiming
+  at the middle", then a dot and "Press (A) to continue", confused MMagTech
+  at the TV that day: nothing showed where the gun pointed while he aimed,
+  "Shoot the middle" read as calibrating the aim when it set the camera, the
+  dot came at the end unexplained, and "Press (A)" means nothing with a gun
+  in hand. He approved this form in its words. It is the console's own setup
+  screen, so it shows crosshairs, which games never do (#575: each core's
+  crosshair goes off, since the gun aims for real). It explains the hold, on
+  this screen only: rule 13's "nothing on the console explains it" still
+  holds in a game, where the hold works with nothing on screen about it.
+  The camera is not judged while Sinden holds an aim, since the reading
+  says nothing of it then. Reading the hold on the console's own side works
+  whether or not Sinden's software sees the D-pad while the console holds
+  the gun's input devices; the screen's log says whether the aim was held
+  at the middle. Not over an emulator run as a program yet: none is handed
+  a gun.
 - **Numbers:** #575, "Sinden light guns: plug in and play gun games
   (waiting on the guns)".
-- **Replaces:** none.
+- **Replaces:** this file's first form, of the same day (a shot at the
+  middle first, then the camera's sweep, then the gun's aim).

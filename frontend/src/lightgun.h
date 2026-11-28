@@ -79,6 +79,9 @@ struct Gun {
     // day within 1% of the screen's height everywhere, uncalibrated, with
     // 0..32767 laid over the whole screen. Meaningful only while present.
     float x = 0.5f, y = 0.5f;
+    // Its latest reading is on the screen, not at its edge (Sight, below):
+    // where it aims is where its camera last saw the border put it.
+    bool seen = false;
     uint16_t buttons = 0;
 };
 
@@ -183,6 +186,9 @@ bool takeCalibrateHold(int* n);
 // step on both axes, where Sinden's software holds the aim while it
 // calibrates.
 bool parked(int n);
+// Or was, within `withinMs`: the shot that sets Sinden's calibration can
+// arrive in the same report as the aim it lets go of.
+bool parkedLately(int n, int64_t withinMs);
 
 // WHERE GUN `n` IS: its USB device in sysfs (its camera hangs on the same hub,
 // guncamera.h), its port (the key that tells guns apart) and its USB id
