@@ -274,17 +274,18 @@ float App::gunBorderEdge(int dh) const {
                   : lightgun::kBorderShare * ui::kCanvasHeight;
 }
 
-// White around the whole screen. Each side reaches as far again past the
-// screen's edge, so the shape's soft edge falls off the screen and the
-// outermost row of pixels is as white as the rest (measured at 4K: 119 of 255
-// when it ended on the edge).
+// White around the whole screen, every pixel of it 255: four exact
+// rectangles (Renderer::fillExact) on the screen's whole pixels, the edge's
+// width in from each side. As four shapes, each soft edge left grey where it
+// crossed another side's white (245, 200, 200, 245 measured in each corner at
+// 4K), the inner edge was soft, and the dither left pixels at 254.
 void App::drawGunBorder(float edge) {
-    const ui::Color white = ui::Color::white(1.0f);
     const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
-    renderer.draw(ui::Rect{-edge, -edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-    renderer.draw(ui::Rect{-edge, h - edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-    renderer.draw(ui::Rect{-edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
-    renderer.draw(ui::Rect{w - edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+    const ui::Color white = ui::Color::white(1.0f);
+    renderer.fillExact(0, 0, w, edge, white);
+    renderer.fillExact(0, h - edge, w, edge, white);
+    renderer.fillExact(0, 0, edge, h, white);
+    renderer.fillExact(w - edge, 0, edge, h, white);
 }
 
 // LIGHT GUNS (#575, lightgun.h). Where their presses go: the menus while
