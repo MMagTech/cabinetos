@@ -159,6 +159,13 @@ the rear left are its B, which most of its games start and pause with. On
 Konami's gun (Area 51, Lethal Enforcers) the pump is its side button. Reload
 by shooting off the screen, or as the game's own manual says.
 
+On the SNES the gun is the Super Scope, two Justifiers in Lethal Enforcers,
+or the M.A.C.S. rifle. On the Super Scope the pump is its cursor button and
+the front right turns its turbo on and off. A game that also wants a
+controller (Yoshi's Safari and Metal Combat for a second player) reads it in
+port 1, and the first gun's Start, coin and D-pad press that controller
+too.
+
 In any other game the gun does nothing but open the pause menu with the rear
 right button. The pause menu answers it as it does a pad: the D-pad moves,
 the trigger selects, the pump goes back.

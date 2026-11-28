@@ -18,7 +18,11 @@ one you install, so you only ever install the newest.
   [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
   PlayStation light-gun games play with the gun too, as Namco's GunCon or
   Konami's gun, whichever the game was made for, and one or two players:
-  Time Crisis, Point Blank, Area 51, Lethal Enforcers and the rest.
+  Time Crisis, Point Blank, Area 51, Lethal Enforcers and the rest. So do
+  SNES ones, as the Super Scope (Super Scope 6, Yoshi's Safari, Battle
+  Clash) or two Justifiers (Lethal Enforcers), and in a game that also
+  wants a controller, the first gun's Start, coin and D-pad press player
+  1's as well.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 
 ## 2026.11.28 {#v2026-11-28}
