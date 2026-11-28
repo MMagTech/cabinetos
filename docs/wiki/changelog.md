@@ -9,7 +9,8 @@ one you install, so you only ever install the newest.
 - **New:** Sinden light guns. Plug in one or two and the light-gun arcade
   games FinalBurn Neo plays start, each gun its player's, the first gun
   plugged in player 1, with a white border around the screen for the gun to
-  aim by. Without a gun they stay greyed, *Needs a light gun*. Sinden's
+  aim by and the picture flat, even in CRT geom or CRT lottes, so shots land
+  where you aim. Without a gun they stay greyed, *Needs a light gun*. Sinden's
   software is already on the console, and each gun sets its own camera for
   your room and TV, and again by itself as the light changes. The trigger
   shoots, the pump is the second button, the front right the third and the

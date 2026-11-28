@@ -28,6 +28,7 @@
 #include "idle.h"
 #include "launch.h"
 #include "linkup_pad.h"
+#include "looks.h"
 #include "netblock.h"
 #include "samenames.h"
 #include "screenview.h"
@@ -347,6 +348,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return arcadematch::changes(argv[i + 1], argv[i + 2]);
         } else if (SDL_strcmp(argv[i], "--screen-view-test") == 0) {
             return screenview::test();
+        } else if (SDL_strcmp(argv[i], "--screen-look-test") == 0) {
+            return screenfx::looksTest();
         } else if (SDL_strcmp(argv[i], "--controls-test") == 0) {
             return controls::test();
         } else if (SDL_strcmp(argv[i], "--netblock-test") == 0) {

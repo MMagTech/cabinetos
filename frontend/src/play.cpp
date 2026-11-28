@@ -863,8 +863,16 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // in the game's own orientation and turned afterwards, as
         // RetroArch does. None chosen, or one that failed to load,
         // draws the picture as before.
+        // A LIGHT-GUN GAME WITH A GUN IN IS DRAWN FLAT (#575,
+        // docs/decisions/2026-11-28-gun-games-drawn-flat.md): the aim is laid
+        // on the flat rectangle the picture is drawn in, so a look that bends
+        // the picture is drawn with its curve at zero, its scanlines, mask
+        // and glow kept (looks.h, Look::flat). The border's own condition,
+        // for every look; any other game is drawn as chosen.
+        static const std::vector<screenfx::Setting> kAsChosen;
         screenfx::Chain& look = screenfx::shared();
-        look.use(screenfx::presetFor(session.platformSlug));
+        look.use(screenfx::presetFor(session.platformSlug),
+                 border ? screenfx::flatFor(session.platformSlug) : kAsChosen);
         GLuint looked = 0;
         if (look.active()) {
             const int rot = static_cast<int>(core.rotation());

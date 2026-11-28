@@ -1207,7 +1207,9 @@ right there and the choice is about a system:
   on by default; the glow has no row and is always on at Strong. The
   shaders are in docs/PROJECT.md, *Shaders, and the glow around the
   picture*, and the glow in
-  docs/decisions/2026-10-04-glow-always-on-at-strong.md.
+  docs/decisions/2026-10-04-glow-always-on-at-strong.md. A look that curves
+  the picture is drawn flat in a light-gun game with a gun in, with no row:
+  docs/decisions/2026-11-28-gun-games-drawn-flat.md.
 
 **Built, #73 ("Pause menu: per-system picture and controller options"), in
 pull request #225 ("Picture quality: one setting for every system, and the

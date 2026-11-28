@@ -156,6 +156,11 @@ controller's place, so a gun and a controller can both be player 1.
 The top bar shows a small gun and its number for each gun plugged in, beside
 the controllers.
 
+**The picture is flat.** In a light-gun game a white border goes around the
+screen for the gun to aim by, and a [screen look](picture.md#screen-looks)
+that curves the picture, CRT geom or CRT lottes, is drawn flat, its scanlines
+kept, so a shot lands where the gun points.
+
 **The camera sets itself.** The console keeps each gun's camera at a setting
 it sees the white border at, remembered for each gun and TV, and finds a new
 one by itself when the gun keeps losing the border, as when the room gets
