@@ -21,9 +21,10 @@ SUBSYSTEM=="input", ATTRS{product}=="SindenLightgun", ENV{LIBINPUT_IGNORE_DEVICE
 # absolute pointer gamescope would move its cursor with) and from SDL as the
 # real guns are; the seat's user, whom the emulator runs as, given access;
 # marked a gun, ID_INPUT_GUN, by which windowsarcadeloader takes a virtual
-# device for a gun at all and sm2-emu takes only the marked ones once any is;
-# and each given an ID_PATH, by which sm2-emu orders guns that hang from no
-# USB device, so gun 1 is its player 1 whatever event node it got.
+# device for a gun at all and sm2-emu finds one at all (udev gives a uinput
+# node no name or model it would know a gun by); and each given an ID_PATH,
+# by which sm2-emu orders guns that hang from no USB device, so gun 1 is its
+# player 1 whatever event node it got.
 SUBSYSTEM=="input", ATTRS{id/vendor}=="1209", ATTRS{id/product}=="cab2", \
   ENV{LIBINPUT_IGNORE_DEVICE}="1", ENV{ID_INPUT_JOYSTICK}="", ENV{ID_INPUT_GUN}="1", \
   ENV{ID_PATH}="cabinetos-light-gun-1", TAG+="uaccess"

@@ -33,9 +33,11 @@
 // WHO MAY READ ONE: the console's user, and only the emulator: a line in
 // system_files/usr/lib/udev/rules.d/72-cabinetos-light-gun.rules gives the
 // seat's user access, keeps gamescope's libinput from it (or its aim would
-// move the pointer), marks it a gun (ID_INPUT_GUN, which windowsarcadeloader
-// takes a virtual device for a gun by), and gives it an ID_PATH that sorts
-// gun 1 first (sm2-emu orders guns by it).
+// move the pointer), marks it a gun (ID_INPUT_GUN, by which
+// windowsarcadeloader takes a virtual device for a gun at all, and sm2-emu
+// finds one at all: udev gives a uinput node no name or model it would know
+// a gun by, seen on the test VM on 2026-11-28), and gives it an ID_PATH that
+// sorts gun 1 first (sm2-emu orders guns by it, seen the same day).
 //
 // BOTH ARE MADE in a light-gun game, whatever is plugged in, before the
 // emulator starts: sm2-emu looks for guns once, so a gun plugged in later
