@@ -206,7 +206,9 @@ int64_t clockMs();
 // Sinden's software in calibration: the gun's aim then stays at exactly the
 // middle of the screen until the trigger sets the calibration or the pump
 // cancels it (measured 2026-11-27). The console sees the hold itself, on the
-// gun's keys, so the screen opens whether or not Sinden's software saw it.
+// gun's keys, so the screen opens whether or not Sinden's software saw it;
+// Sinden's software sees it only where it runs, in a light-gun game and on
+// the calibration screen (gunaim.h).
 constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
 // gun, in the menus or in a game; `*n` is which.

@@ -285,7 +285,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   for MMagTech to judge on the TV. **Built; not yet judged on the TV.**
   - **Light gun calibration** opens the calibration screen: black, the
     border around it, a target at its middle, and a crosshair for each gun
-    plugged in, in its own colour, where it points, from the start. "Aim at
+    plugged in, in its own colour, where it points, once Sinden's software
+    aims it: it runs only in a light-gun game and on this screen, so from
+    the menus about three seconds after the screen opens. "Aim at
     the target with the gun's sights. If the crosshair isn't on the target,
     hold the D-pad left for 3 seconds, then aim at the target and pull the
     trigger." Once a gun is aimed at the screen the console tries its camera
@@ -300,9 +302,11 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     try again", or "Couldn't set the camera" and the same when the console
     could not reach the camera or it refused a setting. The pump or B leaves. A gun's D-pad held left
     three seconds, Sinden's own calibration, opens the same screen in the
-    menus and over a game, which it pauses; its crosshair then sits at the
-    middle until the trigger sets Sinden's calibration, kept in the gun. In a
-    game nothing says so; this screen and the wiki do
+    menus and over a game, which it pauses. In a light-gun game, where
+    Sinden's software runs, its crosshair then sits at the middle until the
+    trigger sets Sinden's calibration, kept in the gun; anywhere else
+    Sinden's software starts as the screen opens, so the hold is made again
+    there. In a game nothing says so; this screen and the wiki do
     (docs/wiki/controllers.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
     MMagTech in its words, 2026-11-28, after the first form confused him at

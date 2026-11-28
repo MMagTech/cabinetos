@@ -144,7 +144,9 @@ one.
 
 Plug in one or two Sinden light guns and play light-gun games: nothing to
 install or set up. The first gun plugged in is player 1's. They can stay
-plugged in while you play anything else. For what each button does, see
+plugged in while you play anything else: Sinden's software, which aims them,
+runs only in light-gun games and on the calibration screen, so other games
+pay nothing for it. For what each button does, see
 [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
 
 Settings, Controllers, **Controllers** lists each as **Light gun** with its
@@ -161,13 +163,14 @@ it sees the white border at, remembered for each gun and TV, and finds a new
 one by itself when the gun keeps losing the border, as when the room gets
 brighter.
 
-**Calibration.** Settings, Controllers, **Light gun calibration**: each gun's
-crosshair shows where it points. Aim at the target for a few seconds while the
-console sets the camera for the room, then pull the trigger to finish. If the
-crosshair isn't on the target, **hold the gun's D-pad left for three seconds**,
-then aim at the target and pull the trigger: that re-aims the gun (Sinden's own
-calibration, kept in the gun). The hold works in the menus and in light-gun
-games too: the game pauses and the same screen opens. The pump leaves.
+**Calibration.** Settings, Controllers, **Light gun calibration**: after a
+few seconds each gun's crosshair shows where it points. Aim at the target for a
+few seconds while the console sets the camera for the room, then pull the
+trigger to finish. If the crosshair isn't on the target, **hold the gun's D-pad
+left for three seconds**, then aim at the target and pull the trigger: that
+re-aims the gun (Sinden's own calibration, kept in the gun). In a light-gun
+game the hold works the same: the game pauses and the same screen opens. In
+the menus the hold opens the screen; hold it again there. The pump leaves.
 
 **Recoil** is off to start: Settings, Controllers, **Light gun recoil**. On,
 it is the same in every game: a tap kicks once and holding the trigger keeps

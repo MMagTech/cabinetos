@@ -2,9 +2,14 @@
 
 - **Decided:** Settings' Light gun calibration row and a gun's D-pad held
   left three seconds open one screen (#575 rule 13), anywhere: in the menus,
-  and over a game, which it pauses. From the moment it opens it shows a
-  target at the middle and a crosshair for each gun plugged in, each gun in
-  its own colour (gun 1 the console's cyan, gun 2 its amber), where the gun
+  and over a game, which it pauses. Sinden's software calibrates on the hold
+  only where it runs, in a light-gun game and on this screen
+  ([sinden-runs-only-while-aimed](2026-11-28-sinden-runs-only-while-aimed.md)):
+  anywhere else the hold opens the screen, and made again there it re-aims
+  the gun. The screen shows a target at the middle and, once Sinden's
+  software aims each gun (about three seconds after the screen opens where
+  it was not running), a crosshair for each gun plugged in, each gun in its
+  own colour (gun 1 the console's cyan, gun 2 its amber), where the gun
   points; and the words "Aim at the target with the gun's sights. If the
   crosshair isn't on the target, hold the D-pad left for 3 seconds, then aim
   at the target and pull the trigger." Each gun's camera is set quietly once

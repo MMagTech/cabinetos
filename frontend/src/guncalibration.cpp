@@ -1,10 +1,15 @@
 // The light guns' calibration screen (#575 rules 12 and 13): over everything,
 // a game paused under it, opened by Settings' Light gun calibration row or by
-// a gun's D-pad held left three seconds, in the menus or in any game.
+// a gun's D-pad held left three seconds, in the menus or in any game. Sinden's
+// software runs while it is open (gunaim.h): opened anywhere but a light-gun
+// game, its copies start as it opens, so the guns aim about three seconds
+// later, and Sinden's software never saw the hold that opened it; the words
+// below ask for it again.
 //
 // WHAT IT SHOWS, the whole time it is open: the border around a black screen,
-// a target at its middle, and a crosshair for each gun plugged in, in that
-// gun's own colour, where the gun points; and the words "Aim at the target
+// a target at its middle, and a crosshair for each gun plugged in that
+// Sinden's software aims, in that gun's own colour, where the gun points;
+// and the words "Aim at the target
 // with the gun's sights. If the crosshair isn't on the target, hold the D-pad
 // left for 3 seconds, then aim at the target and pull the trigger." This is
 // the console's own setup screen, so it shows crosshairs, which games never
