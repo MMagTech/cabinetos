@@ -330,9 +330,11 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
         } else if (SDL_strcmp(argv[i], "--guitar-test") == 0) {
             return guitar::test();
         } else if (SDL_strcmp(argv[i], "--light-gun-test") == 0) {
-            // The guns' rules, then which home games take one.
+            // The guns' rules, which home games take one, and what a core
+            // is answered for them.
             const int guns = lightgun::test();
-            return lightgungames::test() || guns;
+            const int games = lightgungames::test();
+            return cab::Core::gunAnswersTest() || games || guns;
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

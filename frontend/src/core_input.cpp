@@ -530,6 +530,117 @@ void Core::setGun(int n, const GunState& gun) {
     gGuns[n] = gun;
 }
 
+int Core::gunAnswersTest() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    // A game of `core` and `kind` loaded with both guns in, each gun's port
+    // holding its device as loadGame leaves it, and no pad pressed.
+    auto load = [](const char* core, lightgun::Kind kind) {
+        const lightgun::Takes t = lightgun::takes(core, kind);
+        shared().setGuns(t, true, 0b11u);
+        for (unsigned& d : gPortDevice) d = RETRO_DEVICE_JOYPAD;
+        for (int n = 0; n < lightgun::kMaxGuns; ++n)
+            if (t.device[n]) gPortDevice[t.port[n]] = t.device[n];
+        for (PadState& p : gPads) p = {};
+    };
+    auto gun = [](int n, uint16_t buttons, int16_t x = 0, int16_t y = 0) {
+        GunState g;
+        g.present = g.onPicture = true;
+        g.x = x;
+        g.y = y;
+        g.buttons = buttons;
+        gGuns[n] = g;
+    };
+    auto pad = [](int port, unsigned id) { gPads[port].buttons = 1u << id; };
+    auto lg = [](unsigned port, unsigned id) {
+        return inputState(port, RETRO_DEVICE_LIGHTGUN, 0, id);
+    };
+    auto joy = [](unsigned port) {
+        return static_cast<uint16_t>(
+            inputState(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK));
+    };
+    constexpr auto b = [](unsigned id) { return static_cast<uint16_t>(1u << id); };
+
+    // FinalBurn Neo: each gun in its player's own port, with that pad's Start.
+    load("fbneo_libretro", lightgun::Kind::Gun);
+    gun(0, lightgun::kTrigger, -100, 200);
+    gun(1, lightgun::kSecond);
+    pad(0, RETRO_DEVICE_ID_JOYPAD_START);
+    check(lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && lg(0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) == -100 &&
+              lg(0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y) == 200 &&
+              lg(1, RETRO_DEVICE_ID_LIGHTGUN_AUX_A) && lg(1, RETRO_DEVICE_ID_LIGHTGUN_RELOAD) &&
+              !lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && lg(0, RETRO_DEVICE_ID_LIGHTGUN_START) &&
+              joy(0) == b(RETRO_DEVICE_ID_JOYPAD_START),
+          "FinalBurn Neo: gun n answers on port n, its pump the second button and the reload, "
+          "player 1's pad's Start its Start, and the pad presses nothing more");
+
+    // The GunCon: the pump A alone, Start and the front right B.
+    load("pcsx_rearmed", lightgun::Kind::Gun);
+    gun(0, lightgun::kSecond);
+    const bool pumpA = lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A) && !lg(0, RETRO_DEVICE_ID_LIGHTGUN_RELOAD);
+    gun(0, lightgun::kStart);
+    const bool startB = lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_B) && !lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A);
+    gun(0, lightgun::kThird);
+    const bool thirdB = lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_B);
+    check(pumpA && startB && thirdB && joy(0) == 0,
+          "the GunCon: the pump is A and never the reload, Start and the front right are B, and "
+          "no pad is pressed");
+    load("pcsx_rearmed", lightgun::Kind::Justifier);
+    gun(0, lightgun::kStart | lightgun::kSecond);
+    check(lg(0, RETRO_DEVICE_ID_LIGHTGUN_START) && lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A) &&
+              !lg(0, RETRO_DEVICE_ID_LIGHTGUN_RELOAD) && !lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_B),
+          "Konami's gun: Start is Start, the pump its side button and never the reload");
+
+    // The Super Scope in port 2, beside player 1's pad in port 1.
+    load("snes9x", lightgun::Kind::Gun);
+    gun(0, lightgun::kTrigger | lightgun::kStart | lightgun::kLeft, 300, -300);
+    gun(1, lightgun::kStart | lightgun::kCoin);
+    pad(1, RETRO_DEVICE_ID_JOYPAD_SELECT);
+    check(lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && lg(1, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) == 300 &&
+              lg(1, RETRO_DEVICE_ID_LIGHTGUN_START) && !lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+              !lg(1, RETRO_DEVICE_ID_LIGHTGUN_SELECT),
+          "the Super Scope: gun 1 answers on port 2, and player 2's pad presses nothing of it");
+    check(joy(0) == (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_LEFT)) &&
+              !lg(2, RETRO_DEVICE_ID_LIGHTGUN_START),
+          "gun 1's Start and D-pad press player 1's pad in port 1, and never its trigger; gun 2 "
+          "presses nothing and plays no Super Scope");
+    pad(0, RETRO_DEVICE_ID_JOYPAD_B);
+    gGuns[0].present = false;
+    check(joy(0) == b(RETRO_DEVICE_ID_JOYPAD_B),
+          "a real pad in port 1 keeps working, and a gun 1 that went presses nothing");
+
+    // Two Justifiers, in ports 2 and 3; the pump a shot off the picture.
+    load("snes9x", lightgun::Kind::Justifier);
+    gun(0, lightgun::kTrigger);
+    gun(1, lightgun::kSecond);
+    check(lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && lg(2, RETRO_DEVICE_ID_LIGHTGUN_RELOAD) &&
+              !lg(2, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER),
+          "the Justifiers: gun 1 in port 2, gun 2 in port 3, the pump the reload");
+
+    // The rifle has only a trigger: the pump and front right are the pad's.
+    load("snes9x", lightgun::Kind::MacsRifle);
+    gun(0, lightgun::kSecond | lightgun::kThird);
+    check(joy(0) == (b(RETRO_DEVICE_ID_JOYPAD_A) | b(RETRO_DEVICE_ID_JOYPAD_B)) &&
+              !lg(1, RETRO_DEVICE_ID_LIGHTGUN_AUX_A) && !lg(1, RETRO_DEVICE_ID_LIGHTGUN_RELOAD),
+          "the M.A.C.S. rifle: the pump and front right press the pad's A and B, not the rifle");
+
+    // A port whose device is no longer the gun's answers nothing of it.
+    load("snes9x", lightgun::Kind::Gun);
+    gun(0, lightgun::kTrigger | lightgun::kStart);
+    gPortDevice[1] = RETRO_DEVICE_JOYPAD;
+    check(!lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && joy(0) == 0,
+          "a gun whose port holds no gun answers nothing, and presses no pad");
+
+    forgetGuns();
+    for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
+    for (PadState& p : gPads) p = {};
+    std::printf("%s\n", failures ? "light-gun answers test FAILED" : "light-gun answers test passed");
+    return failures ? 1 : 0;
+}
+
 void Core::setRealRemotesFrom(int firstPort) { gRealRemotesFrom = firstPort; }
 
 const std::vector<InputDescriptor>& Core::inputDescriptors(int port) const {

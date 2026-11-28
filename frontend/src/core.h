@@ -433,6 +433,10 @@ public:
     // answered as off the picture with nothing pressed, so a gun that drops
     // off USB and comes back carries on (#575 rule 6).
     void plugGun(int n);
+    // Run by --light-gun-test, with no core loaded: what a core asking a port
+    // for a light gun, or the pad beside one, is answered, for each core's
+    // guns as lightgun::takes gives them.
+    static int gunAnswersTest();
 
     // WHAT EACH PORT'S BUTTONS DO IN THIS GAME, as the core last declared
     // them and in its order: the joypad's ids, index 0, for the four ports
