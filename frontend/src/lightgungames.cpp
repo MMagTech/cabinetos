@@ -135,7 +135,8 @@ lightgun::GunGame find(const std::string& core, const std::string& title,
     const Entry* e = bestIn(gList, system, title, fileStem);
     if (!e) return {};
     std::fprintf(stderr, "[lightgun] %s: a light-gun game by the list (%s %s), %s%s\n",
-                 title.c_str(), system, e->id.c_str(), kindName(e->game.kind),
+                 (title.empty() ? fileStem : title).c_str(), system, e->id.c_str(),
+                 kindName(e->game.kind),
                  e->game.reversed ? ", its buttons the other way round" : "");
     return e->game;
 }
