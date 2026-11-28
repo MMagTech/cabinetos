@@ -65,8 +65,11 @@ namespace cab::standalone {
 
 // HOW AN EMULATOR OF ITS OWN IS HANDED THE LIGHT GUNS in a light-gun game
 // (#575), when it is: one virtual gun per player that it finds and reads
-// itself, laying the aim onto its picture (vgun.h).
-enum class Guns : uint8_t { None, Virtual };
+// itself, laying the aim onto its picture (vgun.h); or each gun's aim on its
+// player's virtual controller's right stick, laid onto the program's picture
+// by the console, with its buttons pressed on that controller (a program that
+// reads no gun of its own, only a stick).
+enum class Guns : uint8_t { None, Virtual, Stick };
 
 struct Emulator {
     // The name the catalog uses for it, the way a libretro row names its core.
@@ -207,9 +210,10 @@ struct Emulator {
     // and closes), after it the game crashed (windowsarcadeloader, #762).
     bool neverQuits;
     // HOW ITS LIGHT-GUN GAMES ARE HANDED THE GUNS (Guns, above): sm2-emu
-    // reads the virtual guns. None for every other, whose games no list marks
-    // a light-gun game, or which no gun reaches yet. Its light-gun games play
-    // only while a gun is plugged in (arcadematch.h).
+    // reads the virtual guns; Supermodel takes each gun on a stick. None for
+    // every other, whose games no list marks a light-gun game, or which no
+    // gun reaches yet. Its light-gun games play only while a gun is plugged
+    // in (arcadematch.h).
     Guns guns;
 };
 
@@ -217,8 +221,25 @@ struct Emulator {
 // one of these (Emulator::guns).
 bool takesGuns(const std::string& core);
 
-// --program-gun-test: what each program's settings say of the guns, with no
-// gun and no program (standalone_guns_test.cpp).
+// WHERE A PROGRAM THAT TAKES EACH GUN ON A STICK (Guns::Stick) DRAWS THE
+// GAME, as a share of the screen, worked out as the program works it out from
+// the settings prepare wrote; and whether it reloads a gun aimed off that
+// picture, which the console then does by holding the gun's second button,
+// as the program does for its own mouse (App::gunsOnSticks).
+struct GunPicture {
+    float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f;
+    bool reloadsOff = false;
+};
+GunPicture gunPicture(const Emulator& e, quality::Level level);
+// A share `u` of the picture's width (or height) as a stick's value: 0 full
+// left (up), 1 full right (down), past either end held there.
+int16_t stickOf(float u);
+// Off the picture, as Linux Loader takes its mouse: within 1% of an edge or
+// past it (sdlInput.c, SDL_EVENT_MOUSE_MOTION).
+bool offPicture(float u, float v);
+
+// --program-gun-test: what each program's settings say of the guns, and the
+// sticks' arithmetic, with no gun and no program (standalone_guns_test.cpp).
 int gunTest();
 
 // The emulator for a catalog core name, or nullptr for an ordinary core.

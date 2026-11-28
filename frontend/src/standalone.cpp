@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -186,7 +187,8 @@ const Emulator kEmulators[] = {
      nullptr, 0, nullptr,
      // notesPlaying: its NVRAM is written straight into the person's folder,
      // through the link standalone_supermodel.cpp makes, as Vita3K's saves are.
-     "zip", "", false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::None},
+     // guns: on the stick, since it reads one mouse and no gun.
+     "zip", "", false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::Stick},
 
     // SEGA CHIHIRO. xemu-chihiro, Tovarichtch's xemu fork, built from source
     // at a pin (cores/build-xemu-chihiro.sh) and in the image at
@@ -554,6 +556,17 @@ bool takesGuns(const std::string& core) {
     return e && e->guns != Guns::None;
 }
 
+GunPicture gunPicture(const Emulator& e, quality::Level level) {
+    if (std::strcmp(e.core, "supermodel") == 0) return supermodelGunPicture(level);
+    return GunPicture{};
+}
+
+int16_t stickOf(float u) {
+    return static_cast<int16_t>(std::lround(std::clamp(u, 0.0f, 1.0f) * 65534.0f) - 32767);
+}
+
+bool offPicture(float u, float v) { return u <= 0.01f || u >= 0.99f || v <= 0.01f || v >= 0.99f; }
+
 std::vector<const Emulator*> all() {
     std::vector<const Emulator*> out;
     for (const Emulator& e : kEmulators) out.push_back(&e);
@@ -643,7 +656,7 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
     if (std::strcmp(e.core, "sm2emu") == 0)
         return prepareSm2emu(e, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "supermodel") == 0)
-        return prepareSupermodel(e, romPath, saveDir, players, level, err);
+        return prepareSupermodel(e, romPath, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "xemu-chihiro") == 0)
         return prepareChihiro(e, saveDir, players, level, missingKeys, err);
     if (std::strcmp(e.core, "linuxloader") == 0)

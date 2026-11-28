@@ -120,10 +120,15 @@ std::string sm2emuGunLines(bool guns);
 void sm2emuArgs(std::vector<std::string>& full, const std::string& dir,
                 const std::string& saveDir, const std::string& romPath);
 
-// Sega Model 3 (standalone_supermodel.cpp).
+// Sega Model 3 (standalone_supermodel.cpp). With `guns`, each player's gun
+// on their virtual controller's right stick (Guns::Stick), and where it draws
+// the game for that (supermodelGunPicture).
 std::string supermodelNvram(const std::string& saveDir);
 bool prepareSupermodel(const Emulator& e, const std::string& romPath, const std::string& saveDir,
-                       int players, quality::Level level, std::string* err);
+                       int players, quality::Level level, bool guns, std::string* err);
+GunPicture supermodelGunPicture(quality::Level level);
+// The same in a window `w` by `h` pixels, in the screen's shape.
+GunPicture supermodelGunPictureIn(int w, int h);
 // Run::start's arguments for Supermodel, as for sm2emuArgs, and before them
 // its working folder, bwrap's --chdir after "bwrap".
 void supermodelArgs(std::vector<std::string>& full, const Emulator& e, const std::string& dir,

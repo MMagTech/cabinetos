@@ -7,6 +7,7 @@
 #include "app.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 
@@ -30,8 +31,18 @@
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
 namespace {
-// Each gun as the game sees it, into its virtual gun, on the gun reader's own
-// thread (lightgun::setFollower).
+// A GUN THAT CHANGED WAKES THE LOOP, when its program takes it on a stick
+// (gunsOnSticks): the loop otherwise waits on a press or a sixtieth of a
+// second, and a gun is no SDL event. Called on the gun reader's thread
+// (lightgun::setFollower); one wake waits at a time.
+std::atomic<bool> gGunWake{false};
+void wakeForGuns(int, const lightgun::Gun&) {
+    if (gGunWake.exchange(true)) return;
+    static const Uint32 type = SDL_RegisterEvents(1);
+    SDL_Event e{};
+    e.type = type;
+    SDL_PushEvent(&e);
+}
 void gunIntoVirtual(int n, const lightgun::Gun& g) { cab::vgun::set(n, g); }
 }  // namespace
 
@@ -58,11 +69,13 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     //
     // A LIGHT-GUN GAME IN A PROGRAM THAT TAKES THE GUNS (#575, Emulator::guns)
     // gets both guns, plugged in or not, so one plugged in mid-game finds its
-    // player's: two virtual guns made before it starts (vgun.h). In any other
-    // game a gun plays nothing.
+    // player's: two virtual guns made before it starts (vgun.h), or, for a
+    // program that takes each gun on a stick, a virtual controller for each
+    // gun's player too. In any other game a gun plays nothing.
     using cab::standalone::Guns;
     const bool guns = launchJob.lightGunGame && emu.guns != Guns::None;
-    const int pads = std::max(1, players::count());
+    const int pads = std::max(guns && emu.guns == Guns::Stick ? lightgun::kMaxGuns : 1,
+                              players::count());
     if (!cab::vpad::open(pads, emu.motion, emu.dualsense, emu.onlyPlayerOneTilts, emu.guitars,
                          emu.dpadOnStick,
                          cab::standalone::turnsArcadePads(emu, launchJob.romPath))) {
@@ -71,6 +84,11 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     }
     if (guns && emu.guns == Guns::Virtual && cab::vgun::open())
         lightgun::setFollower(gunIntoVirtual);
+    if (guns && emu.guns == Guns::Stick) {
+        standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
+        standaloneGunAimed[0] = standaloneGunAimed[1] = false;
+        lightgun::setFollower(wakeForGuns);
+    }
     bool missingKeys = false;
     std::string err;
     // THE GAME'S PICTURE QUALITY (#63), its own choice or the console's.
@@ -198,9 +216,12 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     session.entryPath = launchJob.entryPath;
     session.pictureFixed = !cab::standalone::hasPictureLevels(emu, launchJob.romPath);
     session.gunProgram = guns;
+    if (guns && emu.guns == Guns::Stick)
+        standaloneGunPicture = cab::standalone::gunPicture(emu, level);
     if (guns)
-        std::fprintf(stderr, "[lightgun] %s is a light-gun game, handed the guns as virtual guns\n",
-                     launchJob.title.c_str());
+        std::fprintf(stderr, "[lightgun] %s is a light-gun game, handed the guns %s\n",
+                     launchJob.title.c_str(),
+                     emu.guns == Guns::Virtual ? "as virtual guns" : "on its players' sticks");
     // The pill when its save came from another device, drawn over the game
     // as any pill is.
     if (elsewhere) menuNotice.say(kContinuingElsewhere, Tone::Info);
@@ -348,9 +369,10 @@ void App::openStandaloneMenu() {
     if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return;
     standaloneRun.freeze();
     cab::vpad::releaseAll();
-    // The guns let go too, at once; the reader's own let-go follows within
-    // 50 ms.
+    // The guns let go too: the reader's own let-go follows within 50 ms, and
+    // what a stick's player held is held no more.
     cab::vgun::releaseAll();
+    standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
     // The pointer's fingers come off with everything else, and an L3 held
     // back is neither a click nor a long press now.
     cab::vtouch::liftAll();
@@ -530,11 +552,14 @@ bool App::watchStandalone(float dt) {
         // height from its edge (in a 4:3 game on a wide screen, only at the
         // top and the bottom); the gun aims at the whole screen and the
         // program lays that onto its picture, so the aim is unchanged.
+        const cab::standalone::Emulator* program = standaloneRun.emulator();
         if (session.gunProgram && !session.gunBorder && lightgun::plugged()) {
             session.gunBorder = true;
             pointer.dirty = std::max(pointer.dirty, 3);
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
         }
+        if (session.gunProgram && program && program->guns == cab::standalone::Guns::Stick)
+            gunsOnSticks();
     }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
@@ -849,11 +874,65 @@ void App::endPointer() {
     pointer = Pointer{};
 }
 
+// --- Light guns on a program's sticks (#575) ----------------------------------
+//
+// A PROGRAM THAT READS NO GUN OF ITS OWN, only a pad's stick (Guns::Stick),
+// takes each gun on its player's virtual controller: the aim on the right
+// stick, laid onto where the program draws the game (standaloneGunPicture,
+// asked of the program's own file at the start), the left edge of the
+// picture full left and its top full up, a gun aimed off it held at the
+// edge; and its buttons pressed on that controller, the trigger as the south
+// face button, the pump as the east, the front right as the west, the rear
+// buttons as Start and Select, the D-pad as the d-pad: the buttons the
+// program's settings give its gun. Where the program reloads a mouse aimed
+// off its picture, a gun aimed off it holds the pump too
+// (GunPicture::reloadsOff). A gun that goes lets go, and its stick goes back
+// to the middle, so a pad on that player aims again. Called every frame of
+// the game and woken by a gun that changed (wakeForGuns).
+void App::gunsOnSticks() {
+    gGunWake = false;
+    static constexpr struct {
+        lightgun::Button gun;
+        SDL_GamepadButton pad;
+    } kPress[] = {
+        {lightgun::kTrigger, SDL_GAMEPAD_BUTTON_SOUTH}, {lightgun::kSecond, SDL_GAMEPAD_BUTTON_EAST},
+        {lightgun::kThird, SDL_GAMEPAD_BUTTON_WEST},    {lightgun::kStart, SDL_GAMEPAD_BUTTON_START},
+        {lightgun::kCoin, SDL_GAMEPAD_BUTTON_BACK},     {lightgun::kUp, SDL_GAMEPAD_BUTTON_DPAD_UP},
+        {lightgun::kDown, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+        {lightgun::kLeft, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+        {lightgun::kRight, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
+    };
+    const cab::standalone::GunPicture& pic = standaloneGunPicture;
+    for (int n = 0; n < lightgun::kMaxGuns; ++n) {
+        const lightgun::Gun g = lightgun::gun(n);
+        uint16_t held = g.present ? g.buttons : 0;
+        if (g.present) {
+            const float u = pic.w > 0.0f ? (g.x - pic.x) / pic.w : 0.5f;
+            const float v = pic.h > 0.0f ? (g.y - pic.y) / pic.h : 0.5f;
+            if (pic.reloadsOff && cab::standalone::offPicture(u, v)) held |= lightgun::kSecond;
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, cab::standalone::stickOf(u));
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, cab::standalone::stickOf(v));
+            standaloneGunAimed[n] = true;
+        } else if (standaloneGunAimed[n]) {
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, 0);
+            standaloneGunAimed[n] = false;
+        }
+        for (const auto& k : kPress) {
+            const bool now = (held & k.gun) != 0;
+            if (now != ((standaloneGunHeld[n] & k.gun) != 0)) cab::vpad::button(n, k.pad, now);
+        }
+        standaloneGunHeld[n] = held;
+    }
+}
+
 // THE GUNS AN EMULATOR OF ITS OWN WAS HANDED end with its game: nothing told
 // of them any more, and the virtual guns gone.
 void App::endProgramGuns() {
     lightgun::setFollower(nullptr);
     cab::vgun::close();
+    standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
+    standaloneGunAimed[0] = standaloneGunAimed[1] = false;
 }
 
 // THE DOTS AND THE DIM, ON THIS WINDOW OVER THE GAME, and nothing else: it

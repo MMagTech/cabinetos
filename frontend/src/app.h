@@ -993,6 +993,12 @@ struct App {
     // The dim this window last drew over the game in play (drawOverGame), so
     // a frame is drawn only while it changes.
     float standaloneDimDrawn = 0.0f;
+    // A LIGHT-GUN GAME IN A PROGRAM THAT TAKES EACH GUN ON A STICK
+    // (cab::standalone::Guns::Stick): where it draws the game, and what each
+    // gun last pressed on its player's virtual controller (gunsOnSticks).
+    cab::standalone::GunPicture standaloneGunPicture;
+    uint16_t standaloneGunHeld[2] = {0, 0};
+    bool standaloneGunAimed[2] = {false, false};
     // The shortcut button's tap, per player, as the in-process path reads it:
     // down, and whether anything else was pressed while it was, and by which
     // pad: a hold whose pad left is dropped, not released (ShortcutHold).
@@ -2485,6 +2491,7 @@ struct App {
     void showPointer(bool on, int player);
     void endPointer();
     void drawOverGame();
+    void gunsOnSticks();
     void endProgramGuns();
     // play.cpp
     void followRemotesInGame();
