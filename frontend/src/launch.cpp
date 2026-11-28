@@ -878,8 +878,15 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // A LIGHT-GUN GAME ON A CORE THAT TAKES A GUN (#575): each gun plugged
     // in now goes into its player's port, gun 1 into port 1 and gun 2 into
     // port 2, in place of a pad; one plugged in later goes in then
-    // (App::followGunsInGame).
-    c.gunDevice = launchJob.lightGunGame ? lightgun::deviceFor(launchJob.coreName) : 0;
+    // (App::followGunsInGame). An arcade game is one by its emulator's list
+    // (arcadematch.h); a PlayStation 2 game by PCSX2's own GunCon 2 table,
+    // from its disc code (ps2::gunGame).
+    const bool gunGame = launchJob.lightGunGame ||
+                         (launchJob.coreName == "pcsx2" && ps2::gunGame(launchJob.titleId));
+    if (gunGame && !launchJob.lightGunGame)
+        std::fprintf(stderr, "[ps2] %s is a GunCon 2 game in PCSX2's own list\n",
+                     launchJob.titleId.c_str());
+    c.gunDevice = gunGame ? lightgun::deviceFor(launchJob.coreName) : 0;
     c.core.setGunDevice(c.gunDevice, lightgun::plugged());
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));

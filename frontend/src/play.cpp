@@ -265,6 +265,27 @@ void App::followRemotesInGame() {
     else if (playing || overlayOpen) toggleOverlay();
 }
 
+// THE LIGHT GUN'S BORDER (#575 rule 9): 2% of the screen's height, in whole
+// pixels of the screen it is drawn on.
+float App::gunBorderEdge(int dh) const {
+    return dh > 0 ? std::round(lightgun::kBorderShare * static_cast<float>(dh)) /
+                        (static_cast<float>(dh) / ui::kCanvasHeight)
+                  : lightgun::kBorderShare * ui::kCanvasHeight;
+}
+
+// White around the whole screen. Each side reaches as far again past the
+// screen's edge, so the shape's soft edge falls off the screen and the
+// outermost row of pixels is as white as the rest (measured at 4K: 119 of 255
+// when it ended on the edge).
+void App::drawGunBorder(float edge) {
+    const ui::Color white = ui::Color::white(1.0f);
+    const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
+    renderer.draw(ui::Rect{-edge, -edge, w + 2.0f * edge, 2.0f * edge, 0, white});
+    renderer.draw(ui::Rect{-edge, h - edge, w + 2.0f * edge, 2.0f * edge, 0, white});
+    renderer.draw(ui::Rect{-edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+    renderer.draw(ui::Rect{w - edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+}
+
 // LIGHT GUNS (#575, lightgun.h). Where their presses go: the menus while
 // nothing plays, the pause menu is up, or a loaded state waits on "Press (A)
 // to continue", which the trigger answers as a pad's A does; the game
@@ -273,7 +294,8 @@ void App::followRemotesInGame() {
 // rear right button held a second opens the pause menu in every game, an
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
-// player's port, and once a gun has been in, the border stays for the game.
+// player's port, and once a gun has been in, the border stays for the game;
+// PCSX2's own window is fitted inside it then (fitPs2WindowInBorder).
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -291,6 +313,7 @@ void App::followGunsInGame() {
         if (plugged && !session.gunBorder) {
             session.gunBorder = true;
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
+            fitPs2WindowInBorder();
         }
     }
     if (!lightgun::takePauseHold()) return;
@@ -556,7 +579,9 @@ bool App::readGameInput(cab::Core& core) {
     }
     // THE LIGHT GUNS (#575), in a light-gun game on a core that takes them:
     // gun n in port n, its aim laid onto the picture where it was drawn last
-    // frame. In any other game a gun plays nothing.
+    // frame (by this window, or by PCSX2 in its own: followPs2Picture). In any
+    // other game a gun plays nothing.
+    followPs2Picture();
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
         if (session.gunDevice) {
@@ -657,6 +682,12 @@ bool App::readGameInput(cab::Core& core) {
 // menu over Mario Kart in Eden and stayed after Resume. That
 // emulator draws its own picture; this window draws none of it.
 void App::drawGamePicture(cab::Core& core, int dh) {
+    // PCSX2 IN ITS OWN WINDOW draws the game (ps2window.cpp); over it, in a
+    // light-gun game once a gun has come, this window draws the border.
+    if (playing && ps2Window && session.gunDevice && session.gunBorder) {
+        drawGunBorder(gunBorderEdge(dh));
+        return;
+    }
     if (playing && core.texture() && core.frameWidth() > 0) {
         // Integer-scaled and centred. A Game Boy is 160x144 and its
         // pixels were each a deliberate choice; scaling by 6.4 makes
@@ -739,11 +770,7 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // has been plugged in (followGunsInGame). The picture is drawn inside
         // it, by the same rule as always, in what the border leaves.
         const bool border = session.gunDevice && session.gunBorder;
-        const float edge = border
-                               ? (dh > 0 ? std::round(lightgun::kBorderShare * dh) /
-                                               (static_cast<float>(dh) / ui::kCanvasHeight)
-                                         : lightgun::kBorderShare * ui::kCanvasHeight)
-                               : 0.0f;
+        const float edge = border ? gunBorderEdge(dh) : 0.0f;
         const float roomW = ui::kCanvasWidth - 2.0f * edge;
         const float roomH = ui::kCanvasHeight - 2.0f * edge;
         float scale = std::min(roomW / (shownRows * shownAspect), roomH / shownRows);
@@ -850,16 +877,7 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // screen sheet and no glow in the bars, so the border is the one
         // bright frame the gun's camera looks for (rule 9).
         if (border) {
-            // Each side reaches as far again past the screen's edge, so the
-            // shape's soft edge falls off the screen and the outermost row of
-            // pixels is as white as the rest (measured at 4K: 119 of 255
-            // when it ended on the edge).
-            const ui::Color white = ui::Color::white(1.0f);
-            const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
-            renderer.draw(ui::Rect{-edge, -edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-            renderer.draw(ui::Rect{-edge, h - edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-            renderer.draw(ui::Rect{-edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
-            renderer.draw(ui::Rect{w - edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+            drawGunBorder(edge);
             linkupTellPlace(px, py, dw, dh);
             return;
         }

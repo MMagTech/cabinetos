@@ -620,8 +620,14 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // at our pin), and with it reads the aim as libretro's screen position and
 // fire 1, fire 2, fire 3, fire 4, Start, coin and the D-pad from the light gun
 // (retro_input.cpp, GameInpSpecialOne).
+//
+// PCSX2 is no libretro core: its gun is the GunCon 2 in a USB port of the
+// PlayStation 2's (ps2.h, frontend/ps2/CabinetPS2Gun.cpp), told the same aim
+// and buttons through Core::setGun. Libretro's light gun stands for it here
+// only as "this emulator takes a gun".
 unsigned deviceFor(const std::string& core) {
     if (core == "fbneo_libretro") return RETRO_DEVICE_LIGHTGUN;
+    if (core == "pcsx2") return RETRO_DEVICE_LIGHTGUN;
     return 0;
 }
 
@@ -841,6 +847,8 @@ int test() {
     // ---- Which emulators get a gun
     check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
           "FinalBurn Neo is given libretro's light gun");
+    check(deviceFor("pcsx2") == RETRO_DEVICE_LIGHTGUN,
+          "PCSX2 takes a gun, as its GunCon 2");
     check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
           "no other emulator is given a gun yet");
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&

@@ -1,13 +1,16 @@
 // The PS2 window (#226): PCSX2 drawing into a window of its own under
 // gamescope, opened before the load and closed after the unload, and the
 // frame over it, where this window draws only what is over the game
-// (#398, restructure batch f).
+// (#398, restructure batch f); and a light gun's border and aim with it
+// (#575).
 
 #include "app.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
+#include "lightgun.h"
 #include "overlaywin.h"
 #include "ps2.h"
 
@@ -51,6 +54,48 @@ void App::openPs2Window() {
     std::fprintf(stderr, "[ps2] its own window 0x%lx, %dx%d\n", xid, w, h);
 }
 
+// THE LIGHT GUN'S BORDER OVER PCSX2's OWN WINDOW (#575 rule 9), once it is
+// up (followGunsInGame): the window is made the screen's width and the height
+// the border leaves, which gamescope shows unscaled in the middle of the
+// screen, and this window, over it, draws the border round the whole screen
+// (frameOverPs2Window, drawGamePicture). PCSX2's picture is then inside the
+// border at the top and bottom; at the sides it is narrower than the window
+// by more than the border at any shape up to 16:9. PCSX2 follows the new size
+// itself at its next picture, when it finds its swap chain out of date.
+void App::fitPs2WindowInBorder() {
+    if (!ps2Window) return;
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    const int edge = static_cast<int>(std::lround(gunBorderEdge(h) * h / ui::kCanvasHeight));
+    if (w <= 0 || h <= 4 * edge) return;
+    SDL_SetWindowFullscreen(ps2Window, false);
+    SDL_SetWindowSize(ps2Window, w, h - 2 * edge);
+    SDL_SetWindowPosition(ps2Window, 0, edge);
+    ps2WindowArea[0] = 0.0f;
+    ps2WindowArea[1] = static_cast<float>(edge) / static_cast<float>(h);
+    ps2WindowArea[2] = 1.0f;
+    ps2WindowArea[3] = static_cast<float>(h - 2 * edge) / static_cast<float>(h);
+    ps2ClearFrames = 30;
+    std::fprintf(stderr, "[ps2] its window inside the light gun's border: %dx%d, %d px from the top\n",
+                 w, h - 2 * edge, edge);
+}
+
+// WHERE PCSX2's PICTURE IS ON THE SCREEN, for a light gun's aim (#575): PCSX2
+// says where it drew it in its window (ps2::gunPicture), laid onto where its
+// window is. Only with PCSX2 in its own window; otherwise this window draws
+// the picture and knows (drawGamePicture). The last place stays while PCSX2
+// has none to give.
+void App::followPs2Picture() {
+    if (!ps2Window || !session.gunDevice) return;
+    float p[4];
+    if (!ps2::gunPicture(p)) return;
+    const float* a = ps2WindowArea;
+    gunPicture[0] = a[0] + p[0] * a[2];
+    gunPicture[1] = a[1] + p[1] * a[3];
+    gunPicture[2] = p[2] * a[2];
+    gunPicture[3] = p[3] * a[3];
+}
+
 // After the game has stopped, which is when PCSX2 has let go of it.
 void App::closePs2Window() {
     if (!ps2Window) return;
@@ -61,6 +106,8 @@ void App::closePs2Window() {
     SDL_ShowWindow(window);
     renderer.setTransparentBackground(false);
     ps2InputOurs = false;
+    ps2WindowArea[0] = ps2WindowArea[1] = 0.0f;
+    ps2WindowArea[2] = ps2WindowArea[3] = 1.0f;
 }
 
 // OVER PCSX2'S OWN WINDOW (#226) this window draws only what is over
@@ -69,7 +116,9 @@ void App::closePs2Window() {
 // own, so gamescope shows PCSX2's picture straight and this loop does
 // not render 4K for nobody; the game above (pads, sound) still runs
 // every pass. The menu has the controllers while it is up, so a press
-// meant for it never reaches the game.
+// meant for it never reaches the game. In a light-gun game whose border
+// is up, the frames left clear keep the border (#575 rule 9), drawn as
+// four white bands of whole pixels, and gamescope keeps showing it.
 // True when this frame is done: the frame loop goes straight to the next.
 bool App::frameOverPs2Window() {
     if (ps2Window && playing) {
@@ -89,6 +138,21 @@ bool App::frameOverPs2Window() {
                 glDisable(GL_SCISSOR_TEST);
                 glClearColor(0, 0, 0, 0);
                 glClear(GL_COLOR_BUFFER_BIT);
+                if (session.gunDevice && session.gunBorder) {
+                    int w = 0, h = 0;
+                    SDL_GetWindowSizeInPixels(window, &w, &h);
+                    const int e =
+                        static_cast<int>(std::lround(gunBorderEdge(h) * h / ui::kCanvasHeight));
+                    glEnable(GL_SCISSOR_TEST);
+                    glClearColor(1, 1, 1, 1);
+                    const int bands[4][4] = {{0, 0, w, e}, {0, h - e, w, e}, {0, 0, e, h},
+                                             {w - e, 0, e, h}};
+                    for (const auto& b : bands) {
+                        glScissor(b[0], b[1], b[2], b[3]);
+                        glClear(GL_COLOR_BUFFER_BIT);
+                    }
+                    glDisable(GL_SCISSOR_TEST);
+                }
                 SDL_GL_SwapWindow(window);
             } else {
                 // Until the next press or 4 ms: the pads are read again

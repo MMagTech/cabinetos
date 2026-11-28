@@ -119,6 +119,11 @@ namespace CabinetPS2
 		/// from the player holding one as the game starts (frontend/src/guitar.h).
 		bool guitar[2] = {false, false};
 
+		/// Which of the two USB ports holds a GunCon 2 (CabinetPS2Gun.cpp):
+		/// in a gun game (IsGunGame), each port whose gun is plugged in as
+		/// the game starts, gun 1 in port 1 and gun 2 in port 2. A gun that
+		/// comes later is PlugGun's.
+		bool gun[2] = {false, false};
 	};
 
 	/// The finished picture, as the GS produced it.
@@ -206,6 +211,48 @@ namespace CabinetPS2
 	/// Hands a controller's state to the running game. Safe from any thread;
 	/// it is applied on PCSX2's own CPU thread between frames.
 	void SetPad(unsigned port, const Pad& pad);
+
+	/// A LIGHT GUN, AS THE GUNCON 2 IN A USB PORT (#575, CabinetPS2Gun.cpp),
+	/// in the shape the frontend already works out for every emulator
+	/// (frontend/src/lightgun.h): whether it is plugged in, whether it aims
+	/// at the game's picture and where, 0 to 1 across and down PCSX2's
+	/// picture, and its buttons, one bit each, in lightgun.h's order.
+	struct Gun
+	{
+		bool present = false;
+		bool onPicture = false;
+		float x = 0, y = 0;
+		uint32_t buttons = 0;
+	};
+	enum : uint32_t
+	{
+		kGunTrigger = 1u << 0,
+		kGunSecond = 1u << 1, // the pump, and the front left button
+		kGunThird = 1u << 2,  // the front right button
+		kGunStart = 1u << 3,  // the rear left button
+		kGunCoin = 1u << 4,   // the rear right button, as a game is given it
+		kGunUp = 1u << 5,
+		kGunDown = 1u << 6,
+		kGunLeft = 1u << 7,
+		kGunRight = 1u << 8,
+	};
+
+	/// Whether `serial` (a disc code, `SLUS-20219`) is a game PCSX2's own
+	/// GunCon 2 table names, read from its source at our pin.
+	bool IsGunGame(const std::string& serial);
+
+	/// The gun in `port`, 0 or 1, this frame. Safe from any thread; applied on
+	/// PCSX2's CPU thread between frames, only to a port holding a GunCon 2.
+	void SetGun(unsigned port, const Gun& gun);
+
+	/// A gun that came mid-game: its port is given a GunCon 2 between the
+	/// next two frames, if it has none. Safe from any thread.
+	void PlugGun(unsigned port);
+
+	/// Where PCSX2 drew its picture in its window, as a share of the window,
+	/// last frame, while a port holds a GunCon 2. False before the first
+	/// picture and with no gun.
+	bool GunPicture(float* x, float* y, float* w, float* h);
 
 	/// Drains the sound made since the last call, as interleaved 16-bit stereo
 	/// — the same shape and the same contract as `Core::drainAudio()`, so the

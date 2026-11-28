@@ -61,6 +61,15 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
     // as the game starts.
     for (int port = 0; port < 2; ++port) ps2::setGuitar(port, guitar::seated(port) != nullptr);
 
+    // LIGHT GUNS (#575): in a light-gun game, a GunCon 2 in the USB port of
+    // each gun plugged in now, gun 1 in port 1 and gun 2 in port 2
+    // (Core::setGunDevice); none in any other game, so a player with pads
+    // only finds nothing changed. A gun that comes later is plugGun's.
+    const unsigned guns = gGunDevice ? gGunPorts & 3u : 0u;
+    ps2::setGuns(guns);
+    for (unsigned port = 0; port < 4; ++port)
+        gPortDevice[port] = (guns >> port) & 1u ? gGunDevice : RETRO_DEVICE_NONE;
+
     if (!ps2::startGame(romPath, biosDir, saveDir, stem + ".ps2", scratchDir,
                         gPs2ResourcesDir, gPs2Upscale, gPs2Anisotropy, gPs2Widescreen,
                         gPs2DiscCode)) {
