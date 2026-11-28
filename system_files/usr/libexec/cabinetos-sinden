@@ -375,7 +375,11 @@ stop_copy() {
 bwrap "${args[@]}" /usr/bin/mono "${SINDEN}/LightgunMono.exe" &
 copy=$!
 stopping=""
-trap 'stopping=1; kill -TERM "${copy}" 2>/dev/null' TERM INT HUP
+# Stopped by the unit: systemd sends every process of the unit SIGTERM at
+# once, so the copy is often gone before this runs, and a failed kill under
+# set -e ended the launcher with 1, the unit "failed" at a stop (one copy stop
+# in six, measured on the reference console, 2026-11-28).
+trap 'stopping=1; kill -TERM "${copy}" 2>/dev/null || true' TERM INT HUP
 user=""
 ticks=0
 bad=0
