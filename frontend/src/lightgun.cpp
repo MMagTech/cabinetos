@@ -708,6 +708,23 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     return t;
 }
 
+std::map<std::string, std::string> coreOptions(const std::string& core, bool gunGame) {
+    if (!gunGame) return {};
+    // BEETLE SATURN LAYS THE AIM RIGHT ONLY ON A WHOLE PICTURE: it moves the
+    // aim down by the picture's height less 240 lines (input.c at our pin,
+    // offset_y, "empirical-guesswork"), where the picture begins at the first
+    // line it shows. Right for a PAL picture from line 16, its default, and
+    // for an NTSC one of all 240 lines; its own NTSC default shows lines 8 to
+    // 231, and put every shot 24 lines high, a tenth of the picture, in
+    // Virtua Cop 2 and The House of the Dead (measured on the A9 with the
+    // core's crosshair, 2026-11-28). Shown whole, the aim landed within 0.2%
+    // of the screen at four points. The cost is the eight lines above and
+    // below a 224-line game, black on the Saturn, in its gun games only.
+    if (core == "beetle_saturn")
+        return {{"beetle_saturn_initial_scanline", "0"}, {"beetle_saturn_last_scanline", "239"}};
+    return {};
+}
+
 // THE MASTER SYSTEM'S LIGHT PHASER GAMES: the thirteen Batocera's gamesdb.xml
 // marks as gun games (batocera-emulationstation 7772b79f, 2026-11-08), each
 // dump of them No-Intro lists (libretro-database's "Sega - Master System -
@@ -1010,6 +1027,13 @@ int test() {
                   takes("flycast", "arcade", false).device == RETRO_DEVICE_LIGHTGUN,
               "Flycast is given libretro's light gun, for the Dreamcast and the arcade boards "
               "alike");
+        const auto saturnOpts = coreOptions("beetle_saturn", true);
+        check(saturnOpts.size() == 2 && saturnOpts.at("beetle_saturn_initial_scanline") == "0" &&
+                  saturnOpts.at("beetle_saturn_last_scanline") == "239" &&
+                  coreOptions("beetle_saturn", false).empty() &&
+                  coreOptions("flycast", true).empty(),
+              "a Saturn gun game shows all 240 lines, where Beetle Saturn's aim lands right, and "
+              "no other game gets an option of the gun's");
         const Takes opera = takes("opera", "3do", true);
         check(opera.device == RETRO_DEVICE_LIGHTGUN && opera.padPort == 1 && opera.triggerOnly,
               "Opera is given the 3DO's light gun in the gun's player's port, the pad beside it "

@@ -155,9 +155,9 @@ A mouse works too: point and click.
 
 In a home system's light-gun game (Sega Saturn, Dreamcast, 3DO) the first gun
 takes player 1's place and the second player 2's, and a pad there keeps its
-Start. Which games those are comes from Batocera's list of gun games. Saturn
-gun games have their own gun setting in their options; in the American ones
-the shots land a little high until you set it. A 3DO gun has only a trigger
+Start. Which games those are comes from Batocera's list of gun games. A
+Saturn gun game shows the whole picture, eight more lines at the top and
+bottom, where the gun aims true. A 3DO gun has only a trigger
 and an Option button (the rear right), so in a 3DO gun game the first gun's
 Start, D-pad, pump and front right press a pad beside it, which your own pad
 plays too; the shots land a little to the left until you use Calibrate in the

@@ -53,6 +53,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 
 namespace lightgun {
@@ -169,6 +170,11 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
 // other platform, a file that cannot be read, and every other game.
 bool listedGunGame(const std::string& platformSlug, const std::string& romPath);
 bool phaserGame(uint32_t crc);
+
+// A LIGHT-GUN GAME'S OWN CORE OPTIONS (#575), laid over the core's others
+// as the game loads (launch.cpp): none for any other game, and none for most
+// cores. Beetle Saturn's whole picture, where its aim lands right.
+std::map<std::string, std::string> coreOptions(const std::string& core, bool gunGame);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the

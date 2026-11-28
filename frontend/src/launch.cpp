@@ -116,6 +116,10 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         for (const auto& kv : vectrexsheets::coreOptions(job.coreName, job.platformSlug,
                                                          job.md5, job.title, fsName))
             opts[kv.first] = kv.second;
+        // A light-gun game's own (#575, lightgun.h): a Saturn gun game's whole
+        // picture, where the gun's aim lands right.
+        for (const auto& kv : lightgun::coreOptions(job.coreName, job.lightGunGame))
+            opts[kv.first] = kv.second;
         core.setOptionOverrides(opts);
         quality::logApplied(job.coreName, job.romId, level);
     }

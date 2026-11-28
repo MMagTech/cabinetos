@@ -19,8 +19,7 @@ one you install, so you only ever install the newest.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** Sinden light guns in Sega Saturn gun games, such as Virtua Cop 1
   and 2 and The House of the Dead. Plug in a gun and it takes player 1's
-  place, a second gun player 2's. In the American games the shots land a
-  little high until you set the gun up in the game's own options.
+  place, a second gun player 2's.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** Sinden light guns in Naomi and Atomiswave gun games, such as The
   House of the Dead 2, Confidential Mission and Ranger Mission, and in
