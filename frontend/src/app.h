@@ -1121,13 +1121,11 @@ struct App {
     // Each is the pad itself (its key) or the Remote (its address), so a number
     // closing up (P3 becoming P2) slides rather than swaps. The bar coming
     // back (from a game, a game's page) lays it out at once: nothing slides
-    // that was not seen to change. A light gun's (#575) is its number, and
-    // its place is kept, drawn as nothing, while gun 2 is in without gun 1.
+    // that was not seen to change. A light gun's (#575) is its USB port.
     struct BatteryEntry {
-        std::string id;   // "pad:<key>", "wii:<address>" or "gun:<number>"
+        std::string id;   // "pad:<key>", "wii:<address>" or "gun:<port>"
         std::string label;
         battery::Reading r;
-        bool hidden = false;   // its place kept, nothing drawn
     };
     struct BatterySlot {
         BatteryEntry e;
