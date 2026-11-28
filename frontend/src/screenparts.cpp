@@ -150,15 +150,6 @@ void applyArtworkFocus(ui::Rect& rect, float f, bool rim) {
     }
 }
 
-// A cover drawn into a box: the coloured panel that shows while the art decodes
-// or if there is none, the art over it, and the rim on top — the rim is the
-// focus indicator and nothing may sit above it.
-// The kept mark, top-right of a cover. See design::kKeptMark*.
-//
-// TOP-RIGHT AND NOT BOTTOM-RIGHT: box art puts its title at the top and its
-// publisher logos and rating badges along the bottom, so the bottom corners are
-// where a mark is most likely to land on something that matters. The top right
-// is nearly always sky, or a border, or nothing.
 // A TICK: a white disc with a check stamped on it, or, off, an empty ring;
 // `size` its diameter, from its left edge `x`, centred on `cy`. Downloads'
 // rows (36) and the light guns' calibration screen's finish.
@@ -192,6 +183,15 @@ void drawTick(Ctx& c, float x, float cy, float size, bool on, float a) {
     stroke(bx, by, ex, ey);
 }
 
+// A cover drawn into a box: the coloured panel that shows while the art decodes
+// or if there is none, the art over it, and the rim on top — the rim is the
+// focus indicator and nothing may sit above it.
+// The kept mark, top-right of a cover. See design::kKeptMark*.
+//
+// TOP-RIGHT AND NOT BOTTOM-RIGHT: box art puts its title at the top and its
+// publisher logos and rating badges along the bottom, so the bottom corners are
+// where a mark is most likely to land on something that matters. The top right
+// is nearly always sky, or a border, or nothing.
 void drawKeptMark(Ctx& c, const Card& card, float x, float y, float w, float radius) {
     if (!card.kept) return;
     const float d = design::kKeptMarkSize;

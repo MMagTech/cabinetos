@@ -10,8 +10,8 @@
 // at 78 while seeing it 510 readings of 510 at 40. The camera's settings may
 // be changed through v4l2 while Sinden's software streams from it (measured),
 // and a change holds until its next start; the launcher starts a copy again by
-// itself (cabinetos-sinden, phase 1), so the console sets it again whenever it
-// finds the camera not at the exposure it keeps.
+// itself (system_files/usr/libexec/cabinetos-sinden), so the console sets it
+// again whenever it finds the camera not at the exposure it keeps.
 //
 // THE LADDER, 1.5 ms to 16 ms. Above 16 ms the camera slows (66 frames a
 // second at 16 ms, 52 at 20, 10 at 120; measured 2026-11-27) and below 1.5 ms
