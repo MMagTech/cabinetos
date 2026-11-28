@@ -325,6 +325,10 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
         };
     if (coreName == "mgba") return {{"mgba_interframe_blending", "mix_smart"}};
     if (coreName == "stella2014") return {{"stella2014_mix_frames", "ghost_75"}};
+    // NO CROSSHAIR ON THE NES EITHER (#575): FCEUmm's declared default draws
+    // one where the Zapper aims (show_crosshair in src/video.c at our pin),
+    // in every Zapper game.
+    if (coreName == "fceumm") return {{"fceumm_show_crosshair", "disabled"}};
 
     // Opera, and both of these are the difference between 3DO working and
     // 3DO not starting at all.

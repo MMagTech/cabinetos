@@ -133,9 +133,10 @@ struct LaunchJob {
     bool arcadePicked = false;
     bool coreChanged = false;
     // A LIGHT-GUN GAME: the guns go to its emulator (#575, lightgun.h). A
-    // home game by Batocera's list, set by beginLaunch (lightgun_games.h); an
-    // arcade game by the arcade lists (arcadematch::Answer::gun), set with
-    // the pick.
+    // home game by Batocera's list, set by beginLaunch (lightgun_games.h), or
+    // by the console's own list for a system whose core picks no gun itself
+    // (lightgun::listedGunGame), set as the worker finishes; an arcade game by
+    // the arcade lists (arcadematch::Answer::gun), set with the pick.
     bool lightGunGame = false;
     std::string title;
     std::string message;

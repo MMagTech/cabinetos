@@ -2,7 +2,7 @@
 // /usr/share/cabinetos/light-gun-games.txt (tools/light-gun-games.py made it
 // from Batocera's gamesdb.xml at a pinned commit; frontend/data holds it). In
 // a game it names, the launch puts each gun into its player's port
-// (LaunchJob::lightGunGame, lightgun::deviceFor). An arcade game's gun comes
+// (LaunchJob::lightGunGame, lightgun::takes). An arcade game's gun comes
 // from the arcade lists instead (arcadematch.h).
 //
 // THE LIST SAYS A GAME TAKES A GUN, NOT THAT IT NEEDS ONE (#575 rule 8): a
