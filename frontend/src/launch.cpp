@@ -19,6 +19,7 @@
 #include "filesave.h"
 #include "library.h"
 #include "lightgun.h"
+#include "lightgungames.h"
 #include "mamehome.h"
 #include "ps2.h"
 #include "quality.h"
@@ -184,6 +185,9 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     if (const size_t dot = job.fsStem.find_last_of('.'); dot != std::string::npos)
         job.fsStem.erase(dot);
     job.coreName = cov.core;
+    // A HOME LIGHT-GUN GAME by its system's list, by its name (#575); an
+    // arcade game's is set with its pick (pickArcade).
+    job.gunKind = lightgungames::find(job.coreName, job.title, job.fsStem);
     // ONE RULE, ONE PLACE. This used to append `_libretro.so` to whatever the
     // manifest called the core, which is right for twenty of the twenty-one
     // and wrong for `fbneo_libretro`, whose name already ends in it — so the
@@ -507,7 +511,7 @@ struct LaunchContext {
     // What the restores did with the save the start continues from, for the
     // notes the start leaves (saves.h, noteStart).
     StartNotes startNotes{};
-    // The device a light gun is given in this game (GameSession::gunDevice).
+    // The device gun 1 is given in this game (GameSession::gunDevice).
     unsigned gunDevice = 0;
 };
 
@@ -876,11 +880,12 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     sessionNeedsRemote = false;
     if (launchJob.coreName == "pcsx_rearmed") c.core.setPadDevice(cab::Core::kPs1DualShock);
     // A LIGHT-GUN GAME ON A CORE THAT TAKES A GUN (#575): each gun plugged
-    // in now goes into its player's port, gun 1 into port 1 and gun 2 into
-    // port 2, in place of a pad; one plugged in later goes in then
-    // (App::followGunsInGame).
-    c.gunDevice = launchJob.lightGunGame ? lightgun::deviceFor(launchJob.coreName) : 0;
-    c.core.setGunDevice(c.gunDevice, lightgun::plugged());
+    // in now goes into the port its core takes it in, as the device the game
+    // takes (lightgun::takes), in place of a pad; one plugged in later goes
+    // in then (App::followGunsInGame).
+    const lightgun::Takes guns = lightgun::takes(launchJob.coreName, launchJob.gunKind);
+    c.gunDevice = guns.device[0];
+    c.core.setGuns(guns, c.gunDevice != 0, lightgun::plugged());
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
         sessionNeedsRemote = device == 0;

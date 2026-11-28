@@ -183,7 +183,7 @@ static bool pickArcade(LaunchJob& job, const std::string& fileName, const arcade
         return false;
     }
     job.arcadePicked = true;
-    job.lightGunGame = a.gun;
+    job.gunKind = a.gun ? lightgun::Kind::Gun : lightgun::Kind::None;
     std::fprintf(stderr, "[arcade] %s: %s, by %s%s\n", fileName.c_str(), a.core, by.c_str(),
                  a.gun ? ", a light-gun game" : "");
     if (job.coreName != a.core) {

@@ -272,8 +272,9 @@ void App::followRemotesInGame() {
 // game is a press for the screen's dim and time played, as a pad's is. The
 // rear right button held a second opens the pause menu in every game, an
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
-// does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
-// player's port, and once a gun has been in, the border stays for the game.
+// does (rule 3). In a light-gun game a gun plugged in mid-game goes into the
+// port its core takes it in, and once a gun has been in, the border stays for
+// the game.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -555,8 +556,9 @@ bool App::readGameInput(cab::Core& core) {
         core.setPad(p, st);
     }
     // THE LIGHT GUNS (#575), in a light-gun game on a core that takes them:
-    // gun n in port n, its aim laid onto the picture where it was drawn last
-    // frame. In any other game a gun plays nothing.
+    // each gun's aim laid onto the picture where it was drawn last frame, for
+    // the port its core takes it in (Core::setGuns). In any other game a gun
+    // plays nothing.
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
         if (session.gunDevice) {

@@ -616,13 +616,35 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
     return true;
 }
 
-// FinalBurn Neo offers a "Lightgun" on every player port (its SetControllerInfo
-// at our pin), and with it reads the aim as libretro's screen position and
-// fire 1, fire 2, fire 3, fire 4, Start, coin and the D-pad from the light gun
-// (retro_input.cpp, GameInpSpecialOne).
-unsigned deviceFor(const std::string& core) {
-    if (core == "fbneo_libretro") return RETRO_DEVICE_LIGHTGUN;
-    return 0;
+Takes takes(const std::string& core, Kind kind) {
+    Takes t;
+    if (kind == Kind::None) return t;
+    // FinalBurn Neo offers a "Lightgun" on every player port (its
+    // SetControllerInfo at our pin), and with it reads the aim as libretro's
+    // screen position and fire 1, fire 2, fire 3, fire 4, Start, coin and the
+    // D-pad from the light gun (retro_input.cpp, GameInpSpecialOne).
+    if (core == "fbneo_libretro") t.device[0] = t.device[1] = RETRO_DEVICE_LIGHTGUN;
+    // PCSX ReARMed offers the GunCon and the Konami gun on every port
+    // (frontend/libretro.c at our pin, `pads[]`), and plugs a pad unless told
+    // otherwise: which one a game takes is its list's. The GunCon is a
+    // trigger, A and B, read from the trigger, AUX_A and AUX_B, the
+    // PlayStation reading A as Start and B as Cross; the Konami gun a
+    // trigger, a side button and Start, from the trigger, AUX_A and Start
+    // (update_input_guncon, update_input_justifier). Both take the reload
+    // as a shot off the picture, the GunCon's with its trigger pulled, so the
+    // pump is the second button alone, A or the side button: Time Crisis's
+    // cover, Crypt Killer's bomb. The GunCon has no Start; its games start and
+    // pause with B, so the rear left button is B too. Gun 1 in port 1 and gun
+    // 2 in port 2, as two-player games take them (Point Blank's and Ghoul
+    // Panic's manuals: a gun in each port).
+    if (core == "pcsx_rearmed") {
+        constexpr unsigned kGunCon = (1u << 8) | RETRO_DEVICE_LIGHTGUN;      // 260
+        constexpr unsigned kKonamiGun = (2u << 8) | RETRO_DEVICE_LIGHTGUN;   // 516
+        t.device[0] = t.device[1] = kind == Kind::Justifier ? kKonamiGun : kGunCon;
+        t.pumpReloads = false;
+        t.startIsB = kind != Kind::Justifier;
+    }
+    return t;
 }
 
 int test() {
@@ -839,10 +861,27 @@ int test() {
     }
 
     // ---- Which emulators get a gun
-    check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
-          "FinalBurn Neo is given libretro's light gun");
-    check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
-          "no other emulator is given a gun yet");
+    {
+        const Takes fbneo = takes("fbneo_libretro", Kind::Gun);
+        check(fbneo.device[0] == RETRO_DEVICE_LIGHTGUN && fbneo.device[1] == RETRO_DEVICE_LIGHTGUN &&
+                  fbneo.port[0] == 0 && fbneo.port[1] == 1 && fbneo.pumpReloads,
+              "FinalBurn Neo is given libretro's light gun, gun 1 in port 1 and gun 2 in port 2");
+        const Takes guncon = takes("pcsx_rearmed", Kind::Gun);
+        const Takes konami = takes("pcsx_rearmed", Kind::Justifier);
+        check(guncon.device[0] == 260 && guncon.device[1] == 260 && konami.device[0] == 516 &&
+                  konami.device[1] == 516 && guncon.port[1] == 1 && !guncon.pumpReloads &&
+                  !konami.pumpReloads && guncon.startIsB && !konami.startIsB &&
+                  !takes("fbneo_libretro", Kind::Gun).startIsB,
+              "a PlayStation game is given the GunCon, or the Konami gun where its list says "
+              "Justifier, in both players' ports, its pump the second button alone, and the "
+              "GunCon's Start its B");
+        check(takes("pcsx_rearmed", Kind::None).device[0] == 0 &&
+                  takes("fbneo_libretro", Kind::None).device[0] == 0,
+              "a game no list names is given no gun");
+        check(takes("mame2003_plus", Kind::Gun).device[0] == 0 && takes("fceumm", Kind::Gun).device[0] == 0 &&
+                  takes("", Kind::Gun).device[0] == 0,
+              "no other emulator is given a gun yet");
+    }
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900),
           "a gun's presses in the menus are told from a pad's and a Wii Remote's");

@@ -128,11 +128,36 @@ bool isGun(uint32_t padId);
 bool onPicture(float x, float y, float picX, float picY, float picW, float picH, int16_t* outX,
                int16_t* outY);
 
-// THE DEVICE A CORE IS GIVEN FOR A GUN, on the port of the player holding it,
-// in a light-gun game (catalog's lists say which games those are); 0 for a
-// core the console does not hand a gun yet. FinalBurn Neo first; one core per
-// change after it (#575).
-unsigned deviceFor(const std::string& core);
+// WHICH GUN A GAME TAKES, by the list that names it a light-gun game: an
+// arcade list (arcadematch.h) says only that it is one, a home system's list
+// (lightgungames.h) also which gun, where its system had more than one.
+enum class Kind : uint8_t {
+    None,       // not a light-gun game
+    Gun,        // its system's own gun: an arcade gun, the GunCon
+    Justifier,  // Konami's Justifier, the "Konami gun" on PlayStation
+};
+
+// HOW A GAME'S CORE TAKES ITS GUNS (#575), read from each core's source at
+// our pin: for gun 1 and gun 2, the device its port is told is plugged in,
+// 0 where that gun plays nothing in the game, and that port. All 0 for a core
+// the console hands no gun yet.
+struct Takes {
+    unsigned device[kMaxGuns] = {0, 0};
+    unsigned port[kMaxGuns] = {0, 1};
+    // THE PUMP IS LIBRETRO'S RELOAD TOO, beside the gun's second button
+    // (AUX_A), for a core that reads the reload as a shot off the picture.
+    // Not where the device's second button is AUX_A and the reload would
+    // shoot as well (PCSX ReARMed's GunCon and Konami gun), so one pump is
+    // never two presses.
+    bool pumpReloads = true;
+    // THE GUN'S START IS ITS B TOO (AUX_B), on a device with no Start of its
+    // own whose B is what its games start and pause with (the GunCon: Time
+    // Crisis, Point Blank and Ghoul Panic's manuals).
+    bool startIsB = false;
+};
+
+// In a light-gun game of kind `kind`, on `core`.
+Takes takes(const std::string& core, Kind kind);
 
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.

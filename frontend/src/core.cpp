@@ -289,8 +289,7 @@ bool Core::load(const std::string& soPath) {
     // restoreBeforeLoad sets a Wii game's after that.
     gPadDevice = RETRO_DEVICE_JOYPAD;
     gRealRemotesFrom = -1;
-    gGunDevice = 0;
-    gGunPorts = 0;
+    forgetGuns();
     // And the devices each port offers are the new core's to say.
     forgetPortOffers();
 
@@ -593,10 +592,11 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // of which nothing would ever sync and all of which would sit in the
     // system directory.
     //
-    // A LIGHT GUN IN THE PORT OF EACH PLAYER HOLDING ONE, in a light-gun game
-    // (#575, Core::setGunDevice), in place of a pad: gun 1 in port 1, gun 2
-    // in port 2. A pad in such a port keeps its Start, Select and D-pad
-    // through the gun's answer (core_input.cpp).
+    // A LIGHT GUN IN THE PORT ITS CORE TAKES IT IN, for each gun plugged in,
+    // in a light-gun game (#575, Core::setGuns), in place of a pad: in
+    // FinalBurn Neo and on the PlayStation, gun 1 in port 1 and gun 2 in port
+    // 2. A pad in such a port keeps its Start, Select and D-pad through the
+    // gun's answer (core_input.cpp).
     for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
     if (g.set_controller_port_device) {
         const unsigned ports = std::max(gCorePorts, 1u);
@@ -613,12 +613,15 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
             std::fprintf(stderr, "[input] %u pad port(s) holding device %u, %u real Wii Remote port(s)\n",
                          pads, gPadDevice, ports - pads);
         } else {
+            bool gunTold = false;
             for (unsigned p = 0; p < ports; ++p) {
-                const bool gun = gunPortAtLoad(p);
-                tell(p, gun ? gGunDevice : p < players ? gPadDevice : RETRO_DEVICE_NONE);
-                if (gun) std::fprintf(stderr, "[input] port %u holds a light gun\n", p + 1);
+                const unsigned gun = gunDeviceAtLoad(p);
+                tell(p, gun ? gun : p < players ? gPadDevice : RETRO_DEVICE_NONE);
+                if (gun)
+                    std::fprintf(stderr, "[input] port %u holds a light gun, device %u\n", p + 1, gun);
+                gunTold |= gun != 0;
             }
-            if (gGunDevice && gGunPorts && !gunPortAtLoad(0) && !gunPortAtLoad(1))
+            if (gunsAtLoad() && !gunTold)
                 std::fprintf(stderr, "[input] the core offers no light gun on the guns' ports\n");
             if (gPadDevice != RETRO_DEVICE_JOYPAD)
                 std::fprintf(stderr, "[input] each player's port holds device %u\n", gPadDevice);
@@ -731,9 +734,7 @@ void Core::unloadGame() {
     gameLoaded_ = false;
     gPadDevice = RETRO_DEVICE_JOYPAD;   // the next game says its own
     gRealRemotesFrom = -1;
-    gGunDevice = 0;
-    gGunPorts = 0;
-    for (GunState& gun : gGuns) gun = {};
+    forgetGuns();
     gHWFrame = false;
     destroyHWTarget();
     closeDesktopContext();

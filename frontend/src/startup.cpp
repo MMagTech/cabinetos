@@ -37,6 +37,7 @@
 #include "gonegames.h"
 #include "gpu.h"
 #include "lightgun.h"
+#include "lightgungames.h"
 #include "offline_sync.h"
 #include "overlaywin.h"
 #include "prefs.h"
@@ -169,7 +170,7 @@ std::optional<int> App::startDisplay() {
     // is plugged in, and greys otherwise (rule 8).
     lightgun::start();
     arcadematch::setGunReady([](const char* core) {
-        return lightgun::count() > 0 && lightgun::deviceFor(core) != 0;
+        return lightgun::count() > 0 && lightgun::takes(core, lightgun::Kind::Gun).device[0] != 0;
     });
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
@@ -706,18 +707,24 @@ std::optional<int> App::startDeveloperLaunch() {
             return 1;
         }
         core.setPlayers(players::count());
-        // AN ARCADE LIGHT-GUN GAME gets the guns as from the library (#575):
-        // by its zip's name, on a core that takes a gun.
+        // A LIGHT-GUN GAME gets the guns as from the library (#575): an
+        // arcade game by its zip's name, a home game by its file's, on a core
+        // that takes a gun.
         {
             std::string stem = corePath;
             stem.erase(0, stem.find_last_of('/') + 1);
             if (const size_t dot = stem.rfind(".so"); dot != std::string::npos) stem.erase(dot);
             std::string zip = romPath;
             zip.erase(0, zip.find_last_of('/') + 1);
-            const unsigned gun = lightgun::deviceFor(stem);
-            if (gun && arcadematch::byName(zip, false).gun) {
-                session.gunDevice = gun;
-                core.setGunDevice(gun, lightgun::plugged());
+            std::string file = zip;
+            if (const size_t dot = file.find_last_of('.'); dot != std::string::npos) file.erase(dot);
+            lightgun::Kind kind = lightgungames::find(stem, "", file);
+            if (kind == lightgun::Kind::None && arcadematch::byName(zip, false).gun)
+                kind = lightgun::Kind::Gun;
+            const lightgun::Takes guns = lightgun::takes(stem, kind);
+            if (guns.device[0]) {
+                session.gunDevice = guns.device[0];
+                core.setGuns(guns, true, lightgun::plugged());
                 std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
             }
         }
