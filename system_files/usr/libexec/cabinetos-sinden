@@ -364,6 +364,16 @@ cpu_ticks() {
     echo $((fields[11] + fields[12]))
 }
 stop_copy() {
+    # NOT WHILE THE UNIT STOPS. systemd sends every process of the unit
+    # SIGTERM at once, a look's own reads among them, so a look under way
+    # reads nothing and takes it for a change (once in 64 stops, the recoil
+    # switch read as changed; reference console, 2026-11-28). The trap below
+    # has set `stopping` by the time a look acts (10 of 10 tried): the
+    # launcher then just ends, as asked.
+    if [[ -n "${stopping}" ]]; then
+        wait "${copy}" || true
+        exit 0
+    fi
     echo "$1; stopping Sinden's software on ${tty} to start it again" >&2
     kill -TERM "${copy}" 2>/dev/null || true
     wait "${copy}" || true
