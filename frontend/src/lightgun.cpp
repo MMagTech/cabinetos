@@ -1,6 +1,7 @@
 #include "lightgun.h"
 
 #include "fileio.h"
+#include "lightgun_games.h"
 #include "libretro.h"
 #include "prefs.h"
 #include "storage.h"
@@ -884,6 +885,9 @@ int test() {
           "FinalBurn Neo is given libretro's light gun");
     check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
           "no other emulator is given a gun yet");
+
+    // ---- Which home games take a gun (lightgun_games.h)
+    failures += gamesTest();
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900),
           "a gun's presses in the menus are told from a pad's and a Wii Remote's");

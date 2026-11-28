@@ -116,3 +116,5 @@ libchdr-lzma           rtissera/libchdr                    7891cbee2e8d7967bf8b6
 libchdr-dr-flac        rtissera/libchdr                    7891cbee2e8d7967bf8b6c24f091d2c5a53d8cfc  include/dr_libs/dr_flac.h#L12489-12536
 tiny-aes-c             kokke/tiny-AES-c                    23856752fbd139da0b8ca6e471a13d5bcc99a08d  unlicense.txt
 sdl-gamecontrollerdb   mdqinc/SDL_GameControllerDB         c6d6e7ecca57ff106ef63350da3cc03728d88a5f  LICENSE
+# Batocera's game list, the home light-gun games taken from it (tools/light-gun-games.py).
+batocera-gamesdb       batocera-linux/batocera-emulationstation  7772b79f70ee6bb9fa55e1009982ec69ed0f438c  LICENSE.md
