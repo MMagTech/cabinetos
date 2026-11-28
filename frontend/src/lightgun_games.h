@@ -15,20 +15,29 @@
 // file it hands the emulator, by kind of system:
 //   - A CARTRIDGE (NES, SNES, Genesis, Master System): the CRC32 of its ROM,
 //     without a copier's 512-byte header, and on the NES without the 16-byte
-//     iNES header, whose bytes differ from one copy to the next. A ROM kept
-//     zipped is read out of its archive.
+//     iNES header, whose bytes differ from one copy to the next. A UNIF file
+//     is its PRG and CHR chunks, an .smd is put back in order, and a ROM still
+//     in its zip, 7z, rar or gzip is read out of it.
 //   - A DISC WITH A PRODUCT CODE (PlayStation, PS2, PS3, Saturn, Sega CD,
 //     Dreamcast): the code its own header holds, SYSTEM.CNF's boot file, a
 //     Sega disc's header, IP.BIN, PARAM.SFO, or a PS3 package's content ID;
-//     Sigil reads the PlayStations' and the Dreamcast's.
+//     Sigil reads the PlayStations' and the Dreamcast's. The same from every
+//     form the console takes: a CHD, a .cue with .bin, .iso or audio files, a
+//     CloneCD .ccd with its .img, a cdrdao .toc, an image alone, raw or
+//     cooked, a Dreamcast .gdi or DiscJuggler .cdi (its IP.BIN found where it
+//     lies), a PlayStation EBOOT (.pbp, its PARAM.SFO's DISC_ID).
 //   - A CD's DATA TRACK (3DO, and a PlayStation, Saturn or Sega CD disc whose
 //     code is not on the list): its length and CRC32, as Redump lists them.
 //     A 3DO disc holds no product code; and Redump lists the code on the box,
 //     which is not always the one on the disc (Virtua Cop 2's USA disc says
 //     MK-81043, its box 81052). Read only when the track's length is one a
 //     gun game's has, so other games cost nothing; from a CHD it is
-//     decompressed once and remembered by the game's RomM id
-//     (config/light-gun-tracks.txt).
+//     decompressed, and from a cooked Mode 1 image (an .iso: 3DO, Saturn,
+//     Sega CD) its raw sectors rebuilt, the EDC and ECC being fixed by the
+//     data, once, and remembered by the game's RomM id
+//     (config/light-gun-tracks.txt). A PlayStation's cooked image cannot be
+//     rebuilt (its Mode 2 headers are not in it), nor an .img of several
+//     tracks without its .ccd cut at track 1; both are still known by code.
 // Each costs a few sectors, or a cartridge's few megabytes, at the start of a
 // game, on the launch's worker thread.
 

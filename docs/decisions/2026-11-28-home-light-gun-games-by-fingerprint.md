@@ -6,7 +6,10 @@
   NES without its 16-byte header), a PlayStation, PS2, PS3, Saturn, Sega CD
   or Dreamcast disc by the product code its own header holds, and a 3DO disc,
   or a PlayStation, Saturn or Sega CD disc whose code is not on the list, by
-  the length and CRC32 of its data track. Only official releases are on it,
+  the length and CRC32 of its data track. The same release is known in every
+  form the console takes it in, a cartridge loose or in an archive, a disc as
+  a CHD, a sheet with its tracks, a CloneCD or cdrdao image, an .iso, a
+  .gdi, a .cdi, an EBOOT or a list of discs. Only official releases are on it,
   every region and revision: no hacks, no translations, no prototypes, betas,
   demos or pirate copies. It is made by `tools/light-gun-games.py` from
   Batocera's list of gun games, with the games it misses and less the ones it
@@ -28,7 +31,9 @@
   MK-81043, its box 81052; Sega CD Mad Dog McCree's disc T-11105, its box
   T-111015), so a CD whose code is not on the list is asked by its data
   track, and only when that track is as long as a gun game's, so no other
-  game pays for it; a CHD's is decompressed once and remembered. The 3DO's
+  game pays for it; a CHD's is decompressed once and remembered, and a
+  cooked .iso of a Mode 1 track is rebuilt raw, since its EDC and ECC follow
+  from its data, so the track Redump hashed comes back. The 3DO's
   discs hold no product code at all. The NES's No-Intro set counts each ROM
   with No-Intro's own header, which a player's copy rarely has (MMagTech's
   Duck Hunt does not), while MAME's lists the ROM alone. A list made by
