@@ -62,6 +62,32 @@ int gunTest() {
     check(chihiroGunIdentity(0) == "vidpid:1209:cab2" && chihiroGunIdentity(1) == "vidpid:1209:cab3",
           "and each player's gun named by the virtual gun's own ids, as the fork names it");
 
+    // ---- Windows arcade boards: windowsarcadeloader's layer
+    check(takesGuns("windowsarcadeloader") && find("windowsarcadeloader")->guns == Guns::Virtual &&
+              find("windowsarcadeloader")->ownGunBorder,
+          "windowsarcadeloader is handed the virtual guns and draws their border itself");
+    const std::string walOn = windowsGunInput(true), walOff = windowsGunInput(false);
+    check(has(walOn, "  guns_enabled: true") && has(walOn, "  guns_grab: false") &&
+              has(walOn, "  guns_mouse: false") && has(walOff, "  guns_enabled: false"),
+          "its gun reader on in a light-gun game, taking no mouse and grabbing nothing, and off "
+          "in any other");
+    const std::string envOn = windowsGunEnv(true, 3840, 2160);
+    check(has(envOn, "  WAL_SINDEN_BORDER: \"1\"") &&
+              has(envOn, "  WAL_SINDEN_BORDER_SIZE: \"1.1250\"") &&
+              has(envOn, "  WAL_SINDEN_BORDER_COLOR: \"white\"") &&
+              has(envOn, "  WAL_CROSSHAIR: \"0\""),
+          "its border white and, on a 16:9 screen, 1.125% of the width, the console's 2% of the "
+          "height; no crosshair");
+    check(has(windowsGunEnv(true, 1920, 1200), "  WAL_SINDEN_BORDER_SIZE: \"1.2500\""),
+          "on a 16:10 screen 1.25% of the width, still 2% of the height");
+    const std::string envOff = windowsGunEnv(false, 3840, 2160);
+    check(has(envOff, "  WAL_SINDEN_BORDER: \"0\"") && has(envOff, "  WAL_CROSSHAIR: \"0\"") &&
+              envOff.find("BORDER_SIZE") == std::string::npos,
+          "and in any other game no border and no crosshair");
+    for (const Emulator* e : all())
+        if (e->ownGunBorder && e->guns == Guns::None)
+            check(false, "a program that draws the gun's border is one handed the guns");
+
     // ---- Model 3: where Supermodel draws, for the stick
     const GunPicture uhd = supermodelGunPictureIn(3840, 2160);
     check(near(uhd.x, 525.0f / 3840.0f) && near(uhd.w, 2790.0f / 3840.0f) && near(uhd.y, 0.0f) &&

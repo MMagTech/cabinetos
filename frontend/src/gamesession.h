@@ -50,7 +50,7 @@ struct GameSession {
     // in, it stays until the game ends, so a gun dropping off USB never moves
     // the picture under the other player (App::followGunsInGame). Over an
     // emulator of its own, the console's border on its own window
-    // (App::watchStandalone).
+    // (App::watchStandalone), never one that program draws itself.
     bool gunBorder = false;
     // A LIGHT-GUN GAME IN AN EMULATOR OF ITS OWN THAT IS HANDED THE GUNS
     // (cab::standalone::takesGuns): its virtual guns, or each gun on its

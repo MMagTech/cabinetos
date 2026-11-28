@@ -552,8 +552,12 @@ bool App::watchStandalone(float dt) {
         // that picture's outermost rows, those inside 2% of the screen's
         // height from its edge (in a 4:3 game on a wide screen, only at the
         // top and the bottom); the gun aims at the whole screen and the
-        // program lays that onto its picture, so the aim is unchanged.
-        if (session.gunProgram && !session.gunBorder && lightgun::plugged()) {
+        // program lays that onto its picture, so the aim is unchanged. A
+        // program that draws the border itself, the picture fitted inside it,
+        // gets none of the console's (Emulator::ownGunBorder).
+        const cab::standalone::Emulator* program = standaloneRun.emulator();
+        if (session.gunProgram && !session.gunBorder && program && !program->ownGunBorder &&
+            lightgun::plugged()) {
             session.gunBorder = true;
             pointer.dirty = std::max(pointer.dirty, 3);
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());

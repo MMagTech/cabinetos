@@ -52,7 +52,7 @@ const Emulator kEmulators[] = {
      // folder (user/save/), as Xenia and Cemu do, so a session cut off by a
      // crash, a power cut or an app restart is sent at the next start or
      // launch instead of being overwritten by the older copy on RomM.
-     "nsp|xci", "keys", false, false, false, false, false, true, false, false, true, false, false, false, false, false, false, false, Guns::None},
+     "nsp|xci", "keys", false, false, false, false, false, true, false, false, true, false, false, false, false, false, false, false, Guns::None, false},
 
     // PLAYSTATION 3. Its log sits beside its cache, in the game's folder
     // (XDG_CACHE_HOME, rpcs3/ appended: Utilities/File.cpp, get_cache_dir).
@@ -70,7 +70,7 @@ const Emulator kEmulators[] = {
      // notesPlaying (#213): its savedata is in the person's folder too
      // (hdd0/home/<user>/savedata), the same case as Eden's. guitars: a
      // guitar plays as a PS3 guitar (guitar.h).
-     "iso|pkg", "firmware", true, true, true, false, false, true, false, true, false, false, true, false, false, false, false, false, Guns::None},
+     "iso|pkg", "firmware", true, true, true, false, false, true, false, true, false, false, true, false, false, false, false, false, Guns::None, false},
 
     // ORIGINAL XBOX. xemu keeps no log of its own; what it prints is it. A
     // game is a folder, as a PS3 game is, because its hard drive lives beside
@@ -83,7 +83,7 @@ const Emulator kEmulators[] = {
      {nullptr, nullptr, nullptr, nullptr},
      nullptr, nullptr,
      nullptr, 0, nullptr,
-     "iso|xiso", "BIOS", true, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, Guns::None},
+     "iso|xiso", "BIOS", true, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, Guns::None, false},
 
     // XBOX 360. Xenia Edge's own Linux build, in the image
     // (build_files/install-xenia.sh). Its log is where the console tells it
@@ -102,7 +102,7 @@ const Emulator kEmulators[] = {
      nullptr,
      "x> ",
      "Xenia-edge", 2, nullptr,
-     "iso|xex|zar", "", false, false, true, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::None},
+     "iso|xex|zar", "", false, false, true, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::None, false},
 
     // WII U. Cemu main, built from source at a pin (cores/build-cemu.sh) and in
     // the image at /usr/lib/cabinetos/cemu. Its log is under its home
@@ -123,7 +123,7 @@ const Emulator kEmulators[] = {
      nullptr, 0, "Error",
      // dualsense (#669): Cemu reads a pad's own sensors, as SDL pairs them;
      // onlyPlayerOneTilts: the GamePad, the one Wii U controller with a gyro.
-     "wua", "", false, false, true, false, false, true, false, false, true, true, false, false, false, false, false, false, Guns::None},
+     "wua", "", false, false, true, false, false, true, false, false, true, true, false, false, false, false, false, false, Guns::None, false},
 
     // PLAYSTATION VITA. Vita3K's own build, in the image
     // (build_files/install-vita3k.sh), started through its SDL frontend: a
@@ -146,7 +146,7 @@ const Emulator kEmulators[] = {
      // folder, through the link standalone_vita3k.cpp makes, as Xenia does.
      // dualsense (#669): Vita3K reads a pad's own sensors, as SDL pairs them;
      // onlyPlayerOneTilts: the Vita is one handheld, held by player 1.
-     "zip|vpk", "firmware", true, false, false, false, false, true, true, false, true, true, false, false, false, false, false, false, Guns::None},
+     "zip|vpk", "firmware", true, false, false, false, false, true, true, false, true, true, false, false, false, false, false, false, Guns::None, false},
 
     // SEGA MODEL 2. sm2-emu, built from source at a pin (cores/build-sm2emu.sh)
     // and in the image at /usr/lib/cabinetos/sm2emu, for the Model 2 games
@@ -166,7 +166,7 @@ const Emulator kEmulators[] = {
      // notesPlaying: it writes the board's NVRAM straight into the person's
      // folder, as Cemu writes its saves. guns: its gun mode reads the virtual
      // guns (standalone_sm2emu.cpp).
-     "zip|7z", "", false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::Virtual},
+     "zip|7z", "", false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::Virtual, false},
 
     // SEGA MODEL 3. Supermodel, built from source at a pin
     // (cores/build-supermodel.sh) and in the image at
@@ -188,7 +188,7 @@ const Emulator kEmulators[] = {
      // notesPlaying: its NVRAM is written straight into the person's folder,
      // through the link standalone_supermodel.cpp makes, as Vita3K's saves are.
      // guns: on the stick, since it reads one mouse and no gun.
-     "zip", "", false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::Stick},
+     "zip", "", false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, Guns::Stick, false},
 
     // SEGA CHIHIRO. xemu-chihiro, Tovarichtch's xemu fork, built from source
     // at a pin (cores/build-xemu-chihiro.sh) and in the image at
@@ -215,7 +215,7 @@ const Emulator kEmulators[] = {
      // control, and steering is on the stick and the d-pad both. guns: it
      // reads each player's pointer itself, the virtual guns
      // (standalone_chihiro.cpp).
-     "bin", "BIOS", false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, Guns::Virtual},
+     "bin", "BIOS", false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, Guns::Virtual, false},
 
     // SEGA LINDBERGH. Linux Loader, its own AppImage unpacked into the image at
     // /usr/lib/cabinetos/linuxloader with the image's own libraries taken out
@@ -242,7 +242,7 @@ const Emulator kEmulators[] = {
      // notesPlaying: it writes the board's memory straight into the person's
      // folder, as xemu-chihiro its backup.
      "", "", false, false, false, false, false, true, false, false, false, false, false, false,
-     true, true, false, false, Guns::None},
+     true, true, false, false, Guns::None, false},
     // WINDOWS ARCADE BOARDS. windowsarcadeloader, built from source at a pin
     // (cores/build-windowsarcadeloader.sh) and in the image at
     // /usr/lib/cabinetos/windowsarcadeloader with GE-Proton and winetricks
@@ -265,9 +265,10 @@ const Emulator kEmulators[] = {
      nullptr,
      nullptr, 0, nullptr,
      // notesPlaying: the game writes into this person's layers, in their
-     // folder for the game (standalone_windows.cpp).
+     // folder for the game (standalone_windows.cpp). guns: it reads each gun
+     // itself, the virtual guns, and draws their border (ownGunBorder).
      "", "", false, false, false, false, false, true, false, false, false, false, false, false,
-     false, false, true, true, Guns::None},
+     false, false, true, true, Guns::Virtual, true},
 };
 
 // How long a program that was asked to close gets before it is made to.
@@ -664,7 +665,7 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
     if (std::strcmp(e.core, "linuxloader") == 0)
         return prepareLindbergh(e, saveDir, players, level, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
-        return prepareWindows(e, romPath, saveDir, players, level, err);
+        return prepareWindows(e, romPath, saveDir, players, level, guns, err);
     *err = std::string("nothing prepares ") + e.core;
     return false;
 }

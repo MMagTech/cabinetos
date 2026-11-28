@@ -163,7 +163,11 @@ void lindberghArgs(std::vector<std::string>& full, const Emulator& e, const std:
 // Windows arcade boards (standalone_windows.cpp).
 std::string windowsSaves(const std::string& saveDir);
 bool prepareWindows(const Emulator& e, const std::string& romPath, const std::string& saveDir,
-                    int players, quality::Level level, std::string* err);
+                    int players, quality::Level level, bool guns, std::string* err);
+// The layer's lines for the light guns (`guns`) or none, under `input:` and
+// under `env:`, for a screen `w` by `h`.
+std::string windowsGunInput(bool guns);
+std::string windowsGunEnv(bool guns, int w, int h);
 // The game's folder mounted under this person's layer, once their save is in
 // place, and let go of once the game has gone.
 bool windowsBeforeStart(const Emulator& e, const std::string& entryPath,
