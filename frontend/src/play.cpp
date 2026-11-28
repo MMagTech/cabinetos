@@ -274,6 +274,8 @@ void App::followRemotesInGame() {
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
 // player's port, and once a gun has been in, the border stays for the game.
+// A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
+// in for, or any game whose core put its own gun in and reads it (Duck Hunt).
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -284,7 +286,9 @@ void App::followGunsInGame() {
         playClock.touch();
         idleWatch.input(clockSeconds());
     }
-    if (playing && session.gunDevice) {
+    const bool gunGame =
+        session.gunDevice || (session.gunsByCore && cab::Core::shared().gunPortsRead());
+    if (playing && gunGame) {
         const unsigned plugged = lightgun::plugged();
         for (int n = 0; n < lightgun::kMaxGuns; ++n)
             if (plugged & (1u << n)) cab::Core::shared().plugGun(n);
@@ -554,12 +558,13 @@ bool App::readGameInput(cab::Core& core) {
             arcadesettings::keepClicks(session.arcadeCore(), st.buttons);
         core.setPad(p, st);
     }
-    // THE LIGHT GUNS (#575), in a light-gun game on a core that takes them:
-    // gun n in port n, its aim laid onto the picture where it was drawn last
-    // frame. In any other game a gun plays nothing.
+    // THE LIGHT GUNS (#575), in a game on a core that takes them: each gun's
+    // aim laid onto the picture where it was drawn last frame, for the port
+    // the core's rules give it (Core::setGuns). In any other game a gun plays
+    // nothing.
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
-        if (session.gunDevice) {
+        if (session.gunDevice || session.gunsByCore) {
             const lightgun::Gun gun = lightgun::gun(n);
             g.present = gun.present;
             g.buttons = gun.buttons;
@@ -738,7 +743,7 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // height, around the whole screen, in a light-gun game once a gun
         // has been plugged in (followGunsInGame). The picture is drawn inside
         // it, by the same rule as always, in what the border leaves.
-        const bool border = session.gunDevice && session.gunBorder;
+        const bool border = session.gunBorder;
         const float edge = border
                                ? (dh > 0 ? std::round(lightgun::kBorderShare * dh) /
                                                (static_cast<float>(dh) / ui::kCanvasHeight)

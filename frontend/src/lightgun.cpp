@@ -615,13 +615,48 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
     return true;
 }
 
-// FinalBurn Neo offers a "Lightgun" on every player port (its SetControllerInfo
-// at our pin), and with it reads the aim as libretro's screen position and
-// fire 1, fire 2, fire 3, fire 4, Start, coin and the D-pad from the light gun
-// (retro_input.cpp, GameInpSpecialOne).
-unsigned deviceFor(const std::string& core) {
-    if (core == "fbneo_libretro") return RETRO_DEVICE_LIGHTGUN;
-    return 0;
+Takes takes(const std::string& core) {
+    Takes t;
+    // FinalBurn Neo offers a "Lightgun" on every player port (its
+    // SetControllerInfo at our pin), and with it reads the aim as libretro's
+    // screen position and fire 1, fire 2, fire 3, fire 4, Start, coin and the
+    // D-pad from the light gun (retro_input.cpp, GameInpSpecialOne).
+    if (core == "fbneo_libretro") t.device = RETRO_DEVICE_LIGHTGUN;
+    // FCEUmm puts the Zapper in itself, from its own list of games by CRC
+    // (src/ines.c; Duck Hunt's in port 2), but only on a port it is told is
+    // RETRO_DEVICE_JOYPAD, its "Auto", after the game loads: it loads every
+    // game with two pads, and a port told nothing has no Zapper
+    // (retro_set_controller_port_device in src/drivers/libretro/libretro.c
+    // at our pin). Ports 1 and 2 are the two with a Zapper. The Zapper is a
+    // trigger and an aim, read as the light gun's trigger, its aim and its
+    // being off the picture; the game's own pad, in port 1, has its Start,
+    // Select and buttons (each game's manual: Duck Hunt's Start and Select,
+    // Operation Wolf's grenade on B, Mechanized Attack's on A).
+    if (core == "fceumm") {
+        t.corePorts = 0b11u;
+        t.autoDevice = RETRO_DEVICE_JOYPAD;
+        t.padPort = 0;
+        t.triggerOnly = true;
+    }
+    return t;
+}
+
+uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
+    uint32_t pad = 0;
+    auto press = [&](uint16_t b, unsigned id) {
+        if (buttons & b) pad |= 1u << id;
+    };
+    press(kStart, RETRO_DEVICE_ID_JOYPAD_START);
+    press(kCoin, RETRO_DEVICE_ID_JOYPAD_SELECT);
+    press(kUp, RETRO_DEVICE_ID_JOYPAD_UP);
+    press(kDown, RETRO_DEVICE_ID_JOYPAD_DOWN);
+    press(kLeft, RETRO_DEVICE_ID_JOYPAD_LEFT);
+    press(kRight, RETRO_DEVICE_ID_JOYPAD_RIGHT);
+    if (triggerOnly) {
+        press(kSecond, RETRO_DEVICE_ID_JOYPAD_A);
+        press(kThird, RETRO_DEVICE_ID_JOYPAD_B);
+    }
+    return pad;
 }
 
 int test() {
@@ -838,10 +873,33 @@ int test() {
     }
 
     // ---- Which emulators get a gun
-    check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
-          "FinalBurn Neo is given libretro's light gun");
-    check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
-          "no other emulator is given a gun yet");
+    {
+        const Takes fbneo = takes("fbneo_libretro");
+        check(fbneo.device == RETRO_DEVICE_LIGHTGUN && fbneo.corePorts == 0 && fbneo.padPort < 0,
+              "FinalBurn Neo is given libretro's light gun in the gun's player's port");
+        const Takes nes = takes("fceumm");
+        check(nes.device == 0 && nes.corePorts == 0b11u && nes.autoDevice == RETRO_DEVICE_JOYPAD &&
+                  nes.padPort == 0 && nes.triggerOnly,
+              "FCEUmm puts its Zapper in itself, in port 1 or 2 told Auto, beside player 1's "
+              "pad, a gun with only a trigger");
+        const Takes none = takes("mame2003_plus");
+        check(none.device == 0 && none.corePorts == 0 && takes("").device == 0,
+              "no other emulator is given a gun yet");
+    }
+    {
+        constexpr auto b = [](unsigned id) { return 1u << id; };
+        const uint32_t dpad = b(RETRO_DEVICE_ID_JOYPAD_UP) | b(RETRO_DEVICE_ID_JOYPAD_DOWN) |
+                              b(RETRO_DEVICE_ID_JOYPAD_LEFT) | b(RETRO_DEVICE_ID_JOYPAD_RIGHT);
+        const uint16_t all = kTrigger | kSecond | kThird | kStart | kCoin | kUp | kDown | kLeft |
+                             kRight;
+        check(padPresses(all, false) ==
+                  (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_SELECT) | dpad),
+              "gun 1 presses the pad beside it with Start, the coin as Select and the D-pad");
+        check(padPresses(all, true) == (padPresses(all, false) | b(RETRO_DEVICE_ID_JOYPAD_A) |
+                                        b(RETRO_DEVICE_ID_JOYPAD_B)),
+              "and a gun with only a trigger with its second button as A and its third as B");
+        check(padPresses(kTrigger, true) == 0, "never with its trigger");
+    }
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900),
           "a gun's presses in the menus are told from a pad's and a Wii Remote's");

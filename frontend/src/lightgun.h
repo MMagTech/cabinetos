@@ -24,8 +24,9 @@
 // KEPT FROM EVERYTHING ELSE: each node is grabbed (EVIOCGRAB) as it is opened,
 // so gamescope's libinput hears nothing of it while the console runs, and
 // 72-cabinetos-light-gun.rules keeps libinput and SDL from it from the start.
-// A gun's arrow keys never reach player 1's D-pad (play.cpp) and its trigger
-// never clicks anything.
+// A gun's arrow keys never reach player 1's D-pad as keys (play.cpp) and its
+// trigger never clicks anything; in a gun game whose gun 1 sits beside a pad,
+// gun 1 presses that pad by its own answer (padPresses, rule 4).
 //
 // THE BUTTONS (#575 rule 10), as Sinden's own defaults set them, with or
 // without Sinden's software running:
@@ -127,11 +128,36 @@ bool isGun(uint32_t padId);
 bool onPicture(float x, float y, float picX, float picY, float picW, float picH, int16_t* outX,
                int16_t* outY);
 
-// THE DEVICE A CORE IS GIVEN FOR A GUN, on the port of the player holding it,
-// in a light-gun game (catalog's lists say which games those are); 0 for a
-// core the console does not hand a gun yet. FinalBurn Neo first; one core per
-// change after it (#575).
-unsigned deviceFor(const std::string& core);
+// HOW AN EMULATOR TAKES A GUN (#575), read from each core's source at our pin.
+// One of two ways, and nothing for a core the console hands no gun yet:
+struct Takes {
+    // THE CONSOLE PUTS THE GUN IN: in a light-gun game the arcade lists name,
+    // each gun plugged in goes into its player's port as this device, gun 1
+    // in port 1 and gun 2 in port 2 (Core::setGuns). FinalBurn Neo.
+    unsigned device = 0;
+    // THE CORE PUTS THE GUN IN, per game, from what it knows of the game:
+    // these ports, one bit each, are left to it in every game, told
+    // `autoDevice`, its own "choose for this game". Each gun answers on a
+    // port the core reads a light gun from, gun 1 on the first
+    // (core_input.cpp). FCEUmm.
+    unsigned corePorts = 0;
+    unsigned autoDevice = 0;
+    // THE PAD BESIDE GUN 1 (#575 rule 4): the port of the pad a gun game of
+    // this system reads beside the gun, which gun 1 also presses
+    // (padPresses). -1 where gun 1 is in player 1's own port (FinalBurn Neo).
+    int padPort = -1;
+    // A GUN WITH ONLY A TRIGGER (the Zapper): its second and third buttons
+    // are the pad's A and B, not the gun's.
+    bool triggerOnly = false;
+};
+
+Takes takes(const std::string& core);
+
+// WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
+// RetroPad's buttons, one bit per id: Start, the coin as Select and the
+// D-pad; on a gun with only a trigger also the second button as A and the
+// third as B.
+uint32_t padPresses(uint16_t buttons, bool triggerOnly);
 
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.

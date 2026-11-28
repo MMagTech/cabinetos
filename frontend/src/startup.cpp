@@ -169,7 +169,7 @@ std::optional<int> App::startDisplay() {
     // is plugged in, and greys otherwise (rule 8).
     lightgun::start();
     arcadematch::setGunReady([](const char* core) {
-        return lightgun::count() > 0 && lightgun::deviceFor(core) != 0;
+        return lightgun::count() > 0 && lightgun::takes(core).device != 0;
     });
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
@@ -706,20 +706,24 @@ std::optional<int> App::startDeveloperLaunch() {
             return 1;
         }
         core.setPlayers(players::count());
-        // AN ARCADE LIGHT-GUN GAME gets the guns as from the library (#575):
-        // by its zip's name, on a core that takes a gun.
+        // THE GUNS AS FROM THE LIBRARY (#575): an arcade light-gun game by its
+        // zip's name, on a core the console puts the gun in for; any game on a
+        // core that puts its own gun in. The core by the catalogue's name for
+        // the file --core names, as the library has it.
         {
-            std::string stem = corePath;
-            stem.erase(0, stem.find_last_of('/') + 1);
-            if (const size_t dot = stem.rfind(".so"); dot != std::string::npos) stem.erase(dot);
+            std::string file = corePath;
+            file.erase(0, file.find_last_of('/') + 1);
+            std::string name;
+            for (const auto& served : catalog::libretroCores())
+                if (catalog::coreFileName(served.first) == file) name = served.first;
             std::string zip = romPath;
             zip.erase(0, zip.find_last_of('/') + 1);
-            const unsigned gun = lightgun::deviceFor(stem);
-            if (gun && arcadematch::byName(zip, false).gun) {
-                session.gunDevice = gun;
-                core.setGunDevice(gun, lightgun::plugged());
-                std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
-            }
+            const lightgun::Takes guns = lightgun::takes(name);
+            const bool gunGame = guns.device && arcadematch::byName(zip, false).gun;
+            core.setGuns(guns, gunGame, lightgun::plugged());
+            session.gunDevice = gunGame ? guns.device : 0;
+            session.gunsByCore = guns.corePorts != 0;
+            if (gunGame) std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
         }
         if (!core.loadGame(romPath, storage::biosDir(), saveDir)) {
             std::fprintf(stderr, "[frontend] %s\n", core.error().c_str());

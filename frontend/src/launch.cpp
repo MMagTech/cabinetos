@@ -507,8 +507,10 @@ struct LaunchContext {
     // What the restores did with the save the start continues from, for the
     // notes the start leaves (saves.h, noteStart).
     StartNotes startNotes{};
-    // The device a light gun is given in this game (GameSession::gunDevice).
+    // The device a light gun is given in this game, and whether its core puts
+    // its guns in itself (GameSession::gunDevice, gunsByCore).
     unsigned gunDevice = 0;
+    bool gunsByCore = false;
 };
 
 // Picks up a finished job. Loading the game happens HERE, on the frame
@@ -875,12 +877,17 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // DualShock to the player; DuckStation plugs in a DualShock.
     sessionNeedsRemote = false;
     if (launchJob.coreName == "pcsx_rearmed") c.core.setPadDevice(cab::Core::kPs1DualShock);
-    // A LIGHT-GUN GAME ON A CORE THAT TAKES A GUN (#575): each gun plugged
-    // in now goes into its player's port, gun 1 into port 1 and gun 2 into
-    // port 2, in place of a pad; one plugged in later goes in then
-    // (App::followGunsInGame).
-    c.gunDevice = launchJob.lightGunGame ? lightgun::deviceFor(launchJob.coreName) : 0;
-    c.core.setGunDevice(c.gunDevice, lightgun::plugged());
+    // LIGHT GUNS (#575), as the game's core takes them (lightgun::takes). A
+    // light-gun game the lists name, on a core the console puts the gun in
+    // for: each gun plugged in now goes into its player's port, gun 1 into
+    // port 1 and gun 2 into port 2, in place of a pad; one plugged in later
+    // goes in then (App::followGunsInGame). Any game on a core that puts its
+    // own gun in: its ports are left to it, and the game is a gun game once
+    // the core reads a gun.
+    const lightgun::Takes guns = lightgun::takes(launchJob.coreName);
+    c.core.setGuns(guns, launchJob.lightGunGame, lightgun::plugged());
+    c.gunDevice = launchJob.lightGunGame ? guns.device : 0;
+    c.gunsByCore = guns.corePorts != 0;
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
         sessionNeedsRemote = device == 0;
@@ -954,6 +961,7 @@ void App::setUpLoadedGame(LaunchContext& c) {
     session.platformSlug = launchJob.platformSlug;
     session.arcade = launchJob.arcade;
     session.gunDevice = c.gunDevice;
+    session.gunsByCore = c.gunsByCore;
     // MAME 0.289 NAMES NONE OF A GAME'S BUTTONS, so the console declares
     // them, from its catalogue's count: what a fight stick's layout and
     // Controls are made from (fightstick::mameButtons).
