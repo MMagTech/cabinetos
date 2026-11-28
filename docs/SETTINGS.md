@@ -303,7 +303,7 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     menus and over a game, which it pauses; its crosshair then sits at the
     middle until the trigger sets Sinden's calibration, kept in the gun. In a
     game nothing says so; this screen and the wiki do
-    (docs/wiki/controllers.md;
+    (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
     MMagTech in its words, 2026-11-28, after the first form confused him at
     the TV. The console

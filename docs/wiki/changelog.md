@@ -22,7 +22,7 @@ one you install, so you only ever install the newest.
   lists each gun as *Light gun*, where **Make player N** swaps the two, and
   while a gun is in it has **Light gun calibration** and **Light gun
   recoil**, off to start. The top bar shows a small gun and its number for
-  each gun plugged in. See [Sinden light guns](controllers.md#sinden-light-guns).
+  each gun plugged in. See [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **Changed:** a controller that switches off in a game pauses it only if
   it was used in that game. One lying unused that goes to sleep no longer
