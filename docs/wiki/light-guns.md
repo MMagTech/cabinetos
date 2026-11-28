@@ -13,13 +13,16 @@ the buttons, calibrating, recoil and which games take a gun.
 ## Plugging in
 
 Plug in one or two guns, at any time. The first gun plugged in is player 1's,
-the second player 2's. They can stay plugged in while you play anything else.
-When the console starts with both in, each has the number it had last time.
+the second player 2's, as with controllers: a gun on its own is player 1, but
+in a game a gun that is unplugged keeps its number until it is back.
+They can stay plugged in while you play anything else. When the console starts
+with both in, the numbers go by the USB ports they are in.
 
 **To swap the two**, go to Settings, Controllers, **Controllers**. It lists
 each gun as **Light gun** with its player, after the controllers, and the gun
 you last pressed a button on has a dot. Press a gun and choose **Make player
-N**; the order stays the same the next time the console starts. A gun never
+N**. The swap holds while both guns stay plugged in, as a controller's does;
+to keep it after a restart, swap the guns' USB plugs instead. A gun never
 takes a controller's place, so a gun and a controller can both be player 1.
 
 The top bar shows **G1** and **G2** for the guns plugged in, beside the

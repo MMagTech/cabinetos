@@ -22,7 +22,9 @@
 // Every pad still drives the menus. This decides only who a game hears.
 //
 // THE RULES ARE A CLASS WITH NO SDL IN IT, `Seats`, so `--players-test` can
-// walk every case headless. The functions below it are the SDL side.
+// walk every case headless. The functions below it are the SDL side. The
+// Sinden light guns are numbered by the same class, two seats of their own
+// (lightgun.cpp, #575).
 
 #pragma once
 
@@ -51,8 +53,10 @@ struct Seat {
 
 class Seats {
 public:
+    // At most `max` seats: the four players, or the two light guns.
+    explicit Seats(int max = kMax) : max_(max) {}
     // Seats a pad that just connected and returns its player, 0-based, or -1
-    // when all four are taken. A pad already seated keeps its seat.
+    // when every seat is taken. A pad already seated keeps its seat.
     int add(uint32_t id, const std::string& key);
     void remove(uint32_t id);
     // Leaving a game closes up the seats held for pads that went off.
@@ -84,6 +88,7 @@ private:
     void closeUp();
     int seatOf(uint32_t id) const;
     std::vector<Seat> seats_;
+    int max_;
     bool inGame_ = false;
     uint32_t friend_ = 0;
 };

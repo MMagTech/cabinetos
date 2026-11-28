@@ -25,10 +25,10 @@ using namespace design;   // NOLINT: the design system's names (design.h, motion
 // four segments, a bolt while charging. A pad with no reading, and
 // every stream pad, is its label alone, and so is a gun, which has
 // no battery. A gun comes and goes as a pad does, in the same slots
-// (MMagTech, 2026-11-28): G1 then G2, left to right, gun 2 alone
-// G2, since a gun keeps its number while the console runs
-// (lightgun.h). While someone streams the Remotes and the guns leave
-// the row with the console's own pads.
+// (MMagTech, 2026-11-28): G1 then G2, left to right, numbered as the
+// pads are (lightgun.h), so a lone gun is G1 but in a game whose gun 1
+// has gone. While someone streams the Remotes and the guns leave the
+// row with the console's own pads.
 float App::settleBatteryRow(float sc, float dt) {
     std::vector<BatteryEntry> row;
     if (!players::streaming()) {

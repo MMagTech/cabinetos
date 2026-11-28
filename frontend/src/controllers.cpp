@@ -185,14 +185,13 @@ void App::padsPanelRows(std::vector<std::string>* names, std::vector<std::string
 }
 
 // A GUN'S ROW PRESSED: "Make player N" swaps gun 1 and gun 2 (#575 rule
-// 11), offered while the other gun is in and to a gun 2 alone, whose gun 1
-// went while the console ran. A gun 1 alone has nothing to press, as a lone
-// wired pad has not. After a swap, back to the panel on the same gun, which
-// is now on the other number's row.
+// 11), offered while both are in. A gun alone has nothing to press, as a
+// lone wired pad has not. After a swap, back to the panel on the same gun,
+// which is now on the other number's row.
 void App::pressGunRow(int row) {
     const int pads = static_cast<int>(padsShown.size());
     const int n = gunsShown[static_cast<size_t>(row - pads)];
-    if (n == 0 && gunsShown.size() < 2) {
+    if (gunsShown.size() < 2) {
         sound::play(sound::Cue::Edge);
         return;
     }

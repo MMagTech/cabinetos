@@ -51,12 +51,12 @@ int Seats::add(uint32_t id, const std::string& key) {
                 seats_[i].id = id;
                 return static_cast<int>(i);
             }
-    if (seats_.size() < static_cast<size_t>(kMax)) {
+    if (seats_.size() < static_cast<size_t>(max_)) {
         seats_.push_back({id, key});
         return static_cast<int>(seats_.size()) - 1;
     }
-    // Four seats and one held for a pad that has not come back: a fifth pad
-    // takes it rather than being left out of the game.
+    // Every seat taken and one held for a pad that has not come back: a
+    // fifth pad takes it rather than being left out of the game.
     for (size_t i = 0; i < seats_.size(); ++i)
         if (seats_[i].id == 0) {
             seats_[i] = {id, key};

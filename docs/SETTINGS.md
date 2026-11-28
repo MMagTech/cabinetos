@@ -172,11 +172,17 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   wired pad has nothing to press.
 - **Sinden light guns in the panel** (#575 rule 11): after the pads, a row
   per gun plugged in, **"Light gun" with "Player 1" or "Player 2"**, gun 1
-  first, the first gun plugged in being player 1. The gun last pressed has
-  the dot, as a pad does, which is how the two guns are told apart. Pressing
-  one: **"Make player N"** swaps gun 1 and gun 2, offered while the other
-  gun is in and to a gun 2 alone (its gun 1 went while the console ran); a
-  gun 1 alone has nothing to press. The order is kept for the next start.
+  first. The guns are numbered as the pads are, by the same rules above
+  (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the
+  order they came, so a lone gun is player 1; during a game a gun that goes
+  keeps its number while the other is in. A gun back within 3 seconds, a
+  USB drop, was never away. The gun last pressed has the dot, as a pad
+  does, which is how the two guns are told apart. Pressing one: **"Make
+  player N"** swaps gun 1 and gun 2, offered while both are in; a gun alone
+  has nothing to press. Like a pad's swap it holds while both stay in, and
+  is not kept for the next start, where guns found together are numbered by
+  their USB ports
+  (docs/decisions/2026-11-28-light-guns-numbered-as-controllers.md).
   A gun is never a pad's player (rule 3), so a gun and a pad can both say
   "Player 1". The row's count counts the guns too: one pad and two guns are
   "3 connected", the rows the panel lists. A gun pressed while Add a
@@ -231,8 +237,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     Sinden gun plugged in, in the same letters and grey as "P1"; a gun has
     no battery. They come and go as the pads do (MMagTech, 2026-11-28): a
     gun plugged in fades in where it goes while the others slide aside,
-    one unplugged fades out, then the rest close up. Gun 2 alone is "G2",
-    since a gun keeps its number while the console runs. Offline and the
+    one unplugged fades out, then the rest close up, a gun's number closing
+    up with them as a pad's does. Offline and the
     download ring, left of the row, move left past a gun as they do past a
     pad. While someone streams the guns leave the row, as the Wii Remotes
     do.
