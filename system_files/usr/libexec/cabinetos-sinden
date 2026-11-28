@@ -79,8 +79,14 @@ echo $((failed + 1)) > "${FAILED_STARTS}"
 # THE GUN: the USB device the serial port belongs to. THE CAMERA: the
 # SindenCam beside it on the gun's own hub. Never by device numbers or order,
 # which a replug reshuffles; and both of Sinden's guns here report the same
-# serial number, so /dev/serial/by-id cannot tell them apart either.
-iface=$(readlink -f "/sys/class/tty/${tty}/device")
+# serial number, so /dev/serial/by-id cannot tell them apart either. A port
+# already gone, as when a gun drops off USB as its copy starts, is said here:
+# readlink fails then, and under set -e it ended the launcher with 1 and no
+# word.
+if ! iface=$(readlink -e "/sys/class/tty/${tty}/device"); then
+    echo "${tty} is gone: not a Sinden light gun's port" >&2
+    exit 2
+fi
 gun=${iface%/*}
 hub=${gun%/*}
 if [[ "$(cat "${gun}/product" 2>/dev/null)" != SindenLightgun ]]; then
