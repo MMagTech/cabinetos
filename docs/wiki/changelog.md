@@ -19,6 +19,13 @@ one you install, so you only ever install the newest.
   trigger selects and the pump goes back. See
   [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** PlayStation 3 gun games made for the PlayStation Move, such as
+  Time Crisis: Razing Storm with Time Crisis 4's arcade version and
+  Deadstorm Pirates on its disc, take one or two Sinden light guns, each a
+  Move, when a gun is plugged in as the game starts. With pads only they play
+  as before. Time Crisis 4 on its own disc takes only its GunCon 3, and plays
+  with pads.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 
 ## 2026.11.28 {#v2026-11-28}
 

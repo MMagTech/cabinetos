@@ -421,13 +421,16 @@ std::string rpcs3Controls(int players, const std::string& title) {
 // WHAT RPCS3 TAKES FOR A GUN (Emu/Io/evdev_gun_handler.cpp, init): every
 // input device udev marks ID_INPUT_MOUSE that has absolute X and Y and a key,
 // up to eight, in the order of their event nodes' numbers, gun 1 the lowest,
-// looked for once. On the reference console that is Sunshine's absolute
-// mouse and each Sinden's own mouse before any virtual gun (read 2026-11-28:
-// event12, event14 and event16), and the real guns tell it nothing, since
-// the console holds them (lightgun.h): player 1's Move would be Sunshine's
-// mouse. So in its world every other mouse's udev entry reads empty
-// (rpcs3HiddenMice), and it finds the two virtual guns alone (vgun.h), gun 1
-// first: made first, gun 1's node has the lower number.
+// looked for once, that it can open. On the reference console udev marks
+// Sunshine's two mice and each Sinden's own mouse so (event11, event12,
+// event14, event16), all before any virtual gun; the console's user cannot
+// open Sunshine's, and can open the Sindens' (72-cabinetos-light-gun.rules),
+// so RPCS3 would make the two real guns Move 1 and Move 2, and they tell it
+// nothing, since the console holds them (lightgun.h). Read 2026-11-28 through
+// RPCS3's own libudev and libevdev. So in its world every other mouse's udev
+// entry reads empty (rpcs3HiddenMice), and it finds the two virtual guns
+// alone (vgun.h), gun 1 first: made first, gun 1's node has the lower
+// number.
 //
 // ITS SETTINGS (rpcs3GunLines): Move as a gun; the camera a fake PS Eye,
 // since a Move game looks for the camera a Move is seen by (Batocera's RPCS3

@@ -156,3 +156,10 @@ A mouse works too: point and click.
 In any other game the gun does nothing but open the pause menu with the rear
 right button. The pause menu answers it as it does a pad: the D-pad moves,
 the trigger selects, the pump goes back.
+
+In a PlayStation 3 gun game started with a gun plugged in, each gun is a
+PlayStation Move: the trigger is the Move's trigger, the pump its Move
+button, the front right Cross, the rear left Start and a tap of the rear
+right Select, and the D-pad is Triangle, Cross, Square and Circle. Gun 1
+also presses player 1's controller's Start, Select and D-pad. Started with
+pads only, the game plays with pads to its end.
