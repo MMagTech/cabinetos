@@ -2485,11 +2485,17 @@ struct App {
     void showPointer(bool on, int player);
     void endPointer();
     void drawOverGame();
+    void endProgramGuns();
     // play.cpp
     void followRemotesInGame();
     void followGunsInGame();
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
+    // The light gun's border (#575 rule 9): its width in canvas points on a
+    // screen `dh` pixels high, whole pixels; and drawn around the whole
+    // screen, by the game and over an emulator of its own.
+    float gunBorderEdge(int dh) const;
+    void drawGunBorder(float edge);
     void leaveGameAtExit();
     void reportAndUnloadCore();
     // pace.cpp

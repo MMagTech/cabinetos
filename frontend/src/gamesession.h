@@ -48,8 +48,14 @@ struct GameSession {
     unsigned gunDevice = 0;
     // THE BORDER (#575 rule 9) has shown in this game: once a gun was plugged
     // in, it stays until the game ends, so a gun dropping off USB never moves
-    // the picture under the other player (App::followGunsInGame).
+    // the picture under the other player (App::followGunsInGame). Over an
+    // emulator of its own, the console's border on its own window
+    // (App::watchStandalone).
     bool gunBorder = false;
+    // A LIGHT-GUN GAME IN AN EMULATOR OF ITS OWN THAT IS HANDED THE GUNS
+    // (cab::standalone::takesGuns): its virtual guns, or each gun on its
+    // player's stick (App::startStandalone).
+    bool gunProgram = false;
     std::string title;
     // The server's own file name for the game, without its extension. This
     // console's copy of a save, and the save a snapshot carries, are named

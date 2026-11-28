@@ -84,6 +84,14 @@ log: The console can read every key device, for the volume keys :: out=$(for e i
 # two for real through /dev/uinput and opens them as RPCS3 does. Never while a
 # PS3 game runs: RPCS3 finds them by name.
 log: RPCS3 can read a PS3 player's motion device :: d=$(mktemp -d); HOME="$d" CABINETOS_DRIVES="$d" cabinetos-frontend --storage-root "$d" --motion-device-test > "$d/out" 2>&1; r=$?; grep -a FAIL "$d/out"; rm -rf "$d"; exit "$r"
+# The virtual light guns (#575, frontend/src/vgun.h) lean on the same seat
+# rules: 72-cabinetos-light-gun.rules marks each a gun, keeps it from
+# libinput and tags it for the seat, so the arcade boards' emulators, which
+# run as the console's user, can open it; without it an arcade light-gun
+# game in one of them plays with no gun at all. The self-test makes both
+# for real and reads back what is written into them. Never while a light-gun
+# game runs in one of those emulators: they find them by their ids.
+log: The arcade boards' emulators can read the virtual light guns :: d=$(mktemp -d); HOME="$d" CABINETOS_DRIVES="$d" cabinetos-frontend --storage-root "$d" --virtual-gun-test > "$d/out" 2>&1; r=$?; grep -a 'FAIL\|not readable' "$d/out" && r=1; rm -rf "$d"; exit "$r"
 # The stand-in DualSense (#669, frontend/src/vdualsense.cpp) leans on the
 # kernel's PlayStation driver, hid-playstation, taking a /dev/uhid device with
 # the DualSense Edge's id, asking it the three feature reports, applying the

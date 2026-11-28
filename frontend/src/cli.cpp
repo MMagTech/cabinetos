@@ -39,6 +39,7 @@
 #include "tokenrevoke.h"
 #include "update.h"
 #include "vdualsense.h"
+#include "vgun.h"
 #include "xboxhdd.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -330,6 +331,10 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return guitar::test();
         } else if (SDL_strcmp(argv[i], "--light-gun-test") == 0) {
             return lightgun::test();
+        } else if (SDL_strcmp(argv[i], "--virtual-gun-test") == 0) {
+            return cab::vgun::test();
+        } else if (SDL_strcmp(argv[i], "--program-gun-test") == 0) {
+            return cab::standalone::gunTest();
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

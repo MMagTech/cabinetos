@@ -108,10 +108,13 @@ bool installVita3k(const Emulator& e, const std::string& entryPath,
 void vita3kArgs(std::vector<std::string>& full, const Emulator& e, const std::string& dir,
                 const std::string& romPath);
 
-// Sega Model 2 (standalone_sm2emu.cpp).
+// Sega Model 2 (standalone_sm2emu.cpp). With `guns`, its two guns are the
+// virtual ones (vgun.h).
 std::string sm2emuNvram(const std::string& saveDir);
 bool prepareSm2emu(const Emulator& e, const std::string& saveDir, int players,
-                   quality::Level level, std::string* err);
+                   quality::Level level, bool guns, std::string* err);
+// Its [lightgun] section's lines, with the guns or without.
+std::string sm2emuGunLines(bool guns);
 // Run::start's arguments for sm2-emu, as for xeniaArgs: the environment
 // entries before the program, then its folders, the set and the game's zip.
 void sm2emuArgs(std::vector<std::string>& full, const std::string& dir,

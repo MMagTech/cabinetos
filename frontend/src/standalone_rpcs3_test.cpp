@@ -150,8 +150,8 @@ int ps3InstallTest() {
         bool missing = false;
         for (const char* who : {"/saves/one", "/saves/two"}) {
             const std::string save = root + who;
-            check(prepare(ps3, d, rom, save, "Player", "Trial", 1, quality::Level{}, &missing,
-                          &why) &&
+            check(prepare(ps3, d, rom, save, "Player", "Trial", 1, quality::Level{}, false,
+                          &missing, &why) &&
                       text(save + "/hdd0/home/00000001/exdata" + edat) == "the key\n" &&
                       text(save + "/hdd0/home/00000001/exdata/"
                                   "UP0001-NPUB00001_00-KEY0000000000001.rap") == "licence",

@@ -7,7 +7,8 @@ one you install, so you only ever install the newest.
 ## Next
 
 - **New:** Sinden light guns. Plug in one or two and the light-gun arcade
-  games FinalBurn Neo plays start, each gun its player's, the first gun
+  games FinalBurn Neo plays start, and Model 2's Virtua Cop, Virtua Cop 2
+  and The House of the Dead, each gun its player's, the first gun
   plugged in player 1, with a white border around the screen for the gun to
   aim by. Without a gun they stay greyed, *Needs a light gun*. Sinden's
   software is already on the console, with recoil off. The trigger shoots,

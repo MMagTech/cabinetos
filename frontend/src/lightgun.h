@@ -96,6 +96,14 @@ unsigned plugged();
 // once a frame by the game's input (App::readGameInput).
 Gun gun(int n);
 
+// WHO IS TOLD OF THE GUNS AS THEY CHANGE: an emulator of its own handed them
+// (vgun.h), which reads them itself and so must not wait on a frame of ours.
+// Called on the reader's own thread, for both guns, after every read and at
+// least every 50 ms, with each as gun() gives it, its buttons let go while
+// the menus have the guns (the pause menu). nullptr: nobody.
+using Follower = void (*)(int n, const Gun& g);
+void setFollower(Follower f);
+
 // WHERE THE GUN'S PRESSES GO. In the menus (nothing playing, or the pause
 // menu over a game) its buttons are the console's own controller presses, as
 // a Wii Remote's are: SDL gamepad events from a pad id no real pad has

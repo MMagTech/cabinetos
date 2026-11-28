@@ -265,6 +265,27 @@ void App::followRemotesInGame() {
     else if (playing || overlayOpen) toggleOverlay();
 }
 
+// THE LIGHT GUN'S BORDER (#575 rule 9): 2% of the screen's height, in whole
+// pixels of the screen it is drawn on.
+float App::gunBorderEdge(int dh) const {
+    return dh > 0 ? std::round(lightgun::kBorderShare * static_cast<float>(dh)) /
+                        (static_cast<float>(dh) / ui::kCanvasHeight)
+                  : lightgun::kBorderShare * ui::kCanvasHeight;
+}
+
+// White around the whole screen. Each side reaches as far again past the
+// screen's edge, so the shape's soft edge falls off the screen and the
+// outermost row of pixels is as white as the rest (measured at 4K: 119 of 255
+// when it ended on the edge).
+void App::drawGunBorder(float edge) {
+    const ui::Color white = ui::Color::white(1.0f);
+    const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
+    renderer.draw(ui::Rect{-edge, -edge, w + 2.0f * edge, 2.0f * edge, 0, white});
+    renderer.draw(ui::Rect{-edge, h - edge, w + 2.0f * edge, 2.0f * edge, 0, white});
+    renderer.draw(ui::Rect{-edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+    renderer.draw(ui::Rect{w - edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+}
+
 // LIGHT GUNS (#575, lightgun.h). Where their presses go: the menus while
 // nothing plays, the pause menu is up, or a loaded state waits on "Press (A)
 // to continue", which the trigger answers as a pad's A does; the game
@@ -739,11 +760,7 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // has been plugged in (followGunsInGame). The picture is drawn inside
         // it, by the same rule as always, in what the border leaves.
         const bool border = session.gunDevice && session.gunBorder;
-        const float edge = border
-                               ? (dh > 0 ? std::round(lightgun::kBorderShare * dh) /
-                                               (static_cast<float>(dh) / ui::kCanvasHeight)
-                                         : lightgun::kBorderShare * ui::kCanvasHeight)
-                               : 0.0f;
+        const float edge = border ? gunBorderEdge(dh) : 0.0f;
         const float roomW = ui::kCanvasWidth - 2.0f * edge;
         const float roomH = ui::kCanvasHeight - 2.0f * edge;
         float scale = std::min(roomW / (shownRows * shownAspect), roomH / shownRows);
@@ -850,16 +867,7 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // screen sheet and no glow in the bars, so the border is the one
         // bright frame the gun's camera looks for (rule 9).
         if (border) {
-            // Each side reaches as far again past the screen's edge, so the
-            // shape's soft edge falls off the screen and the outermost row of
-            // pixels is as white as the rest (measured at 4K: 119 of 255
-            // when it ended on the edge).
-            const ui::Color white = ui::Color::white(1.0f);
-            const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
-            renderer.draw(ui::Rect{-edge, -edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-            renderer.draw(ui::Rect{-edge, h - edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-            renderer.draw(ui::Rect{-edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
-            renderer.draw(ui::Rect{w - edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+            drawGunBorder(edge);
             linkupTellPlace(px, py, dw, dh);
             return;
         }

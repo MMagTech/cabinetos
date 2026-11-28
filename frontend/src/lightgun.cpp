@@ -232,6 +232,7 @@ std::atomic<bool> gInMenus{true};
 std::atomic<bool> gInGame{false};
 std::atomic<bool> gPauseHold{false};
 std::atomic<bool> gPressInGame{false};
+std::atomic<Follower> gFollower{nullptr};
 std::once_flag gStarted;
 // Each gun's node that could not be opened yet, and when it was first
 // refused, while it is there (scanEvery). Under gLock.
@@ -506,6 +507,33 @@ bool drain(Device& d, int fd, int64_t t) {
     return true;
 }
 
+// Gun `n` as a game sees it at `t`, under gLock (gun()).
+Gun viewOf(int n, int64_t t) {
+    Gun g;
+    for (const Device& d : gDevices) {
+        if (d.slot != n || d.aimFd < 0) continue;
+        g.present = true;
+        g.x = std::clamp(static_cast<float>(d.rawX - d.minX) / static_cast<float>(d.maxX - d.minX),
+                         0.0f, 1.0f);
+        g.y = std::clamp(static_cast<float>(d.rawY - d.minY) / static_cast<float>(d.maxY - d.minY),
+                         0.0f, 1.0f);
+        g.buttons = static_cast<uint16_t>(d.held & ~d.keptFromGame & ~kCoin);
+        if (coinOn(d.rear, t)) g.buttons |= kCoin;
+    }
+    return g;
+}
+
+// Tells the follower (setFollower) where both guns are now, under gLock.
+void follow(int64_t t) {
+    const Follower f = gFollower.load();
+    if (!f) return;
+    for (int n = 0; n < kMaxGuns; ++n) {
+        Gun g = viewOf(n, t);
+        if (gInMenus) g.buttons = 0;
+        f(n, g);
+    }
+}
+
 void run() {
     int64_t lastScan = 0;
     for (;;) {
@@ -524,6 +552,10 @@ void run() {
             }
         }
         if (fds.empty()) {
+            {
+                std::lock_guard<std::mutex> lk(gLock);
+                follow(nowMs());
+            }
             std::this_thread::sleep_for(std::chrono::milliseconds(std::min<int64_t>(every, 250)));
             continue;
         }
@@ -540,6 +572,7 @@ void run() {
             }
             tellMenus(d);
         }
+        follow(t);
     }
 }
 
@@ -562,21 +595,11 @@ unsigned plugged() {
 }
 
 Gun gun(int n) {
-    Gun g;
     std::lock_guard<std::mutex> lk(gLock);
-    const int64_t t = nowMs();
-    for (const Device& d : gDevices) {
-        if (d.slot != n || d.aimFd < 0) continue;
-        g.present = true;
-        g.x = std::clamp(static_cast<float>(d.rawX - d.minX) / static_cast<float>(d.maxX - d.minX),
-                         0.0f, 1.0f);
-        g.y = std::clamp(static_cast<float>(d.rawY - d.minY) / static_cast<float>(d.maxY - d.minY),
-                         0.0f, 1.0f);
-        g.buttons = static_cast<uint16_t>(d.held & ~d.keptFromGame & ~kCoin);
-        if (coinOn(d.rear, t)) g.buttons |= kCoin;
-    }
-    return g;
+    return viewOf(n, nowMs());
 }
+
+void setFollower(Follower f) { gFollower = f; }
 
 void setInMenus(bool inMenus) {
     if (gInMenus.exchange(inMenus) == inMenus) return;

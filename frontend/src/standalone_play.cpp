@@ -16,6 +16,7 @@
 #include "controls.h"
 #include "dirsave.h"
 #include "fightstick.h"
+#include "lightgun.h"
 #include "overlaywin.h"
 #include "quality.h"
 #include "rumble.h"
@@ -23,9 +24,16 @@
 #include "saves.h"
 #include "shortcuts.h"
 #include "storage.h"
+#include "vgun.h"
 #include "vtouch.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
+
+namespace {
+// Each gun as the game sees it, into its virtual gun, on the gun reader's own
+// thread (lightgun::setFollower).
+void gunIntoVirtual(int n, const lightgun::Gun& g) { cab::vgun::set(n, g); }
+}  // namespace
 
 // THE GAME IS ON THE DISK AND ITS EMULATOR IS ITS OWN APPLICATION: start
 // it and let it have the television. The curtain is already down, so the
@@ -47,6 +55,13 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     // left stick too for an emulator that takes one input per control
     // (Chihiro). A pad's buttons are turned to the console's arcade layout
     // in a Windows arcade game that does not lay a pad out itself.
+    //
+    // A LIGHT-GUN GAME IN A PROGRAM THAT TAKES THE GUNS (#575, Emulator::guns)
+    // gets both guns, plugged in or not, so one plugged in mid-game finds its
+    // player's: two virtual guns made before it starts (vgun.h). In any other
+    // game a gun plays nothing.
+    using cab::standalone::Guns;
+    const bool guns = launchJob.lightGunGame && emu.guns != Guns::None;
     const int pads = std::max(1, players::count());
     if (!cab::vpad::open(pads, emu.motion, emu.dualsense, emu.onlyPlayerOneTilts, emu.guitars,
                          emu.dpadOnStick,
@@ -54,6 +69,8 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
         refuseLaunch("Couldn't start this game");
         return;
     }
+    if (guns && emu.guns == Guns::Virtual && cab::vgun::open())
+        lightgun::setFollower(gunIntoVirtual);
     bool missingKeys = false;
     std::string err;
     // THE GAME'S PICTURE QUALITY (#63), its own choice or the console's.
@@ -72,7 +89,9 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
                                fightstick::programButtons(buttons));
     }
     if (!cab::standalone::prepare(emu, launchJob.entryPath, launchJob.romPath, saveDir,
-                                  user.name, launchJob.title, pads, level, &missingKeys, &err)) {
+                                  user.name, launchJob.title, pads, level, guns, &missingKeys,
+                                  &err)) {
+        endProgramGuns();
         cab::vpad::close();
         if (!err.empty()) std::fprintf(stderr, "[standalone] %s\n", err.c_str());
         refuseLaunch(missingKeys ? "No " + launchJob.systemName + " " + emu.needs +
@@ -102,6 +121,7 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     // copy over the drive's. Only a drive that will not give them up stops
     // the game.
     if (!recoverDriveSaves(emu, launchJob.entryPath)) {
+        endProgramGuns();
         cab::vpad::close();
         std::fprintf(stderr, "[standalone] %s still holds saves from its last game; "
                      "not started\n", launchJob.entryPath.c_str());
@@ -142,6 +162,7 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
         const std::string note = playingNoteFor(starting, saveDir);
         if (!cab::standalone::beforeStart(emu, launchJob.entryPath, saveDir, user.name, note,
                                           &err)) {
+            endProgramGuns();
             cab::vpad::close();
             std::fprintf(stderr, "[standalone] %s\n", err.c_str());
             refuseLaunch("Couldn't start this game");
@@ -153,6 +174,7 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
         std::string aerr;
         cab::standalone::afterEnd(emu, launchJob.entryPath, saveDir, &aerr);
         cab::standalone::finished(emu, saveDir);
+        endProgramGuns();
         cab::vpad::close();
         std::fprintf(stderr, "[standalone] %s\n", err.c_str());
         refuseLaunch("Couldn't start this game");
@@ -175,6 +197,10 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     session.standaloneCore = emu.core;
     session.entryPath = launchJob.entryPath;
     session.pictureFixed = !cab::standalone::hasPictureLevels(emu, launchJob.romPath);
+    session.gunProgram = guns;
+    if (guns)
+        std::fprintf(stderr, "[lightgun] %s is a light-gun game, handed the guns as virtual guns\n",
+                     launchJob.title.c_str());
     // The pill when its save came from another device, drawn over the game
     // as any pill is.
     if (elsewhere) menuNotice.say(kContinuingElsewhere, Tone::Info);
@@ -253,6 +279,7 @@ void App::finishStandalone() {
     if (const cab::standalone::Emulator* ran = cab::standalone::find(session.standaloneCore))
         cab::standalone::finished(*ran, session.saveDir);
     endPointer();
+    endProgramGuns();
     cab::vpad::close();
     players::setInGame(false);
     int64_t playedMs = 0;
@@ -321,6 +348,9 @@ void App::openStandaloneMenu() {
     if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return;
     standaloneRun.freeze();
     cab::vpad::releaseAll();
+    // The guns let go too, at once; the reader's own let-go follows within
+    // 50 ms.
+    cab::vgun::releaseAll();
     // The pointer's fingers come off with everything else, and an L3 held
     // back is neither a click nor a long press now.
     cab::vtouch::liftAll();
@@ -491,6 +521,20 @@ bool App::watchStandalone(float dt) {
     if (standaloneRun.active() && !standalonePaused) {
         followRemotesInGame();
         followGunsInGame();
+        // THE LIGHT GUN'S BORDER (#575 rule 9) over a light-gun game handed
+        // the guns, once a gun has been plugged in, for the rest of the game
+        // (docs/decisions/2026-11-27-light-gun-border-stays-for-the-game.md),
+        // as over one of ours: the console's own, on this window, around the
+        // whole screen. It cannot shrink the program's picture, so it covers
+        // that picture's outermost rows, those inside 2% of the screen's
+        // height from its edge (in a 4:3 game on a wide screen, only at the
+        // top and the bottom); the gun aims at the whole screen and the
+        // program lays that onto its picture, so the aim is unchanged.
+        if (session.gunProgram && !session.gunBorder && lightgun::plugged()) {
+            session.gunBorder = true;
+            pointer.dirty = std::max(pointer.dirty, 3);
+            std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
+        }
     }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
@@ -564,11 +608,16 @@ bool App::watchStandalone(float dt) {
             drawOverGame();
         } else if (standaloneClearFrames > 0) {
             --standaloneClearFrames;
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glDisable(GL_SCISSOR_TEST);
-            glClearColor(0, 0, 0, 0);
-            glClear(GL_COLOR_BUFFER_BIT);
-            SDL_GL_SwapWindow(window);
+            // What clears this window keeps the gun's border on it.
+            if (session.gunBorder) {
+                drawOverGame();
+            } else {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glDisable(GL_SCISSOR_TEST);
+                glClearColor(0, 0, 0, 0);
+                glClear(GL_COLOR_BUFFER_BIT);
+                SDL_GL_SwapWindow(window);
+            }
         }
         playClock.tick(dt, true);
         if (playClock.active() && (playCheckpointClock += dt) >= 60.0f) {
@@ -800,6 +849,13 @@ void App::endPointer() {
     pointer = Pointer{};
 }
 
+// THE GUNS AN EMULATOR OF ITS OWN WAS HANDED end with its game: nothing told
+// of them any more, and the virtual guns gone.
+void App::endProgramGuns() {
+    lightgun::setFollower(nullptr);
+    cab::vgun::close();
+}
+
 // THE DOTS AND THE DIM, ON THIS WINDOW OVER THE GAME, and nothing else: it
 // is gamescope's overlay while the emulator has the screen
 // (startStandalone), drawn transparent wherever nothing is. The dots are
@@ -818,6 +874,8 @@ void App::drawOverGame() {
     renderer.presentScene();
     // A LinkUp friend's bars and glow around the host's game, under the rest (#692).
     if (linkupPictureBehind()) linkupPlay.drawPlace(renderer);
+    // The light gun's border (watchStandalone), under the dots and the dim.
+    if (session.gunBorder) drawGunBorder(gunBorderEdge(dh));
     for (int d = 0; pointer.on && d < 2; ++d) {
         if (d == 1 && !pointer.second) break;
         const float r = pointer.finger[d] ? kDotPressed : kDotRadius;

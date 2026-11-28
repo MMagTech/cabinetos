@@ -11,8 +11,9 @@
 # one the image has. Move it when the base moves.
 #
 # WHAT IT TAKES FROM THE SYSTEM, and nothing else: SDL 3 (the image's own, the
-# one the frontend links), the Vulkan headers and loader, HarfBuzz and
-# fontconfig. Everything else sm2-emu needs it builds from its own submodules,
+# one the frontend links), the Vulkan headers and loader, HarfBuzz,
+# fontconfig, and libudev (systemd-devel), through which it finds light guns
+# (#575). Everything else sm2-emu needs it builds from its own submodules,
 # pinned by its commit (cores/build-sm2emu.sh): pugixml, miniz, Dear ImGui,
 # VulkanMemoryAllocator, SheenBidi, Musashi, ymfm, and its committed LZMA SDK
 # and stb, so no -devel package for those is installed here.
@@ -26,7 +27,7 @@ FROM registry.fedoraproject.org/fedora:44
 RUN dnf install -y --setopt=install_weak_deps=False \
         gcc gcc-c++ cmake ninja-build git pkgconf-pkg-config glslc \
         SDL3-devel vulkan-headers vulkan-loader-devel \
-        harfbuzz-devel fontconfig-devel \
+        harfbuzz-devel fontconfig-devel systemd-devel \
     && dnf clean all
 
 WORKDIR /src

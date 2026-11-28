@@ -63,6 +63,11 @@
 
 namespace cab::standalone {
 
+// HOW AN EMULATOR OF ITS OWN IS HANDED THE LIGHT GUNS in a light-gun game
+// (#575), when it is: one virtual gun per player that it finds and reads
+// itself, laying the aim onto its picture (vgun.h).
+enum class Guns : uint8_t { None, Virtual };
+
 struct Emulator {
     // The name the catalog uses for it, the way a libretro row names its core.
     const char* core;
@@ -201,7 +206,20 @@ struct Emulator {
     // be started (a `.windowsloader` file that names the wrong program opens
     // and closes), after it the game crashed (windowsarcadeloader, #762).
     bool neverQuits;
+    // HOW ITS LIGHT-GUN GAMES ARE HANDED THE GUNS (Guns, above): sm2-emu
+    // reads the virtual guns. None for every other, whose games no list marks
+    // a light-gun game, or which no gun reaches yet. Its light-gun games play
+    // only while a gun is plugged in (arcadematch.h).
+    Guns guns;
 };
+
+// Whether a light-gun game of the catalog core `core` is handed the guns by
+// one of these (Emulator::guns).
+bool takesGuns(const std::string& core);
+
+// --program-gun-test: what each program's settings say of the guns, with no
+// gun and no program (standalone_guns_test.cpp).
+int gunTest();
 
 // The emulator for a catalog core name, or nullptr for an ordinary core.
 const Emulator* find(const std::string& core);
@@ -260,9 +278,12 @@ bool installGame(const Emulator& e, const std::string& entryPath,
 //
 // `level` is the picture quality this game runs at (quality.h), written into
 // the emulator's settings with everything else.
+//
+// `guns`: a light-gun game the emulator is handed the guns in (takesGuns);
+// its settings then take them, and in every other game no gun of theirs.
 bool prepare(const Emulator& e, const std::string& entryPath, const std::string& romPath,
              const std::string& saveDir, const std::string& player, const std::string& title,
-             int players, quality::Level level, bool* missingKeys, std::string* err);
+             int players, quality::Level level, bool guns, bool* missingKeys, std::string* err);
 
 // Where, inside `saveDir`, the game's own save folders are: the root of what
 // travels to RomM as a zip, whose top-level folders are one per game. For
