@@ -26,6 +26,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,12 +34,26 @@
 
 namespace screenfx {
 
+// One "#pragma parameter" of a preset's shaders, as RetroArch reads it.
+struct Parameter {
+    std::string name, label;
+    float value = 0.0f;   // the preset's own, else the shader's default
+    float min = 0.0f, max = 0.0f;
+};
+
+// Every parameter of the preset at `path`, each as the first pass to declare
+// it has it, in order. Reads files only, no GL; nothing when the preset or a
+// pass cannot be read.
+std::optional<std::vector<Parameter>> parametersOf(const std::string& path);
+
 class Chain {
 public:
     // Loads the preset at `path` if it is not the one loaded; "" unloads.
     // A preset that fails to load is logged once and leaves no chain, so the
-    // game is drawn plainly rather than not at all.
-    void use(const std::string& path);
+    // game is drawn plainly rather than not at all. `set` is drawn over the
+    // preset's own parameter values (Look::flat, for a light-gun game), and
+    // changing it alone loads nothing again.
+    void use(const std::string& path, const std::vector<Setting>& set = {});
     bool active() const { return !passes_.empty(); }
 
     // Runs every pass over the picture at `src` (its uv rectangle, which may
@@ -79,6 +94,7 @@ private:
     };
 
     bool load(const std::string& path);
+    void setOver(const std::vector<Setting>& set);
     void allocate(Target& t, int w, int h, GLenum format);
     void setUniforms(Pass& p, int index, int inW, int inH, int outW, int outH,
                      int& unit);
@@ -86,7 +102,9 @@ private:
     std::string path_;
     std::vector<Pass> passes_;
     std::vector<Lut> luts_;
-    std::map<std::string, float> params_;
+    // Each parameter as the preset has it, and as drawn: with set_ over it.
+    std::map<std::string, float> presetParams_, params_;
+    std::vector<Setting> set_;
     GLuint copyProgram_ = 0;
     GLint copyUV_ = -1;
     GLuint vao_ = 0, vbo_ = 0;

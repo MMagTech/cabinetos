@@ -9,20 +9,22 @@ one you install, so you only ever install the newest.
 - **New:** Sinden light guns. Plug in one or two and the light-gun arcade
   games FinalBurn Neo plays start, each gun its player's, the first gun
   plugged in player 1, with a white border around the screen for the gun to
-  aim by. Without a gun they stay greyed, *Needs a light gun*. Sinden's
+  aim by and the picture flat, even in CRT geom or CRT lottes, so shots land
+  where you aim. Without a gun they stay greyed, *Needs a light gun*. Sinden's
   software is already on the console, running only in light-gun games and on
   the calibration screen, and each gun sets its own camera for your room and
   TV, and again by itself as the light changes. The trigger
   shoots, the pump is the second button, the front right the third and the
-  rear left Start; a tap of the rear right puts in a coin, and holding it a
-  second opens the pause menu, in any game. Hold the D-pad left three seconds
-  in a light-gun game to calibrate a gun; in the menus the hold opens
-  calibration. In the menus the D-pad moves, the trigger selects and
-  the pump goes back. Settings, Controllers lists each gun as *Light gun*,
-  where **Make player N** swaps the two, and while a gun is in it has **Light
-  gun calibration** and **Light gun recoil**, off to start. The top bar shows
-  a small gun and its number for each gun plugged in. See
-  [Sinden light guns](controllers.md#sinden-light-guns).
+  rear left Start, which held a second on player 1's gun opens the game's own
+  settings as Start held on a controller does; a tap of the rear right puts
+  in a coin, and holding it a second opens the pause menu, in any game. Hold
+  the D-pad left three seconds in a light-gun game to calibrate a gun; in the
+  menus the hold opens calibration. In the menus the D-pad
+  moves, the trigger selects and the pump goes back. Settings, Controllers
+  lists each gun as *Light gun*, where **Make player N** swaps the two, and
+  while a gun is in it has **Light gun calibration** and **Light gun
+  recoil**, off to start. The top bar shows a small gun and its number for
+  each gun plugged in. See [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **Changed:** a controller that switches off in a game pauses it only if
   it was used in that game. One lying unused that goes to sleep no longer

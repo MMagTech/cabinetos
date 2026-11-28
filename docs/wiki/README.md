@@ -12,6 +12,7 @@ from a blank PC to playing.
 2. [First run](first-run.md): network, your RomM server, pairing, a controller.
 3. [Your RomM server](romm.md): what the console reads from it, and how to lay it out.
 4. [Controllers and Bluetooth](controllers.md): pads, Wii Remotes, players.
+   For light-gun games: [Sinden light guns](light-guns.md).
 5. [Wi-Fi and network](network.md)
 6. [Drives and storage](drives.md): extra drives, downloads, space.
 

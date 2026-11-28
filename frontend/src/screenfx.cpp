@@ -181,22 +181,47 @@ GLuint linkPass(const std::string& body, std::string& log, bool& es3Out, bool& u
     return 0;
 }
 
-// The #pragma parameter defaults, as RetroArch reads them.
-void readParameters(const std::string& body, std::map<std::string, float>& out) {
+// The #pragma parameter lines, as RetroArch reads them: name, "label",
+// default, least, most. The first file to declare a name wins.
+void readParameters(const std::string& body, std::vector<Parameter>& out) {
     std::istringstream in(body);
     std::string line;
     while (std::getline(in, line)) {
         std::string t = trim(line);
         if (t.rfind("#pragma parameter", 0) != 0) continue;
         std::istringstream ls(t.substr(17));
-        std::string name;
-        ls >> name;
+        Parameter p;
+        ls >> p.name;
         const size_t q1 = t.find('"'), q2 = q1 == std::string::npos ? q1 : t.find('"', q1 + 1);
         if (q2 == std::string::npos) continue;
+        p.label = t.substr(q1 + 1, q2 - q1 - 1);
         std::istringstream rest(t.substr(q2 + 1));
-        float def = 0;
-        if (rest >> def) out.emplace(name, def);  // first file to declare it wins
+        if (!(rest >> p.value)) continue;
+        rest >> p.min >> p.max;
+        if (std::none_of(out.begin(), out.end(),
+                         [&](const Parameter& o) { return o.name == p.name; }))
+            out.push_back(p);
     }
+}
+
+// A preset's lines, key = value; comments and blank lines skipped.
+std::map<std::string, std::string> readPreset(const std::string& text) {
+    std::map<std::string, std::string> kv;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        const std::string t = trim(line);
+        if (t.empty() || t[0] == '#') continue;
+        const size_t eq = t.find('=');
+        if (eq == std::string::npos) continue;
+        kv[trim(t.substr(0, eq))] = trim(t.substr(eq + 1));
+    }
+    return kv;
+}
+
+std::string valueOf(const std::map<std::string, std::string>& kv, const std::string& k) {
+    auto it = kv.find(k);
+    return it == kv.end() ? std::string() : it->second;
 }
 
 const char* kCopyVS = R"(#version 300 es
@@ -229,6 +254,24 @@ void setFilter(GLuint tex, bool linear, bool mipmap, GLenum wrap) {
 
 }  // namespace
 
+std::optional<std::vector<Parameter>> parametersOf(const std::string& path) {
+    const auto kv = readPreset(readFile(path));
+    const int count = std::atoi(valueOf(kv, "shaders").c_str());
+    if (count <= 0) return std::nullopt;
+    std::vector<Parameter> out;
+    for (int i = 0; i < count; ++i) {
+        const std::string body =
+            readFile(dirOf(path) + "/" + valueOf(kv, "shader" + std::to_string(i)));
+        if (body.empty()) return std::nullopt;
+        readParameters(body, out);
+    }
+    // The preset's own parameter values win over the shader's defaults.
+    for (Parameter& p : out)
+        if (const std::string v = valueOf(kv, p.name); !v.empty())
+            p.value = std::strtof(v.c_str(), nullptr);
+    return out;
+}
+
 Chain& shared() {
     static Chain c;
     return c;
@@ -249,18 +292,40 @@ void Chain::release() {
         if (t.tex) glDeleteTextures(1, &t.tex);
     }
     history_.clear();
+    presetParams_.clear();
     params_.clear();
+    set_.clear();
     wantsHistory_ = false;
     historyHead_ = 0;
 }
 
-void Chain::use(const std::string& path) {
-    if (path == path_) return;
-    release();
-    path_ = path;
-    frameCount_ = 0;
-    if (path.empty()) return;
-    if (!load(path)) release();
+void Chain::use(const std::string& path, const std::vector<Setting>& set) {
+    if (path != path_) {
+        release();
+        path_ = path;
+        frameCount_ = 0;
+        if (!path.empty() && !load(path)) release();
+    }
+    if (set != set_) setOver(set);
+}
+
+// The preset's own values, with `set` over them. A name the preset's shaders
+// do not have is said and left out.
+void Chain::setOver(const std::vector<Setting>& set) {
+    set_ = set;
+    params_ = presetParams_;
+    if (passes_.empty()) return;
+    std::string said;
+    for (const Setting& s : set) {
+        auto it = params_.find(s.name);
+        char one[96];
+        std::snprintf(one, sizeof one, it == params_.end() ? " %s (none)" : " %s %g", s.name,
+                      static_cast<double>(s.value));
+        said += one;
+        if (it != params_.end()) it->second = s.value;
+    }
+    std::fprintf(stderr, "[look] %s: %s\n", path_.c_str(),
+                 set.empty() ? "as its preset sets it" : ("drawn with" + said).c_str());
 }
 
 bool Chain::load(const std::string& path) {
@@ -269,22 +334,8 @@ bool Chain::load(const std::string& path) {
         std::fprintf(stderr, "[look] %s: cannot read\n", path.c_str());
         return false;
     }
-    std::map<std::string, std::string> kv;
-    {
-        std::istringstream in(preset);
-        std::string line;
-        while (std::getline(in, line)) {
-            const std::string t = trim(line);
-            if (t.empty() || t[0] == '#') continue;
-            const size_t eq = t.find('=');
-            if (eq == std::string::npos) continue;
-            kv[trim(t.substr(0, eq))] = trim(t.substr(eq + 1));
-        }
-    }
-    auto get = [&](const std::string& k) {
-        auto it = kv.find(k);
-        return it == kv.end() ? std::string() : it->second;
-    };
+    const std::map<std::string, std::string> kv = readPreset(preset);
+    auto get = [&](const std::string& k) { return valueOf(kv, k); };
     const int count = std::atoi(get("shaders").c_str());
     if (count <= 0) {
         std::fprintf(stderr, "[look] %s: no passes\n", path.c_str());
@@ -336,7 +387,6 @@ bool Chain::load(const std::string& path) {
             std::fprintf(stderr, "[look] %s: cannot read %s\n", path.c_str(), file.c_str());
             return false;
         }
-        readParameters(body, params_);
         Pass p;
         std::string log;
         bool es3 = true, uniforms = true;
@@ -384,11 +434,11 @@ bool Chain::load(const std::string& path) {
         passes_.push_back(p);
     }
 
-    // The preset's own parameter values win over the shader's defaults.
-    for (auto& [name, value] : params_) {
-        const std::string v = get(name);
-        if (!v.empty()) value = std::strtof(v.c_str(), nullptr);
-    }
+    // The parameters, from the same files: each pass's defaults, the preset's
+    // own values over them.
+    if (const auto declared = parametersOf(path))
+        for (const Parameter& p : *declared) presetParams_[p.name] = p.value;
+    params_ = presetParams_;
 
     // Lookup textures: "textures = A;B", then each by name.
     std::string names = get("textures");

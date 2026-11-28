@@ -589,11 +589,13 @@ bool App::readGameInput(cab::Core& core) {
                     core.setOptionLive(kv.first, kv.second);
         // HOLDING START IN AN ARCADE GAME (#577, arcadesettings.h): player
         // 1's buttons as the game is about to hear them, so a hold kept from
-        // the game above does not count.
+        // the game above does not count; and in a light-gun game the rear
+        // left of player 1's gun, gun 1, by the same rule (#575 rule 10).
         if (p == 0)
             core.setKey(arcadesettings::kMenuKey,
-                        arcadesettings::step(arcadeHold, session.arcadeCore(), st.buttons,
-                                             core.framesRun()));
+                        arcadesettings::step(
+                            arcadeHold, session.arcadeCore(), st.buttons, core.framesRun(),
+                            session.gunDevice && (lightgun::gun(0).buttons & lightgun::kStart)));
         else
             arcadesettings::keepClicks(session.arcadeCore(), st.buttons);
         core.setPad(p, st);
@@ -865,8 +867,16 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // in the game's own orientation and turned afterwards, as
         // RetroArch does. None chosen, or one that failed to load,
         // draws the picture as before.
+        // A LIGHT-GUN GAME WITH A GUN IN IS DRAWN FLAT (#575,
+        // docs/decisions/2026-11-28-gun-games-drawn-flat.md): the aim is laid
+        // on the flat rectangle the picture is drawn in, so a look that bends
+        // the picture is drawn with its curve at zero, its scanlines, mask
+        // and glow kept (looks.h, Look::flat). The border's own condition,
+        // for every look; any other game is drawn as chosen.
+        static const std::vector<screenfx::Setting> kAsChosen;
         screenfx::Chain& look = screenfx::shared();
-        look.use(screenfx::presetFor(session.platformSlug));
+        look.use(screenfx::presetFor(session.platformSlug),
+                 border ? screenfx::flatFor(session.platformSlug) : kAsChosen);
         GLuint looked = 0;
         if (look.active()) {
             const int rot = static_cast<int>(core.rotation());

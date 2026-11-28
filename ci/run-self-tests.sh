@@ -66,6 +66,7 @@ TESTS=(
     --arcade-tile-test
     --library-refresh-test
     --screen-view-test
+    --screen-look-test
     --controls-test
     --netblock-test
     --idle-test

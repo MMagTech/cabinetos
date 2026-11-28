@@ -307,7 +307,7 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     trigger sets Sinden's calibration, kept in the gun; anywhere else
     Sinden's software starts as the screen opens, so the hold is made again
     there. In a game nothing says so; this screen and the wiki do
-    (docs/wiki/controllers.md;
+    (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
     MMagTech in its words, 2026-11-28, after the first form confused him at
     the TV. The console
@@ -316,8 +316,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     (docs/decisions/2026-11-28-light-gun-camera-sets-itself.md).
   - **Light gun recoil: Off / On, off by default** (rule 14;
     docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
-    same in every game: a tap kicks once and a hold keeps kicking. Sinden's
-    software starts again for it, so a gun aims again a few seconds after.
+    same in every game: a tap kicks once and a hold keeps kicking. It applies
+    from the next light-gun game, as Sinden's software reads it when it
+    starts there.
 
 ## Network
 
@@ -1211,7 +1212,9 @@ right there and the choice is about a system:
   on by default; the glow has no row and is always on at Strong. The
   shaders are in docs/PROJECT.md, *Shaders, and the glow around the
   picture*, and the glow in
-  docs/decisions/2026-10-04-glow-always-on-at-strong.md.
+  docs/decisions/2026-10-04-glow-always-on-at-strong.md. A look that curves
+  the picture is drawn flat in a light-gun game with a gun in, with no row:
+  docs/decisions/2026-11-28-gun-games-drawn-flat.md.
 
 **Built, #73 ("Pause menu: per-system picture and controller options"), in
 pull request #225 ("Picture quality: one setting for every system, and the
