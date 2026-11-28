@@ -1,5 +1,10 @@
 # resources/gamesdb.xml at 7772b79f70ee6bb9fa55e1009982ec69ed0f438c (github.com/batocera-linux/batocera-emulationstation, MIT).
 # Made by tools/light-gun-games.py; regenerate rather than edit.
+dc confidentialmission
+dc deathcrimson2
+dc deathcrimsonox
+dc houseofthedead2
+dc virtuacop2
 saturn area51
 saturn chaoscontrol
 saturn chaoscontrolremix

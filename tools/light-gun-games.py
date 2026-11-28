@@ -35,6 +35,7 @@ PATH = "resources/gamesdb.xml"
 # Batocera's system id: RomM's platform slug for it (catalog.cpp's rows).
 SYSTEMS = {
     "saturn": "saturn",
+    "dreamcast": "dc",
 }
 
 OUT = Path(__file__).resolve().parent.parent / "frontend" / "data" / "light-gun-games.txt"

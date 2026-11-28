@@ -178,7 +178,19 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // stays shared on the console and does not travel, as Sigil says for this
     // setting. savetable.cpp (saveFiles, saveForm) reads the card under the
     // names this gives it. Arcade boards in Flycast have no card.
-    if (coreName == "flycast") return {{"reicast_per_content_vmus", "VMU A1"}};
+    //
+    // AND NO CROSSHAIR on any of the four guns (#575,
+    // docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md). Already
+    // the declared default at our pin; set anyway, as the Saturn's save is,
+    // so a core bump that changed it would not draw one over every gun game.
+    if (coreName == "flycast")
+        return {
+            {"reicast_per_content_vmus", "VMU A1"},
+            {"reicast_lightgun1_crosshair", "disabled"},
+            {"reicast_lightgun2_crosshair", "disabled"},
+            {"reicast_lightgun3_crosshair", "disabled"},
+            {"reicast_lightgun4_crosshair", "disabled"},
+        };
 
     // Beetle Saturn, and this one also decides where the save is. "libretro"
     // hands the Saturn's backup RAM to the frontend through SAVE_RAM, which

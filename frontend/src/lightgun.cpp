@@ -627,9 +627,21 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // either (input.c at our pin, ed549bda: input_device_types,
 // retro_set_controller_port_device). It reads the aim, the trigger, Start,
 // off the screen, and RELOAD as a shot off the screen; nothing else of a gun.
+//
+// FLYCAST offers its "Light Gun", libretro's own, on all four ports, for the
+// Dreamcast and for Naomi and Atomiswave alike (shell/libretro/libretro.cpp at
+// our pin, a172e000: ports_default, retro_set_controller_port_device). With
+// it a Dreamcast game gets the Sega gun, the trigger as A, the second button
+// as B, Start and the D-pad; an arcade board gets the gun's aim and trigger,
+// its buttons, Start, coin and the D-pad, and a shot off the screen. The four
+// Atomiswave games whose guns sit on the board's third and fourth buses
+// (Extreme Hunting 1 and 2, Ranger Mission, Sports Shooting USA,
+// core/hw/maple/maple_cfg.cpp) read the aim and trigger of the same player's
+// port, so they take the gun by the same rule.
 unsigned deviceFor(const std::string& core) {
     if (core == "fbneo_libretro") return RETRO_DEVICE_LIGHTGUN;
     if (core == "beetle_saturn") return RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
+    if (core == "flycast") return RETRO_DEVICE_LIGHTGUN;
     return 0;
 }
 
@@ -850,6 +862,8 @@ int test() {
     check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
           "FinalBurn Neo is given libretro's light gun");
     check(deviceFor("beetle_saturn") == 260, "Beetle Saturn is given the Virtua Gun");
+    check(deviceFor("flycast") == RETRO_DEVICE_LIGHTGUN,
+          "Flycast is given libretro's light gun, for the Dreamcast and the arcade boards alike");
     check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
           "no other emulator is given a gun yet");
 

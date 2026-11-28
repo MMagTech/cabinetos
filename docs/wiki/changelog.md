@@ -22,6 +22,11 @@ one you install, so you only ever install the newest.
   place, a second gun player 2's. In the American games the shots land a
   little high until you set the gun up in the game's own options.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in Naomi and Atomiswave gun games, such as The
+  House of the Dead 2, Confidential Mission and Ranger Mission, and in
+  Dreamcast ones, such as Confidential Mission. The arcade ones play while a
+  gun is plugged in; the coin and Start are on the gun.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 
 ## 2026.11.28 {#v2026-11-28}
 

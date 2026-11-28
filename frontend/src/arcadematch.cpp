@@ -1189,7 +1189,9 @@ int test() {
 
     // A GUN PLUGGED IN (#575 rule 8): a light-gun game plays on an emulator
     // the console hands the gun to, and only there; unplugged it greys again.
-    setGunReady([](const char* c) { return std::strcmp(c, "fbneo_libretro") == 0; });
+    setGunReady([](const char* c) {
+        return std::strcmp(c, "fbneo_libretro") == 0 || std::strcmp(c, "flycast") == 0;
+    });
     check(name("opwolf.zip").verdict == Verdict::Plays &&
               core(name("opwolf.zip")) == "fbneo_libretro" && name("opwolf.zip").gun,
           "with a gun plugged in that FinalBurn Neo is handed, its light-gun game plays there, as "
@@ -1207,8 +1209,10 @@ int test() {
     const Answer differs = files("opwolf.zip", {{"o", 0xb, 10}});
     check(differs.verdict == Verdict::FilesDiffer && differs.gun,
           "and one whose files do not fit its set says so");
-    check(files("hotd2.zip", {{"r", 0xb23d1a0c, 1}}).verdict == Verdict::NeedsGun,
-          "a Naomi gun game still needs a light gun: Flycast is handed none");
+    const Answer naomi = files("hotd2.zip", {{"r", 0xb23d1a0c, 1}});
+    check(naomi.verdict == Verdict::Plays && core(naomi) == "flycast" && naomi.gun,
+          "a Naomi gun game plays in Flycast, as a gun game, with a gun plugged in that Flycast "
+          "is handed");
     check(byLoaderKey(cats, "hod4m.elf").verdict == Verdict::NeedsGun &&
               byLoaderKey(cats, "hod4m.elf").gun,
           "nor is Linux Loader, so a Lindbergh gun game still needs one");
