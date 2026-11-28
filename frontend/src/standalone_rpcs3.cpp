@@ -511,8 +511,9 @@ void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::str
             std::fprintf(stderr, "[lightgun] gun 2's node %s came before gun 1's %s: RPCS3 makes "
                                  "gun 2 player 1's Move\n", nodes[1].c_str(), nodes[0].c_str());
         else
-            std::fprintf(stderr, "[lightgun] the virtual guns are not in udev yet: RPCS3 may find "
-                                 "no gun\n");
+            std::fprintf(stderr, "[lightgun] the virtual guns had no udev entry yet as RPCS3 "
+                                 "started; it looks for them when the game first asks for a "
+                                 "Move; %zu other mice hidden from it\n", hidden.size());
     }
     full.insert(full.end(), {"--no-gui", "--fullscreen", romPath});
 }
