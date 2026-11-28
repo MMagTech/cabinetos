@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "lightgun.h"
 #include "standalone.h"
 
 namespace cab::standalone::detail {
@@ -139,7 +140,11 @@ std::string chihiroData(const std::string& saveDir);
 std::string chihiroSaves(const std::string& saveDir);
 std::string chihiroAloneSave(const Emulator& e, const std::string& romPath);
 bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
-                    quality::Level level, bool* missing, std::string* err);
+                    quality::Level level, bool guns, bool* missing, std::string* err);
+// A gun's button as its settings number it, and the pointer it names player
+// `n`'s gun by (the virtual gun's ids).
+std::string gunButton(lightgun::Button b);
+std::string chihiroGunIdentity(int n);
 // Run::start's arguments for xemu-chihiro, as for xeniaArgs: the environment
 // entries before the program, then its settings and the game.
 void chihiroArgs(std::vector<std::string>& full, const std::string& saveDir,

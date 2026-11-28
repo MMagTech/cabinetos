@@ -209,8 +209,9 @@ struct Emulator {
     // be started (a `.windowsloader` file that names the wrong program opens
     // and closes), after it the game crashed (windowsarcadeloader, #762).
     bool neverQuits;
-    // HOW ITS LIGHT-GUN GAMES ARE HANDED THE GUNS (Guns, above): sm2-emu
-    // reads the virtual guns; Supermodel takes each gun on a stick. None for
+    // HOW ITS LIGHT-GUN GAMES ARE HANDED THE GUNS (Guns, above): sm2-emu and
+    // xemu-chihiro read the virtual guns; Supermodel takes each gun on a
+    // stick. None for
     // every other, whose games no list marks a light-gun game, or which no
     // gun reaches yet. Its light-gun games play only while a gun is plugged
     // in (arcadematch.h).

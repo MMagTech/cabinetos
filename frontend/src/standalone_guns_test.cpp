@@ -52,6 +52,16 @@ int gunTest() {
               has(on, "gun2_button_trigger = 272") && has(on, "gun2_button_coin = 257"),
           "each gun's buttons by the virtual gun's codes, for both players");
 
+    // ---- Chihiro: xemu-chihiro's pointers
+    check(takesGuns("xemu-chihiro") && find("xemu-chihiro")->guns == Guns::Virtual,
+          "xemu-chihiro is handed the virtual guns");
+    check(gunButton(lightgun::kTrigger) == "1001" && gunButton(lightgun::kStart) == "1002" &&
+              gunButton(lightgun::kSecond) == "1003" && gunButton(lightgun::kCoin) == "1006" &&
+              gunButton(lightgun::kThird) == "1007",
+          "each of a gun's buttons by the fork's number for that pointer button");
+    check(chihiroGunIdentity(0) == "vidpid:1209:cab2" && chihiroGunIdentity(1) == "vidpid:1209:cab3",
+          "and each player's gun named by the virtual gun's own ids, as the fork names it");
+
     // ---- Model 3: where Supermodel draws, for the stick
     const GunPicture uhd = supermodelGunPictureIn(3840, 2160);
     check(near(uhd.x, 525.0f / 3840.0f) && near(uhd.w, 2790.0f / 3840.0f) && near(uhd.y, 0.0f) &&

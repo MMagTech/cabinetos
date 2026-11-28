@@ -10,7 +10,10 @@
 #include "fileio.h"
 #include "gpu.h"
 #include "storage.h"
+#include "vgun.h"
 #include "vpad.h"
+
+#include <linux/input.h>
 
 #include <SDL3/SDL.h>
 
@@ -34,8 +37,9 @@ namespace cab::standalone::detail {
 // cabinets off besides. No save states, as for every program of its own: its
 // state keys are off below, and the pause menu has no Save state or Load
 // latest state. No free play, Test and Service off, region Export, as every arcade
-// game here. The light-gun games are greyed until #575 (arcadematch.h), so
-// nothing here aims.
+// game here. Its light-gun games, The House of the Dead III, Virtua Cop 3 and
+// Ghost Squad, play while a gun is plugged in (arcadematch.h), with the
+// console's virtual guns (below).
 //
 // WHERE THINGS ARE. The board's files are in its home (`bios/`), taken out of
 // RomM's zips once for everyone. Its settings are `xemu.toml` in this
@@ -144,6 +148,35 @@ bool takeOut(const std::string& zip, const std::vector<BoardFile>& wanted, const
 // asserted in cores/build-xemu-chihiro.sh). It reads them from the pad on
 // port 1, player 1's. 0 is nothing.
 std::string padButton(SDL_GamepadButton b) { return std::to_string(2001 + static_cast<int>(b)); }
+
+}  // namespace
+
+// A GUN'S BUTTON as the fork numbers a pointer's, 1001 plus its bit: BTN_LEFT
+// 0, BTN_MIDDLE 1, BTN_RIGHT 2, BTN_SIDE 3, BTN_EXTRA 4, BTN_1 to BTN_8 5 to
+// 12 (ui/xemu-pointer-evdev.c, asserted in cores/build-xemu-chihiro.sh), on
+// the virtual gun's code for it (vgun.h).
+std::string gunButton(lightgun::Button b) {
+    const unsigned code = cab::vgun::code(b);
+    int bit = -1;
+    if (code == BTN_LEFT) bit = 0;
+    else if (code == BTN_MIDDLE) bit = 1;
+    else if (code == BTN_RIGHT) bit = 2;
+    else if (code >= BTN_1 && code <= BTN_8) bit = 5 + static_cast<int>(code - BTN_1);
+    return bit < 0 ? std::string("0") : std::to_string(1001 + bit);
+}
+
+// THE POINTER A PLAYER AIMS WITH, as the fork names one it found: by its ids
+// before its place ("vidpid:<vendor>:<product>", lower-case hex,
+// ui/xemu-pointer-evdev.c), which are the virtual gun's own for that player.
+std::string chihiroGunIdentity(int n) {
+    char id[32];
+    std::snprintf(id, sizeof id, "vidpid:%04x:%04x", cab::vgun::kVendor, cab::vgun::product(n));
+    return id;
+}
+
+namespace {
+
+std::string gunIdentity(int n) { return tomlQuote(chihiroGunIdentity(n)); }
 std::string padAxis(SDL_GamepadAxis a, bool positive) {
     return std::to_string(3001 + static_cast<int>(a) * 2 + (positive ? 1 : 0));
 }
@@ -191,7 +224,7 @@ struct Setting {
 }  // namespace
 
 bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
-                    quality::Level level, bool* missing, std::string* err) {
+                    quality::Level level, bool guns, bool* missing, std::string* err) {
     const std::string dir = home(e);
     const std::string bios = dir + "/bios";
     storage::makeDirs(bios);
@@ -293,13 +326,23 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         // with none anyway.
         {"net", "enable", "false"},
         {"chihiro.link", "enable", "false"},
-        // THE CABINET as every arcade game here: coins, Export, no light gun.
-        // Its drive board's forces reach the player's pad as rumble, under the
+        // THE CABINET as every arcade game here: coins, Export. Its drive
+        // board's forces reach the player's pad as rumble, under the
         // console's Rumble switch (rumble.h), as Model 2's and Model 3's do.
         {"chihiro.settings", "freeplay", "false"},
         {"chihiro.settings", "region", "\"ex\""},
-        {"chihiro.settings", "lightgun_mode", "false"},
-        {"chihiro.settings", "pointer_devices", "false"},
+        // THE LIGHT GUNS (#575), in a light-gun game: its gun mode (no
+        // pointer drawn, the mouse never waking its menu bar), each player's
+        // aim from a pointer device it reads itself, which are the
+        // console's virtual guns (vgun.h), not grabbed, since nothing else
+        // reads them; no border of its own (the console's goes around the
+        // whole screen, App::watchStandalone, where the fork's would frame
+        // only its picture) and no crosshair
+        // (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md).
+        // In any other game none of it.
+        {"chihiro.settings", "lightgun_mode", guns ? "true" : "false"},
+        {"chihiro.settings", "pointer_devices", guns ? "true" : "false"},
+        {"chihiro.settings", "pointer_grab", "false"},
         {"chihiro.settings", "sinden_border", "false"},
         {"chihiro.settings", "force_feedback", "true"},
         {"chihiro.roms", "bios_path", tomlQuote(bios + "/" + kBoard[0].name)},
@@ -310,8 +353,12 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         // accelerator on the right trigger and the brake on the left; gear up
         // and down on the right and left shoulders (OutRun 2's shifter,
         // Maximum Tune's lever a gear at a time, Crazy Taxi's Drive and
-        // Reverse); Card In on Y. Test and Service off. No pointer.
-        {"chihiro.jvs", "pointer_device", "\"\""},
+        // Reverse); Card In on Y. Test and Service off. No pointer but
+        // player 1's gun. Its Start and Coin take one input each, the pad's,
+        // so gun 1's rear buttons press player 1's controller for them
+        // (App::gunsOnPads).
+        {"chihiro.jvs", "pointer_device", guns ? gunIdentity(0) : std::string("\"\"")},
+        {"chihiro.jvs", "crosshair_path", "\"\""},
         {"chihiro.jvs", "start", padButton(SDL_GAMEPAD_BUTTON_START)},
         {"chihiro.jvs", "coin", padButton(SDL_GAMEPAD_BUTTON_BACK)},
         {"chihiro.jvs", "service", off},
@@ -323,17 +370,38 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         {"chihiro.jvs", "gear_up", padButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)},
         {"chihiro.jvs", "gear_down", padButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)},
         {"chihiro.jvs", "card_in", padButton(SDL_GAMEPAD_BUTTON_NORTH)},
-        // The light-gun games, greyed until #575: nothing.
-        {"chihiro.jvs.hotd3", "trigger", off},
-        {"chihiro.jvs.hotd3", "body_button", off},
-        {"chihiro.jvs.vc3", "trigger", off},
-        {"chihiro.jvs.vc3", "body_button", off},
-        {"chihiro.jvs.vc3", "pedal", off},
+        // THE LIGHT-GUN GAMES' BUTTONS, each gun's own (the fork's 1001 and
+        // on, the buttons of the pointer that player aims with): the trigger,
+        // the body button on the pump (the fork's own for a mouse is its
+        // right button), Virtua Cop 3's pedal and Ghost Squad's change on the
+        // front right; no reload key, since these games reload when the gun
+        // is aimed off the screen, which the fork tells them as the cabinet
+        // did. Player 2's Start and Coin on gun 2's rear buttons: a pad's
+        // number there reads player 1's pad.
+        {"chihiro.jvs.hotd3", "trigger", gunButton(lightgun::kTrigger)},
+        {"chihiro.jvs.hotd3", "body_button", gunButton(lightgun::kSecond)},
+        {"chihiro.jvs.vc3", "trigger", gunButton(lightgun::kTrigger)},
+        {"chihiro.jvs.vc3", "body_button", gunButton(lightgun::kSecond)},
+        {"chihiro.jvs.vc3", "pedal", gunButton(lightgun::kThird)},
         {"chihiro.jvs.vc3", "reload", off},
-        {"chihiro.jvs.gs", "trigger", off},
-        {"chihiro.jvs.gs", "body_button", off},
-        {"chihiro.jvs.gs", "change", off},
+        {"chihiro.jvs.gs", "trigger", gunButton(lightgun::kTrigger)},
+        {"chihiro.jvs.gs", "body_button", gunButton(lightgun::kSecond)},
+        {"chihiro.jvs.gs", "change", gunButton(lightgun::kThird)},
         {"chihiro.jvs.gs", "reload", off},
+        {"chihiro.jvs_p2", "pointer_device", guns ? gunIdentity(1) : std::string("\"\"")},
+        {"chihiro.jvs_p2", "crosshair_path", "\"\""},
+        {"chihiro.jvs_p2", "start", gunButton(lightgun::kStart)},
+        {"chihiro.jvs_p2", "coin", gunButton(lightgun::kCoin)},
+        {"chihiro.jvs_p2", "hotd3_trigger", gunButton(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "hotd3_body_button", gunButton(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "vc3_trigger", gunButton(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "vc3_body_button", gunButton(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "vc3_pedal", gunButton(lightgun::kThird)},
+        {"chihiro.jvs_p2", "vc3_reload", off},
+        {"chihiro.jvs_p2", "gs_trigger", gunButton(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "gs_body_button", gunButton(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "gs_change", gunButton(lightgun::kThird)},
+        {"chihiro.jvs_p2", "gs_reload", off},
         // Crazy Taxi High Roller: Drive and Reverse on the shoulders, Jump on A.
         {"chihiro.jvs.ctx", "drive_gear", padButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)},
         {"chihiro.jvs.ctx", "reverse", padButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)},

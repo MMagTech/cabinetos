@@ -212,8 +212,10 @@ const Emulator kEmulators[] = {
      nullptr, 0, nullptr,
      // notesPlaying: it writes the board's backup straight into the person's
      // folder, as sm2-emu its NVRAM. dpadOnStick: it takes one input for each
-     // control, and steering is on the stick and the d-pad both.
-     "bin", "BIOS", false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, Guns::None},
+     // control, and steering is on the stick and the d-pad both. guns: it
+     // reads each player's pointer itself, the virtual guns
+     // (standalone_chihiro.cpp).
+     "bin", "BIOS", false, false, false, true, false, true, false, false, false, false, false, true, false, false, false, false, Guns::Virtual},
 
     // SEGA LINDBERGH. Linux Loader, its own AppImage unpacked into the image at
     // /usr/lib/cabinetos/linuxloader with the image's own libraries taken out
@@ -658,7 +660,7 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
     if (std::strcmp(e.core, "supermodel") == 0)
         return prepareSupermodel(e, romPath, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "xemu-chihiro") == 0)
-        return prepareChihiro(e, saveDir, players, level, missingKeys, err);
+        return prepareChihiro(e, saveDir, players, level, guns, missingKeys, err);
     if (std::strcmp(e.core, "linuxloader") == 0)
         return prepareLindbergh(e, saveDir, players, level, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
