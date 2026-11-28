@@ -1,6 +1,7 @@
 #include "lightgun.h"
 
 #include "fileio.h"
+#include "lightgun_games.h"
 #include "libretro.h"
 #include "prefs.h"
 #include "storage.h"
@@ -620,8 +621,15 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // at our pin), and with it reads the aim as libretro's screen position and
 // fire 1, fire 2, fire 3, fire 4, Start, coin and the D-pad from the light gun
 // (retro_input.cpp, GameInpSpecialOne).
+//
+// BEETLE SATURN offers the Virtua Gun, RETRO_DEVICE_SUBCLASS(LIGHTGUN, 0), and
+// the Stunner, its American name, on both ports, and makes the same gun of
+// either (input.c at our pin, ed549bda: input_device_types,
+// retro_set_controller_port_device). It reads the aim, the trigger, Start,
+// off the screen, and RELOAD as a shot off the screen; nothing else of a gun.
 unsigned deviceFor(const std::string& core) {
     if (core == "fbneo_libretro") return RETRO_DEVICE_LIGHTGUN;
+    if (core == "beetle_saturn") return RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
     return 0;
 }
 
@@ -841,8 +849,12 @@ int test() {
     // ---- Which emulators get a gun
     check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
           "FinalBurn Neo is given libretro's light gun");
+    check(deviceFor("beetle_saturn") == 260, "Beetle Saturn is given the Virtua Gun");
     check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
           "no other emulator is given a gun yet");
+
+    // ---- Which home games take a gun (lightgun_games.h)
+    failures += gamesTest();
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900),
           "a gun's presses in the menus are told from a pad's and a Wii Remote's");

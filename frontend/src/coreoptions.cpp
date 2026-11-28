@@ -191,8 +191,15 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // (NativeCoreOptions.swift): its Saturn saves had nowhere to go once
     // before, and a core bump that changed the default would strand them
     // again without a word.
+    //
+    // AND NO CROSSHAIR (#575,
+    // docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md): the
+    // declared default, "Cross", draws one over every gun game.
     if (coreName == "beetle_saturn") {
-        return {{"beetle_saturn_save_method", "libretro"}};
+        return {
+            {"beetle_saturn_save_method", "libretro"},
+            {"beetle_saturn_virtuagun_crosshair", "Off"},
+        };
     }
 
     // NINTENDO 64 DRAWS WITH ParaLLEl-RDP WHEREVER THERE IS VULKAN — 2026-09-27

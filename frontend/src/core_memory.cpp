@@ -176,6 +176,17 @@ bool Core::loadState(const std::vector<uint8_t>& data) {
     {
         CoreContext in;
         loaded = g.unserialize(data.data(), data.size());
+        // IN A LIGHT-GUN GAME EACH PORT IS TOLD AGAIN WHAT IT HOLDS (#575).
+        // Beetle Saturn puts back the device each port had when the state was
+        // made (input.c at our pin, input_StateActionDevices), so a state made
+        // with a pad would take the gun out of its port, and one made with a
+        // gun would leave a pad player with a gun. Every state, a rewind's
+        // too: one made before a gun came mid-game held a pad in its port.
+        if (loaded && gGunDevice && g.set_controller_port_device) {
+            const unsigned ports = std::max(gCorePorts, 1u);
+            for (unsigned p = 0; p < ports; ++p)
+                g.set_controller_port_device(p, p < 4 ? gPortDevice[p] : RETRO_DEVICE_NONE);
+        }
     }
     // A VULKAN CORE MAY REBUILD ITS RENDERER TO LOAD A STATE, and Azahar does:
     // the image it last handed over is destroyed, and the next present()

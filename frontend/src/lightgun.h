@@ -129,9 +129,10 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
                int16_t* outY);
 
 // THE DEVICE A CORE IS GIVEN FOR A GUN, on the port of the player holding it,
-// in a light-gun game (catalog's lists say which games those are); 0 for a
-// core the console does not hand a gun yet. FinalBurn Neo first; one core per
-// change after it (#575).
+// in a light-gun game (the arcade lists say which arcade games those are, and
+// Batocera's list which home games, lightgun_games.h); 0 for a core the
+// console does not hand a gun yet. FinalBurn Neo first; one core per change
+// after it (#575).
 unsigned deviceFor(const std::string& core);
 
 // The share of the screen's height the border takes on each side (#575 rule

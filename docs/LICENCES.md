@@ -338,6 +338,14 @@ no statement of its own; GameTDB's FAQ describes all its databases as "for
 anyone to use in any game-related project". It decides which Wii U games play
 on an ordinary pad (open question 36).
 
+**Batocera's game list** (`resources/gamesdb.xml` in
+github.com/batocera-linux/batocera-emulationstation, MIT) is carried as data:
+`/usr/share/cabinetos/light-gun-games.txt`, the home games it marks as taking
+a light gun, for each system whose emulator knows none of its own, made by
+`tools/light-gun-games.py` and pinned in `frontend/data/` with the commit in
+its first line; its licence is `licences/batocera-gamesdb.txt`. It decides
+which home games the Sinden guns go into (#575).
+
 **RPCS3's per-game settings database** (api.rpcs3.net, kept by the RPCS3
 team) is carried as data: `/usr/lib/cabinetos/rpcs3/config_database.dat`, a
 snapshot of the file RPCS3's own window downloads for every copy of RPCS3,
