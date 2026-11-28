@@ -1,0 +1,7 @@
+# Home light-gun games by Batocera's list
+
+- **Decided:** a home game whose emulator keeps no list of its gun games (PCSX ReARMed and Snes9x at our pins) is a light-gun game, and takes the gun the list names, when Batocera's `gamesdb.xml` names it, read at a pinned commit into `frontend/data/light-gun-games.txt` by `tools/light-gun-games.py` and found by the game's name as Batocera finds it: RomM's name or the file's, in lower-case letters and digits with brackets left out, equal to an id or holding one, the longest that fits. A game not on it is played with pads, never greyed. An emulator that knows its own gun games keeps its own answer.
+- **Date:** 2026-11-28
+- **Why:** both emulators plug in a pad unless told a gun, and the guns of one system are not one device (the GunCon and Konami's gun, the Super Scope and the Justifier), so the console has to know the game. Issue #575 named this list. Rejected: ScreenScraper's "Lightgun Shooter" genre in RomM, which a server without ScreenScraper lacks, IGDB's genres hide, and which names no gun; a list of dumps by checksum, which no project keeps with each game's gun, and RomM's checksum of a PlayStation disc kept as a CHD is not the disc's; a list kept by hand, which the no-crosshair decision rules out. A game Batocera does not list, Die Hard Trilogy among them, plays with pads until the list names it.
+- **Numbers:** #575, "Sinden light guns: plug in and play gun games (waiting on the guns)".
+- **Replaces:** none.

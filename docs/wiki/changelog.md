@@ -16,6 +16,9 @@ one you install, so you only ever install the newest.
   opens the pause menu, in any game. In the menus the D-pad moves, the
   trigger selects and the pump goes back. See
   [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
+  PlayStation light-gun games play with the gun too, as Namco's GunCon or
+  Konami's gun, whichever the game was made for, and one or two players:
+  Time Crisis, Point Blank, Area 51, Lethal Enforcers and the rest.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 
 ## 2026.11.28 {#v2026-11-28}

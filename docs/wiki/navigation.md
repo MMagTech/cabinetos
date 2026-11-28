@@ -153,6 +153,12 @@ A mouse works too: point and click.
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
 | D-pad | Move | The D-pad |
 
+On the PlayStation the gun is the gun the game was made for. On Namco's
+GunCon (Time Crisis, Point Blank) the pump is its A, and the front right and
+the rear left are its B, which most of its games start and pause with. On
+Konami's gun (Area 51, Lethal Enforcers) the pump is its side button. Reload
+by shooting off the screen, or as the game's own manual says.
+
 In any other game the gun does nothing but open the pause menu with the rear
 right button. The pause menu answers it as it does a pad: the D-pad moves,
 the trigger selects, the pump goes back.
