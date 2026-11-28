@@ -554,7 +554,8 @@ bool App::watchStandalone(float dt) {
         // top and the bottom); the gun aims at the whole screen and the
         // program lays that onto its picture, so the aim is unchanged. A
         // program that draws the border itself, the picture fitted inside it,
-        // gets none of the console's (Emulator::ownGunBorder).
+        // gets none of the console's (Emulator::ownGunBorder;
+        // docs/decisions/2026-11-28-light-gun-border-over-a-program.md).
         const cab::standalone::Emulator* program = standaloneRun.emulator();
         if (session.gunProgram && !session.gunBorder && program && !program->ownGunBorder &&
             lightgun::plugged()) {

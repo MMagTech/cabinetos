@@ -12,7 +12,8 @@
 // name, place and layout are fixed here, and the console writes each gun's
 // aim and buttons into its player's, as the game would see them (a tap of the
 // rear right button as the coin it is let go as, nothing under the pause
-// menu). No change to any emulator.
+// menu). No change to any emulator
+// (docs/decisions/2026-11-28-light-guns-for-emulators-of-their-own.md).
 //
 // WHAT ONE IS: a uinput absolute pointer, "CabinetOS light gun N", its phys
 // "cabinetos-light-gun-N", pid.codes 1209 with a product of its own per gun
