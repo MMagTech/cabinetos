@@ -116,6 +116,9 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         for (const auto& kv : vectrexsheets::coreOptions(job.coreName, job.platformSlug,
                                                          job.md5, job.title, fsName))
             opts[kv.first] = kv.second;
+        // A light-gun game's, by what its list says (#575, lightgun.h).
+        for (const auto& kv : lightgun::coreOptions(job.coreName, job.gunGame))
+            opts[kv.first] = kv.second;
         core.setOptionOverrides(opts);
         quality::logApplied(job.coreName, job.romId, level);
     }
@@ -187,7 +190,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     job.coreName = cov.core;
     // A HOME LIGHT-GUN GAME by its system's list, by its name (#575); an
     // arcade game's is set with its pick (pickArcade).
-    job.gunKind = lightgungames::find(job.coreName, job.title, job.fsStem);
+    job.gunGame = lightgungames::find(job.coreName, job.title, job.fsStem);
     // ONE RULE, ONE PLACE. This used to append `_libretro.so` to whatever the
     // manifest called the core, which is right for twenty of the twenty-one
     // and wrong for `fbneo_libretro`, whose name already ends in it — so the
@@ -883,7 +886,7 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // in now goes into the port its core takes it in, as the device the game
     // takes (lightgun::takes), in place of a pad; one plugged in later goes
     // in then (App::followGunsInGame).
-    const lightgun::Takes guns = lightgun::takes(launchJob.coreName, launchJob.gunKind);
+    const lightgun::Takes guns = lightgun::takes(launchJob.coreName, launchJob.gunGame.kind);
     c.gunDevice = guns.device[0];
     c.core.setGuns(guns, c.gunDevice != 0, lightgun::plugged());
     if (launchJob.platformSlug == "wii") {

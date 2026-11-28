@@ -25,8 +25,9 @@
 // KEPT FROM EVERYTHING ELSE: each node is grabbed (EVIOCGRAB) as it is opened,
 // so gamescope's libinput hears nothing of it while the console runs, and
 // 72-cabinetos-light-gun.rules keeps libinput and SDL from it from the start.
-// A gun's arrow keys never reach player 1's D-pad (play.cpp) and its trigger
-// never clicks anything.
+// A gun's arrow keys never reach player 1's D-pad as keys (play.cpp) and its
+// trigger never clicks anything; in a gun game whose gun 1 sits beside a pad,
+// gun 1 presses that pad by its own answer (padPresses, rule 4).
 //
 // THE BUTTONS (#575 rule 10), as Sinden's own defaults set them, with or
 // without Sinden's software running:
@@ -52,6 +53,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 
 namespace lightgun {
@@ -133,8 +135,18 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // (lightgungames.h) also which gun, where its system had more than one.
 enum class Kind : uint8_t {
     None,       // not a light-gun game
-    Gun,        // its system's own gun: an arcade gun, the GunCon
+    Gun,        // its system's own gun: an arcade gun, the GunCon, the Super Scope
     Justifier,  // Konami's Justifier, the "Konami gun" on PlayStation
+    MacsRifle,  // the SNES's M.A.C.S. rifle
+};
+
+// A LIGHT-GUN GAME AS ITS LIST NAMES IT: the gun, and on a Super Scope game
+// whose list says so, the Super Scope's fire and cursor buttons the other way
+// round (Batocera's reversedbuttons: Operation Thunderbolt and T2 fire the
+// gun with the cursor button, their manuals say).
+struct GunGame {
+    Kind kind = Kind::None;
+    bool reversed = false;
 };
 
 // HOW A GAME'S CORE TAKES ITS GUNS (#575), read from each core's source at
@@ -154,10 +166,31 @@ struct Takes {
     // own whose B is what its games start and pause with (the GunCon: Time
     // Crisis, Point Blank and Ghoul Panic's manuals).
     bool startIsB = false;
+    // THE PAD BESIDE GUN 1 (#575 rule 4): the port of the pad a gun game of
+    // this system reads beside the gun, which gun 1 also presses
+    // (padPresses). -1 where gun 1 is in player 1's own port.
+    int padPort = -1;
+    // A GUN WITH ONLY A TRIGGER (the M.A.C.S. rifle): its second and third
+    // buttons are the pad's A and B, not the gun's.
+    bool triggerOnly = false;
+    // GUN 2'S DEVICE HANGS FROM GUN 1'S (Snes9x's Justifier (2P), the second
+    // gun plugged into the first): gun 1's port is told its device first,
+    // whenever gun 2's is, and gun 2's again after it.
+    bool secondAfterFirst = false;
 };
 
 // In a light-gun game of kind `kind`, on `core`.
 Takes takes(const std::string& core, Kind kind);
+
+// The options a light-gun game's core is given for it, by what its list says
+// (the Super Scope's buttons the other way round); none for most.
+std::map<std::string, std::string> coreOptions(const std::string& core, const GunGame& game);
+
+// WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
+// RetroPad's buttons, one bit per id: Start, the coin as Select and the
+// D-pad; on a gun with only a trigger also the second button as A and the
+// third as B.
+uint32_t padPresses(uint16_t buttons, bool triggerOnly);
 
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.

@@ -644,7 +644,61 @@ Takes takes(const std::string& core, Kind kind) {
         t.pumpReloads = false;
         t.startIsB = kind != Kind::Justifier;
     }
+    // Snes9x offers the Super Scope, the Justifier and the M.A.C.S. rifle on
+    // port 2 alone, and the Justifier (2P), the second gun plugged into the
+    // first, on port 3 alone (its retro_set_controller_info at our pin), and
+    // reads the second Justifier only while port 2 holds the first: told the
+    // 2P one, it makes port 2's Justifier two, and told port 2's again after
+    // that, one (retro_set_controller_port_device, report_buttons). Every
+    // game's manual puts its pad in port 1 (Yoshi's Safari and Metal Combat
+    // for their second player, Lethal Enforcers for its menus), which gun 1
+    // presses. The Super Scope is fire, cursor, turbo and pause, from the
+    // trigger, AUX_A, AUX_B and Start; the Justifier a trigger and Start, the
+    // reload a shot off the picture; the rifle a trigger.
+    if (core == "snes9x") {
+        constexpr unsigned kSuperScope = (1u << 8) | RETRO_DEVICE_LIGHTGUN;   // 260
+        constexpr unsigned kJustifier = (2u << 8) | RETRO_DEVICE_LIGHTGUN;    // 516
+        constexpr unsigned kJustifier2 = (3u << 8) | RETRO_DEVICE_LIGHTGUN;   // 772
+        constexpr unsigned kMacsRifle = (4u << 8) | RETRO_DEVICE_LIGHTGUN;    // 1028
+        t.port[0] = 1;
+        t.port[1] = 2;
+        t.padPort = 0;
+        if (kind == Kind::Justifier) {
+            t.device[0] = kJustifier;
+            t.device[1] = kJustifier2;
+            t.secondAfterFirst = true;
+        } else {
+            t.device[0] = kind == Kind::MacsRifle ? kMacsRifle : kSuperScope;
+            t.triggerOnly = kind == Kind::MacsRifle;
+        }
+    }
     return t;
+}
+
+std::map<std::string, std::string> coreOptions(const std::string& core, const GunGame& game) {
+    // snes9x_superscope_reverse_buttons, as Batocera sets it for the games
+    // its list marks (batocera_launch_libretro's snes9x.py).
+    if (core == "snes9x" && game.kind == Kind::Gun && game.reversed)
+        return {{"snes9x_superscope_reverse_buttons", "enabled"}};
+    return {};
+}
+
+uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
+    uint32_t pad = 0;
+    auto press = [&](uint16_t b, unsigned id) {
+        if (buttons & b) pad |= 1u << id;
+    };
+    press(kStart, RETRO_DEVICE_ID_JOYPAD_START);
+    press(kCoin, RETRO_DEVICE_ID_JOYPAD_SELECT);
+    press(kUp, RETRO_DEVICE_ID_JOYPAD_UP);
+    press(kDown, RETRO_DEVICE_ID_JOYPAD_DOWN);
+    press(kLeft, RETRO_DEVICE_ID_JOYPAD_LEFT);
+    press(kRight, RETRO_DEVICE_ID_JOYPAD_RIGHT);
+    if (triggerOnly) {
+        press(kSecond, RETRO_DEVICE_ID_JOYPAD_A);
+        press(kThird, RETRO_DEVICE_ID_JOYPAD_B);
+    }
+    return pad;
 }
 
 int test() {
@@ -864,13 +918,14 @@ int test() {
     {
         const Takes fbneo = takes("fbneo_libretro", Kind::Gun);
         check(fbneo.device[0] == RETRO_DEVICE_LIGHTGUN && fbneo.device[1] == RETRO_DEVICE_LIGHTGUN &&
-                  fbneo.port[0] == 0 && fbneo.port[1] == 1 && fbneo.pumpReloads,
+                  fbneo.port[0] == 0 && fbneo.port[1] == 1 && fbneo.pumpReloads &&
+                  fbneo.padPort < 0 && !fbneo.triggerOnly,
               "FinalBurn Neo is given libretro's light gun, gun 1 in port 1 and gun 2 in port 2");
         const Takes guncon = takes("pcsx_rearmed", Kind::Gun);
         const Takes konami = takes("pcsx_rearmed", Kind::Justifier);
         check(guncon.device[0] == 260 && guncon.device[1] == 260 && konami.device[0] == 516 &&
                   konami.device[1] == 516 && guncon.port[1] == 1 && !guncon.pumpReloads &&
-                  !konami.pumpReloads && guncon.startIsB && !konami.startIsB &&
+                  !konami.pumpReloads && guncon.startIsB && !konami.startIsB && guncon.padPort < 0 &&
                   !takes("fbneo_libretro", Kind::Gun).startIsB,
               "a PlayStation game is given the GunCon, or the Konami gun where its list says "
               "Justifier, in both players' ports, its pump the second button alone, and the "
@@ -878,9 +933,45 @@ int test() {
         check(takes("pcsx_rearmed", Kind::None).device[0] == 0 &&
                   takes("fbneo_libretro", Kind::None).device[0] == 0,
               "a game no list names is given no gun");
+        const Takes scope = takes("snes9x", Kind::Gun);
+        const Takes justifiers = takes("snes9x", Kind::Justifier);
+        const Takes rifle = takes("snes9x", Kind::MacsRifle);
+        check(scope.device[0] == 260 && scope.device[1] == 0 && scope.port[0] == 1 &&
+                  scope.padPort == 0 && !scope.triggerOnly && !scope.secondAfterFirst,
+              "a SNES game is given the Super Scope in port 2, beside player 1's pad, and gun 2 "
+              "nothing");
+        check(justifiers.device[0] == 516 && justifiers.device[1] == 772 &&
+                  justifiers.port[0] == 1 && justifiers.port[1] == 2 &&
+                  justifiers.secondAfterFirst && justifiers.pumpReloads,
+              "a Justifier game the Justifier in port 2 and the second in port 3, the first told "
+              "before the second, the pump a shot off the picture");
+        check(rifle.device[0] == 1028 && rifle.device[1] == 0 && rifle.triggerOnly,
+              "and the M.A.C.S. game the rifle, a gun with only a trigger");
+        check(coreOptions("snes9x", {Kind::Gun, true}) ==
+                      std::map<std::string, std::string>{
+                          {"snes9x_superscope_reverse_buttons", "enabled"}} &&
+                  coreOptions("snes9x", {Kind::Gun, false}).empty() &&
+                  coreOptions("snes9x", {Kind::None, true}).empty() &&
+                  coreOptions("pcsx_rearmed", {Kind::Gun, true}).empty(),
+              "a Super Scope game its list marks reversed fires with the cursor button, and no "
+              "other");
         check(takes("mame2003_plus", Kind::Gun).device[0] == 0 && takes("fceumm", Kind::Gun).device[0] == 0 &&
                   takes("", Kind::Gun).device[0] == 0,
               "no other emulator is given a gun yet");
+    }
+    {
+        constexpr auto b = [](unsigned id) { return 1u << id; };
+        const uint32_t dpad = b(RETRO_DEVICE_ID_JOYPAD_UP) | b(RETRO_DEVICE_ID_JOYPAD_DOWN) |
+                              b(RETRO_DEVICE_ID_JOYPAD_LEFT) | b(RETRO_DEVICE_ID_JOYPAD_RIGHT);
+        const uint16_t all = kTrigger | kSecond | kThird | kStart | kCoin | kUp | kDown | kLeft |
+                             kRight;
+        check(padPresses(all, false) ==
+                  (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_SELECT) | dpad),
+              "gun 1 presses the pad beside it with Start, the coin as Select and the D-pad");
+        check(padPresses(all, true) == (padPresses(all, false) | b(RETRO_DEVICE_ID_JOYPAD_A) |
+                                        b(RETRO_DEVICE_ID_JOYPAD_B)),
+              "and a gun with only a trigger with its second button as A and its third as B");
+        check(padPresses(kTrigger, true) == 0, "never with its trigger");
     }
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900),

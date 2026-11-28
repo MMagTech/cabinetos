@@ -137,7 +137,7 @@ struct LaunchJob {
     // game by its system's list (lightgungames.h), set at the press; an
     // arcade game by the arcade lists (arcadematch::Answer::gun), set with
     // the pick. The guns go to its emulator; None for every other game.
-    lightgun::Kind gunKind = lightgun::Kind::None;
+    lightgun::GunGame gunGame;
     std::string title;
     std::string message;
     // THE GAME'S SAVE AS RomM HOLDS IT, fetched by the worker once the game

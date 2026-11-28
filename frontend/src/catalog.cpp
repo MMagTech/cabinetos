@@ -153,7 +153,8 @@ const Entry* arcadeRow(const char* core) {
 
 }  // namespace
 
-// Shared with coreoptions.cpp and savetable.cpp through catalog_internal.h.
+// Shared with coreoptions.cpp, savetable.cpp and startup.cpp through
+// catalog_internal.h.
 //
 // The manifest's name for a core, given either that name or the file it was
 // built into. Resolved against the table, so the answer is a name the table

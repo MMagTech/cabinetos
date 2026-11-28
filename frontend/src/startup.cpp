@@ -36,6 +36,7 @@
 #include "firstrun.h"
 #include "gonegames.h"
 #include "gpu.h"
+#include "catalog_internal.h"
 #include "lightgun.h"
 #include "lightgungames.h"
 #include "offline_sync.h"
@@ -698,35 +699,35 @@ std::optional<int> App::startDeveloperLaunch() {
         const std::string saveDir = storage::scratchSavesDir(corePath);
         storage::makeDirs(saveDir);
         core.setDirectories(storage::biosDir(), saveDir);
+        // A LIGHT-GUN GAME gets the guns as from the library (#575): an
+        // arcade game by its zip's name, a home game by its file's, on a core
+        // that takes a gun, with the options its list gives it.
+        const std::string coreName = catalog::manifestName(corePath);
+        std::string zip = romPath;
+        zip.erase(0, zip.find_last_of('/') + 1);
+        std::string file = zip;
+        if (const size_t dot = file.find_last_of('.'); dot != std::string::npos) file.erase(dot);
+        lightgun::GunGame gunGame = lightgungames::find(coreName, "", file);
+        if (gunGame.kind == lightgun::Kind::None && arcadematch::byName(zip, false).gun)
+            gunGame.kind = lightgun::Kind::Gun;
+        const lightgun::Takes guns = lightgun::takes(coreName, gunGame.kind);
         // The same overrides the library path applies, so --core plays the
         // core the same way the product does. See beginLaunch. --core-option
         // goes on top inside the call (Core::setCommandLineOption).
-        core.setOptionOverrides(catalog::optionOverrides(corePath));
+        {
+            std::map<std::string, std::string> opts = catalog::optionOverrides(corePath);
+            for (const auto& kv : lightgun::coreOptions(coreName, gunGame)) opts[kv.first] = kv.second;
+            core.setOptionOverrides(opts);
+        }
         if (!core.load(corePath)) {
             std::fprintf(stderr, "[frontend] core: %s\n", core.error().c_str());
             return 1;
         }
         core.setPlayers(players::count());
-        // A LIGHT-GUN GAME gets the guns as from the library (#575): an
-        // arcade game by its zip's name, a home game by its file's, on a core
-        // that takes a gun.
-        {
-            std::string stem = corePath;
-            stem.erase(0, stem.find_last_of('/') + 1);
-            if (const size_t dot = stem.rfind(".so"); dot != std::string::npos) stem.erase(dot);
-            std::string zip = romPath;
-            zip.erase(0, zip.find_last_of('/') + 1);
-            std::string file = zip;
-            if (const size_t dot = file.find_last_of('.'); dot != std::string::npos) file.erase(dot);
-            lightgun::Kind kind = lightgungames::find(stem, "", file);
-            if (kind == lightgun::Kind::None && arcadematch::byName(zip, false).gun)
-                kind = lightgun::Kind::Gun;
-            const lightgun::Takes guns = lightgun::takes(stem, kind);
-            if (guns.device[0]) {
-                session.gunDevice = guns.device[0];
-                core.setGuns(guns, true, lightgun::plugged());
-                std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
-            }
+        if (guns.device[0]) {
+            session.gunDevice = guns.device[0];
+            core.setGuns(guns, true, lightgun::plugged());
+            std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
         }
         if (!core.loadGame(romPath, storage::biosDir(), saveDir)) {
             std::fprintf(stderr, "[frontend] %s\n", core.error().c_str());

@@ -19,12 +19,13 @@ using lightgun::Kind;
 // the list (lightgun::takes), or none.
 const char* systemOf(const std::string& core) {
     if (core == "pcsx_rearmed") return "psx";
+    if (core == "snes9x") return "snes";
     return nullptr;
 }
 
 struct Entry {
     std::string id;
-    Kind kind = Kind::None;
+    lightgun::GunGame game;
 };
 
 // Each system's games, as the list gives them.
@@ -35,6 +36,7 @@ using List = std::map<std::string, std::vector<Entry>>;
 Kind kindOf(const std::string& word) {
     if (word == "gun") return Kind::Gun;
     if (word == "justifier") return Kind::Justifier;
+    if (word == "macsrifle") return Kind::MacsRifle;
     return Kind::None;
 }
 
@@ -46,8 +48,10 @@ void parse(std::istream& in, List& list) {
         std::istringstream words(line);
         std::string system, id, gun;
         if (!(words >> system >> id >> gun)) continue;
-        const Kind kind = kindOf(gun);
-        if (kind != Kind::None) list[system].push_back({id, kind});
+        Entry e{id, {kindOf(gun), false}};
+        for (std::string word; words >> word;)
+            if (word == "reversedbuttons=true") e.game.reversed = true;
+        if (e.game.kind != Kind::None) list[system].push_back(e);
     }
 }
 
@@ -98,7 +102,10 @@ const Entry* bestIn(const List& list, const char* system, const std::string& tit
 }
 
 const char* kindName(Kind kind) {
-    return kind == Kind::Justifier ? "Justifier" : kind == Kind::Gun ? "its system's gun" : "none";
+    return kind == Kind::Justifier   ? "Justifier"
+           : kind == Kind::MacsRifle ? "M.A.C.S. rifle"
+           : kind == Kind::Gun       ? "its system's gun"
+                                     : "none";
 }
 
 }  // namespace
@@ -120,15 +127,17 @@ std::string indexed(const std::string& name) {
     return out;
 }
 
-Kind find(const std::string& core, const std::string& title, const std::string& fileStem) {
+lightgun::GunGame find(const std::string& core, const std::string& title,
+                       const std::string& fileStem) {
     const char* system = systemOf(core);
-    if (!system) return Kind::None;
+    if (!system) return {};
     std::call_once(gLoaded, load);
     const Entry* e = bestIn(gList, system, title, fileStem);
-    if (!e) return Kind::None;
-    std::fprintf(stderr, "[lightgun] %s: a light-gun game by the list (%s %s), %s\n", title.c_str(),
-                 system, e->id.c_str(), kindName(e->kind));
-    return e->kind;
+    if (!e) return {};
+    std::fprintf(stderr, "[lightgun] %s: a light-gun game by the list (%s %s), %s%s\n",
+                 title.c_str(), system, e->id.c_str(), kindName(e->game.kind),
+                 e->game.reversed ? ", its buttons the other way round" : "");
+    return e->game;
 }
 
 int test() {
@@ -153,11 +162,13 @@ int test() {
         "psx mightyhitsspecial justifier\n"
         "psx moorhuhn phaser\n"
         "psx\n"
-        "snes lethalenforcers justifier reversedbuttons=true\n");
+        "snes lethalenforcers justifier\n"
+        "snes operationthunderbolt gun reversedbuttons=true\n"
+        "snes macsbasicriflemarksmanship macsrifle\n");
     parse(text, list);
     auto kind = [&](const char* system, const char* title, const char* file) {
         const Entry* e = bestIn(list, system, title, file);
-        return e ? e->kind : Kind::None;
+        return e ? e->game.kind : Kind::None;
     };
     check(kind("psx", "Time Crisis", "") == Kind::Gun &&
               kind("psx", "", "Time Crisis (USA)") == Kind::Gun &&
@@ -172,11 +183,22 @@ int test() {
               kind("psx", "Moorhuhn", "") == Kind::None && kind(nullptr, "Time Crisis", "") == Kind::None,
           "a game not on the list, one with a gun the console has no device for, and a core with "
           "no list get none");
-    check(list["snes"].size() == 1 && list["psx"].size() == 5,
+    check(list["snes"].size() == 3 && list["psx"].size() == 5,
           "each system's games are its own, and a line short of a gun is passed over");
+    {
+        const Entry* thunder = bestIn(list, "snes", "Operation Thunderbolt", "");
+        const Entry* lethal = bestIn(list, "snes", "Lethal Enforcers", "");
+        check(thunder && thunder->game.reversed && lethal && !lethal->game.reversed &&
+                  lethal->game.kind == Kind::Justifier &&
+                  kind("snes", "M.A.C.S. Basic Rifle Marksmanship", "") == Kind::MacsRifle,
+              "a game's reversed buttons and the M.A.C.S. rifle are read, and only where the "
+              "list says");
+    }
     check(systemOf("pcsx_rearmed") && std::string(systemOf("pcsx_rearmed")) == "psx" &&
+              systemOf("snes9x") && std::string(systemOf("snes9x")) == "snes" &&
               !systemOf("fbneo_libretro") && !systemOf("swanstation"),
-          "PCSX ReARMed reads the PlayStation's games; arcade emulators read no home list");
+          "PCSX ReARMed reads the PlayStation's games and Snes9x the SNES's; arcade emulators "
+          "read no home list");
 
     // THE SHIPPED LIST, where the test runs from frontend/ as CI runs it.
     if (std::ifstream shipped("data/light-gun-games.txt"); shipped) {
@@ -184,7 +206,11 @@ int test() {
         parse(shipped, real);
         auto in = [&](const char* title, const char* file) {
             const Entry* e = bestIn(real, "psx", title, file);
-            return e ? e->kind : Kind::None;
+            return e ? e->game.kind : Kind::None;
+        };
+        auto snes = [&](const char* title, const char* file) {
+            const Entry* e = bestIn(real, "snes", title, file);
+            return e ? e->game : lightgun::GunGame{};
         };
         check(in("Time Crisis", "Time Crisis (USA)") == Kind::Gun &&
                   in("Time Crisis: Project Titan", "") == Kind::Gun &&
@@ -197,6 +223,19 @@ int test() {
               "and Area 51, Crypt Killer and Lethal Enforcers I & II the Konami gun");
         check(in("Crash Bandicoot", "Crash Bandicoot (USA)") == Kind::None,
               "and Crash Bandicoot no gun");
+        check(snes("Super Scope 6", "Super Scope 6 (USA)").kind == Kind::Gun &&
+                  snes("Metal Combat: Falcon's Revenge", "").kind == Kind::Gun &&
+                  snes("Yoshi's Safari", "Yoshi's Safari (USA)").kind == Kind::Gun &&
+                  snes("", "Bazooka Blitzkrieg (USA)").kind == Kind::Gun &&
+                  !snes("Battle Clash", "").reversed,
+              "in the shipped list, Super Scope 6, Metal Combat, Yoshi's Safari, Bazooka "
+              "Blitzkrieg and Battle Clash take the Super Scope");
+        check(snes("Operation Thunderbolt", "").reversed &&
+                  snes("T2: The Arcade Game", "").reversed &&
+                  snes("Lethal Enforcers", "").kind == Kind::Justifier &&
+                  snes("Super Mario World", "Super Mario World (USA)").kind == Kind::None,
+              "Operation Thunderbolt and T2 with its buttons the other way round, Lethal "
+              "Enforcers the Justifier, and Super Mario World no gun");
     } else {
         std::printf("  --    the shipped list is not at data/light-gun-games.txt from here\n");
     }
