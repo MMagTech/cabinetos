@@ -1399,6 +1399,10 @@ struct App {
         struct Gun {
             Camera camera = Camera::Waiting;
             int64_t waitingSince = 0;   // lightgun::clockMs()
+            // Where its reading was last on the screen, which its crosshair
+            // keeps while its camera is set and the reading is lost.
+            float last[2] = {0, 0};
+            bool haveLast = false;
             // For the log, which tells whether Sinden's software saw the
             // D-pad held: when this gun's hold opened or reopened the
             // screen, and whether its aim has been seen held at the middle.
@@ -1407,15 +1411,22 @@ struct App {
         } guns[2];
         // WHAT IT SHOWS, made each frame from the above (or held by a
         // capture): each gun's crosshair where its latest reading on the
-        // screen puts it, the line under the words, and the last line.
+        // screen puts it, dimmed while its camera is set, the line under the
+        // words, the last line, and the finish (a check and "Camera set for
+        // this room").
         struct View {
             bool aimShown[2] = {};
+            bool aimDim[2] = {};
             float aim[2][2] = {};
+            bool finished = false;
             enum class Line { None, Setting, Unseen } line = Line::None;
             enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;
         } view;
         // The last line names the trigger to a gun in hand, and A to a pad.
         bool gunInUse = true;
+        // The finish shows until then, and the screen closes; -1 while not
+        // finishing.
+        int64_t finishUntil = -1;
         // Opened at a state by a capture (--screen gun-calibration): held there.
         bool capture = false;
         design::Animated shown;

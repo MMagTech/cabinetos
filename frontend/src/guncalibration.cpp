@@ -12,13 +12,20 @@
 // nothing else on the console does (rule 13: in a game the hold works with
 // nothing on screen about it). docs/decisions/2026-11-28-light-gun-calibration-screen.md.
 //
-// THE CAMERA IS SET QUIETLY. Each gun's camera is swept (guncamera.h) once
-// the gun has been aimed at the screen for a second, or three seconds after
-// it could be, whichever is first, with one small line, "Setting the camera
-// for this room". Then "Pull the trigger to finish" (Press (A) to finish to a
-// pad). A gun whose camera saw the border at no exposure keeps what it had;
-// when no gun's did, "Couldn't see the screen" and "Pull the trigger to try
-// again".
+// THE CAMERA IS SET QUIETLY, and only for a gun in use: one aimed at the
+// screen for a second, or whose trigger is pulled while its camera cannot
+// see the screen. A gun lying idle is never swept and never shows a failure.
+// While its camera is set (guncamera.h), under one small line, "Setting the
+// camera for this room", the exposures that cannot see the border lose the
+// aim, so its crosshair stays, dimmed, where the gun was last seen on the
+// screen, and is live again once the camera is set. Then "Pull the trigger
+// to finish" (Press (A) to finish to a pad). When no gun's camera saw the
+// border at any exposure, "Couldn't see the screen" and "Pull the trigger to
+// try again".
+//
+// THE FINISH: the target becomes a check with "Camera set for this room" for
+// half a second, then the screen closes with the pause menu's own fade
+// (design::kOverlayFade), into a game too. Every close fades the same way.
 //
 // SINDEN'S OWN CALIBRATION: after the D-pad is held left, Sinden's software
 // holds the gun's aim at exactly the middle (lightgun::parked) until the
@@ -44,6 +51,7 @@
 
 #include "guncamera.h"
 #include "lightgun.h"
+#include "panels.h"
 #include "screenparts.h"
 #include "sound.h"
 
@@ -54,9 +62,8 @@ namespace {
 static_assert(lightgun::kMaxGuns == 2, "App::GunCalibration holds two guns");
 
 // A gun aimed at the screen this long, its reading on it all the while, has
-// its camera swept; one never aimed is swept this long after it could be.
+// its camera set.
 constexpr int64_t kAimedMs = 1000;
-constexpr int64_t kSweepAnywayMs = 3000;
 // The shot that sets Sinden's calibration can come in the same report as the
 // aim it lets go of: a shot this soon after the aim left the middle is still
 // Sinden's.
@@ -65,6 +72,8 @@ constexpr int64_t kShotLetGoMs = 500;
 // aim at the middle before it says Sinden is not calibrating: its own three
 // seconds start from the same press as the console's.
 constexpr int64_t kSindenHoldsMs = 1500;
+// How long the finish shows before the screen fades away.
+constexpr int64_t kFinishMs = 500;
 
 // Each gun's own colour: gun 1 the console's cyan, gun 2 its amber.
 const ui::Color kGunColour[2] = {ui::palette::kScreenCyan, ui::palette::kMarqueeAmber};
@@ -83,11 +92,14 @@ void App::openGunCalibration(int gun) {
         for (GunCalibration::Gun& g : gunCal.guns) g = GunCalibration::Gun{Camera::Waiting, t};
         gunCal.view = {};
         gunCal.isOpen = true;
+        gunCal.finishUntil = -1;
         gunCal.gunInUse = gun >= 0 || lastPressFromGun;
         // A direction held in the menus as the D-pad was held left stops
         // repeating behind the screen; every press is the screen's now.
         letGoOfHeld();
-        gunCal.shown.retarget(1.0f, kFocusDuration);
+        // The pause menu's own fade, in and out.
+        gunCal.shown.smooth = true;
+        gunCal.shown.retarget(1.0f, kOverlayFade);
         sound::play(sound::Cue::Activate);
     }
     if (gun >= 0 && gun < lightgun::kMaxGuns) {
@@ -95,8 +107,11 @@ void App::openGunCalibration(int gun) {
         // its aim, if it holds it.
         GunCalibration::Gun& g = gunCal.guns[gun];
         if (g.camera == Camera::Setting) guncamera::cancel(gun);
-        g = GunCalibration::Gun{Camera::Waiting, t, t};
+        g = GunCalibration::Gun{Camera::Waiting, t};
+        g.heldAt = t;
         gunCal.gunInUse = true;
+        gunCal.finishUntil = -1;
+        gunCal.view.finished = false;
     }
     std::fprintf(stderr, "[guncal] open%s%s%s\n", was ? " again" : "",
                  gun < 0 ? " from Settings" : (gun == 0 ? " by gun 1's hold" : " by gun 2's hold"),
@@ -109,7 +124,11 @@ void App::closeGunCalibration(const char* why) {
         if (gunCal.guns[n].camera == GunCalibration::Camera::Setting) guncamera::cancel(n);
     std::fprintf(stderr, "[guncal] closed: %s\n", why);
     gunCal.isOpen = false;
-    gunCal.shown.settle(0.0f);
+    gunCal.finishUntil = -1;
+    // It fades out over whatever is behind it, a game going again included,
+    // as the pause menu does; what it shows stays as it was meanwhile.
+    gunCal.shown.smooth = true;
+    gunCal.shown.retarget(0.0f, kOverlayFade);
     gunCal.capture = false;
 }
 
@@ -117,15 +136,20 @@ void App::followGunCalibration(float dt) {
     using Camera = GunCalibration::Camera;
     using View = GunCalibration::View;
     gunCal.shown.tick(dt);
-    if (!gunCal.open() || gunCal.capture) return;
+    if (!gunCal.open()) return;
+    const int64_t t = lightgun::clockMs();
+    if (gunCal.finishUntil >= 0) {
+        if (t >= gunCal.finishUntil) closeGunCalibration("finished");
+        return;
+    }
+    if (gunCal.capture) return;
     const unsigned plugged = lightgun::plugged();
     if (plugged == 0) {
         closeGunCalibration("no gun is plugged in");
         return;
     }
-    const int64_t t = lightgun::clockMs();
     View v;
-    bool waiting = false, setting = false, set = false, unseen = false, held = false;
+    bool setting = false, set = false, unseen = false, held = false;
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         GunCalibration::Gun& g = gunCal.guns[n];
         if (!(plugged & (1u << n))) {
@@ -153,7 +177,8 @@ void App::followGunCalibration(float dt) {
                          n + 1);
         }
         // THE CAMERA. Not judged while Sinden holds the aim: the reading
-        // says nothing of it then.
+        // says nothing of it then. Set for a gun aimed at the screen; one
+        // never aimed waits, with nothing said of it.
         if (parked) {
             if (g.camera == Camera::Setting) {
                 guncamera::cancel(n);
@@ -162,10 +187,9 @@ void App::followGunCalibration(float dt) {
             if (g.camera == Camera::Waiting) g.waitingSince = t;
         } else if (g.camera == Camera::Waiting) {
             const lightgun::Sight s = lightgun::sight(n, t - kAimedMs);
-            const bool aimed = s.offMs == 0 && s.onMs >= kAimedMs - 100;
-            if (aimed || t - g.waitingSince >= kSweepAnywayMs) {
-                std::fprintf(stderr, "[guncal] gun %d %s: setting its camera\n", n + 1,
-                             aimed ? "aimed at the screen" : "not aimed yet");
+            if (t - g.waitingSince >= kAimedMs && s.offMs == 0 && s.onMs >= kAimedMs - 100) {
+                std::fprintf(stderr, "[guncal] gun %d aimed at the screen: setting its camera\n",
+                             n + 1);
                 g.camera = Camera::Setting;
                 guncamera::calibrate(n);
             }
@@ -179,17 +203,26 @@ void App::followGunCalibration(float dt) {
                                                  : "the border seen at no exposure");
             }
         }
-        waiting = waiting || g.camera == Camera::Waiting;
         setting = setting || g.camera == Camera::Setting;
         set = set || g.camera == Camera::Set;
         unseen = unseen || g.camera == Camera::Unseen;
+        // ITS CROSSHAIR: live, or while its camera is set, kept where the
+        // gun was last seen on the screen, dimmed.
         const lightgun::Gun aim = lightgun::gun(n);
-        v.aimShown[n] = aim.present && aim.seen;
-        v.aim[n][0] = aim.x;
-        v.aim[n][1] = aim.y;
+        if (aim.present && aim.seen) {
+            g.last[0] = aim.x;
+            g.last[1] = aim.y;
+            g.haveLast = true;
+        }
+        const bool keep = g.camera == Camera::Setting && g.haveLast;
+        v.aimShown[n] = aim.present && (aim.seen || keep);
+        v.aimDim[n] = g.camera == Camera::Setting;
+        v.aim[n][0] = aim.seen ? aim.x : g.last[0];
+        v.aim[n][1] = aim.seen ? aim.y : g.last[1];
     }
-    // While Sinden holds an aim, the words alone: its trigger is Sinden's.
-    const bool settled = !held && !waiting && !setting;
+    // While Sinden holds an aim, the words alone: its trigger is Sinden's. A
+    // gun never aimed holds nothing up.
+    const bool settled = !held && !setting;
     v.line = held       ? View::Line::None
              : setting  ? View::Line::Setting
              : settled && !set && unseen ? View::Line::Unseen
@@ -226,7 +259,8 @@ bool App::gunCalibrationTakes(const SDL_Event& e) {
         default:
             return false;
     }
-    if (!a && !b) return true;
+    // Finishing: nothing more to press.
+    if ((!a && !b) || gunCal.finishUntil >= 0) return true;
     gunCal.gunInUse = from >= 0;
     // A GUN SINDEN'S SOFTWARE IS CALIBRATING ends only from that gun.
     int heldBy = -1;
@@ -245,10 +279,28 @@ bool App::gunCalibrationTakes(const SDL_Event& e) {
         return true;
     }
     if (heldBy >= 0) return true;
+    // A GUN SHOOTING AT A SCREEN ITS CAMERA CANNOT SEE is in use, and has its
+    // camera set at once, as when "Pull the trigger to try again" asks.
+    if (from >= 0) {
+        GunCalibration::Gun& g = gunCal.guns[from];
+        if ((g.camera == Camera::Waiting || g.camera == Camera::Unseen) &&
+            !lightgun::gun(from).seen) {
+            std::fprintf(stderr, "[guncal] gun %d shot with the screen unseen: setting its "
+                                 "camera\n",
+                         from + 1);
+            sound::play(sound::Cue::Activate);
+            g.camera = Camera::Setting;
+            guncamera::calibrate(from);
+            return true;
+        }
+    }
     switch (gunCal.view.prompt) {
         case View::Prompt::Finish:
+            // THE FINISH, then the fade (followGunCalibration).
             sound::play(sound::Cue::Activate);
-            closeGunCalibration("finished");
+            gunCal.finishUntil = lightgun::clockMs() + kFinishMs;
+            gunCal.view.finished = true;
+            std::fprintf(stderr, "[guncal] finishing\n");
             break;
         case View::Prompt::TryAgain:
             sound::play(sound::Cue::Activate);
@@ -267,17 +319,30 @@ bool App::gunCalibrationTakes(const SDL_Event& e) {
 
 void App::drawGunCalibration(float sc) {
     using View = GunCalibration::View;
+    // Drawn while it shows at all: it fades out after it closes.
     const float alpha = gunCal.shown.value();
-    if (!gunCal.open() || alpha <= 0.001f) return;
+    if (alpha <= 0.001f) return;
     const View& v = gunCal.view;
     const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
     // Black, so the border is the one bright frame the camera finds.
     renderer.draw(ui::Rect{0, 0, w, h, 0, ui::Color::black(alpha)});
     renderer.setContentAlpha(alpha);
     drawGunBorder(gunBorderEdge(static_cast<int>(std::lround(sc * h))));
+    const float cx = w * 0.5f, cy = h * 0.5f;
+    auto centred = [&](const char* s, ui::TextStyle st, float base, ui::Color c) {
+        text.draw(renderer, s, (w - text.measure(s, st, sc)) * 0.5f, base, st, c, sc);
+    };
+    if (v.finished) {
+        // THE FINISH: the target is a check, and the words say what was done.
+        screens::Ctx ctx{renderer, text, images, sc, &cards};
+        screens::drawTick(ctx, cx - 60.0f, cy, 120.0f, true, 1.0f);
+        centred("Camera set for this room", ui::TextStyle::Title3, 735.0f,
+                ui::Color::white(0.92f));
+        renderer.setContentAlpha(1.0f);
+        return;
+    }
     // THE TARGET: two rings and a dot at the middle, grey enough that the
     // border stays the brightest thing the camera sees.
-    const float cx = w * 0.5f, cy = h * 0.5f;
     const ui::Color ring = ui::Color::white(0.7f);
     for (const float d : {220.0f, 120.0f}) {
         ui::Rect r{cx - d * 0.5f, cy - d * 0.5f, d, d, d * 0.5f, ui::Color::white(0)};
@@ -289,9 +354,6 @@ void App::drawGunCalibration(float sc) {
 
     // THE WORDS, each in a place of its own, so a line that comes or goes
     // moves no other.
-    auto centred = [&](const char* s, ui::TextStyle st, float base, ui::Color c) {
-        text.draw(renderer, s, (w - text.measure(s, st, sc)) * 0.5f, base, st, c, sc);
-    };
     centred(kAim, ui::TextStyle::Title3, 735.0f, ui::Color::white(0.92f));
     centred(kHold1, ui::TextStyle::Callout, 790.0f, ui::Color::white(0.72f));
     centred(kHold2, ui::TextStyle::Callout, 832.0f, ui::Color::white(0.72f));
@@ -313,11 +375,14 @@ void App::drawGunCalibration(float sc) {
     }
 
     // EACH GUN'S CROSSHAIR, over the rest, in its own colour and ringed in
-    // black so it shows on the target and the border too.
+    // black so it shows on the target and the border too; dimmed while its
+    // camera is set.
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         if (!v.aimShown[n]) continue;
         const float x = v.aim[n][0] * w, y = v.aim[n][1] * h;
         const float d = 60.0f, arm = 22.0f, thick = 5.0f;
+        ui::Color col = kGunColour[n];
+        col.a = v.aimDim[n] ? 0.75f : 1.0f;
         ui::Rect shade{x - d * 0.5f - 3.0f, y - d * 0.5f - 3.0f, d + 6.0f, d + 6.0f,
                        d * 0.5f + 3.0f, ui::Color::white(0)};
         shade.border = thick + 6.0f;
@@ -325,14 +390,14 @@ void App::drawGunCalibration(float sc) {
         renderer.draw(shade);
         ui::Rect r{x - d * 0.5f, y - d * 0.5f, d, d, d * 0.5f, ui::Color::white(0)};
         r.border = thick;
-        r.borderColor = kGunColour[n];
+        r.borderColor = col;
         renderer.draw(r);
         // A short arm out of the ring on each side, and a dot at its middle.
-        renderer.draw(ui::Rect{x - d * 0.5f - arm, y - thick * 0.5f, arm, thick, 0, kGunColour[n]});
-        renderer.draw(ui::Rect{x + d * 0.5f, y - thick * 0.5f, arm, thick, 0, kGunColour[n]});
-        renderer.draw(ui::Rect{x - thick * 0.5f, y - d * 0.5f - arm, thick, arm, 0, kGunColour[n]});
-        renderer.draw(ui::Rect{x - thick * 0.5f, y + d * 0.5f, thick, arm, 0, kGunColour[n]});
-        renderer.draw(ui::Rect{x - 5.0f, y - 5.0f, 10.0f, 10.0f, 5.0f, kGunColour[n]});
+        renderer.draw(ui::Rect{x - d * 0.5f - arm, y - thick * 0.5f, arm, thick, 0, col});
+        renderer.draw(ui::Rect{x + d * 0.5f, y - thick * 0.5f, arm, thick, 0, col});
+        renderer.draw(ui::Rect{x - thick * 0.5f, y - d * 0.5f - arm, thick, arm, 0, col});
+        renderer.draw(ui::Rect{x - thick * 0.5f, y + d * 0.5f, thick, arm, 0, col});
+        renderer.draw(ui::Rect{x - 5.0f, y - 5.0f, 10.0f, 10.0f, 5.0f, col});
     }
     renderer.setContentAlpha(1.0f);
 }
