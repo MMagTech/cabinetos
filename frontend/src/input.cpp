@@ -89,6 +89,11 @@ void App::handleEvent(const SDL_Event& e) {
         default:
             break;
     }
+    // A PAD USED IN THIS GAME (players::usedInGame): its press, or its stick
+    // or trigger past the dead zone, marked before anything can end the
+    // event, so a press a dark screen swallows still counts.
+    if (touched && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) players::used(e.gbutton.which);
+    if (touched && e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) players::used(e.gaxis.which);
     // WHO PRESSED, for a press that starts a game (refuseStartWithoutController).
     if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
@@ -155,13 +160,24 @@ void App::handleEvent(const SDL_Event& e) {
             // A PLAYING PAD DROPPING OUT PAUSES THE GAME, as on a
             // Switch or an Apple TV (MMagTech, 2026-09-26): its
             // player would otherwise be run over while they find the
-            // charger. Any pad can resume.
+            // charger. Any pad can resume. PLAYING MEANS USED IN THIS
+            // GAME (players::usedInGame, 2026-11-28): a pad lying
+            // unused has no player to run over, and one going to sleep
+            // paused a two-gun game nobody had touched it in.
             const int was = players::playerOf(e.gdevice.which);
+            const bool used = players::usedInGame(e.gdevice.which);
             players::removed(e.gdevice.which);
             if (playing && !overlayOpen && was >= 0) {
-                std::fprintf(stderr, "[players] player %d's pad went off: pausing\n",
-                             was + 1);
-                toggleOverlay();
+                if (used) {
+                    std::fprintf(stderr, "[players] player %d's pad went off: pausing\n",
+                                 was + 1);
+                    toggleOverlay();
+                } else {
+                    std::fprintf(stderr,
+                                 "[players] player %d's pad went off, not pausing: it was "
+                                 "not used in this game\n",
+                                 was + 1);
+                }
             }
             break;
         }

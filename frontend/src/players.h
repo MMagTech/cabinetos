@@ -46,6 +46,7 @@ constexpr int kMax = 4;
 struct Seat {
     uint32_t id = 0;     // the pad in it now, 0 while held for one that went off
     std::string key;     // what the pad is, across a reconnect (its serial)
+    bool used = false;   // used in this game (Seats::use)
 };
 
 class Seats {
@@ -59,6 +60,12 @@ public:
     // Gives the pad in seat `a` the number `b` and the other pad `a`. Refused
     // during a game, and for a seat with nobody in it.
     bool swap(int a, int b);
+    // A PAD USED IN THIS GAME: one that pressed a button, or moved a stick or
+    // a trigger past the dead zone, since the game started. Marked on its
+    // seat, so a pad that goes off and comes back to it keeps it, and cleared
+    // for every seat as a game starts (setInGame).
+    void use(uint32_t id);
+    bool used(uint32_t id) const;
 
     int playerOf(uint32_t id) const;
     uint32_t idOf(int player) const;
@@ -99,6 +106,15 @@ void added(SDL_JoystickID id);
 void removed(SDL_JoystickID id);
 void setInGame(bool on);
 bool swap(int a, int b);
+
+// A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (MMagTech,
+// 2026-11-28): a controller lying unused that went to sleep paused a two-gun
+// game nobody had touched it in. `used` marks the pad as it presses a button
+// or moves a stick or trigger past the dead zone (input.cpp, and
+// standalone_play.cpp while an emulator of its own has the controllers);
+// `usedInGame` is asked as it goes off, before `removed`.
+void used(SDL_JoystickID id);
+bool usedInGame(SDL_JoystickID id);
 
 // REMOTE PLAY'S CONTROLLERS (issue #286, decided with MMagTech 2026-10-07).
 // A pad that arrives through a stream (Sunshine's virtual controller, known

@@ -233,7 +233,11 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     draws nothing over those while they play. Not during a Steam game
     (the console app is not running then).
 - **A playing pad dropping out opens the pause menu**, as on Switch and
-  Apple TV (MMagTech: yes). Any pad can resume.
+  Apple TV (MMagTech: yes). Any pad can resume. **Playing means used in
+  that game** (MMagTech, 2026-11-28): a pad that has pressed no button and
+  moved no stick or trigger past the dead zone since the game started goes
+  off without pausing it, in every game, an emulator of its own included.
+  A controller lying unused that went to sleep had paused a two-gun game.
 - **Rumble: Off / On, on by default** (#149, decided with MMagTech
   2026-09-27: match Cabinet). One switch for the console, every pad and
   every system with motors: N64's Rumble Pak, PlayStation's DualShock (PS1
