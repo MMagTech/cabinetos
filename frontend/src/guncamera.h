@@ -87,8 +87,9 @@ public:
     // looked at, its share is kept and the next rung begins. True as the last
     // is done.
     bool tick(int64_t t, const lightgun::Sight& s);
-    // How far along, 0 to 1.
-    float progress() const;
+    // How far along at `t`, 0 to 1, rising smoothly through each rung: the
+    // calibration screen's target fills with it.
+    float progress(int64_t t) const;
     // The share each rung saw the border; the middle of them once it is done.
     float seen[kRungs] = {};
     int result() const { return middleOf(seen); }

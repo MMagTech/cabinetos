@@ -15,16 +15,18 @@
 // THE CAMERA IS SET QUIETLY, and only for a gun in use: one aimed at the
 // screen for a second, or whose trigger is pulled while its camera cannot
 // see the screen. A gun lying idle is never swept and never shows a failure.
-// While its camera is set (guncamera.h), under one small line, "Setting the
-// camera for this room", the exposures that cannot see the border lose the
-// aim, so its crosshair stays, dimmed, where the gun was last seen on the
-// screen, and is live again once the camera is set. Then "Pull the trigger
-// to finish" (Press (A) to finish to a pad). When no gun's camera saw the
-// border at any exposure, "Couldn't see the screen" and "Pull the trigger to
-// try again".
+// While its camera is set (guncamera.h) the target's outer ring fills in the
+// gun's colour, where the player is looking (the inner ring for gun 2 while
+// gun 1's fills the outer), over one small line, "Setting the camera for
+// this room"; the exposures that cannot see the border lose the aim, so its
+// crosshair stays, dimmed, where the gun was last seen on the screen, and is
+// live again once the camera is set. Then the target's middle becomes a
+// check, and "Pull the trigger to finish" (Press (A) to finish to a pad).
+// When no gun's camera saw the border at any exposure, "Couldn't see the
+// screen" and "Pull the trigger to try again".
 //
-// THE FINISH: the target becomes a check with "Camera set for this room" for
-// half a second, then the screen closes with the pause menu's own fade
+// THE FINISH: the check with "Camera set for this room" for half a second,
+// then the screen closes with the pause menu's own fade
 // (design::kOverlayFade), into a game too. Every close fades the same way.
 //
 // SINDEN'S OWN CALIBRATION: after the D-pad is held left, Sinden's software
@@ -77,6 +79,26 @@ constexpr int64_t kFinishMs = 500;
 
 // Each gun's own colour: gun 1 the console's cyan, gun 2 its amber.
 const ui::Color kGunColour[2] = {ui::palette::kScreenCyan, ui::palette::kMarqueeAmber};
+
+// The target's two rings, across, and the width of their line.
+constexpr float kOuter = 220.0f, kInner = 120.0f, kRingLine = 6.0f;
+constexpr float kPi = 3.14159265f;
+
+// A RING `d` ACROSS FILLED A SHARE `f`, clockwise from the top, over the
+// target's own ring of that size: dots stamped along the middle of its line,
+// a little wider than it, as Downloads' tick stamps its check (the renderer
+// draws no arcs).
+void fillRing(ui::Renderer& r, float cx, float cy, float d, float f, ui::Color c) {
+    const float radius = d * 0.5f - kRingLine * 0.5f;
+    const float dot = kRingLine + 3.0f;
+    const float len = 2.0f * kPi * radius * std::clamp(f, 0.0f, 1.0f);
+    const int n = static_cast<int>(len / 1.5f);
+    for (int i = 0; i <= n; ++i) {
+        const float a = -kPi * 0.5f + (n ? len / radius * i / n : 0.0f);
+        const float x = cx + radius * std::cos(a), y = cy + radius * std::sin(a);
+        r.draw(ui::Rect{x - dot * 0.5f, y - dot * 0.5f, dot, dot, dot * 0.5f, c});
+    }
+}
 
 constexpr const char* kAim = "Aim at the target with the gun's sights.";
 constexpr const char* kHold1 = "If the crosshair isn't on the target, hold the D-pad left for 3 seconds,";
@@ -214,6 +236,7 @@ void App::followGunCalibration(float dt) {
             g.last[1] = aim.y;
             g.haveLast = true;
         }
+        if (g.camera == Camera::Setting) v.along[n] = guncamera::progress(n).along;
         const bool keep = g.camera == Camera::Setting && g.haveLast;
         v.aimShown[n] = aim.present && (aim.seen || keep);
         v.aimDim[n] = g.camera == Camera::Setting;
@@ -231,6 +254,7 @@ void App::followGunCalibration(float dt) {
                : set     ? View::Prompt::Finish
                : unseen  ? View::Prompt::TryAgain
                          : View::Prompt::None;
+    v.check = v.prompt == View::Prompt::Finish;
     gunCal.view = v;
 }
 
@@ -332,25 +356,44 @@ void App::drawGunCalibration(float sc) {
     auto centred = [&](const char* s, ui::TextStyle st, float base, ui::Color c) {
         text.draw(renderer, s, (w - text.measure(s, st, sc)) * 0.5f, base, st, c, sc);
     };
-    if (v.finished) {
-        // THE FINISH: the target is a check, and the words say what was done.
+    // THE TARGET: two rings and a dot at the middle, grey enough that the
+    // border stays the brightest thing the camera sees; once a camera is set,
+    // the outer ring around a check.
+    const ui::Color ring = ui::Color::white(0.7f);
+    auto circle = [&](float d) {
+        ui::Rect r{cx - d * 0.5f, cy - d * 0.5f, d, d, d * 0.5f, ui::Color::white(0)};
+        r.border = kRingLine;
+        r.borderColor = ring;
+        renderer.draw(r);
+    };
+    circle(kOuter);
+    if (v.check || v.finished) {
+        // As bright as the rings, not white: the border stays the brightest
+        // thing the camera sees while a gun is still aimed here.
         screens::Ctx ctx{renderer, text, images, sc, &cards};
-        screens::drawTick(ctx, cx - 60.0f, cy, 120.0f, true, 1.0f);
+        screens::drawTick(ctx, cx - kInner * 0.5f, cy, kInner, true, 0.75f);
+    } else {
+        circle(kInner);
+        renderer.draw(ui::Rect{cx - 9.0f, cy - 9.0f, 18.0f, 18.0f, 9.0f, ring});
+    }
+    // HOW FAR EACH CAMERA IS SET, filling a ring clockwise from the top in
+    // its gun's colour: the outer ring for the first gun being set, the inner
+    // for the second.
+    {
+        int ringAt = 0;
+        for (int n = 0; n < lightgun::kMaxGuns && !v.finished; ++n) {
+            if (v.along[n] < 0.0f) continue;
+            fillRing(renderer, cx, cy, ringAt++ == 0 ? kOuter : kInner, v.along[n],
+                     kGunColour[n]);
+        }
+    }
+    if (v.finished) {
+        // THE FINISH: the words say what was done.
         centred("Camera set for this room", ui::TextStyle::Title3, 735.0f,
                 ui::Color::white(0.92f));
         renderer.setContentAlpha(1.0f);
         return;
     }
-    // THE TARGET: two rings and a dot at the middle, grey enough that the
-    // border stays the brightest thing the camera sees.
-    const ui::Color ring = ui::Color::white(0.7f);
-    for (const float d : {220.0f, 120.0f}) {
-        ui::Rect r{cx - d * 0.5f, cy - d * 0.5f, d, d, d * 0.5f, ui::Color::white(0)};
-        r.border = 6.0f;
-        r.borderColor = ring;
-        renderer.draw(r);
-    }
-    renderer.draw(ui::Rect{cx - 9.0f, cy - 9.0f, 18.0f, 18.0f, 9.0f, ring});
 
     // THE WORDS, each in a place of its own, so a line that comes or goes
     // moves no other.

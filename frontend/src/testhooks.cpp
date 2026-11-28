@@ -83,32 +83,38 @@ void App::openScreenForCapture() {
     } else if (initialScreen && SDL_strcmp(initialScreen, "gun-calibration") == 0) {
         // `--screen gun-calibration --tile N`: the light guns' calibration
         // screen as it shows (guncalibration.cpp): 0 opening, 1 setting the
-        // camera (the crosshairs dimmed, kept where last seen), 2 done, 3
-        // couldn't see the screen, 4 Sinden calibrating gun 1 (its crosshair
-        // held at the middle), 5 done to a pad, 6 the finish. Its route needs
+        // camera (gun 1's, its ring part filled, its crosshair dimmed and
+        // kept where last seen), 2 done, 3 couldn't see the screen, 4 Sinden
+        // calibrating gun 1 (its crosshair held at the middle), 5 done to a
+        // pad, 6 the finish, 7 both guns' cameras being set. Its route needs
         // guns that aim, so a capture opens it at the state and holds it
         // there, with two made-up guns' crosshairs.
         using View = GunCalibration::View;
         openGunCalibration(-1);
         gunCal.capture = true;
         View v;
-        const int at = std::clamp(initialTile, 0, 6);
-        const float aims[7][2][2] = {
+        const int at = std::clamp(initialTile, 0, 7);
+        const float aims[8][2][2] = {
             {{0.555f, 0.440f}, {0.380f, 0.600f}}, {{0.540f, 0.455f}, {0.420f, 0.580f}},
             {{0.502f, 0.497f}, {0.493f, 0.506f}}, {{0, 0}, {0, 0}},
             {{0.500f, 0.500f}, {0.640f, 0.360f}}, {{0.502f, 0.497f}, {0.493f, 0.506f}},
-            {{0.502f, 0.497f}, {0.493f, 0.506f}},
+            {{0.502f, 0.497f}, {0.493f, 0.506f}}, {{0.540f, 0.455f}, {0.470f, 0.540f}},
         };
         for (int n = 0; n < 2; ++n) {
             v.aimShown[n] = at != 3;
-            v.aimDim[n] = at == 1;
+            v.aimDim[n] = (at == 1 && n == 0) || at == 7;
             v.aim[n][0] = aims[at][n][0];
             v.aim[n][1] = aims[at][n][1];
         }
-        v.line = at == 1 ? View::Line::Setting : at == 3 ? View::Line::Unseen : View::Line::None;
+        v.line = at == 1 || at == 7 ? View::Line::Setting
+                 : at == 3          ? View::Line::Unseen
+                                    : View::Line::None;
         v.prompt = at == 2 || at == 5 ? View::Prompt::Finish
                    : at == 3          ? View::Prompt::TryAgain
                                       : View::Prompt::None;
+        v.along[0] = at == 1 ? 0.45f : at == 7 ? 0.62f : -1.0f;
+        v.along[1] = at == 7 ? 0.30f : -1.0f;
+        v.check = at == 2 || at == 5 || at == 6;
         v.finished = at == 6;
         gunCal.view = v;
         gunCal.gunInUse = at != 5;

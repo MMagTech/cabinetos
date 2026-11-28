@@ -9,13 +9,15 @@
   crosshair isn't on the target, hold the D-pad left for 3 seconds, then aim
   at the target and pull the trigger." Each gun's camera is set quietly once
   it has been aimed at the screen for a second, or when its trigger is
-  pulled while its camera cannot see the screen, with one small line,
-  "Setting the camera for this room"; meanwhile its crosshair stays, a
-  little dimmed, where the gun was last seen on the screen. A gun never
-  aimed is never swept and shows no failure. Then "Pull the trigger to
-  finish" (Press (A) to finish to a pad), or "Couldn't see the screen" and
-  "Pull the trigger to try again". The finish shows a check and "Camera set
-  for this room" for half a second; every close fades out with the pause
+  pulled while its camera cannot see the screen: the target's outer ring
+  fills in the gun's colour as it goes (the inner ring for a second gun set
+  at once), over one small line, "Setting the camera for this room";
+  meanwhile its crosshair stays, a little dimmed, where the gun was last
+  seen on the screen. A gun never aimed is never swept and shows no failure.
+  Then the target's middle becomes a check, and "Pull the trigger to finish"
+  (Press (A) to finish to a pad), or "Couldn't see the screen" and "Pull the
+  trigger to try again". The finish adds "Camera set for this room" for half
+  a second; every close fades out with the pause
   menu's own fade (`kOverlayFade`), into a game too.
   While Sinden's software holds a gun's aim at the middle after the hold,
   its crosshair sits there, the words stay the same, its trigger is
@@ -31,7 +33,9 @@
   was set (the exposures that cannot see the border lose the aim), the
   screen went away abruptly, and an idle gun on a pillow was swept and
   failed (a fallback that swept a gun three seconds after it could be,
-  aimed or not, since dropped). It is the console's own setup
+  aimed or not, since dropped); and he never noticed the line under the
+  words, looking at the target, so the target itself shows the camera being
+  set. It is the console's own setup
   screen, so it shows crosshairs, which games never do (#575: each core's
   crosshair goes off, since the gun aims for real). It explains the hold, on
   this screen only: rule 13's "nothing on the console explains it" still

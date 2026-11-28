@@ -264,13 +264,14 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     the target with the gun's sights. If the crosshair isn't on the target,
     hold the D-pad left for 3 seconds, then aim at the target and pull the
     trigger." Once a gun is aimed at the screen the console tries its camera
-    at eleven exposures, about four seconds, under one small line, "Setting
-    the camera for this room", its crosshair kept, a little dimmed, where it
-    was last seen meanwhile, and keeps the middle of those it saw the border
-    at, for that gun and TV; a gun never aimed is left alone. Then "Pull the
-    trigger to finish" (Press (A) to finish to a pad): a check and "Camera
-    set for this room" for half a second, then the screen fades out as the
-    pause menu does. Or "Couldn't see the screen" and "Pull the trigger to
+    at eleven exposures, about four seconds, the target's outer ring filling
+    in the gun's colour over one small line, "Setting the camera for this
+    room", its crosshair kept, a little dimmed, where it was last seen
+    meanwhile, and keeps the middle of those it saw the border at, for that
+    gun and TV; a gun never aimed is left alone. Then the target's middle
+    becomes a check and "Pull the trigger to finish" (Press (A) to finish to
+    a pad): "Camera set for this room" for half a second, then the screen
+    fades out as the pause menu does. Or "Couldn't see the screen" and "Pull the trigger to
     try again". The pump or B leaves. A gun's D-pad held left
     three seconds, Sinden's own calibration, opens the same screen in the
     menus and over a game, which it pauses; its crosshair then sits at the

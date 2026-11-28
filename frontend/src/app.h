@@ -1411,13 +1411,17 @@ struct App {
         } guns[2];
         // WHAT IT SHOWS, made each frame from the above (or held by a
         // capture): each gun's crosshair where its latest reading on the
-        // screen puts it, dimmed while its camera is set, the line under the
-        // words, the last line, and the finish (a check and "Camera set for
-        // this room").
+        // screen puts it, dimmed while its camera is set; how far each gun's
+        // camera is set, which the target's rings fill with (-1 for a gun
+        // not being set); the check that takes the target's middle once a
+        // camera is set; the line under the words, the last line, and the
+        // finish ("Camera set for this room").
         struct View {
             bool aimShown[2] = {};
             bool aimDim[2] = {};
             float aim[2][2] = {};
+            float along[2] = {-1.0f, -1.0f};
+            bool check = false;
             bool finished = false;
             enum class Line { None, Setting, Unseen } line = Line::None;
             enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;

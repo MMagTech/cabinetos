@@ -285,7 +285,7 @@ void tickGun(int n, int64_t t, bool follow) {
                 return;
             }
         }
-        if (g.forCalibration) show(n, Progress{true, false, g.sweep.progress(), -1, false});
+        if (g.forCalibration) show(n, Progress{true, false, g.sweep.progress(t), -1, false});
         return;
     }
     // KEPT: the camera is set again when it is not at the exposure kept, as
@@ -391,8 +391,13 @@ bool Sweep::tick(int64_t t, const lightgun::Sight& s) {
     return rung_ == kRungs;
 }
 
-float Sweep::progress() const {
-    return rung_ < 0 ? 0.0f : static_cast<float>(std::min(rung_, kRungs)) / kRungs;
+float Sweep::progress(int64_t t) const {
+    if (rung_ < 0) return 0.0f;
+    if (rung_ >= kRungs) return 1.0f;
+    const float inRung = std::clamp(static_cast<float>(t - at_) /
+                                        static_cast<float>(kSettleMs + kLookMs),
+                                    0.0f, 1.0f);
+    return (static_cast<float>(rung_) + inRung) / kRungs;
 }
 
 Trouble trouble(const lightgun::Sight& s) {
@@ -648,8 +653,12 @@ int test() {
         early.present = true;
         early.onMs = 100;
         fresh.begin(0);
-        check(!fresh.tick(Sweep::kSettleMs + Sweep::kLookMs - 1, early) && fresh.progress() == 0.0f,
+        const float before = fresh.progress(0);
+        const float halfway = fresh.progress((Sweep::kSettleMs + Sweep::kLookMs) / 2);
+        check(!fresh.tick(Sweep::kSettleMs + Sweep::kLookMs - 1, early) && before == 0.0f,
               "a rung is not judged before its look is over");
+        check(halfway > 0.04f && halfway < 0.05f,
+              "and how far along rises through each rung, not a step at a time");
     }
 
     // ---- Trouble in a game
