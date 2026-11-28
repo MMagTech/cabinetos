@@ -155,11 +155,6 @@ void close() {
     }
 }
 
-bool isOpen() {
-    std::lock_guard<std::mutex> lk(gLock);
-    return gFd[0] >= 0;
-}
-
 void set(int n, const lightgun::Gun& g) {
     if (n < 0 || n >= kGuns) return;
     std::lock_guard<std::mutex> lk(gLock);

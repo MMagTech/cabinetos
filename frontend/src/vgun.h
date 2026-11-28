@@ -58,7 +58,6 @@ constexpr int kGuns = lightgun::kMaxGuns;
 // be opened; the game then plays with pads alone, and the caller says so.
 bool open();
 void close();
-bool isOpen();
 
 // Gun `n` (0 or 1) as the game sees it now. Safe from any thread: the gun
 // reader's own calls it as each gun changes (lightgun::setFollower), so
