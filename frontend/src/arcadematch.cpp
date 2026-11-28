@@ -51,6 +51,8 @@ struct Entry {
     std::vector<WindowsOption> options;
     // Whether its profile gives a pad a layout of its own (pad).
     bool ownPadLayout = false;
+    // A Lindbergh game version's own picture size (s<width>x<height>).
+    int width = 0, height = 0;
 };
 
 struct Catalogue {
@@ -150,6 +152,10 @@ Catalogue parse(const std::string& text) {
                     e.ownPadLayout = true;
                 else if (w.size() > 1 && w[0] == 'b')
                     e.buttons = std::atoi(w.c_str() + 1);
+                else if (w.size() > 3 && w[0] == 's' && w.find('x') != std::string::npos) {
+                    e.width = std::atoi(w.c_str() + 1);
+                    e.height = std::atoi(w.c_str() + w.find('x') + 1);
+                }
                 continue;
             }
             if (w[0] == '%') {
@@ -692,6 +698,16 @@ Answer byFingerprint(uint32_t crc) {
     return byLoaderKey(gCat, fingerprintKey(crc));
 }
 
+bool lindberghSize(uint32_t crc, int* width, int* height) {
+    load();
+    const Catalogue& c = gCat[indexOf(kFolders)];
+    const auto it = c.sets.find(fingerprintKey(crc));
+    if (it == c.sets.end() || it->second.width <= 0 || it->second.height <= 0) return false;
+    *width = it->second.width;
+    *height = it->second.height;
+    return true;
+}
+
 std::string lindberghProgram(const std::string& folder) {
     load();
     for (size_t i = 0; i < kCores; ++i)
@@ -999,8 +1015,8 @@ int test() {
               "hummer_master.elf w -\n"
               "mj4 w x\n"
               "vsg w g\n"
-              "7129c32b w -\n"
-              "e213414d w g\n"
+              "7129c32b w - s640x480\n"
+              "e213414d w g s1280x768\n"
               "057813a7 w x\n"
               "00000abc n -\n"),
         parse("# windowsarcadeloader\n!runner GE-Proton11-14-x86_64\n"
@@ -1211,7 +1227,7 @@ int test() {
           "a Naomi gun game still needs a light gun: Flycast is handed none");
     check(byLoaderKey(cats, "hod4m.elf").verdict == Verdict::NeedsGun &&
               byLoaderKey(cats, "hod4m.elf").gun,
-          "nor is Linux Loader, so a Lindbergh gun game still needs one");
+          "and a Lindbergh gun game, while Linux Loader is handed none, still needs one");
     setGunReady(nullptr);
     check(name("opwolf.zip").verdict == Verdict::NeedsGun && name("opwolf.zip").gun,
           "with the gun unplugged, a light-gun game needs a light gun again");
@@ -1246,6 +1262,12 @@ int test() {
           "and a program the loader does not list is not supported");
     check(print(0x7129c32b).verdict == Verdict::Plays && core(print(0x7129c32b)) == "linuxloader",
           "at Play, by the loader's fingerprint: Hummer Extreme plays");
+    {
+        const Entry& hod4 = cats[indexOf(kFolders)].sets.at("e213414d");
+        const Entry& abc = cats[indexOf(kFolders)].sets.at("00000abc");
+        check(hod4.width == 1280 && hod4.height == 768 && abc.width == 0,
+              "each version has its own picture size from the loader's table, or none");
+    }
     check(print(0xe213414d).verdict == Verdict::NeedsGun && print(0x057813a7).verdict ==
               Verdict::NotSupported,
           "a light-gun game's fingerprint needs a light gun, a mahjong panel's is not supported");

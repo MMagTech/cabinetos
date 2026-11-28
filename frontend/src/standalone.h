@@ -211,7 +211,7 @@ struct Emulator {
     bool neverQuits;
     // HOW ITS LIGHT-GUN GAMES ARE HANDED THE GUNS (Guns, above): sm2-emu,
     // xemu-chihiro and windowsarcadeloader read the virtual guns; Supermodel
-    // takes each gun on a stick. None for
+    // and Linux Loader take each gun on a stick. None for
     // every other, whose games no list marks a light-gun game, or which no
     // gun reaches yet. Its light-gun games play only while a gun is plugged
     // in (arcadematch.h).
@@ -236,7 +236,7 @@ struct GunPicture {
     float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f;
     bool reloadsOff = false;
 };
-GunPicture gunPicture(const Emulator& e, quality::Level level);
+GunPicture gunPicture(const Emulator& e, const std::string& entryPath, quality::Level level);
 // A share `u` of the picture's width (or height) as a stick's value: 0 full
 // left (up), 1 full right (down), past either end held there.
 int16_t stickOf(float u);

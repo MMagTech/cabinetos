@@ -218,7 +218,7 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     session.pictureFixed = !cab::standalone::hasPictureLevels(emu, launchJob.romPath);
     session.gunProgram = guns;
     if (guns && emu.guns == Guns::Stick)
-        standaloneGunPicture = cab::standalone::gunPicture(emu, level);
+        standaloneGunPicture = cab::standalone::gunPicture(emu, launchJob.entryPath, level);
     if (guns)
         std::fprintf(stderr, "[lightgun] %s is a light-gun game, handed the guns %s\n",
                      launchJob.title.c_str(),

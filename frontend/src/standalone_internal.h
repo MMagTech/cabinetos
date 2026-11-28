@@ -153,7 +153,12 @@ void chihiroArgs(std::vector<std::string>& full, const std::string& saveDir,
 // Sega Lindbergh (standalone_lindbergh.cpp).
 std::string lindberghSaves(const std::string& saveDir);
 bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players,
-                      quality::Level level, std::string* err);
+                      quality::Level level, bool guns, std::string* err);
+// With the guns, each on its player's stick (Guns::Stick): where the loader
+// draws the game in `entryPath`, and the same for a game of its own size
+// `nw` by `nh` drawn at `lines` on a screen `sw` by `sh`.
+GunPicture lindberghGunPicture(const std::string& entryPath, quality::Level level);
+GunPicture lindberghGunPictureOf(int nw, int nh, int lines, int sw, int sh);
 // Run::start's arguments for Linux Loader, as for xeniaArgs: the sandbox's
 // own /var/tmp before bwrap's "--", the environment entries before the
 // program, then the folder holding the game's program (`romPath`) and its

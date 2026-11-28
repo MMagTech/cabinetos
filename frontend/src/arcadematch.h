@@ -183,6 +183,9 @@ std::string lindberghProgramNamed(const std::vector<std::string>& fileNames);
 // 0x4000 bytes from 10 into its third program header's segment, when that is
 // its code. False for a file that is no such program.
 bool lindberghFingerprint(const std::string& path, uint32_t* crc);
+// That version's own picture size in the loader's table (gameData.c), which
+// it draws the game in the shape of; false for a version it does not know.
+bool lindberghSize(uint32_t crc, int* width, int* height);
 
 // A Windows arcade game by its id, the name of its `<gameid>.windowsloader`
 // file (`daytona-championship-usa-new-season-edition`), spelt as the loader

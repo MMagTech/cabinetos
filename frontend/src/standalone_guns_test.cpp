@@ -130,6 +130,24 @@ int gunTest() {
               "program reads from the gun itself");
     }
 
+    // ---- Lindbergh: where Linux Loader draws, for the stick
+    check(takesGuns("linuxloader") && find("linuxloader")->guns == Guns::Stick,
+          "Linux Loader takes each gun on its player's stick");
+    // Within a pixel: the loader's own float sums can land a pixel short.
+    auto px = [](float a, float b, float size) { return std::fabs(a - b) * size <= 1.01f; };
+    const GunPicture hod4 = lindberghGunPictureOf(1280, 768, 2160, 3840, 2160);
+    check(px(hod4.x, 120.0f / 3840.0f, 3840) && px(hod4.w, 3600.0f / 3840.0f, 3840) &&
+              near(hod4.y, 0.0f) && near(hod4.h, 1.0f) && hod4.reloadsOff,
+          "a 1280x768 game at 2160 lines on a 4K screen is 3600 wide and centred, and reloads off "
+          "its picture");
+    const GunPicture gsevo = lindberghGunPictureOf(640, 480, 0, 3840, 2160);
+    check(px(gsevo.x, 480.0f / 3840.0f, 3840) && px(gsevo.w, 2880.0f / 3840.0f, 3840),
+          "a 640x480 game at its own size is 4:3 across the screen's height");
+    const GunPicture tall = lindberghGunPictureOf(1360, 768, 1080, 1280, 1024);
+    check(near(tall.x, 0.0f) && near(tall.w, 1.0f) && px(tall.y, 150.0f / 1024.0f, 1024) &&
+              px(tall.h, 723.0f / 1024.0f, 1024),
+          "and on a screen narrower than the game, as wide as the screen with bars above and below");
+
     // ---- A gun on a stick
     check(stickOf(0.0f) == -32767 && stickOf(1.0f) == 32767 && stickOf(0.5f) == 0,
           "the picture's left edge is the stick full left, its right full right, its middle the "

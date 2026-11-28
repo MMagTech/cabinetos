@@ -240,9 +240,10 @@ const Emulator kEmulators[] = {
      nullptr,
      nullptr, 0, nullptr,
      // notesPlaying: it writes the board's memory straight into the person's
-     // folder, as xemu-chihiro its backup.
+     // folder, as xemu-chihiro its backup. guns: on the stick, since it
+     // reads one mouse and no gun but by a board's own wiring.
      "", "", false, false, false, false, false, true, false, false, false, false, false, false,
-     true, true, false, false, Guns::None, false},
+     true, true, false, false, Guns::Stick, false},
     // WINDOWS ARCADE BOARDS. windowsarcadeloader, built from source at a pin
     // (cores/build-windowsarcadeloader.sh) and in the image at
     // /usr/lib/cabinetos/windowsarcadeloader with GE-Proton and winetricks
@@ -559,8 +560,9 @@ bool takesGuns(const std::string& core) {
     return e && e->guns != Guns::None;
 }
 
-GunPicture gunPicture(const Emulator& e, quality::Level level) {
+GunPicture gunPicture(const Emulator& e, const std::string& entryPath, quality::Level level) {
     if (std::strcmp(e.core, "supermodel") == 0) return supermodelGunPicture(level);
+    if (std::strcmp(e.core, "linuxloader") == 0) return lindberghGunPicture(entryPath, level);
     return GunPicture{};
 }
 
@@ -663,7 +665,7 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
     if (std::strcmp(e.core, "xemu-chihiro") == 0)
         return prepareChihiro(e, saveDir, players, level, guns, missingKeys, err);
     if (std::strcmp(e.core, "linuxloader") == 0)
-        return prepareLindbergh(e, saveDir, players, level, err);
+        return prepareLindbergh(e, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return prepareWindows(e, romPath, saveDir, players, level, guns, err);
     *err = std::string("nothing prepares ") + e.core;
