@@ -142,6 +142,12 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // change after it (#575).
 unsigned deviceFor(const std::string& core);
 
+// WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
+// RetroPad's buttons, one bit per id: Start, the coin as Select and the
+// D-pad; on a gun with only a trigger also the second button as A and the
+// third as B.
+uint32_t padPresses(uint16_t buttons, bool triggerOnly);
+
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.
 constexpr float kBorderShare = 0.02f;

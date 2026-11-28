@@ -17,6 +17,7 @@
 #include "controls.h"
 #include "dirsave.h"
 #include "fightstick.h"
+#include "libretro.h"
 #include "lightgun.h"
 #include "overlaywin.h"
 #include "quality.h"
@@ -32,7 +33,7 @@ using namespace design;   // NOLINT: the design system's names (design.h, motion
 
 namespace {
 // A GUN THAT CHANGED WAKES THE LOOP, when its program takes it on a stick
-// (gunsOnSticks): the loop otherwise waits on a press or a sixtieth of a
+// (gunsOnPads): the loop otherwise waits on a press or a sixtieth of a
 // second, and a gun is no SDL event. Called on the gun reader's thread
 // (lightgun::setFollower); one wake waits at a time.
 std::atomic<bool> gGunWake{false};
@@ -552,14 +553,12 @@ bool App::watchStandalone(float dt) {
         // height from its edge (in a 4:3 game on a wide screen, only at the
         // top and the bottom); the gun aims at the whole screen and the
         // program lays that onto its picture, so the aim is unchanged.
-        const cab::standalone::Emulator* program = standaloneRun.emulator();
         if (session.gunProgram && !session.gunBorder && lightgun::plugged()) {
             session.gunBorder = true;
             pointer.dirty = std::max(pointer.dirty, 3);
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
         }
-        if (session.gunProgram && program && program->guns == cab::standalone::Guns::Stick)
-            gunsOnSticks();
+        if (session.gunProgram) gunsOnPads();
     }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
@@ -874,7 +873,7 @@ void App::endPointer() {
     pointer = Pointer{};
 }
 
-// --- Light guns on a program's sticks (#575) ----------------------------------
+// --- Light guns on a program's controllers (#575) -----------------------------
 //
 // A PROGRAM THAT READS NO GUN OF ITS OWN, only a pad's stick (Guns::Stick),
 // takes each gun on its player's virtual controller: the aim on the right
@@ -887,14 +886,22 @@ void App::endPointer() {
 // program's settings give its gun. Where the program reloads a mouse aimed
 // off its picture, a gun aimed off it holds the pump too
 // (GunPicture::reloadsOff). A gun that goes lets go, and its stick goes back
-// to the middle, so a pad on that player aims again. Called every frame of
-// the game and woken by a gun that changed (wakeForGuns).
-void App::gunsOnSticks() {
+// to the middle, so a pad on that player aims again.
+//
+// A PROGRAM HANDED THE VIRTUAL GUNS reads their buttons itself; GUN 1 ALSO
+// PRESSES PLAYER 1'S CONTROLLER (#575 rule 4), its Start, its coin as Select
+// and its D-pad (lightgun::padPresses), where a program takes one input for
+// a player's Start or coin, the pad's (xemu-chihiro), and where it takes both,
+// which it adds together. Gun 2 presses no controller.
+//
+// Called every frame of the game, and woken by a gun that changed when its
+// program takes it on a stick (wakeForGuns).
+void App::gunsOnPads() {
     gGunWake = false;
     static constexpr struct {
         lightgun::Button gun;
         SDL_GamepadButton pad;
-    } kPress[] = {
+    } kOnStick[] = {
         {lightgun::kTrigger, SDL_GAMEPAD_BUTTON_SOUTH}, {lightgun::kSecond, SDL_GAMEPAD_BUTTON_EAST},
         {lightgun::kThird, SDL_GAMEPAD_BUTTON_WEST},    {lightgun::kStart, SDL_GAMEPAD_BUTTON_START},
         {lightgun::kCoin, SDL_GAMEPAD_BUTTON_BACK},     {lightgun::kUp, SDL_GAMEPAD_BUTTON_DPAD_UP},
@@ -902,25 +909,48 @@ void App::gunsOnSticks() {
         {lightgun::kLeft, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
         {lightgun::kRight, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
     };
+    static constexpr struct {
+        unsigned retro;
+        SDL_GamepadButton pad;
+    } kBeside[] = {
+        {RETRO_DEVICE_ID_JOYPAD_START, SDL_GAMEPAD_BUTTON_START},
+        {RETRO_DEVICE_ID_JOYPAD_SELECT, SDL_GAMEPAD_BUTTON_BACK},
+        {RETRO_DEVICE_ID_JOYPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_UP},
+        {RETRO_DEVICE_ID_JOYPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+        {RETRO_DEVICE_ID_JOYPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+        {RETRO_DEVICE_ID_JOYPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
+        {RETRO_DEVICE_ID_JOYPAD_A, SDL_GAMEPAD_BUTTON_EAST},
+        {RETRO_DEVICE_ID_JOYPAD_B, SDL_GAMEPAD_BUTTON_SOUTH},
+    };
+    const cab::standalone::Emulator* program = standaloneRun.emulator();
+    const bool stick = program && program->guns == cab::standalone::Guns::Stick;
     const cab::standalone::GunPicture& pic = standaloneGunPicture;
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
+        if (!stick && n > 0) break;
         const lightgun::Gun g = lightgun::gun(n);
-        uint16_t held = g.present ? g.buttons : 0;
-        if (g.present) {
+        uint32_t held = 0;   // SDL's buttons, one bit each
+        if (stick && g.present) {
+            uint16_t b = g.buttons;
             const float u = pic.w > 0.0f ? (g.x - pic.x) / pic.w : 0.5f;
             const float v = pic.h > 0.0f ? (g.y - pic.y) / pic.h : 0.5f;
-            if (pic.reloadsOff && cab::standalone::offPicture(u, v)) held |= lightgun::kSecond;
+            if (pic.reloadsOff && cab::standalone::offPicture(u, v)) b |= lightgun::kSecond;
+            for (const auto& k : kOnStick)
+                if (b & k.gun) held |= 1u << k.pad;
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, cab::standalone::stickOf(u));
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, cab::standalone::stickOf(v));
             standaloneGunAimed[n] = true;
-        } else if (standaloneGunAimed[n]) {
+        } else if (stick && standaloneGunAimed[n]) {
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, 0);
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, 0);
             standaloneGunAimed[n] = false;
+        } else if (!stick && g.present) {
+            const uint32_t retro = lightgun::padPresses(g.buttons, false);
+            for (const auto& k : kBeside)
+                if (retro & (1u << k.retro)) held |= 1u << k.pad;
         }
-        for (const auto& k : kPress) {
-            const bool now = (held & k.gun) != 0;
-            if (now != ((standaloneGunHeld[n] & k.gun) != 0)) cab::vpad::button(n, k.pad, now);
+        for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && b < 32; ++b) {
+            const bool now = (held >> b) & 1u, was = (standaloneGunHeld[n] >> b) & 1u;
+            if (now != was) cab::vpad::button(n, static_cast<SDL_GamepadButton>(b), now);
         }
         standaloneGunHeld[n] = held;
     }

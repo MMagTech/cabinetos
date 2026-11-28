@@ -648,6 +648,24 @@ unsigned deviceFor(const std::string& core) {
     return 0;
 }
 
+uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
+    uint32_t pad = 0;
+    auto press = [&](uint16_t b, unsigned id) {
+        if (buttons & b) pad |= 1u << id;
+    };
+    press(kStart, RETRO_DEVICE_ID_JOYPAD_START);
+    press(kCoin, RETRO_DEVICE_ID_JOYPAD_SELECT);
+    press(kUp, RETRO_DEVICE_ID_JOYPAD_UP);
+    press(kDown, RETRO_DEVICE_ID_JOYPAD_DOWN);
+    press(kLeft, RETRO_DEVICE_ID_JOYPAD_LEFT);
+    press(kRight, RETRO_DEVICE_ID_JOYPAD_RIGHT);
+    if (triggerOnly) {
+        press(kSecond, RETRO_DEVICE_ID_JOYPAD_A);
+        press(kThird, RETRO_DEVICE_ID_JOYPAD_B);
+    }
+    return pad;
+}
+
 int test() {
     int failures = 0;
     auto check = [&](bool ok, const char* what) {

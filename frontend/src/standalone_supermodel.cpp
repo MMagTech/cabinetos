@@ -174,7 +174,7 @@ bool prepareSupermodel(const Emulator& e, const std::string& romPath, const std:
     // A LIGHT-GUN GAME'S AIM (#575; The Lost World, the one Model 3 light-gun
     // game by the lists, arcadematch.h): each player's gun on their virtual
     // controller's right stick, where the console lays it onto the picture
-    // (App::gunsOnSticks), before the left stick, so a pad on that player
+    // (App::gunsOnPads), before the left stick, so a pad on that player
     // still aims while the gun is let be (Supermodel takes the first of a
     // mapping's sources that is off its centre, Src/Inputs/MultiInputSource.cpp).
     auto aim = [guns](const std::string& joy, const char* axis) {
@@ -389,7 +389,7 @@ bool prepareSupermodel(const Emulator& e, const std::string& romPath, const std:
         // The Lost World, a light-gun game that plays only while a gun is
         // plugged in (arcadematch.h), the same for a player on a pad, and for
         // one with a gun its aim first (above), its trigger button 1 and its
-        // pump button 2 (App::gunsOnSticks).
+        // pump button 2 (App::gunsOnPads).
         {"InputAnalogGunLeft", j1("POV1_LEFT")},
         {"InputAnalogGunRight", j1("POV1_RIGHT")},
         {"InputAnalogGunUp", j1("POV1_UP")},

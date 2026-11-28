@@ -225,7 +225,7 @@ bool takesGuns(const std::string& core);
 // GAME, as a share of the screen, worked out as the program works it out from
 // the settings prepare wrote; and whether it reloads a gun aimed off that
 // picture, which the console then does by holding the gun's second button,
-// as the program does for its own mouse (App::gunsOnSticks).
+// as the program does for its own mouse (App::gunsOnPads).
 struct GunPicture {
     float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f;
     bool reloadsOff = false;

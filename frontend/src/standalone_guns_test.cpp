@@ -6,6 +6,8 @@
 #include "standalone_internal.h"
 
 #include "fileio.h"
+#include "libretro.h"
+#include "lightgun.h"
 #include "quality.h"
 
 #include <cmath>
@@ -80,6 +82,16 @@ int gunTest() {
         check(has(without, "InputAnalogGunX = \"JOY1_XAXIS\"") &&
                   without.find("DeadZone") == std::string::npos,
               "in any other game the mounted guns aim on the left stick alone, as before");
+    }
+
+    // ---- Gun 1 beside player 1's controller (rule 4)
+    {
+        using namespace lightgun;
+        const uint32_t p = padPresses(kStart | kCoin | kUp | kTrigger | kSecond | kThird, false);
+        check(p == ((1u << RETRO_DEVICE_ID_JOYPAD_START) | (1u << RETRO_DEVICE_ID_JOYPAD_SELECT) |
+                    (1u << RETRO_DEVICE_ID_JOYPAD_UP)),
+              "gun 1 presses player 1's Start, Select for its coin and the D-pad, never a button a "
+              "program reads from the gun itself");
     }
 
     // ---- A gun on a stick
