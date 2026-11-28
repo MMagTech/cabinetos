@@ -688,6 +688,23 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // read the aim and trigger of the same player's port, so they take the
     // gun by the same rule. Which Dreamcast games: Batocera's list.
     if (core == "flycast") t.device = RETRO_DEVICE_LIGHTGUN;
+    // OPERA offers the "3DO Lightgun", libretro's own, on all eight ports
+    // (libretro.c at our pin, a501a278: retro_environment_set_controller_info),
+    // and reads its aim, its trigger, Select as its Option button, and a shot
+    // off the screen as its reload; nothing else of a gun (lr_input.c,
+    // lr_input_poll_lightgun). Its "Arcade Lightgun" is for the arcade boards
+    // built on the 3DO, which this console does not play. A 3DO game finds
+    // each device on the chain of controllers whatever its place on it, as a
+    // gun with a pad plugged into it was on the real machine, so the pad
+    // beside gun 1 is the next port's: there player 1's pad keeps working in
+    // a game that also wants a pad (Demolition Man's fights), and gun 1's
+    // Start, D-pad, pump and front right press it. Which games: Batocera's
+    // list.
+    if (core == "opera") {
+        t.device = RETRO_DEVICE_LIGHTGUN;
+        t.padPort = 1;
+        t.triggerOnly = true;
+    }
     return t;
 }
 
@@ -993,6 +1010,10 @@ int test() {
                   takes("flycast", "arcade", false).device == RETRO_DEVICE_LIGHTGUN,
               "Flycast is given libretro's light gun, for the Dreamcast and the arcade boards "
               "alike");
+        const Takes opera = takes("opera", "3do", true);
+        check(opera.device == RETRO_DEVICE_LIGHTGUN && opera.padPort == 1 && opera.triggerOnly,
+              "Opera is given the 3DO's light gun in the gun's player's port, the pad beside it "
+              "in port 2, a gun with only a trigger and its Option button");
         const Takes none = takes("mame2003_plus", "arcade", true);
         check(none.device == 0 && none.corePorts == 0 && takes("", "", true).device == 0,
               "no other emulator is given a gun yet");

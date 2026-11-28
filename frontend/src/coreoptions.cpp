@@ -330,7 +330,7 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // in every Zapper game.
     if (coreName == "fceumm") return {{"fceumm_show_crosshair", "disabled"}};
 
-    // Opera, and both of these are the difference between 3DO working and
+    // Opera, and the first two of these are the difference between 3DO working and
     // 3DO not starting at all.
     //
     // opera_bios is the defaults trap at its purest. Its declared default is
@@ -350,10 +350,23 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // filename, `opera/shared/nvram.0.srm`, that the save sync can rely on,
     // and each game already has its own save directory here so shared IS per
     // game. catalog::saveFiles depends on this being set.
+    //
+    // EVERY PORT THE CONSOLE FILLS IS READ. The declared default of
+    // opera_active_devices, 1, reads port 1 alone (lr_input_update in
+    // lr_input.c at our pin), so a second player's pad, and the pad beside a
+    // light gun in port 2 (lightgun::takes), would never be heard. A port the
+    // console leaves empty is passed over, so 4, the console's players, reads
+    // nothing that is not there.
+    //
+    // AND NO CROSSHAIR (#575,
+    // docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md): the
+    // declared default draws one for every gun.
     if (coreName == "opera") {
         return {
             {"opera_bios", "panafz10.bin"},
             {"opera_nvram_storage", "shared"},
+            {"opera_active_devices", "4"},
+            {"opera_hide_lightgun_crosshairs", "enabled"},
         };
     }
     return {};

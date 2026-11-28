@@ -1,5 +1,16 @@
 # resources/gamesdb.xml at 7772b79f70ee6bb9fa55e1009982ec69ed0f438c (github.com/batocera-linux/batocera-emulationstation, MIT).
 # Made by tools/light-gun-games.py; regenerate rather than edit.
+3do corpsekiller
+3do crimepatrol
+3do demolitionman
+3do drugwars
+3do lastbountyhunter
+3do lostgold
+3do maddogii
+3do maddogmccree
+3do shootoutatoldtucson
+3do spacepirates
+3do whoshotjohnnyrock
 dc confidentialmission
 dc deathcrimson2
 dc deathcrimsonox

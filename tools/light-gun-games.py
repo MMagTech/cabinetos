@@ -36,6 +36,7 @@ PATH = "resources/gamesdb.xml"
 SYSTEMS = {
     "saturn": "saturn",
     "dreamcast": "dc",
+    "3do": "3do",
 }
 
 OUT = Path(__file__).resolve().parent.parent / "frontend" / "data" / "light-gun-games.txt"

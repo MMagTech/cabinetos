@@ -27,6 +27,13 @@ one you install, so you only ever install the newest.
   Dreamcast ones, such as Confidential Mission. The arcade ones play while a
   gun is plugged in; the coin and Start are on the gun.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in 3DO gun games, such as Crime Patrol, Space
+  Pirates and Demolition Man. Your pad still plays beside the gun, where a
+  game wants one. Use Calibrate in the game's menu once: until then the shots
+  land a little to the left.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **Fixed:** a second player's controller now works in 3DO games, such as
+  Samurai Shodown and Way of the Warrior.
 
 ## 2026.11.28 {#v2026-11-28}
 
