@@ -927,6 +927,15 @@ int test() {
               "another gun in its place while it is away takes the number no gun here holds");
         here[0] = true;
         check(place(slots, here, "D") == -1, "a third gun gets no number");
+        // Both guns off USB at once, as when one port's plug knocks them
+        // both off, and gun 2 the first back: its number is its own, not the
+        // first one free.
+        std::string held[kMaxGuns] = {"A", "B"};
+        const bool neither[kMaxGuns] = {false, false};
+        const int second = place(held, neither, "B");
+        check(second == 1 && held[0] == "A",
+              "gun 2 back first while gun 1 is still away is still gun 2, and gun 1's number is "
+              "kept for it");
         std::vector<std::string> both = {"B", "A"};
         orderArrivals(both, "A,B");
         std::vector<std::string> fresh = {"Z", "Y"};

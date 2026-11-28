@@ -62,10 +62,10 @@ runtime=${RUNTIME_DIRECTORY:?run me from cabinetos-sinden@.service}
 # THE WAIT BEFORE A START. Each start counts as failed, in a file in the
 # runtime folder, until its copy has streamed from its camera for 30 s (THE
 # WATCH, at the end); the unit's stopping, as at a replug or when the console
-# stops it after a game, starts the count again. After two failed starts in a row each start waits first: 5 s, then
-# 10, 20 and 40, then a minute each time. So a gun that can never work is
-# tried once a minute, and one that drops off USB now and then, or whose
-# copy stops, is back at once each time.
+# stops it after a game, starts the count again. After two failed starts in
+# a row each start waits first: 5 s, then 10, 20 and 40, then a minute each
+# time. So a gun that can never work is tried once a minute, and one that
+# drops off USB now and then, or whose copy stops, is back at once each time.
 readonly FAILED_STARTS=${runtime}/failed-starts
 failed=0
 read -r failed 2>/dev/null < "${FAILED_STARTS}" || true
@@ -81,8 +81,14 @@ echo $((failed + 1)) > "${FAILED_STARTS}"
 # THE GUN: the USB device the serial port belongs to. THE CAMERA: the
 # SindenCam beside it on the gun's own hub. Never by device numbers or order,
 # which a replug reshuffles; and both of Sinden's guns here report the same
-# serial number, so /dev/serial/by-id cannot tell them apart either.
-iface=$(readlink -f "/sys/class/tty/${tty}/device")
+# serial number, so /dev/serial/by-id cannot tell them apart either. A port
+# already gone, as when a gun drops off USB as its copy starts, is said here:
+# readlink fails then, and under set -e it ended the launcher with 1 and no
+# word.
+if ! iface=$(readlink -e "/sys/class/tty/${tty}/device"); then
+    echo "${tty} is gone: not a Sinden light gun's port" >&2
+    exit 2
+fi
 gun=${iface%/*}
 hub=${gun%/*}
 if [[ "$(cat "${gun}/product" 2>/dev/null)" != SindenLightgun ]]; then
@@ -143,8 +149,33 @@ for e in "${gun}"/*:*/tty/* "${gun}"/*:*/*/input/input*/event* "${gun}"/*:*/*/in
         *) nodes+=("/dev/${e##*/}") ;;
     esac
 done
-if ! udevadm wait --timeout=10 "${nodes[@]}"; then
-    echo "udev did not finish the gun on ${tty} in time (${nodes[*]})" >&2
+# Udev is done with a node once its record says when it finished it
+# (USEC_INITIALIZED), what `udevadm wait` waits for. ASKED, a quarter second
+# apart, NOT WAITED FOR AS NEWS: udev sends its news on a netlink socket,
+# which this unit's own network (PrivateNetwork=) never hears, so `udevadm
+# wait` saw only what udev had finished before it asked. Asked as a gun came
+# back on USB, it ran its ten seconds out every time and the start failed
+# (#575, reference console, 2026-11-28). The records are files, read with no
+# news. The properties are read whole before they are looked at: grep -q on
+# a pipe can stop udevadm mid-write, and pipefail would take that for "not
+# finished".
+udev_done() {
+    local props
+    props=$(udevadm info -q property -n "$1" 2>/dev/null) || return 1
+    [[ $'\n'"${props}" == *$'\n'USEC_INITIALIZED=* ]]
+}
+waiting=("${nodes[@]}")
+for _ in $(seq 40); do
+    left=()
+    for node in "${waiting[@]}"; do
+        udev_done "${node}" || left+=("${node}")
+    done
+    waiting=("${left[@]}")
+    if ((${#waiting[@]} == 0)); then break; fi
+    sleep 0.25
+done
+if ((${#waiting[@]} > 0)); then
+    echo "udev did not finish the gun on ${tty} in time (${waiting[*]})" >&2
     exit 1
 fi
 

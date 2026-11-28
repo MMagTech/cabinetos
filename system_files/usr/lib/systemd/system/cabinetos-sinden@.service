@@ -58,7 +58,8 @@ ExecStart=/usr/libexec/cabinetos-sinden %I
 SyslogIdentifier=cabinetos-sinden
 Restart=always
 RestartSec=1
-# The launcher says why on exit 2: a port that is not a Sinden gun's.
+# The launcher says why on exit 2: a port that is gone or is not a Sinden
+# gun's.
 RestartPreventExitStatus=2
 TimeoutStopSec=5
 LimitCORE=0
