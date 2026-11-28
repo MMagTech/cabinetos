@@ -25,11 +25,12 @@ using namespace design;   // NOLINT: the design system's names (design.h, motion
 // reading, and every stream pad, is its label alone. While someone
 // streams the Remotes leave the row with the console's own pads.
 //
-// THE LIGHT GUNS (#575), outside the pads: a gun and its number for each
-// plugged in, gun 1 next to P1 and gun 2 outside it, so a gun coming or
-// going moves nothing already in the bar; while gun 2 is in without gun 1,
-// gun 1's place is kept, empty, so gun 2 stays where it was. A gun has no
-// battery. While someone streams they leave the row, as the Remotes do.
+// THE LIGHT GUNS (#575), outside the pads: G1 and G2, labels as the pads'
+// are, for each plugged in, gun 1 next to P1 and gun 2 outside it, so a gun
+// coming or going moves nothing already in the bar; while gun 2 is in
+// without gun 1, gun 1's place is kept, empty, so gun 2 stays where it was.
+// A gun has no battery. While someone streams they leave the row, as the
+// Remotes do.
 float App::settleBatteryRow(float sc, float dt) {
     std::vector<BatteryEntry> row;
     if (!players::streaming()) {
@@ -38,7 +39,7 @@ float App::settleBatteryRow(float sc, float dt) {
             const bool in = (guns >> n) & 1u;
             const bool kept = !in && (guns >> (n + 1)) != 0;
             if (in || kept)
-                row.push_back({"gun:" + std::to_string(n + 1), std::to_string(n + 1), {}, true,
+                row.push_back({"gun:" + std::to_string(n + 1), "G" + std::to_string(n + 1), {},
                                kept});
         }
     }
@@ -60,7 +61,6 @@ float App::settleBatteryRow(float sc, float dt) {
         }
     auto widthOf = [&](const BatteryEntry& e) {
         float w = text.measure(e.label, ls, sc);
-        if (e.gun) w += kGunW + kGunGap;
         if (e.r.segments > 0) w += kLabelGap + kBodyW + 1.0f + kNubW;
         if (e.r.segments > 0 && e.r.charging) w += kBoltGap + kBoltW;
         return w;
@@ -194,14 +194,6 @@ void App::drawBatteryRow(float& leftOfChip, float rowW, float sc) {
                 return c;
             };
             const ui::Color grey = faded(ui::Color::white(0.62f));
-            if (e.gun) {
-                // The gun in the label's grey, as the bolt is, then its number.
-                ui::Rect g{x, cy - kGunH * 0.5f, kGunW, kGunH, 0.0f, grey};
-                g.shape = ui::Rect::Shape::Gun;
-                renderer.draw(g);
-                text.draw(renderer, e.label, x + kGunW + kGunGap, base, ls, grey, sc);
-                continue;
-            }
             text.draw(renderer, e.label, x, base, ls, grey, sc);
             if (e.r.segments > 0) {
                 const float gx = x + text.measure(e.label, ls, sc) + kLabelGap;

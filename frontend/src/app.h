@@ -1124,7 +1124,6 @@ struct App {
         std::string id;   // "pad:<key>", "wii:<address>" or "gun:<number>"
         std::string label;
         battery::Reading r;
-        bool gun = false;      // a gun symbol before the label
         bool hidden = false;   // its place kept, nothing drawn
     };
     struct BatterySlot {
