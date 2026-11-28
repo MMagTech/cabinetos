@@ -60,6 +60,7 @@
 #include <vector>
 
 #include "quality.h"
+#include "vgun.h"
 
 namespace cab::standalone {
 
@@ -226,6 +227,10 @@ struct Emulator {
 // Whether a light-gun game of the catalog core `core` is handed the guns by
 // one of these (Emulator::guns).
 bool takesGuns(const std::string& core);
+
+// The codes its virtual guns send their buttons on (vgun.h): RPCS3's Move's
+// for RPCS3, Batocera's layout for every other.
+vgun::Layout gunLayout(const Emulator& e);
 
 // WHERE A PROGRAM THAT TAKES EACH GUN ON A STICK (Guns::Stick) DRAWS THE
 // GAME, as a share of the screen, worked out as the program works it out from
@@ -451,8 +456,10 @@ public:
     // Starts `romPath` in `e`, able to write `saveDir`. `entryPath` is the
     // game's own file or folder. False with a reason when it could not start.
     // `level` as for prepare: Xenia takes its settings on the command line.
+    // `guns`: a light-gun game it is handed the guns in, as for prepare; RPCS3
+    // then sees no mouse but the virtual guns (rpcs3Args).
     bool start(const Emulator& e, const std::string& romPath, const std::string& entryPath,
-               const std::string& saveDir, quality::Level level, std::string* err);
+               const std::string& saveDir, quality::Level level, bool guns, std::string* err);
     // Once a frame. True while the game is still going; false once it has
     // ended, after which `ended()` says how.
     bool poll();

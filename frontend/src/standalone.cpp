@@ -70,7 +70,8 @@ const Emulator kEmulators[] = {
      // notesPlaying (#213): its savedata is in the person's folder too
      // (hdd0/home/<user>/savedata), the same case as Eden's. guitars: a
      // guitar plays as a PS3 guitar (guitar.h).
-     "iso|pkg", "firmware", true, true, true, false, false, true, false, true, false, false, true, false, false, false, false, false, Guns::None, false},
+     // guns: its Move as a gun reads the virtual guns (standalone_rpcs3.cpp).
+     "iso|pkg", "firmware", true, true, true, false, false, true, false, true, false, false, true, false, false, false, false, false, Guns::Virtual, false},
 
     // ORIGINAL XBOX. xemu keeps no log of its own; what it prints is it. A
     // game is a folder, as a PS3 game is, because its hard drive lives beside
@@ -560,6 +561,10 @@ bool takesGuns(const std::string& core) {
     return e && e->guns != Guns::None;
 }
 
+vgun::Layout gunLayout(const Emulator& e) {
+    return std::strcmp(e.core, "rpcs3") == 0 ? vgun::Layout::Ps3Move : vgun::Layout::Batocera;
+}
+
 GunPicture gunPicture(const Emulator& e, const std::string& entryPath, quality::Level level) {
     if (std::strcmp(e.core, "supermodel") == 0) return supermodelGunPicture(level);
     if (std::strcmp(e.core, "linuxloader") == 0) return lindberghGunPicture(entryPath, level);
@@ -651,7 +656,8 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
     if (std::strcmp(e.core, "eden") == 0)
         return prepareEden(e, saveDir, player, players, level, missingKeys, err);
     if (std::strcmp(e.core, "rpcs3") == 0)
-        return prepareRpcs3(e, entryPath, saveDir, player, title, players, level, missingKeys, err);
+        return prepareRpcs3(e, entryPath, saveDir, player, title, players, level, guns,
+                            missingKeys, err);
     if (std::strcmp(e.core, "xemu") == 0)
         return prepareXemu(e, entryPath, players, level, missingKeys, err);
     if (std::strcmp(e.core, "xenia") == 0) return prepareXenia(e, saveDir, err);
@@ -771,7 +777,7 @@ void removePlayingNote(const std::string& folder) {
 }
 
 bool Run::start(const Emulator& e, const std::string& romPath, const std::string& entryPath,
-                const std::string& saveDir, quality::Level level, std::string* err) {
+                const std::string& saveDir, quality::Level level, bool guns, std::string* err) {
     emu_ = &e;
     ended_ = End::None;
     program_ = -1;
@@ -871,7 +877,7 @@ bool Run::start(const Emulator& e, const std::string& romPath, const std::string
         } else if (std::strcmp(e.core, "windowsarcadeloader") == 0) {
             windowsArgs(full, e, romPath, entryPath, saveDir);
         } else {
-            full.insert(full.end(), {"--no-gui", "--fullscreen", romPath});
+            rpcs3Args(full, e, romPath, guns);   // the one program in the image left
         }
         root_ = proc::spawn(full, out);
         if (root_ <= 0) {

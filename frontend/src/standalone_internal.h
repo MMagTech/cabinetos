@@ -73,10 +73,24 @@ bool prepareEden(const Emulator& e, const std::string& saveDir, const std::strin
 std::string edenSaveRoot(const Emulator& e, const std::string& saveDir);
 std::string edenProfileFolder(const Emulator& e);
 
-// PlayStation 3 (standalone_rpcs3.cpp).
+// PlayStation 3 (standalone_rpcs3.cpp). With `guns`, its Move reads the
+// virtual guns (vgun.h).
 bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
                   const std::string& player, const std::string& title, int players,
-                  quality::Level level, bool* missing, std::string* err);
+                  quality::Level level, bool guns, bool* missing, std::string* err);
+// Its settings' Input/Output lines, with the guns or without.
+std::string rpcs3GunLines(bool guns);
+// Run::start's arguments for RPCS3, as for xeniaArgs: with `guns`, before
+// bwrap's "--", every input device it would take for a gun but the virtual
+// guns made no mouse in its world (rpcs3HiddenMice); then the game.
+void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::string& romPath,
+               bool guns);
+// The udev database entries (`udevData`/c<major>:<minor>) of every input
+// device under `sysInput` (/sys/class/input) that udev marks a mouse, but the
+// virtual guns; and in `guns` the event nodes of the virtual guns, gun 1's
+// first, where both are there.
+std::vector<std::string> rpcs3HiddenMice(const std::string& sysInput, const std::string& udevData,
+                                         std::vector<std::string>* guns);
 bool installRpcs3(const Emulator& e, const std::string& entryPath,
                   const std::atomic<bool>& cancel, std::string* romPath, std::string* message);
 

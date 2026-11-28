@@ -10,8 +10,12 @@
 #include "lightgun.h"
 #include "quality.h"
 
+#include <stdlib.h>
+#include <unistd.h>
+
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -34,9 +38,70 @@ int gunTest() {
           "sm2-emu is handed the virtual guns");
     check(takesGuns("supermodel") && find("supermodel")->guns == Guns::Stick,
           "Supermodel takes each gun on its player's stick");
-    check(!takesGuns("rpcs3") && !takesGuns("eden") && !takesGuns("fbneo_libretro") &&
-              !takesGuns(""),
+    check(takesGuns("rpcs3") && find("rpcs3")->guns == Guns::Virtual &&
+              gunLayout(*find("rpcs3")) == vgun::Layout::Ps3Move &&
+              gunLayout(*find("sm2emu")) == vgun::Layout::Batocera,
+          "RPCS3 is handed the virtual guns, in its Move's codes; every other in Batocera's");
+    check(!takesGuns("eden") && !takesGuns("fbneo_libretro") && !takesGuns(""),
           "no other program is handed a gun, nor is a core by this rule");
+
+    // ---- PlayStation 3: RPCS3's Move as a gun
+    check(rpcs3GunLines(false).empty(), "RPCS3's settings say nothing of guns in any other game");
+    {
+        const std::string on = rpcs3GunLines(true);
+        check(on.rfind("Input/Output:\n", 0) == 0 && has(on, "  Move: Gun") &&
+                  has(on, "  Camera: Fake") && has(on, "  Camera type: PS Eye") &&
+                  has(on, "  Show move cursor: false"),
+              "in a light-gun game its Move is the guns, its camera a fake PS Eye, and it draws "
+              "no cursor");
+    }
+    {
+        // The reference console's mice as udev has them (2026-11-28), laid
+        // out in a scratch folder: Sunshine's absolute mouse, a Sinden's
+        // mouse, a plain mouse with no entry, a virtual pad, and the two
+        // virtual guns, gun 2's node before none of the others.
+        char tmpl[] = "/tmp/cabinetos-ps3-guns-XXXXXX";
+        const char* made = ::mkdtemp(tmpl);
+        check(made != nullptr, "a scratch folder");
+        if (made) {
+            const std::string root = made, sys = root + "/class/input", db = root + "/data";
+            auto node = [&](const char* event, const char* dev, const char* vendor,
+                            const char* product, const char* entry) {
+                const std::string at = sys + "/" + event;
+                cab::writeBytes(at + "/dev", std::string(dev) + "\n");
+                cab::writeBytes(at + "/device/id/vendor", std::string(vendor) + "\n");
+                cab::writeBytes(at + "/device/id/product", std::string(product) + "\n");
+                if (entry) cab::writeBytes(db + "/c" + dev, std::string(entry));
+            };
+            const char* mouse = "I:1\nE:ID_INPUT=1\nE:ID_INPUT_MOUSE=1\nG:seat\n";
+            node("event12", "13:76", "beef", "dead", mouse);
+            node("event14", "13:78", "16c0", "0f01", "E:ID_INPUT=1\nE:ID_INPUT_MOUSE=1\n");
+            node("event3", "13:67", "046d", "c077", nullptr);
+            node("event5", "13:69", "1209", "cab0", "E:ID_INPUT=1\nE:ID_INPUT_JOYSTICK=1\n");
+            node("event20", "13:84", "1209", "cab2", mouse);
+            node("event21", "13:85", "1209", "cab3", mouse);
+            std::vector<std::string> guns;
+            const std::vector<std::string> hidden = rpcs3HiddenMice(sys, db, &guns);
+            check(hidden == std::vector<std::string>({db + "/c13:76", db + "/c13:78"}),
+                  "RPCS3's world hides every mouse udev marks but the virtual guns: Sunshine's "
+                  "and the Sinden's own, not a pad nor a device udev marks no mouse");
+            check(guns == std::vector<std::string>({"event20", "event21"}),
+                  "and finds gun 1 and gun 2 by their ids");
+            ::unlink((db + "/c13:85").c_str());
+            rpcs3HiddenMice(sys, db, &guns);
+            check(guns.empty(), "a virtual gun udev has not marked yet is not counted");
+            std::error_code ec;
+            std::filesystem::remove_all(root, ec);
+        }
+    }
+    {
+        std::vector<std::string> args = {"bwrap", "--dev-bind", "/", "/", "--", "env", "rpcs3"};
+        rpcs3Args(args, *find("rpcs3"), "/games/eboot", false);
+        check(args == std::vector<std::string>({"bwrap", "--dev-bind", "/", "/", "--", "env",
+                                                "rpcs3", "--no-gui", "--fullscreen",
+                                                "/games/eboot"}),
+              "any other game starts as before, with nothing hidden from it");
+    }
 
     // ---- Model 2: sm2-emu's gun mode
     const std::string off = sm2emuGunLines(false);

@@ -10,6 +10,7 @@
 #include "guitar.h"
 #include "proc.h"
 #include "storage.h"
+#include "vgun.h"
 #include "vpad.h"
 
 #include <sys/stat.h>
@@ -18,6 +19,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <utility>
@@ -49,6 +51,9 @@ namespace {
 
 // Where an install is built before it is moved into place.
 constexpr const char* kStaging = ".install";
+
+// The virtual guns RPCS3's Move reads in a light-gun game (vgun.h).
+constexpr int kGunCount = cab::vgun::kGuns;
 
 // THE RPCS3 TEAM'S OWN SETTINGS FOR EACH GAME, the snapshot the image carries
 // beside the program (build_files/install-rpcs3.sh puts it there). RPCS3
@@ -402,9 +407,116 @@ std::string rpcs3Controls(int players, const std::string& title) {
 
 }  // namespace
 
+// --- Light guns (#575): RPCS3's Move as a gun ----------------------------------
+//
+// RPCS3 OFFERS TWO WAYS TO PLAY A GUN GAME at our pin (rpcs3/Emu/Io and
+// rpcs3/Emu/Cell/Modules/cellGem.cpp at 1707d7fc): the USB guns, GunCon 3 and
+// the Top Shots, whose aim it takes from the pointer in its one window, so
+// one gun at most; and the PlayStation Move as a gun, `Move: Gun`, which reads
+// light guns itself, each a Move controller, up to four. The console takes the
+// second, as Batocera does: it alone takes two guns, each with its own aim.
+// A game made for the GunCon 3 alone does not see it and plays with pads
+// (docs/decisions/2026-11-28-ps3-guns-as-playstation-move.md).
+//
+// WHAT RPCS3 TAKES FOR A GUN (Emu/Io/evdev_gun_handler.cpp, init): every
+// input device udev marks ID_INPUT_MOUSE that has absolute X and Y and a key,
+// up to eight, in the order of their event nodes' numbers, gun 1 the lowest,
+// looked for once. On the reference console that is Sunshine's absolute
+// mouse and each Sinden's own mouse before any virtual gun (read 2026-11-28:
+// event12, event14 and event16), and the real guns tell it nothing, since
+// the console holds them (lightgun.h): player 1's Move would be Sunshine's
+// mouse. So in its world every other mouse's udev entry reads empty
+// (rpcs3HiddenMice), and it finds the two virtual guns alone (vgun.h), gun 1
+// first: made first, gun 1's node has the lower number.
+//
+// ITS SETTINGS (rpcs3GunLines): Move as a gun; the camera a fake PS Eye,
+// since a Move game looks for the camera a Move is seen by (Batocera's RPCS3
+// launcher sets the same two); and no cursor of its own
+// (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md). The Move's
+// buttons are codes RPCS3 fixes, which the virtual guns send
+// (vgun::Layout::Ps3Move). The aim is the whole screen, which a PS3 game's
+// picture fills, and a gun at an edge of it is past the edge: RPCS3 turns
+// that into a Move aimed off the screen itself (pos_to_gem_state, "Time
+// Crisis 4 needs this"), which is a reload where a game takes one there.
+
+std::string rpcs3GunLines(bool guns) {
+    if (!guns) return "";
+    return "Input/Output:\n"
+           "  Move: Gun\n"
+           "  Camera: Fake\n"
+           "  Camera type: PS Eye\n"
+           "  Show move cursor: false\n";
+}
+
+std::vector<std::string> rpcs3HiddenMice(const std::string& sysInput, const std::string& udevData,
+                                         std::vector<std::string>* guns) {
+    auto trim = [](std::string v) {
+        while (!v.empty() && (v.back() == '\n' || v.back() == ' ')) v.pop_back();
+        return v;
+    };
+    char ids[kGunCount][5];
+    for (int n = 0; n < kGunCount; ++n)
+        std::snprintf(ids[n], sizeof ids[n], "%04x", cab::vgun::product(n));
+    char vendor[5];
+    std::snprintf(vendor, sizeof vendor, "%04x", cab::vgun::kVendor);
+    std::vector<std::string> hidden;
+    std::string ours[kGunCount];
+    for (const std::string& node : listDir(sysInput)) {
+        if (node.rfind("event", 0) != 0) continue;
+        const std::string dev = trim(readFile(sysInput + "/" + node + "/dev"));
+        if (dev.empty()) continue;
+        const std::string entry = udevData + "/c" + dev;
+        if (("\n" + readFile(entry)).find("\nE:ID_INPUT_MOUSE=1\n") == std::string::npos) continue;
+        const std::string id = sysInput + "/" + node + "/device/id/";
+        int gun = -1;
+        if (trim(readFile(id + "vendor")) == vendor)
+            for (int n = 0; n < kGunCount; ++n)
+                if (trim(readFile(id + "product")) == ids[n]) gun = n;
+        if (gun >= 0) ours[gun] = node;
+        else hidden.push_back(entry);
+    }
+    std::sort(hidden.begin(), hidden.end());
+    if (guns) {
+        guns->clear();
+        if (!ours[0].empty() && !ours[1].empty()) guns->assign(ours, ours + kGunCount);
+    }
+    return hidden;
+}
+
+void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::string& romPath,
+               bool guns) {
+    if (guns) {
+        std::vector<std::string> nodes;
+        const std::vector<std::string> hidden =
+            rpcs3HiddenMice("/sys/class/input", "/run/udev/data", &nodes);
+        const std::string empty = rpcs3Config(e) + "/.no-udev-entry";
+        writeFile(empty, "");
+        std::vector<std::string> binds;
+        for (const std::string& h : hidden) binds.insert(binds.end(), {"--ro-bind", empty, h});
+        for (size_t i = 0; i < full.size(); ++i) {
+            if (full[i] != "--") continue;
+            full.insert(full.begin() + static_cast<long>(i), binds.begin(), binds.end());
+            break;
+        }
+        // Which Move each gun is: RPCS3 numbers them by their nodes' numbers.
+        auto number = [](const std::string& node) { return std::atoi(node.c_str() + 5); };
+        if (nodes.size() == kGunCount && number(nodes[0]) < number(nodes[1]))
+            std::fprintf(stderr, "[lightgun] RPCS3's Moves are the virtual guns alone, gun 1 on %s "
+                                 "and gun 2 on %s; %zu other mice hidden from it\n",
+                         nodes[0].c_str(), nodes[1].c_str(), hidden.size());
+        else if (nodes.size() == kGunCount)
+            std::fprintf(stderr, "[lightgun] gun 2's node %s came before gun 1's %s: RPCS3 makes "
+                                 "gun 2 player 1's Move\n", nodes[1].c_str(), nodes[0].c_str());
+        else
+            std::fprintf(stderr, "[lightgun] the virtual guns are not in udev yet: RPCS3 may find "
+                                 "no gun\n");
+    }
+    full.insert(full.end(), {"--no-gui", "--fullscreen", romPath});
+}
+
 bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
                   const std::string& player, const std::string& title, int players,
-                  quality::Level level, bool* missing, std::string* err) {
+                  quality::Level level, bool guns, bool* missing, std::string* err) {
     // The download installs it; without it RPCS3 opens its own "no firmware"
     // box over the game, so the console refuses first.
     if (readFile(firmwareNote(e)).empty()) {
@@ -459,8 +571,11 @@ bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::st
     const std::string database = config + "/GuiConfigs/config_database.dat";
     const bool imageHasDatabase = isFile(kImageDatabase);
     if (!imageHasDatabase) ::unlink(database.c_str());
+    // A LIGHT-GUN GAME's Move reads the virtual guns (rpcs3GunLines); any
+    // other game's settings say nothing of the Move, the camera or a mouse,
+    // which is RPCS3's own none of each.
     if (!writeFile(config + "/vfs.yml", vfs) || !writeFile(config + "/config.yml",
-                   std::string(kRpcs3Settings) + video) ||
+                   std::string(kRpcs3Settings) + video + rpcs3GunLines(guns)) ||
         !writeFile(gui, gui_text) ||
         !writeFile(config + "/input_configs/global/Default.yml", rpcs3Controls(players, title)) ||
         (imageHasDatabase && !placeFile(kImageDatabase, database))) {

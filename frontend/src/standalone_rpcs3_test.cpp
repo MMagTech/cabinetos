@@ -160,6 +160,19 @@ int ps3InstallTest() {
             check(!exists(saveRoot(ps3, save) + edat),
                   "and the key is not among the saves sent to RomM");
         }
+        // A light-gun game's settings (#575), and then any other game's.
+        const std::string config = home(ps3) + "/rpcs3/config.yml";
+        const bool gunGame = prepare(ps3, d, rom, root + "/saves/one", "Player", "Trial", 1,
+                                     quality::Level{}, true, &missing, &why) &&
+                             text(config).find("\nInput/Output:\n  Move: Gun\n  Camera: Fake\n"
+                                               "  Camera type: PS Eye\n  Show move cursor: false\n") !=
+                                 std::string::npos;
+        check(gunGame && prepare(ps3, d, rom, root + "/saves/one", "Player", "Trial", 1,
+                                 quality::Level{}, false, &missing, &why) &&
+                  text(config).find("Input/Output:") == std::string::npos &&
+                  text(config).find("VSync Mode: Full") != std::string::npos,
+              "a light-gun game's settings make its Move the guns, a fake PS Eye its camera and "
+              "no cursor, and the next game's say nothing of them");
     }
 
     std::printf("a trial installed before keys were kept\n");
