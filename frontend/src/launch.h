@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "disc.h"
+#include "lightgun_games.h"
 #include "romm.h"
 #include "saves.h"
 #include "standalone.h"
@@ -133,8 +134,13 @@ struct LaunchJob {
     bool arcadePicked = false;
     bool coreChanged = false;
     // A LIGHT-GUN GAME by the arcade lists (arcadematch::Answer::gun), set
-    // with the pick: the guns go to its emulator (#575, lightgun.h).
+    // with the pick, or a home game by the console's list (`homeGun`), set
+    // as the worker finishes: the guns go to its emulator (#575, lightgun.h).
     bool lightGunGame = false;
+    // WHAT THE HOME LIST SAYS OF THE GAME, by what its file holds
+    // (lightgun_games.h): its gun, and the list's other words for it. Empty
+    // for an arcade game and every home game not on the list.
+    lightgun::HomeGame homeGun;
     std::string title;
     std::string message;
     // THE GAME'S SAVE AS RomM HOLDS IT, fetched by the worker once the game

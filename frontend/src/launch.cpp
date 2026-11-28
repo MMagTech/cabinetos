@@ -194,6 +194,8 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     job.corePath = coreDir + "/" + catalog::coreFileName(cov.core);
     job.arcade = cov.arcade;
     job.arcadePicked = false;
+    job.lightGunGame = false;
+    job.homeGun = {};
     job.coreChanged = false;
     job.romPath.clear();
     job.discs.clear();

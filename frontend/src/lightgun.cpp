@@ -1,6 +1,7 @@
 #include "lightgun.h"
 
 #include "fileio.h"
+#include "lightgun_games.h"
 #include "libretro.h"
 #include "prefs.h"
 #include "storage.h"
@@ -1269,6 +1270,9 @@ int test() {
               gunOf(kGunId + 2) == -1 && gunOf(1) == -1,
           "a gun's presses in the menus are told from a pad's and a Wii Remote's, and gun 1's "
           "from gun 2's");
+
+    // ---- Which home games take a gun (lightgun_games.h)
+    failures += gamesTest();
 
     std::printf("%s\n", failures ? "light-gun test FAILED" : "light-gun test passed");
     return failures ? 1 : 0;

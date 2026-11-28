@@ -208,8 +208,15 @@ static bool pickArcade(LaunchJob& job, const std::string& fileName, const arcade
 // is decompressed once (rememberArchive). A CONVERTED CHIHIRO IMAGE, which
 // RomM lists nothing inside, by the ID its boot.id carries; one with none is
 // no image at all.
+//
+// A HOME GAME THAT TAKES A LIGHT GUN is known here, by what the file it is
+// handed holds (#575, lightgun_games.h).
 static void finish(LaunchJob& job, romm::Client& client, const storage::User& user) {
     if (cancelled(job)) return;
+    if (!job.arcade) {
+        job.homeGun = lightgun::homeGame(job.platformSlug, job.romPath, job.romId);
+        job.lightGunGame = job.homeGun.listed();
+    }
     if (job.arcade && !job.arcadePicked && endsWithNoCase(job.romPath, ".bin")) {
         const std::string file = baseName(job.romPath);
         const std::string id = arcadematch::chihiroId(job.romPath);
