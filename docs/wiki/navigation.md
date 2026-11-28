@@ -153,6 +153,12 @@ A mouse works too: point and click.
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
 | D-pad | Move | The D-pad |
 
+In a PlayStation 2 gun game the gun is the game's GunCon 2: the pump is its
+A button, the front right its B, and a tap of the rear right is the GunCon 2's
+calibration shot instead of a coin. Time Crisis II and most other GunCon 2
+games ask you to calibrate when they start: aim at the cross in the middle,
+tap the rear right button, then press the pump. Two guns aim on their own.
+
 In any other game the gun does nothing but open the pause menu with the rear
 right button. The pause menu answers it as it does a pad: the D-pad moves,
 the trigger selects, the pump goes back.
