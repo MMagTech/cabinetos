@@ -15,6 +15,7 @@
 #include "core.h"
 #include "discs.h"
 #include "fightstick.h"
+#include "gunaim.h"
 #include "guncamera.h"
 #include "lightgun.h"
 #include "ps2.h"
@@ -301,7 +302,9 @@ void App::drawGunBorder(float edge) {
 // guncalibration.cpp); not yet over an emulator of its own, none of which is
 // handed a gun. AND THE CAMERAS (guncamera.h) are kept while a light-gun game
 // shows its border and is being played, and while the calibration screen is
-// open; at no other time are they touched.
+// open; at no other time are they touched. SINDEN'S SOFTWARE (gunaim.h) runs
+// while a light-gun game plays, paused or not, and while the calibration
+// screen is open; at no other time.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -320,6 +323,7 @@ void App::followGunsInGame() {
     guncamera::setWanted(playing && session.gunDevice && session.gunBorder && !overlayOpen &&
                              !stateHold && !stateHoldWaiting && !gunCal.open(),
                          gunCal.open());
+    gunaim::setWanted((playing && session.gunDevice) || gunCal.open());
     if (lightgun::takePressInGame()) {
         playClock.touch();
         idleWatch.input(clockSeconds());

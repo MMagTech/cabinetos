@@ -216,6 +216,8 @@ struct Device {
     int aimFd = -1, keysFd = -1;
     int minX = 0, maxX = 32767, minY = 0, maxY = 32767;
     int rawX = 16384, rawY = 16384;
+    // SINDEN'S SOFTWARE AIMS IT NOW (setAimed): until told otherwise, yes.
+    bool aimed = true;
     uint16_t held = 0;               // as pressed now
     uint16_t pushed = 0;             // what the menus were told is down
     // HELD ACROSS THE CHANGE between the menus and a game, kept from the
@@ -244,7 +246,9 @@ struct Device {
 bool onScreen(int x, int y, int minX, int maxX, int minY, int maxY) {
     return x > minX && x < maxX && y > minY && y < maxY;
 }
-bool onScreen(const Device& d) { return onScreen(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY); }
+bool onScreen(const Device& d) {
+    return d.aimed && onScreen(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY);
+}
 
 // AT THE MIDDLE to within one step on both axes: 16383 or 16384 of 0..32767.
 bool atMiddle(int x, int y, int minX, int maxX, int minY, int maxY) {
@@ -252,8 +256,10 @@ bool atMiddle(int x, int y, int minX, int maxX, int minY, int maxY) {
 }
 
 // The latest reading's class into the time line, and what is older than
-// kSightKeepMs out of it (but the change the window starts in).
+// kSightKeepMs out of it (but the change the window starts in). Nothing while
+// the gun is not aimed: its time line is empty then (setAimed).
 void noteSight(Device& d, int64_t t) {
+    if (!d.aimed) return;
     const bool mid = atMiddle(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY);
     if (d.atMid && !mid) d.leftMidAt = t;
     d.atMid = mid;
@@ -533,7 +539,7 @@ void handle(Device& d, const input_event& ev, int64_t t) {
     const bool down = ev.value != 0;
     if (down && !gInMenus) gPressInGame = true;
     if (b == kCoin) rearRightPress(d.rear, down, t, gInGame && !gInMenus);
-    if (b == kTrigger && down) d.shots.emplace_back(t, onScreen(d));
+    if (b == kTrigger && down && d.aimed) d.shots.emplace_back(t, onScreen(d));
     if (b == kLeft) {
         d.leftSince = down ? t : -1;
         d.leftTold = false;
@@ -816,6 +822,27 @@ Where where(int n) {
     for (const Device& d : gDevices)
         if (d.slot == n && d.aimFd >= 0) return {d.usb, d.port, d.id};
     return {};
+}
+
+void setAimed(const std::string& usb, bool aimed) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (Device& d : gDevices) {
+        if (d.usb != usb || d.aimed == aimed) continue;
+        d.aimed = aimed;
+        if (aimed) {
+            noteSight(d, nowMs());
+            continue;
+        }
+        // At the edge, where Sinden puts a gun whose camera sees nothing, so
+        // a game is given a gun off its picture; and nothing kept from when
+        // it was aimed.
+        d.rawX = d.minX;
+        d.rawY = d.minY;
+        d.seen.clear();
+        d.shots.clear();
+        d.atMid = false;
+        d.leftMidAt = -1;
+    }
 }
 
 bool recoil() { return prefs::get("lightgun_recoil", "off") == "on"; }
@@ -1143,6 +1170,51 @@ int test() {
                       (shot.buttons & kTrigger),
                   "while a menu is up the game hears none of its buttons, the trigger held as the "
                   "menu closes not until it is let go, and the next pull again");
+
+            // NOT AIMED (setAimed): what it last reported is old. It reads at
+            // the edge and its sight counts nothing, a shot included; what it
+            // reports meanwhile is taken as its aim, and once it is aimed
+            // again its sight counts from then.
+            auto aimAt = [&](int x, int y) {
+                input_event ev[3] = {};
+                ev[0].type = ev[1].type = EV_ABS;
+                ev[0].code = ABS_X;
+                ev[0].value = x;
+                ev[1].code = ABS_Y;
+                ev[1].value = y;
+                ev[2].type = EV_SYN;
+                ev[2].code = SYN_REPORT;
+                const bool sent = aim >= 0 && ::write(aim, ev, sizeof ev) == sizeof ev;
+                std::lock_guard<std::mutex> lk(gLock);
+                for (Device& d : gDevices)
+                    if (d.aimFd >= 0) drain(d, d.aimFd, nowMs());
+                return sent;
+            };
+            setInMenus(false);
+            const std::string gunUsb = where(0).usb;
+            const bool aimedSent = aimAt(16000, 12000);
+            const Gun aimedGun = gun(0);
+            setAimed(gunUsb, false);
+            const Gun old = gun(0);
+            const int64_t from = nowMs() - kSightKeepMs;
+            const Sight none = sight(0, from);
+            const bool pulled = send(1) && send(0);
+            const Sight noShot = sight(0, from);
+            const bool startingSent = aimAt(8000, 9000);
+            const Gun starting = gun(0);
+            const Sight stillNone = sight(0, from);
+            setAimed(gunUsb, true);
+            const Gun aimedAgain = gun(0);
+            const bool shotSent = send(1) && send(0);
+            const Sight counted = sight(0, from);
+            setInMenus(true);
+            check(aimedSent && aimedGun.seen && !gunUsb.empty() && old.present && !old.seen &&
+                      old.x == 0.0f && old.y == 0.0f && none.onMs == 0 && none.offMs == 0 &&
+                      pulled && noShot.shots == 0 && startingSent && !starting.seen &&
+                      starting.x > 0.2f && stillNone.onMs == 0 && stillNone.offMs == 0 &&
+                      aimedAgain.seen && shotSent && counted.shots == 1 && counted.shotsOff == 0,
+                  "a gun Sinden's software does not aim reads at the edge and counts nothing, "
+                  "its shots included, and counts again once it is aimed");
 
             // Unplugged: both go, and a mouse node left refused when it goes
             // is forgotten, not looked for every 50 ms.

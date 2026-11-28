@@ -122,8 +122,8 @@ for expected in \
     /usr/lib/udev/rules.d/72-cabinetos-wii-remote.rules \
     /usr/lib/udev/rules.d/99-cabinetos-wii-remote.rules \
     /usr/lib/udev/rules.d/72-cabinetos-light-gun.rules \
-    /usr/lib/udev/rules.d/73-cabinetos-sinden.rules \
     /usr/lib/systemd/system/cabinetos-sinden@.service \
+    /usr/share/polkit-1/rules.d/70-cabinetos-sinden.rules \
     /usr/libexec/cabinetos-sinden \
     /usr/lib/cabinetos/sinden/LightgunMono.exe \
     /etc/ssh/sshd_config.d/30-cabinetos.conf \

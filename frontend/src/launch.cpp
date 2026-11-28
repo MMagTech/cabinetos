@@ -17,6 +17,7 @@
 #include "dolphinprep.h"
 #include "fightstick.h"
 #include "filesave.h"
+#include "gunaim.h"
 #include "library.h"
 #include "lightgun.h"
 #include "mamehome.h"
@@ -881,6 +882,10 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // (App::followGunsInGame).
     c.gunDevice = launchJob.lightGunGame ? lightgun::deviceFor(launchJob.coreName) : 0;
     c.core.setGunDevice(c.gunDevice, lightgun::plugged());
+    // And Sinden's software starts for each gun now, so the seconds its camera
+    // takes pass partly while the game loads (gunaim.h); the frame after, the
+    // game playing, keeps it wanted.
+    if (c.gunDevice) gunaim::setWanted(true);
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
         sessionNeedsRemote = device == 0;

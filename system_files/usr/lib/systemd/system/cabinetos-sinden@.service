@@ -1,9 +1,15 @@
 # Sinden's software for the one Sinden light gun whose serial port is %I (#575).
 #
-# Started by udev for each gun (73-cabinetos-sinden.rules), stopped when the
-# gun's port goes: BindsTo= the port, so an unplugged gun, or one that drops
-# off USB by itself, stops its copy, and the port coming back starts a fresh
-# one. NO [Install]: nothing starts it but a gun.
+# STARTED BY THE CONSOLE, only while a gun's aim is wanted: for each gun as a
+# light-gun game loads or the calibration screen opens, and stopped as the
+# game ends or the screen closes (frontend/src/gunaim.cpp; why:
+# docs/decisions/2026-11-28-sinden-runs-only-while-aimed.md). The polkit rule
+# 70-cabinetos-sinden.rules lets the console's user start and stop it and do
+# nothing else. Stopped too when the gun's port goes: BindsTo= the port, so an
+# unplugged gun, or one that drops off USB by itself, stops its copy, and the
+# console starts a fresh one when the port comes back, if the aim is still
+# wanted. The port is a device unit by systemd's own rule for every tty
+# (99-systemd.rules). NO [Install]: nothing starts it but the console.
 #
 # The launcher puts Sinden's software in a world holding only this gun
 # (/usr/libexec/cabinetos-sinden; why: docs/decisions/2026-11-27-one-sinden-copy-per-gun.md).
@@ -21,8 +27,9 @@
 # streaming from its camera, or whose camera has dropped off USB and come
 # back, and the gun should aim again as soon as its camera is back. How
 # often is the launcher's: it counts failed starts in the runtime folder,
-# kept across these restarts (RuntimeDirectoryPreserve=restart), and waits
-# before a start after two in a row, up to a minute. Not systemd's
+# kept across these restarts (RuntimeDirectoryPreserve=restart) and gone
+# when the console stops the unit, and waits before a start after two in a
+# row, up to a minute. Not systemd's
 # RestartSteps=: its count goes on through good runs until the unit is
 # stopped (measured 2026-11-28), so a gun that dropped off USB a few times
 # in an evening would wait a minute at every drop after.
