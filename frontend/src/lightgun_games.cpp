@@ -6,7 +6,6 @@
 #include "disc.h"
 #include "fileio.h"
 #include "romfile.h"
-#include "storage.h"
 
 #include <libchdr/chd.h>
 #include <sigil.h>
@@ -14,12 +13,14 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
 #include <fstream>
+#include <initializer_list>
 #include <map>
 #include <mutex>
 #include <set>
@@ -445,6 +446,19 @@ std::string trackKey(const std::string& path, int romId, const std::set<int64_t>
     return key;
 }
 
+// Pieces laid end to end, for the test's files.
+std::vector<uint8_t> joined(std::initializer_list<const std::vector<uint8_t>*> parts) {
+    size_t n = 0;
+    for (const std::vector<uint8_t>* p : parts) n += p->size();
+    std::vector<uint8_t> out(n);
+    size_t at = 0;
+    for (const std::vector<uint8_t>* p : parts) {
+        if (!p->empty()) std::memcpy(out.data() + at, p->data(), p->size());
+        at += p->size();
+    }
+    return out;
+}
+
 }  // namespace
 
 bool HomeGame::option(const std::string& keyValue) const {
@@ -618,22 +632,19 @@ int gamesTest() {
         std::vector<uint8_t> rom(24576);
         for (size_t i = 0; i < rom.size(); ++i) rom[i] = static_cast<uint8_t>(i * 7 + 3);
         const uint32_t plain = static_cast<uint32_t>(::crc32(0L, rom.data(), static_cast<uInt>(rom.size())));
-        std::vector<uint8_t> ines = {'N', 'E', 'S', 0x1A, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-        ines.insert(ines.end(), rom.begin(), rom.end());
-        std::vector<uint8_t> other = ines;
-        other[7] = 0x08;  // another copy's NES 2.0 header
-        std::vector<uint8_t> trainer = {'N', 'E', 'S', 0x1A, 1, 1, 0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-        trainer.insert(trainer.end(), 512, 0xEE);
-        trainer.insert(trainer.end(), rom.begin(), rom.end());
+        const std::vector<uint8_t> header = {'N', 'E', 'S', 0x1A, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        std::vector<uint8_t> nes2 = header, withTrainer = header;
+        nes2[7] = 0x08;  // another copy's NES 2.0 header
+        withTrainer[6] = 0x04;
+        const std::vector<uint8_t> trainer(512, 0xEE), copier(512, 0);
+        const std::vector<uint8_t> ines = joined({&header, &rom}), other = joined({&nes2, &rom});
         check(cartridgeCrc("nes", ines) == plain && cartridgeCrc("nes", other) == plain &&
-                  cartridgeCrc("nes", trainer) == plain && cartridgeCrc("nes", rom) == plain,
+                  cartridgeCrc("nes", joined({&withTrainer, &trainer, &rom})) == plain &&
+                  cartridgeCrc("nes", rom) == plain,
               "an NES ROM is known without its header, whichever header, and without a trainer");
-        std::vector<uint8_t> copier(512, 0);
-        copier.insert(copier.end(), rom.begin(), rom.end());
-        check(cartridgeCrc("snes", rom) == plain && cartridgeCrc("snes", copier) == plain,
+        check(cartridgeCrc("snes", rom) == plain && cartridgeCrc("snes", joined({&copier, &rom})) == plain,
               "an SNES ROM with or without a copier's 512 bytes");
-        std::vector<uint8_t> sms(32768, 0x11), smsHeader(512, 0);
-        smsHeader.insert(smsHeader.end(), sms.begin(), sms.end());
+        const std::vector<uint8_t> sms(32768, 0x11), smsHeader = joined({&copier, &sms});
         check(cartridgeCrc("sms", smsHeader) == cartridgeCrc("sms", sms), "a Master System ROM's 512-byte header");
         std::vector<uint8_t> md(32768);
         for (size_t i = 0; i < md.size(); ++i) md[i] = static_cast<uint8_t>(i * 13 + i / 256);
@@ -662,9 +673,7 @@ int gamesTest() {
             std::vector<uint8_t> track2(3 * kRawFrame, 0x5A);
             cab::writeBytes(root + "/g (Track 1).bin", track1);
             cab::writeBytes(root + "/g (Track 2).bin", track2);
-            std::vector<uint8_t> both = track1;
-            both.insert(both.end(), track2.begin(), track2.end());
-            cab::writeBytes(root + "/one.bin", both);
+            cab::writeBytes(root + "/one.bin", joined({&track1, &track2}));
             const std::string split =
                 "FILE \"g (Track 1).bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n"
                 "FILE \"g (Track 2).bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 00 00:00:00\n    INDEX 01 00:00:02\n";
