@@ -17,6 +17,11 @@ one you install, so you only ever install the newest.
   trigger selects and the pump goes back. See
   [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in Sega Saturn gun games, such as Virtua Cop 1
+  and 2 and The House of the Dead. Plug in a gun and it takes player 1's
+  place, a second gun player 2's. In the American games the shots land a
+  little high until you set the gun up in the game's own options.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 
 ## 2026.11.28 {#v2026-11-28}
 

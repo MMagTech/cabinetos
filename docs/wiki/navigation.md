@@ -153,6 +153,12 @@ A mouse works too: point and click.
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
 | D-pad | Move | The D-pad |
 
+In a home system's light-gun game (Sega Saturn) the first gun takes player
+1's place and the second player 2's, and a pad there keeps its Start. Which
+games those are comes from Batocera's list of gun games. Saturn gun games
+have their own gun setting in their options; in the American ones the shots
+land a little high until you set it.
+
 In any other game the gun does nothing but open the pause menu with the rear
 right button. The pause menu answers it as it does a pad: the D-pad moves,
 the trigger selects, the pump goes back.
