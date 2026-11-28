@@ -23,8 +23,8 @@ you last pressed a button on has a dot. Press a gun and choose **Make player
 N**; the order stays the same the next time the console starts. A gun never
 takes a controller's place, so a gun and a controller can both be player 1.
 
-The top bar shows a small gun and its number for each gun plugged in, beside
-the controllers.
+The top bar shows **G1** and **G2** for the guns plugged in, beside the
+controllers' **P1** and **P2**.
 
 **If your second gun does not aim at all,** plug the two into ports on
 different USB controllers, for example one on the front of the PC and one on

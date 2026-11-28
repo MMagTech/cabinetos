@@ -54,7 +54,7 @@
 // numbered as they were last time, remembered by their USB ports in
 // config/settings.json ("lightgun_order"). Settings, Controllers lists each
 // as "Light gun" and swaps the two (swap, controllers.cpp); the top bar shows
-// a mark for each (batteryrow.cpp). A third gun gets no number and is
+// each as G1 or G2 (batteryrow.cpp). A third gun gets no number and is
 // ignored: its devices are grabbed, so nothing else reads them, and never
 // read.
 
@@ -153,7 +153,7 @@ uint32_t padId(int n);
 
 // FOR A CAPTURE ON A MACHINE WITH NO GUN (--light-guns-for-capture): count()
 // and plugged() say these guns are in, so Settings shows its light gun rows,
-// the Controllers panel lists them and the top bar has their marks. Nothing
+// the Controllers panel lists them and the top bar shows G1 and G2. Nothing
 // else changes: no gun is read, none can be swapped and no camera is touched.
 // CABINETOS_LIGHT_GUNS, above, is for a capture of guns that are read.
 void pretendForCapture(unsigned plugged);

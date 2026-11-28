@@ -227,13 +227,13 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   fades in as the others slide aside; one switching off fades out, then
   the rest close up. A long name gives way (shortened with "…") rather
   than the row running into Settings.
-  - **A light gun's mark** (#575): left of the pads, a small gun and its
-    number for each Sinden gun plugged in, in the labels' grey; a gun has
+  - **The light guns** (#575): left of the pads, "G1" and "G2" for each
+    Sinden gun plugged in, in the same letters and grey as "P1"; a gun has
     no battery. Gun 1 sits next to "P1" and gun 2 outside it, so a gun
     coming or going moves nothing already in the bar (measured on 4K
-    captures: only the marks' own columns change); while gun 2 is in
+    captures: only the guns' own columns change); while gun 2 is in
     without gun 1, gun 1's place stays empty and gun 2 stays where it was.
-    Offline and the download ring, left of the row, move left past a mark
+    Offline and the download ring, left of the row, move left past a gun
     as they do past a pad. While someone streams the guns leave the row, as
     the Wii Remotes do.
   - **Which pads show one:** any whose Linux driver reports its battery,
