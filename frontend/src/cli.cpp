@@ -21,6 +21,7 @@
 #include "fightstick.h"
 #include "guitar.h"
 #include "lightgun.h"
+#include "lightgungames.h"
 #include "files.h"
 #include "firstrun.h"
 #include "gonegames.h"
@@ -329,7 +330,9 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
         } else if (SDL_strcmp(argv[i], "--guitar-test") == 0) {
             return guitar::test();
         } else if (SDL_strcmp(argv[i], "--light-gun-test") == 0) {
-            return lightgun::test();
+            // The guns' rules, then which home games take one.
+            const int guns = lightgun::test();
+            return lightgungames::test() || guns;
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

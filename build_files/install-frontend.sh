@@ -215,6 +215,11 @@ log "installed the Wii controller list ($(grep -vc '^#' /usr/share/cabinetos/wii
 # takes a Pro or a Classic Controller (wiiu.h; docs/PROJECT.md open question 36).
 install -D -m 0644 /ctx/frontend-data/wiiu-controls.txt /usr/share/cabinetos/wiiu-controls.txt
 log "installed the Wii U controller list ($(grep -vc '^#' /usr/share/cabinetos/wiiu-controls.txt) games)"
+# Which home games take a light gun, and which gun, from Batocera's list
+# (tools/light-gun-games.py): such a game gets the gun its core takes in the
+# port it takes it in (frontend/src/lightgungames.h, #575).
+install -D -m 0644 /ctx/frontend-data/light-gun-games.txt /usr/share/cabinetos/light-gun-games.txt
+log "installed the home light-gun game list ($(grep -vc '^#' /usr/share/cabinetos/light-gun-games.txt) games)"
 # FinalBurn Neo's list of where each game keeps its high scores (#608), beside
 # its core, where a launch links it from (frontend/src/launch.cpp). In this
 # small layer and not the cores': adding it there would have every console
