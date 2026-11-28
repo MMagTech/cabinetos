@@ -92,18 +92,16 @@ void App::buildSettings() {
     // Remotes do (MMagTech on the TV, 2026-10-10: three pads, one row
     // each, filled the page and a fourth would push Rumble and the
     // shortcuts off it; one screen per section, as for the Remotes). The
-    // panel has a row per pad, its player as the value, a row per light
-    // gun (#575 rule 11), and Add a controller; the count is the pads and
-    // the guns, the rows the panel lists. openPadsPanelAt. players.h,
-    // issue #64.
+    // panel has a row per pad, its player as the value, and Add a
+    // controller; the count is the pads, the rows the panel lists.
+    // openPadsPanelAt. players.h, issue #64.
     {
         std::vector<Row> rows;
         const std::vector<players::Pad> pads = players::connected();
         settingsPadsSeen = players::generation();
         settingsGunsSeen = lightgun::plugged();
-        const size_t on = pads.size() + static_cast<size_t>(std::popcount(settingsGunsSeen));
         rows.push_back({K::Action, SetPads, "Controllers", "",
-                        on == 0 ? "None" : std::to_string(on) + " connected"});
+                        pads.empty() ? "None" : std::to_string(pads.size()) + " connected"});
         // REAL WII REMOTES (#200, PROJECT.md question 35): pair one once,
         // as on a Wii, and the Wii games made for it play. ONE ROW, opening
         // a panel of its own (the paired Remotes, Pair a Wii Remote, the
@@ -114,6 +112,18 @@ void App::buildSettings() {
             rows.push_back({K::Action, SetWiiRemotes, "Wii Remotes", "",
                             n == 0 ? "None" : std::to_string(n) + " paired"});
         }
+        // LIGHT GUNS (#575 rules 2 and 11, MMagTech 2026-11-28): ONE ROW,
+        // under Wii Remotes and working as it does, opening a panel of its
+        // own: each gun plugged in with its player, Light gun calibration
+        // and Light gun recoil (gunpanel.cpp). Only while a gun is plugged
+        // in, since nothing in it means anything without one; the count is
+        // the guns, the gun rows the panel lists. The rows above it never
+        // move as it comes and goes (frame.cpp rebuilds the rows then), and
+        // a row below it keeps focus as it moves down or up
+        // (SettingsScreen::setCategories).
+        if (settingsGunsSeen != 0)
+            rows.push_back({K::Action, SetLightGuns, "Light guns", "",
+                            std::to_string(std::popcount(settingsGunsSeen)) + " connected"});
         // RUMBLE, on by default, for every pad and every system with
         // motors: one switch, as Cabinet had it (rumble.h, #149). Above
         // the shortcuts so their button row stays under its own switch.
@@ -147,19 +157,6 @@ void App::buildSettings() {
                             !shortcutListen           ? shortcuts::label(gp)
                             : !shortcutRefused.empty() ? shortcutRefused + "\xE2\x80\xA6"
                                                        : "Press a spare button\xE2\x80\xA6"});
-        }
-        // LIGHT GUNS (#575 rule 2): their two settings, Calibration and
-        // Recoil, and nothing else. Only while a gun is plugged in, since
-        // neither means anything without one; last, so nothing above moves
-        // when a gun comes or goes (frame.cpp rebuilds the rows then).
-        // Calibration opens its screen (guncalibration.cpp); Recoil starts
-        // Off (docs/decisions/2026-11-02-sinden-software-in-the-image.md).
-        if (settingsGunsSeen != 0) {
-            rows.push_back({K::Action, SetGunCalibration, "Light gun calibration", "", ""});
-            Row r{K::Choice, SetGunRecoil, "Light gun recoil", "", ""};
-            r.choices = {"Off", "On"};
-            r.choice = lightgun::recoil() ? 1 : 0;
-            rows.push_back(r);
         }
         cats.push_back({"Controllers", std::move(rows)});
     }
@@ -557,8 +554,9 @@ void App::applySetting(const screens::Result& res) {
     } else if (res.value == SetWiiRemotes) {
         sound::play(sound::Cue::Activate);
         openWiiPanel();
-    } else if (res.value == SetGunCalibration) {
-        openGunCalibration(-1);
+    } else if (res.value == SetLightGuns) {
+        sound::play(sound::Cue::Activate);
+        openGunsPanelAt(0);
     } else if (res.value == SetShortcutButton) {
         // The pad that pressed A, which the row already names.
         const std::vector<players::Pad> pads = players::connected();
@@ -630,10 +628,6 @@ void App::applySettingChoice(const screens::Result& res) {
     }
     if (res.value == SetRumble) {
         rumble::setEnabled(settingsScreen.choiceOf(SetRumble) == 1);
-        sound::play(sound::Cue::Move);
-    }
-    if (res.value == SetGunRecoil) {
-        lightgun::setRecoil(settingsScreen.choiceOf(SetGunRecoil) == 1);
         sound::play(sound::Cue::Move);
     }
 

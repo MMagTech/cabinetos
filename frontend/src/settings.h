@@ -68,7 +68,9 @@ class SettingsScreen {
 public:
     // Replaces the model. Where focus is survives it when it still can, so the
     // app can rebuild after a toggle without throwing the person back to the
-    // top of the list.
+    // top of the list: on the same row, by its id, when a row came or went
+    // above it (Light guns, as a gun is plugged in or out), else in the same
+    // place.
     void setCategories(std::vector<SettingsCategory> cats);
 
     // Arriving is animated every time. Focus goes to the category list, on the

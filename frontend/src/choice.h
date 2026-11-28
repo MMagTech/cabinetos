@@ -31,9 +31,11 @@ public:
     // into a list: labels go to the left. Call after open; empty for none.
     void setValues(std::vector<std::string> values) { values_ = std::move(values); }
     // New answers while open (a Wi-Fi scan landing), keeping focus on the
-    // same label if it is still there.
+    // same label if it is still there, or on answer `focus` when one is
+    // given: for answers that share a label, as the Light guns panel's two
+    // guns do, where only the caller knows which is which.
     void replace(std::vector<std::string> options, std::vector<std::string> values,
-                 std::string detail);
+                 std::string detail, int focus = -1);
     // STAYS UP WHEN AN ANSWER IS CHOSEN, for a window that acts on a choice
     // in place (Add a controller pairs the pad it lists). Back still closes.
     // open() clears it.

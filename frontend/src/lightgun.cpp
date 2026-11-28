@@ -1262,7 +1262,7 @@ int test() {
                       scanEvery(gRefused, nowMs()) == kScanMs,
                   "a gun unplugged is gone, and a node refused that goes is no longer tried");
 
-            // ---- Two guns swapped in Settings, Controllers (#575 rule 11), as
+            // ---- Two guns swapped in the Light guns panel (#575 rule 11), as
             // the console starts: gun A back in port 1.2.2 and gun B in 2.2.2,
             // each with its keyboard and its mouse.
             {

@@ -53,10 +53,11 @@
 // three seconds, a drop, was never away. Nothing is kept across a restart:
 // guns found together are numbered by their ports
 // (docs/decisions/2026-11-28-light-guns-numbered-as-controllers.md).
-// Settings, Controllers lists each as "Light gun" and swaps the two (swap,
-// controllers.cpp); the top bar shows each as G1 or G2 (batteryrow.cpp). A
-// third gun gets no number until one is free and is ignored meanwhile: its
-// devices are grabbed, so nothing else reads them, and never read.
+// Settings, Controllers, Light guns lists each as "Light gun" and swaps the
+// two (swap, gunpanel.cpp); the top bar shows each as G1 or G2
+// (batteryrow.cpp). A third gun gets no number until one is free and is
+// ignored meanwhile: its devices are grabbed, so nothing else reads them,
+// and never read.
 
 #pragma once
 
@@ -110,7 +111,7 @@ void start();
 int count();
 unsigned plugged();
 
-// GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as Settings, Controllers asks:
+// GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as the Light guns panel asks:
 // each takes the other number, and it holds while both stay plugged in, as
 // a pad's swap does. Allowed while both guns are plugged in; refused in a
 // game. A button held on a gun as they swap is let go under its old number
@@ -147,12 +148,12 @@ bool isGun(uint32_t padId);
 int gunOf(uint32_t padId);
 
 // The pad id gun `n`'s presses in the menus carry (0 or 1): which row of
-// Settings, Controllers has the dot for the gun last pressed.
+// the Light guns panel has the dot for the gun last pressed.
 uint32_t padId(int n);
 
 // FOR A CAPTURE ON A MACHINE WITH NO GUN (--light-guns-for-capture): count()
-// and plugged() say these guns are in, so Settings shows its light gun rows,
-// the Controllers panel lists them and the top bar shows G1 and G2. Nothing
+// and plugged() say these guns are in, so Settings shows its Light guns row,
+// its panel lists them and the top bar shows G1 and G2. Nothing
 // else changes: no gun is read, none can be swapped and no camera is touched.
 // CABINETOS_LIGHT_GUNS, above, is for a capture of guns that are read.
 void pretendForCapture(unsigned plugged);
