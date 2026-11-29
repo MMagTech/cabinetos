@@ -86,7 +86,9 @@ When the RomM server cannot be reached, the top bar says **Offline** and the
 console carries on with what is already on its drive:
 
 - Recent, Favorites, Library and Search show the games on the drive, downloaded
-  or fetched before.
+  or fetched before. A game that cannot be played right now, such as a
+  light-gun game with no gun plugged in, is greyed at the end of its system's
+  list, as online.
 - Saves made while offline wait and go up when the server is back. The console
   checks again every few seconds at first, then every minute.
 - A game the console has never seen online cannot be shown.

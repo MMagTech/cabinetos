@@ -58,6 +58,13 @@ static void dress(Card& c, const romm::Game& g) {
         c.coverLargeWas = std::exchange(c.coverLarge, g.coverLargePath);
 }
 
+// Whether a game is in Home's rows before what plays now is taken from them
+// (Library::recentAll): one that plays here, or shows greyed.
+static bool shownHere(const romm::Game& g) {
+    const catalog::Support s = catalog::coverageFor(g).support;
+    return s == catalog::Support::Playable || catalog::shownGreyed(s);
+}
+
 // Adds a game to the store if it is not already there, and answers where it is.
 // A game already there is asked again whether it is greyed.
 //
@@ -511,6 +518,27 @@ static void buildCollectionTiles(Library& lib) {
     }
 }
 
+bool showPlayable(Library& lib) {
+    const std::vector<int> recentWas = lib.shelf, favoritesWas = lib.favorites;
+    auto plays = [&](int i) {
+        if (i < 0 || static_cast<size_t>(i) >= lib.games.size()) return true;
+        const romm::Game& g = lib.games[static_cast<size_t>(i)];
+        lib.cards[static_cast<size_t>(i)].unavailable = greyedReason(g);
+        return catalog::playable(g);
+    };
+    lib.shelf.clear();
+    for (const int i : lib.recentAll)
+        if (lib.shelf.size() < kRecentGames && plays(i)) lib.shelf.push_back(i);
+    lib.favorites.clear();
+    for (const int i : lib.favoritesAll)
+        if (lib.favorites.size() < kFavoriteGames && plays(i)) lib.favorites.push_back(i);
+    lib.heroIndex = lib.shelf.empty() ? -1 : lib.shelf.front();
+    lib.heroPlatform = lib.heroIndex < 0 || static_cast<size_t>(lib.heroIndex) >= lib.games.size()
+                           ? ""
+                           : lib.games[static_cast<size_t>(lib.heroIndex)].platformName;
+    return lib.shelf != recentWas || lib.favorites != favoritesWas;
+}
+
 // Recent and the hero, from the server's play history rather than from
 // anything this console remembers. A game played on another device is recent
 // here the moment this console is paired, which is what lets a machine that
@@ -542,14 +570,16 @@ static void buildRecent(Library& lib, const LibraryRead& read) {
         // A recent game on a platform this console cannot play is skipped,
         // not shown greyed: Home must not offer a Resume that cannot run.
         // The reference library exercises this — the most recent "Altered
-        // Beast" is the Game & Watch one, which this console leaves out.
-        if (!catalog::playable(g)) continue;
+        // Beast" is the Game & Watch one, which this console leaves out. One
+        // greyed here is kept aside (recentAll), and left off the row too
+        // (showPlayable), until it plays: a light-gun game as a gun comes.
+        if (!shownHere(g)) continue;
         recent.emplace_back(at, appendGame(lib, g));
     }
     std::vector<std::pair<int64_t, int>> here;
     for (const auto& [id, p] : lib.playedHere)
         if (const auto it = lib.byRomId.find(id);
-            it != lib.byRomId.end() && catalog::playable(lib.games[static_cast<size_t>(it->second)]))
+            it != lib.byRomId.end() && shownHere(lib.games[static_cast<size_t>(it->second)]))
             here.emplace_back(p.at, it->second);
     std::sort(here.begin(), here.end());
     for (const auto& h : here) {
@@ -559,17 +589,14 @@ static void buildRecent(Library& lib, const LibraryRead& read) {
         while (to != recent.end() && to->first > h.first) ++to;
         recent.insert(to, h);
     }
-    lib.shelf.clear();
-    for (const auto& r : recent)
-        if (lib.shelf.size() < kRecentGames) lib.shelf.push_back(r.second);
+    lib.recentAll.clear();
+    for (const auto& r : recent) lib.recentAll.push_back(r.second);
     // THE MOST RECENT ONE STAYS ON THE SHELF — changed 2026-09-21.
     //
     // `heroIndex` is what Home focuses on when it opens, which is the
     // whole of "resume-first". It is an index into the shelf's first
-    // slot rather than a separate object on the screen.
-    lib.heroIndex = lib.shelf.empty() ? -1 : lib.shelf.front();
-    lib.heroPlatform =
-        lib.heroIndex < 0 ? "" : lib.games[static_cast<size_t>(lib.heroIndex)].platformName;
+    // slot rather than a separate object on the screen (showPlayable).
+    showPlayable(lib);
 }
 
 // Favorites: which games RomM says, in the console's order (favorites.cpp,
@@ -578,7 +605,8 @@ static void buildRecent(Library& lib, const LibraryRead& read) {
 // off, one added stays on, until sent. Kept for the offline Home (#88). A
 // heart pressed while RomM was being asked wins too, sent or not.
 //
-// Home's shelf holds the first 40 this console can play.
+// Home's shelf holds the first 40 this console can play, the greyed ones
+// among them kept aside (favoritesAll) for when they play.
 static void buildFavorites(Library& lib, const LibraryRead& read, const storage::User& who) {
     std::vector<int> order = read.favorites;
     for (const auto& [id, on] : read.hearts) {
@@ -586,21 +614,25 @@ static void buildFavorites(Library& lib, const LibraryRead& read, const storage:
         if (on) order.insert(order.begin(), id);
     }
     if (who.valid()) order = keepFavorites(who, order);
-    lib.favorites.clear();
+    lib.favoritesAll.clear();
+    size_t playing = 0;
     for (const int id : order) {
-        if (lib.favorites.size() >= kFavoriteGames) break;
-        const auto it = lib.byRomId.find(id);
-        if (it != lib.byRomId.end()) {
-            if (catalog::playable(lib.games[static_cast<size_t>(it->second)]))
-                lib.favorites.push_back(it->second);
-            continue;
+        if (playing >= kFavoriteGames) break;
+        int idx = -1;
+        if (const auto it = lib.byRomId.find(id); it != lib.byRomId.end()) {
+            if (shownHere(lib.games[static_cast<size_t>(it->second)])) idx = it->second;
+        } else {
+            for (const romm::Game& g : read.games)
+                if (g.id == id && shownHere(g)) {
+                    idx = appendGame(lib, g);
+                    break;
+                }
         }
-        for (const romm::Game& g : read.games)
-            if (g.id == id && catalog::playable(g)) {
-                lib.favorites.push_back(appendGame(lib, g));
-                break;
-            }
+        if (idx < 0) continue;
+        lib.favoritesAll.push_back(idx);
+        playing += catalog::playable(lib.games[static_cast<size_t>(idx)]);
     }
+    showPlayable(lib);
 }
 
 LibraryAsk askAgain(const Library& lib, const storage::User& who) {
@@ -963,13 +995,12 @@ Library offlineLibrary() {
     for (const cache::OnDrive& d : drive) {
         romm::Game g;
         if (d.record.empty() || !romm::gameFromJson(d.record, &g)) { ++noRecord; continue; }
-        if (!catalog::playable(g)) { ++notHere; continue; }
+        // A game greyed here is on the drive's lists too, greyed in its grid
+        // as online and off Home's rows until it plays (showPlayable): a
+        // light-gun game as a gun comes.
+        if (!shownHere(g)) { ++notHere; continue; }
         const int idx = appendGame(lib, g);
-        if (lib.shelf.size() < kRecentGames) lib.shelf.push_back(idx);
-        if (lib.heroIndex < 0) {
-            lib.heroIndex = idx;
-            lib.heroPlatform = g.platformName;
-        }
+        lib.recentAll.push_back(idx);
         const bool arcade = arcadematch::isArcadeSlug(g.platformSlug);
         if (arcade) arcadeIds.push_back(g.platformId);
         const int key = arcade ? 0 : g.platformId;
@@ -983,7 +1014,8 @@ Library offlineLibrary() {
     if (const storage::User& who = storage::currentUser(); who.valid())
         for (const int id : favoriteList(who))
             if (auto it = lib.byRomId.find(id); it != lib.byRomId.end())
-                lib.favorites.push_back(it->second);
+                lib.favoritesAll.push_back(it->second);
+    showPlayable(lib);
     for (auto& [pid, idxs] : byPlatform) {
         screens::Tile tile;
         tile.id = pid;

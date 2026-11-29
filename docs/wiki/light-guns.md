@@ -35,7 +35,12 @@ the back. Some PCs' USB controllers refuse a second Sinden camera, because
 each camera asks for more USB room than it uses.
 
 **A gun that drops out** for a moment comes back by itself within a few
-seconds, as the same player, and the game carries on meanwhile. On some PCs,
+seconds, as the same player, and the game carries on meanwhile.
+
+The gun games show up in Recent, Favorites, Search and their grid as soon as
+a gun is plugged in, on whatever screen you are, and grey out or leave Home
+again a few seconds after the last gun is unplugged. What you have selected
+stays selected. On some PCs,
 plugging in one gun knocks the other off for a moment in the same way.
 
 ## The buttons

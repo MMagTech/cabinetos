@@ -191,6 +191,7 @@ void App::runFrameLoop() {
         retryOwedUploads(dt);
         followServer(dt);
         followLibrary();
+        followGunsOnScreen();
         tickLaunchBusy(dt);
         tickPauseMenu(dt);
         {

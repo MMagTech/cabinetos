@@ -815,10 +815,17 @@ struct App {
         std::string query;
         std::vector<romm::Game> found;
         int total = 0;
+        // The drive's, offline: in title order, and counted as shown.
+        bool fromDrive = false;
     };
     cab::Job<SearchAnswer> searchJob;
     void runSearch(const std::string& q);
     void showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& err);
+    // THE ANSWER THE RESULTS SHOW, every game in it, those this console cannot
+    // start included, so the results can be shown again as what plays here
+    // changes (followGunsOnScreen): `again` keeps focus on its game.
+    SearchAnswer searchShown;
+    void showSearchResults(bool again);
 
     // THE TILE COVERS, FETCHED BEHIND HOME RATHER THAN BEFORE IT.
     //
@@ -2763,6 +2770,10 @@ struct App {
     void takeLibraryRead(LibraryRead read);
     void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
+    void followGunsOnScreen();
+    // Whether a light gun was there to play with (lightgun::playable) when
+    // Home's rows, the grid and Search last followed the guns.
+    bool listsGunsSeen = false;
     // notice.cpp
     void drawNotice(float sc);
     // idle.cpp

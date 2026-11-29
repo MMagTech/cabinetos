@@ -1,7 +1,8 @@
 // When Home and the Library ask RomM again, and the App's side of it: the read
 // out, its answer put into the live library when nothing is in front of it,
-// and Home's highlight kept on what it was on (#730, libraryrefresh.h).
-// --library-refresh-test is at the end.
+// and Home's highlight kept on what it was on (#730, libraryrefresh.h). And
+// the same lists built again from what is in hand as the light guns come and
+// go (#575, followGunsOnScreen). --library-refresh-test is at the end.
 
 #include "libraryrefresh.h"
 
@@ -16,8 +17,10 @@
 #include "app.h"
 #include "cache.h"
 #include "catalog.h"
+#include "arcadematch.h"
 #include "favorites.h"
 #include "fileio.h"
+#include "lightgun.h"
 #include "storage.h"
 #include "timewords.h"
 
@@ -220,6 +223,40 @@ void App::takeLibraryRead(LibraryRead read) {
     std::string said;
     for (const std::string& s : changes.said) said += (said.empty() ? "" : "; ") + s;
     if (!said.empty()) std::fprintf(stderr, "[library] RomM changed: %s\n", said.c_str());
+}
+
+// WHAT THE CONSOLE SHOWS FOLLOWS THE LIGHT GUNS (#575 rule 8): a light-gun
+// game plays while a gun is there to play with (lightgun::playable), and is
+// greyed in its grid, or left off Home's rows and Search, otherwise. As that
+// changes, all of them are built again from what is in hand, with no read of
+// RomM: Home's Recent and Favorites (showPlayable), the grid open or under a
+// game's page (gridOrder), and Search's results; a game's page follows by
+// itself (followGunsOnDetail). Nothing moves under the player: Home's
+// highlight stays on its game as after a read (keepHomePlace), and the grid's
+// and Search's on theirs. It waits, as a read's answer does, until nothing is
+// in front of the library. Once a frame.
+void App::followGunsOnScreen() {
+    const bool there = lightgun::playable();
+    if (there == listsGunsSeen || !libraryMayChange()) return;
+    listsGunsSeen = there;
+    const std::vector<int> recentWas = shelf, favoritesWas = favorites;
+    const bool home = showPlayable(lib);
+    if (home) keepHomePlace(recentWas, favoritesWas);
+    bool grid = false;
+    if (std::find(stack.begin(), stack.end(), Screen::Grid) != stack.end())
+        for (auto* v : {&platformTiles, &collectionTiles})
+            for (screens::Tile& t : *v)
+                if (t.query == gridTileQuery && t.readId == gridReadId && !grid) {
+                    gridScreen.reorder(gridOrder(lib, t), cards);
+                    grid = true;
+                }
+    const bool search = !searchShown.query.empty() && searchShown.query == searchTyped;
+    if (search) showSearchResults(/*again=*/true);
+    std::fprintf(stderr,
+                 "[library] a light gun is %s: Home's rows %s (Recent %zu, Favorites %zu)%s%s\n",
+                 there ? "there to play with" : "no longer there", home ? "changed" : "as they were",
+                 shelf.size(), favorites.size(), grid ? ", the grid again" : "",
+                 search ? ", Search again" : "");
 }
 
 // One of Home's rows glides from what it was to what it is now, each cover
@@ -515,6 +552,10 @@ int test() {
     for (const char* slug : {"nes", "snes", "genesis", "arcade", "3ds"})
         if (const catalog::Coverage c = catalog::coverageFor(platform(1, slug, slug, 1)); c.core)
             cab::writeBytes(coreDir + "/" + catalog::coreFileName(c.core), std::string("core"));
+    // And FinalBurn Neo's, with a catalogue holding a light-gun game (#575).
+    cab::writeBytes(coreDir + "/" + catalog::coreFileName("fbneo_libretro"), std::string("core"));
+    cab::writeBytes(coreDir + "/fbneo_libretro.catalogue",
+                    std::string("# fbneo\nopwolf w g 0000000a:10\nsf2 w - 00000001:100\n"));
     storage::User me;
     me.id = 7;
     me.name = "refresh-test";
@@ -874,6 +915,74 @@ int test() {
         check(lib.cards[static_cast<size_t>(cardOf(lib, 31))].kept &&
                   !lib.cards[static_cast<size_t>(cardOf(lib, 32))].kept,
               "a downloaded game listed later has its dot");
+    }
+    // THE LIGHT GUNS COMING AND GOING (#575, App::followGunsOnScreen): Home's
+    // rows built again from what is in hand, a light-gun game taking its place
+    // on each and giving it up; the highlight on its game; a grid's and
+    // Search's focus on theirs.
+    {
+        romm::Game wolf = game(41, "Wolf", kThu, 4, "arcade", "Arcade");
+        wolf.fsName = "opwolf.zip";
+        LibraryRead r = first;
+        r.recent = {wolf, game(11, "Wed", kWed), game(12, "Tue", kTue)};
+        r.favorites = {41, 21, 22};
+        Library lib;
+        putLibrary(lib, r, storage::User{});
+        const std::vector<int> recentWas = lib.shelf, favoritesWas = lib.favorites;
+        check(titles(lib, lib.shelf) == "Wed,Tue" && titles(lib, lib.favorites) == "Fav A,Fav B" &&
+                  lib.heroIndex == cardOf(lib, 11) && !showPlayable(lib),
+              "with no gun in, a light-gun game is on neither of Home's rows, and nothing changes "
+              "while none comes");
+        arcadematch::setGunReady([](const char*) { return true; });
+        const bool came = showPlayable(lib);
+        check(came && titles(lib, lib.shelf) == "Wolf,Wed,Tue" &&
+                  titles(lib, lib.favorites) == "Wolf,Fav A,Fav B" &&
+                  lib.heroIndex == cardOf(lib, 41) && cardOf(lib, 41) >= 0 &&
+                  lib.cards[static_cast<size_t>(cardOf(lib, 41))].unavailable.empty(),
+              "a gun comes: it takes its place on both, from what was read, no read again, and "
+              "its card is not greyed");
+        bool newResume = false;
+        const Place onTue = homePlace(Place{App::RowRecent, 1}, recentWas, favoritesWas, lib.shelf,
+                                      lib.favorites, &newResume);
+        check(onTue == Place{App::RowRecent, 2} && !newResume,
+              "the highlight on another game stays on that game as it moves along");
+        const Place onResume = homePlace(Place{App::RowRecent, 0}, recentWas, favoritesWas,
+                                         lib.shelf, lib.favorites, &newResume);
+        check(onResume == Place{App::RowRecent, 0} && newResume,
+              "and on Resume it stays first, A held a moment, the game to resume being another");
+
+        // A grid in the server's order, the gun game greyed last, focus on Beta.
+        romm::Game alpha = game(51, "Alpha", "", 4, "arcade", "Arcade");
+        alpha.fsName = "sf2.zip";
+        romm::Game beta2 = alpha;
+        beta2.id = 52;
+        beta2.name = "Beta";
+        screens::Tile tile;
+        tile.cards = {appendGame(lib, alpha), appendGame(lib, wolf), appendGame(lib, beta2)};
+        arcadematch::setGunReady(nullptr);
+        screens::GridScreen grid;
+        grid.open("Arcade", screens::LineNames::Nothing, gridOrder(lib, tile), lib.cards);
+        grid.key(screens::Nav::Right);
+        const int beta = grid.focusedCard();
+        arcadematch::setGunReady([](const char*) { return true; });
+        const std::vector<int> withGun = gridOrder(lib, tile);
+        grid.reorder(withGun, lib.cards);
+        check(beta == tile.cards[2] && withGun == tile.cards && grid.focusedCard() == beta,
+              "the open grid puts the gun game in its place among the others, and focus stays on "
+              "the game it was on");
+
+        screens::SearchScreen search;
+        search.open();
+        search.setQuery("a");
+        search.setResults("a", {tile.cards[0], tile.cards[2]}, 2);
+        search.key(screens::Nav::Right);
+        search.replaceResults(tile.cards, 3);
+        check(search.focusedCard() == beta && search.resultCount() == 3,
+              "and Search's results too");
+        arcadematch::setGunReady(nullptr);
+        check(showPlayable(lib) && titles(lib, lib.shelf) == "Wed,Tue" &&
+                  titles(lib, lib.favorites) == "Fav A,Fav B" && lib.heroIndex == cardOf(lib, 11),
+              "the gun goes: the rows are as they were before it came");
     }
     // The Library's highlight.
     {

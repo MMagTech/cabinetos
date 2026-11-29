@@ -187,6 +187,17 @@ struct Numbering {
     }
 };
 
+// A GUN THERE TO PLAY WITH (playable), as of `t`: one plugged in, or one gone
+// for less than a drop's kDropMs and still in its seat. Called with gLock held.
+template <typename Devices>
+bool gunThere(const Devices& devices, const Numbering& numbers, int64_t t) {
+    for (const auto& d : devices)
+        if (d.slot >= 0 && d.aimFd >= 0) return true;
+    for (const Numbering::Away& a : numbers.away)
+        if (t - a.since < kDropMs && numbers.seats.playerOf(a.id) >= 0) return true;
+    return false;
+}
+
 // IN THE MENUS a gun is a small controller (#575 rule 4 and rule 10): the
 // trigger selects, the pump goes back, the rear left button is Start and the
 // D-pad moves. The front right and rear right buttons do nothing there.
@@ -798,7 +809,12 @@ int gunOf(uint32_t padId) {
     return padId >= kGunId && padId < kGunId + kMaxGuns ? static_cast<int>(padId - kGunId) : -1;
 }
 
-bool playable() { return !players::streaming() && count() > 0; }
+bool playable() {
+    if (players::streaming()) return false;
+    if (gPretend) return true;
+    std::lock_guard<std::mutex> lk(gLock);
+    return gunThere(gDevices, gNumbers, nowMs());
+}
 
 bool readyFor(const char* core) { return core && playable() && deviceFor(core) != 0; }
 
@@ -944,6 +960,26 @@ int test() {
             g.settle(t + kDropMs, false);
         };
         auto gunOf = [](const Numbering& g, uint32_t id) { return g.seats.playerOf(id); };
+        {
+            // THERE TO PLAY WITH through a drop, and gone after it.
+            struct Plugged {
+                int slot, aimFd;
+            };
+            Numbering g;
+            const uint32_t a = in(g, "A");
+            const std::vector<Plugged> one = {{0, 7}}, none;
+            const bool plugged = gunThere(one, g, t0);
+            g.gone(a, "A", t0);
+            const bool dropping = gunThere(none, g, t0 + kDropMs - 1);
+            const bool after = !gunThere(none, g, t0 + kDropMs);
+            g.settle(t0 + kDropMs, false);
+            const bool settled = !gunThere(none, g, t0 + kDropMs);
+            const bool aimless = !gunThere(std::vector<Plugged>{{0, -1}}, Numbering{}, t0);
+            check(plugged && dropping && after && settled && aimless,
+                  "a gun is there to play with while plugged in and for a drop's three seconds "
+                  "after it goes, so a drop never takes a gun game off a list; not after, nor "
+                  "with no aim");
+        }
         {
             Numbering g;
             const uint32_t a = in(g, "A"), b = in(g, "B");
@@ -1422,6 +1458,12 @@ int test() {
     check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
           "FinalBurn Neo is given libretro's light gun");
     {
+        // The guns the tests above unplugged are not away for a drop's three
+        // seconds here.
+        {
+            std::lock_guard<std::mutex> lk(gLock);
+            gNumbers = Numbering{};
+        }
         const bool none = !playable() && !readyFor("fbneo_libretro");
         pretendForCapture(1);
         const bool in = playable() && readyFor("fbneo_libretro") && !readyFor("mame2003_plus") &&

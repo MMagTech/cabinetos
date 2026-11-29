@@ -26,7 +26,27 @@ void GridScreen::open(std::string title, LineNames names, std::vector<int> cards
     names_ = names;
     cards_ = std::move(cards);
     slot_ = 0;
+    indexLetters(all);
+    index_.from = index_.to = 0.0f;
+    index_.elapsed = index_.duration;
+    wave_.settle(0.0f);
+    appear_.from = appear_.to = 0.0f;
+    appear_.elapsed = 0.0f;
+    appear_.retarget(1.0f, 0.280f);
+    scroll_.retarget(0.0f, 0.0f);
+    scroll_.elapsed = scroll_.duration;
+}
 
+void GridScreen::reorder(std::vector<int> cards, const std::vector<design::Card>& all) {
+    const int was = focusedCard();
+    cards_ = std::move(cards);
+    const auto it = std::find(cards_.begin(), cards_.end(), was);
+    slot_ = it != cards_.end() ? static_cast<int>(it - cards_.begin())
+                               : std::clamp(slot_, 0, std::max(0, static_cast<int>(cards_.size()) - 1));
+    indexLetters(all);
+}
+
+void GridScreen::indexLetters(const std::vector<design::Card>& all) {
     // The letter index, built once. The list arrives sorted by name — that is
     // the Library's doing, not this screen's — so the distinct initials come
     // out in order by walking it.
@@ -58,14 +78,6 @@ void GridScreen::open(std::string title, LineNames names, std::vector<int> cards
             letterFirst_.push_back(static_cast<int>(i));
         }
     }
-    index_.from = index_.to = 0.0f;
-    index_.elapsed = index_.duration;
-    wave_.settle(0.0f);
-    appear_.from = appear_.to = 0.0f;
-    appear_.elapsed = 0.0f;
-    appear_.retarget(1.0f, 0.280f);
-    scroll_.retarget(0.0f, 0.0f);
-    scroll_.elapsed = scroll_.duration;
 }
 
 void GridScreen::append(const std::vector<int>& more,

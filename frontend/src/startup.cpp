@@ -659,8 +659,10 @@ std::optional<int> App::connectToServer(char** argv) {
             // cover IS the cover. Keeping the field filled rather than empty
             // means the drawing code never has to ask which library it is in.
             c.coverLarge = c.cover;
-            // On Recent, which shows the shelf and nothing else.
+            // On Recent, which shows the shelf and nothing else; a card
+            // with no game behind it always plays (showPlayable).
             shelf.push_back(static_cast<int>(cards.size()));
+            lib.recentAll.push_back(static_cast<int>(cards.size()));
             cards.push_back(std::move(c));
         }
     }

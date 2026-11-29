@@ -65,6 +65,18 @@ void SearchScreen::setFailed(const std::string& why) {
     slot_ = 0;
 }
 
+void SearchScreen::replaceResults(std::vector<int> results, int total) {
+    if (state_ != State::Results && state_ != State::NoMatches) return;
+    const int was = focusedCard();
+    results_ = std::move(results);
+    total_ = total;
+    state_ = results_.empty() ? State::NoMatches : State::Results;
+    const auto it = std::find(results_.begin(), results_.end(), was);
+    slot_ = it != results_.end()
+                ? static_cast<int>(it - results_.begin())
+                : std::clamp(slot_, 0, std::max(0, static_cast<int>(results_.size()) - 1));
+}
+
 void SearchScreen::setResults(const std::string& forQuery, std::vector<int> results,
                               int total) {
     // AN ANSWER TO A QUESTION NOBODY IS ASKING ANY MORE IS DROPPED. Requests
