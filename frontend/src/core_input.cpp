@@ -49,12 +49,16 @@ unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
 // (MAME 0.289), and its Start its B (the GunCon); the ports left to the core,
 // which puts its guns in itself, and what they are told; the pad beside gun
 // 1; whether the gun has only a trigger, and then whether its second button
-// is the pad's A; whether gun 2's device hangs from gun 1's.
+// is the pad's A; whether gun 2's device hangs from gun 1's. And whether the
+// guns wait for their trigger, in a home game a gun did not start, and which
+// have pulled it since (Core::gunWaits).
 unsigned gGunDevice[lightgun::kMaxGuns] = {};
 unsigned gGunPort[lightgun::kMaxGuns] = {0, 1};
 unsigned gGunsAtLoad = 0;
 bool gGunOrderByStarter = false;
 bool gGunStartedByGun = false;
+bool gGunsWait = false;
+unsigned gGunsLetIn = 0;
 int gPadFirstPort = 0;
 int gGunFirstPort = 0;
 bool gGunStartOnPad = false;
@@ -102,6 +106,8 @@ void forgetGuns() {
     gGunsAtLoad = 0;
     gGunOrderByStarter = false;
     gGunStartedByGun = false;
+    gGunsWait = false;
+    gGunsLetIn = 0;
     gPadFirstPort = 0;
     gGunFirstPort = 0;
     gGunStartOnPad = false;
@@ -160,13 +166,18 @@ bool gunsAtLoad() {
     return false;
 }
 
+// Whether gun `n` waits for its trigger, in a home game a gun did not start
+// (Core::gunWaits).
+bool gunWaiting(int n) { return gGunsWait && !((gGunsLetIn >> n) & 1u); }
+
 // THE PORT GUN `n` ANSWERS ON, or -1: where the console put the guns in, the
 // gun's own port (gunPortOf: on the 3DO where whoever started the game put
 // it), while that port holds the gun's device; where the core did,
 // the n-th of the ports the core reads a light gun from, counted from port 1,
-// so gun 1 is Duck Hunt's Zapper in port 2.
+// so gun 1 is Duck Hunt's Zapper in port 2. None while the gun waits for its
+// trigger.
 int portOfGun(int n) {
-    if (n < 0 || n >= lightgun::kMaxGuns) return -1;
+    if (n < 0 || n >= lightgun::kMaxGuns || gunWaiting(n)) return -1;
     if (consoleGuns()) {
         const int p = gunPortOf(n);
         return gGunDevice[n] && p >= 0 && p < kMaxPorts && gPortDevice[p] == gGunDevice[n] ? p
@@ -183,6 +194,17 @@ int gunAt(unsigned port) {
     for (int n = 0; n < lightgun::kMaxGuns; ++n)
         if (portOfGun(n) == static_cast<int>(port)) return n;
     return -1;
+}
+
+// THE PLAYER WHOSE CONTROLLER `port` HOLDS, for the rumble and the motion
+// sensors a core asks of a port (#149, #670): player p's is in port
+// gPadFirstPort + p (padAt), and a port a light gun answers on holds no
+// controller, so what the core asks of it reaches no pad. -1 for none. Every
+// player's own port in a game with no gun in it.
+int playerAt(unsigned port) {
+    if (gunAt(port) >= 0) return -1;
+    const int p = static_cast<int>(port) - gPadFirstPort;
+    return p >= 0 && p < kMaxPorts ? p : -1;
 }
 
 // GUN 1 ALSO PRESSES THE PAD BESIDE IT (#575 rule 4): in a gun game whose
@@ -416,13 +438,13 @@ namespace {
 
 // A PAD'S TILT, FOR A CORE THAT ASKS (#670): mGBA for a Game Boy Advance
 // cartridge with a tilt or gyro sensor, Azahar for a 3DS game's motion. The
-// sensors of the pad seated in that port (tilt.h), with RetroArch's answers
+// sensors of the pad in that port (playerAt, tilt.h), with RetroArch's answers
 // (its SDL3 driver, sdl3_joypad.c), so a core behaves as it does there: on
 // is yes only when that pad has the sensor; the accelerometer in g, SDL's y
 // and z swapped; the gyroscope in rad/s, y and z swapped and y negated. A pad
 // with none answers no, and each core then keeps what it did before.
 bool setSensorState(unsigned port, retro_sensor_action action, unsigned /*rate*/) {
-    const int player = static_cast<int>(port);
+    const int player = playerAt(port);
     switch (action) {
         case RETRO_SENSOR_ACCELEROMETER_ENABLE:
         case RETRO_SENSOR_GYROSCOPE_ENABLE: {
@@ -442,7 +464,7 @@ bool setSensorState(unsigned port, retro_sensor_action action, unsigned /*rate*/
 }
 
 float sensorInput(unsigned port, unsigned id) {
-    const int player = static_cast<int>(port);
+    const int player = playerAt(port);
     float v[3];
     if (id <= RETRO_SENSOR_ACCELEROMETER_Z) {
         if (!tilt::read(player, tilt::Sensor::Accel, v)) return 0.0f;
@@ -477,10 +499,14 @@ std::optional<bool> environmentInput(unsigned cmd, void* data) {
         case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
             // Every core that has motors, as RetroArch does (#149). Answered
             // even with the Settings switch off: the switch is applied at the
-            // pad (rumble.cpp), so turning it on mid-game works at once.
+            // pad (rumble.cpp), so turning it on mid-game works at once. To
+            // the pad in that port (playerAt), and to none in a light gun's.
             static_cast<retro_rumble_interface*>(data)->set_rumble_state =
                 [](unsigned port, enum retro_rumble_effect effect, uint16_t strength) {
-                    rumble::set(port, effect == RETRO_RUMBLE_STRONG ? 0 : 1, strength);
+                    const int player = playerAt(port);
+                    if (player >= 0)
+                        rumble::set(static_cast<unsigned>(player),
+                                    effect == RETRO_RUMBLE_STRONG ? 0 : 1, strength);
                     return true;
                 };
             return true;
@@ -598,7 +624,7 @@ void Core::setPadDevice(unsigned device) {
 }
 
 void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlugged,
-                   bool startAndCoinOnPad, bool startedByGun) {
+                   bool startAndCoinOnPad, bool startedByGun, bool homeGame) {
     forgetGuns();
     if (gunGame)
         for (int n = 0; n < lightgun::kMaxGuns; ++n) {
@@ -606,7 +632,9 @@ void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlug
             gGunPort[n] = takes.port[n];
         }
     const bool console = consoleGuns();
-    gGunsAtLoad = console ? gunsPlugged : 0;
+    gGunsWait = (console || takes.corePorts) &&
+                lightgun::gunsWaitForTrigger(takes, homeGame, startedByGun);
+    gGunsAtLoad = console && !gGunsWait ? gunsPlugged : 0;
     gGunOrderByStarter = console && takes.orderByStarter;
     gGunStartedByGun = startedByGun;
     gGunStartOnPad = console && startAndCoinOnPad;
@@ -623,9 +651,23 @@ void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlug
 
 unsigned Core::gunPortsRead() const { return gGunsRead; }
 
+bool Core::gunWaits(int n) const { return n >= 0 && n < lightgun::kMaxGuns && gunWaiting(n); }
+
+bool Core::letGunIn(int n) {
+    if (!gunWaits(n)) return false;
+    gGunsLetIn |= 1u << n;
+    return true;
+}
+
+bool Core::gunsIn() const { return !gGunsWait || gGunsLetIn != 0; }
+
 void Core::plugGun(int n) {
     if (!gameLoaded_ || n < 0 || n >= lightgun::kMaxGuns || !gGunDevice[n]) return;
     if (gunPortOf(n) < 0 || gunPortOf(n) >= kMaxPorts) return;
+    // A gun waiting for its trigger is not in (gunWaits); but gun 1's port
+    // holds its device as soon as gun 2's, hanging from it, is in, gun 1
+    // answering nothing there until its own trigger (portOfGun).
+    if (gunWaiting(n) && !(n == 0 && gGunSecondAfterFirst && !gunWaiting(1))) return;
     const unsigned p = static_cast<unsigned>(gunPortOf(n)), device = gGunDevice[n];
     // PLAYSTATION 2: a GunCon 2 into the gun's USB port, once (ps2.h).
     if (gIsPs2) {
@@ -642,6 +684,12 @@ void Core::plugGun(int n) {
     // Gun 2's device hanging from gun 1's: gun 1's port first, as the core
     // needs, and gun 2's again after a new gun 1.
     if (n == 1 && gGunSecondAfterFirst) plugGun(0);
+    // The controller that was in the port feels nothing more of the game's
+    // rumble, which goes to no pad while a gun is there (playerAt).
+    if (const int player = playerAt(p); player >= 0) {
+        rumble::set(static_cast<unsigned>(player), 0, 0);
+        rumble::set(static_cast<unsigned>(player), 1, 0);
+    }
     g.set_controller_port_device(p, device);
     gPortDevice[p] = device;
     std::fprintf(stderr, "[input] light gun %d plugged into port %u\n", n + 1, p + 1);
@@ -669,11 +717,13 @@ int Core::gunAnswersTest() {
         std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) ++failures;
     };
-    // A game of `core` and `kind` loaded with both guns in, each gun's port
-    // holding its device as loadGame leaves it, and no pad pressed.
+    // A game of `core` and `kind` a gun started, loaded with both guns in,
+    // each gun's port holding its device as loadGame leaves it, and no pad
+    // pressed.
     auto load = [](const char* core, const char* slug, lightgun::Kind kind) {
         const lightgun::Takes t = lightgun::takes(core, slug, true, kind);
-        shared().setGuns(t, true, 0b11u, lightgun::startAndCoinOnPad(core), false);
+        shared().setGuns(t, true, 0b11u, lightgun::startAndCoinOnPad(core), true,
+                         std::string(slug) != "arcade");
         for (unsigned& d : gPortDevice) d = RETRO_DEVICE_JOYPAD;
         for (int n = 0; n < lightgun::kMaxGuns; ++n)
             if (t.device[n]) gPortDevice[t.port[n]] = t.device[n];
@@ -790,7 +840,7 @@ int Core::gunAnswersTest() {
     // The Zapper, put in by FCEUmm itself: gun 1 answers where the core reads one.
     {
         const lightgun::Takes t = lightgun::takes("fceumm", "nes", true, Kind::Gun);
-        shared().setGuns(t, true, 0b11u, false, false);
+        shared().setGuns(t, true, 0b11u, false, true, true);
         for (unsigned& d : gPortDevice) d = RETRO_DEVICE_JOYPAD;
         for (PadState& p : gPads) p = {};
         gun(0, lightgun::kTrigger | lightgun::kSecond);
@@ -805,7 +855,7 @@ int Core::gunAnswersTest() {
     // port 2, as loadGame lays them out (lightgun::portsFor).
     {
         const lightgun::Takes t = lightgun::takes("opera", "3do", true, Kind::Gun);
-        shared().setGuns(t, true, 0b01u, false, true);
+        shared().setGuns(t, true, 0b01u, false, true, true);
         const lightgun::Ports at = lightgun::portsFor(gGunOrderByStarter, gGunStartedByGun, 1, 0b01u);
         gPadFirstPort = at.firstPad;
         gGunFirstPort = at.firstGun;
@@ -817,9 +867,59 @@ int Core::gunAnswersTest() {
         pad(0, RETRO_DEVICE_ID_JOYPAD_START);
         check(lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && !lg(0, RETRO_DEVICE_ID_LIGHTGUN_START) &&
                   joy(1) == (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_B)) &&
-                  joy(0) == 0,
+                  joy(0) == 0 && !shared().gunWaits(0),
               "the 3DO started by a gun: gun 1 in port 1, player 1's controller in port 2 with "
               "the gun's pump its B, and no controller pressing the gun");
+        check(playerAt(0) == -1 && playerAt(1) == 0,
+              "and the rumble and sensors a core asks of port 2 are player 1's controller's, "
+              "and of the gun's port nobody's");
+    }
+
+    // WHOEVER STARTS A HOME GAME DECIDES (lightgun::gunsWaitForTrigger): a
+    // PlayStation gun game loaded with gun 1 plugged in, the core offering
+    // the GunCon in ports 1 and 2.
+    {
+        const lightgun::Takes t = lightgun::takes("pcsx_rearmed", "psx", false, Kind::Gun);
+        for (unsigned port = 0; port < 2; ++port) gPortOffers[port] = {RETRO_DEVICE_JOYPAD, t.device[0]};
+        shared().setGuns(t, true, 0b01u, false, false, true);
+        const bool noGunAtLoad = gunDeviceAtLoad(0) == 0 && gunDeviceAtLoad(1) == 0 &&
+                                 shared().gunWaits(0) && shared().gunWaits(1) && !shared().gunsIn();
+        for (unsigned& d : gPortDevice) d = RETRO_DEVICE_JOYPAD;
+        for (PadState& p : gPads) p = {};
+        gun(0, lightgun::kTrigger | lightgun::kStart);
+        pad(0, RETRO_DEVICE_ID_JOYPAD_B);
+        check(noGunAtLoad && joy(0) == b(RETRO_DEVICE_ID_JOYPAD_B) &&
+                  !lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && playerAt(0) == 0,
+              "started by a pad: every port holds its controller as it loads, player 1's pad "
+              "answers in port 1 with its own rumble, and the gun is in no port and presses "
+              "nothing");
+        const bool came = shared().letGunIn(0);
+        gPortDevice[0] = t.device[0];   // as plugGun then tells port 1
+        check(came && !shared().gunWaits(0) && shared().gunWaits(1) && shared().gunsIn() &&
+                  !shared().letGunIn(0) && lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  playerAt(0) == -1 && joy(1) == 0,
+              "gun 1's trigger brings it in, the GunCon answering in port 1 and its rumble "
+              "nobody's, while gun 2 still waits for its own");
+        shared().setGuns(t, true, 0b01u, false, true, true);
+        check(gunDeviceAtLoad(0) == t.device[0] && !shared().gunWaits(0) && shared().gunsIn(),
+              "started by a gun: the GunCon is in port 1 as the game loads");
+        const lightgun::Takes arcade = lightgun::takes("fbneo_libretro", "arcade", false, Kind::Gun);
+        for (unsigned port = 0; port < 2; ++port) gPortOffers[port] = {RETRO_DEVICE_JOYPAD, arcade.device[0]};
+        shared().setGuns(arcade, true, 0b01u, false, false, false);
+        check(gunDeviceAtLoad(0) == arcade.device[0] && !shared().gunWaits(0),
+              "an arcade game has its gun in from the start, whoever started it");
+        forgetPortOffers();
+        const lightgun::Takes zapper = lightgun::takes("fceumm", "nes", false, Kind::Gun);
+        shared().setGuns(zapper, true, 0b01u, false, false, true);
+        for (unsigned& d : gPortDevice) d = RETRO_DEVICE_JOYPAD;
+        for (PadState& p : gPads) p = {};
+        gun(0, lightgun::kTrigger | lightgun::kSecond);
+        const bool zapperWaits = !lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && joy(0) == 0;
+        shared().letGunIn(0);
+        check(zapperWaits && lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  joy(0) == b(RETRO_DEVICE_ID_JOYPAD_B),
+              "Duck Hunt started by a pad: the Zapper FCEUmm put in answers nothing of gun 1, "
+              "nor does gun 1 press the pad, until gun 1's trigger brings it in");
     }
 
     // A port whose device is no longer the gun's answers nothing of it.

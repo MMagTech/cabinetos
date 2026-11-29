@@ -75,15 +75,17 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     // program that takes each gun on a stick, a virtual controller for each
     // gun's player too. In any other game a gun plays nothing.
     //
-    // A HOME GUN GAME IS ONE ONLY WITH A GUN PLUGGED IN AS IT STARTS (PS3): a
-    // program is told of its guns once, before it starts, and RPCS3 then
-    // offers the game its Move controllers in place of nothing, so one
-    // started with pads only is played with pads, as before, to its end. An
-    // arcade one had a gun plugged in to be started at all (rule 8), and
-    // gets its guns even should one drop off USB as it loads.
+    // A HOME GUN GAME IS ONE ONLY WHEN A GUN'S PRESS ON PLAY STARTED IT, WITH
+    // A GUN PLUGGED IN (PS3; LaunchJob::startedByGun): a program is told of
+    // its guns once, before it starts, and RPCS3 then offers the game its
+    // Move controllers in place of nothing, so one started any other way is
+    // played with pads, as before, to its end, as a gun's trigger can bring
+    // no gun into it (lightgun::gunsWaitForTrigger). An arcade one had a gun
+    // plugged in to be started at all (rule 8), and gets its guns even
+    // should one drop off USB as it loads.
     using cab::standalone::Guns;
     const bool guns = launchJob.lightGunGame && emu.guns != Guns::None &&
-                      (launchJob.arcade || lightgun::count() > 0);
+                      (launchJob.arcade || (launchJob.startedByGun && lightgun::count() > 0));
     const int pads = std::max(guns && emu.guns == Guns::Stick ? lightgun::kMaxGuns : 1,
                               players::count());
     if (!cab::vpad::open(pads, emu.motion, emu.dualsense, emu.onlyPlayerOneTilts, emu.guitars,

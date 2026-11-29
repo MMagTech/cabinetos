@@ -34,8 +34,8 @@ one you install, so you only ever install the newest.
 - **New:** NES, Genesis, Sega CD and Master System gun games take one or two
   Sinden light guns: the Zapper's games, such as Duck Hunt, the Menacer's and
   the Justifier's, such as T2: The Arcade Game and Lethal Enforcers, when a
-  gun is plugged in as the game starts, and the Light Phaser's, such as
-  Operation Wolf. On a Zapper or a Light Phaser the pump is player 1's **B**
+  gun's trigger starts the game, and the Light Phaser's, such as Operation
+  Wolf. On a Zapper or a Light Phaser the pump is player 1's **B**
   and the front right its **A**. A home game is known by what its file holds,
   so a renamed file still counts. With controllers only they play as before.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
@@ -56,18 +56,27 @@ one you install, so you only ever install the newest.
 - **New:** PlayStation 3 gun games made for the PlayStation Move, such as
   Time Crisis: Razing Storm with Time Crisis 4's arcade version and
   Deadstorm Pirates on its disc, take one or two Sinden light guns, each a
-  Move, when a gun is plugged in as the game starts. With pads only they play
-  as before. Time Crisis 4 on its own disc takes only its GunCon 3, and plays
+  Move, when a gun's trigger starts the game. Started with a controller they
+  play as before. Time Crisis 4 on its own disc takes only its GunCon 3, and plays
   with pads.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** Sinden light guns in Sega Saturn gun games, such as Virtua Cop 1
-  and 2 and The House of the Dead. Plug in a gun and it takes player 1's
-  place, a second gun player 2's.
+  and 2 and The House of the Dead. The first gun takes player 1's place, a
+  second gun player 2's.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** Sinden light guns in Naomi and Atomiswave gun games, such as The
   House of the Dead 2, Confidential Mission and Ranger Mission, and in
   Dreamcast ones, such as Confidential Mission. The arcade ones play while a
   gun is plugged in; the coin and Start are on the gun.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** in a home console's gun game, how you start it decides who plays.
+  Press Play with a gun's trigger and the guns are in from the start. Press
+  Play with a controller and the controllers play it, as if no gun were
+  plugged in, with no border; pull a gun's trigger in the game and that gun
+  comes in as its player for the rest of the game. On a Genesis, Sega CD or
+  PlayStation 3, press Play with the gun to play with it. So guns can stay
+  plugged in while someone plays Die Hard Trilogy, Virtua Cop or Body Count
+  on a controller. See [Sinden light guns](light-guns.md#plugging-in).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** Sinden light guns in 3DO gun games, such as Crime Patrol, Space
   Pirates and Demolition Man. Start the game with a gun's trigger and the

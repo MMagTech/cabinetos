@@ -609,10 +609,12 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // A core that chose as the game loaded is told nothing at all, since
     // any word would replace its choice (Genesis Plus GX's Menacer).
     //
-    // ON THE 3DO WHOEVER STARTED THE GAME DECIDES (lightgun::portsFor):
-    // started by a gun, gun 1 in port 1, gun 2 in port 2 and the controllers
-    // after them; started any other way, every controller in its own port
-    // and the guns after them.
+    // WHOEVER STARTED THE GAME DECIDES. In a home game a gun's press on Play
+    // did not start, no gun is in as it loads (lightgun::gunsWaitForTrigger),
+    // so every port is told what it is told in any game. On the 3DO
+    // (lightgun::portsFor): started by a gun, gun 1 in port 1, gun 2 in port
+    // 2 and the controllers after them; started any other way, every
+    // controller in its own port and the guns after them.
     for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
     gGunsRead = 0;
     if (g.set_controller_port_device) {

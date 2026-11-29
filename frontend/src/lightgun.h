@@ -280,12 +280,13 @@ struct Takes {
 };
 
 // `core` is the manifest's name (launchJob.coreName), `platformSlug` RomM's
-// slug, `gunPlugged` whether a gun is plugged in as the game starts: Genesis
-// Plus GX's own gun takes player 2's pad port, so on a Genesis or Sega CD the
-// console leaves that port to the core only then. `kind` is the gun the
-// game's list names, which PCSX ReARMed and Snes9x need; they take no gun in
-// a game no list names.
-Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged, Kind kind);
+// slug, `startedByGun` whether a gun's press on Play started the game
+// (LaunchJob::startedByGun): Genesis Plus GX's own gun takes player 2's pad
+// port as the game loads and never later, so on a Genesis or Sega CD the
+// console leaves that port to the core only then (gunsWaitForTrigger).
+// `kind` is the gun the game's list names, which PCSX ReARMed and Snes9x
+// need; they take no gun in a game no list names.
+Takes takes(const std::string& core, const std::string& platformSlug, bool startedByGun, Kind kind);
 
 // WHERE THE CONTROLLERS AND THE GUNS GO as a game loads, where the console
 // puts the guns in, counted from 0: player p's controller into port
@@ -303,6 +304,23 @@ struct Ports {
     int firstGun = 0;
 };
 Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPlugged);
+
+// WHOEVER STARTS A HOME GAME DECIDES WHETHER ITS GUNS ARE IN (#575 rule 3;
+// docs/decisions/2026-11-29-home-guns-placed-by-who-starts.md). A home
+// light-gun game (`homeGame`: not an arcade board's) started any other way
+// than by a gun's press on Play loads with no gun in: every controller keeps
+// its port, and nothing of a gun game shows, no border, no flat picture, no
+// camera and no Sinden software. Each gun plugged in then waits for its own
+// first trigger pull in the game, which hands it its player's port as a gun
+// plugged in mid-game is handed it, and from then the game is a gun game
+// (App::followGunsInGame, Core::letGunIn). True for such a game on an
+// emulator that takes a gun mid-game, the console putting it in or the core
+// (FCEUmm's Zapper, which answers the core only once its gun is in). False
+// where the guns are in from the start: a gun's start, an arcade game, and
+// the 3DO's order (orderByStarter), the guns after the controllers; and for
+// a game that takes no gun, Genesis Plus GX's on a Genesis or Sega CD that a
+// gun did not start among them (takes).
+bool gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the

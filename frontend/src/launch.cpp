@@ -894,8 +894,12 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // list's gun word, HomeGame::gunGame), in place of a pad; one plugged in
     // later goes in then (App::followGunsInGame). Any game on a core that puts its
     // own gun in: its ports are left to it, and the game is a gun game once
-    // the core reads a gun. And the options that turn the core's gun on and
-    // its crosshair off, which only a gun game gets: known only now, once the
+    // the core reads a gun. WHOEVER STARTED A HOME GAME DECIDES: one a gun's
+    // press on Play did not start loads with no gun in, every controller in
+    // its port and PCSX2 in its own window as in any game, and each gun comes
+    // in on its trigger in the game (lightgun::gunsWaitForTrigger). And the
+    // options that turn the core's gun on and its crosshair off, which only a
+    // gun game gets, so a gun can come in later: known only now, once the
     // arcade pick has looked inside the game, after loadCore.
     // A PlayStation 2 game is one by PCSX2's own GunCon 2 table too, from its
     // disc code (ps2::gunGame).
@@ -907,10 +911,10 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     lightgun::GunGame game{gunGame ? lightgun::Kind::Gun : lightgun::Kind::None, false};
     if (launchJob.homeGun.listed()) game = launchJob.homeGun.gunGame();
     const unsigned plugged = lightgun::plugged();
-    const lightgun::Takes guns =
-        lightgun::takes(launchJob.coreName, launchJob.platformSlug, plugged != 0, game.kind);
+    const lightgun::Takes guns = lightgun::takes(launchJob.coreName, launchJob.platformSlug,
+                                                 launchJob.startedByGun, game.kind);
     c.core.setGuns(guns, gunGame, plugged, lightgun::startAndCoinOnPad(launchJob.coreName),
-                   launchJob.startedByGun);
+                   launchJob.startedByGun, !launchJob.arcade);
     c.gunDevice = gunGame ? guns.device[0] : 0;
     c.gunsByCore = guns.corePorts != 0;
     if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName, game));
@@ -923,8 +927,8 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     }
     // And Sinden's software starts for each gun now, so the seconds its camera
     // takes pass partly while the game loads (gunaim.h); the frame after, the
-    // game playing, keeps it wanted.
-    if (c.gunDevice) gunaim::setWanted(true);
+    // game playing, keeps it wanted. Not while the guns wait for a trigger.
+    if (c.gunDevice && c.core.gunsIn()) gunaim::setWanted(true);
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
         sessionNeedsRemote = device == 0;
@@ -944,11 +948,13 @@ void App::restoreBeforeLoad(LaunchContext& c) {
 // on the game's screen.
 bool App::loadLaunchedGame(LaunchContext& c) {
     c.core.setPlayers(players::count());
-    // A PS2 LIGHT-GUN GAME STARTED WITH A GUN PLUGGED IN is drawn by this
-    // window, its frames copied back as before #226, so the gun's border goes
-    // round the picture as in every gun game (#575 rule 9); PCSX2's own window
-    // can never be smaller than the screen (App::followPs2Picture).
-    if (c.core.isPs2() && !(c.gunDevice && lightgun::plugged())) openPs2Window();
+    // A PS2 LIGHT-GUN GAME STARTED WITH A GUN PLUGGED IN AND IN (a gun
+    // started it, Core::gunsIn) is drawn by this window, its frames copied
+    // back as before #226, so the gun's border goes round the picture as in
+    // every gun game (#575 rule 9); PCSX2's own window can never be smaller
+    // than the screen (App::followPs2Picture).
+    if (c.core.isPs2() && !(c.gunDevice && lightgun::plugged() && c.core.gunsIn()))
+        openPs2Window();
     if (!c.core.loadGame(c.romForCore, storage::biosDir(), c.saveDir)) {
         closePs2Window();
         // AND SAY IT ON THE SCREEN, NOT ONLY TO STDERR — 2026-09-21.

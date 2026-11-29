@@ -298,7 +298,10 @@ void App::drawGunBorder(float edge) {
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into the
 // port its core takes it in (Core::plugGun), and once a gun has been in, the
-// border stays for the game.
+// border stays for the game. WHOEVER STARTED A HOME GAME DECIDES: in one a
+// gun's press on Play did not start, each gun comes in on its first trigger
+// pull in the game (Core::letGunIn, lightgun::gunsWaitForTrigger), and until
+// one has it is no light-gun game.
 // A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
 // in for, or any game whose core put its own gun in and reads it (Duck Hunt).
 // A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
@@ -329,11 +332,18 @@ void App::followGunsInGame() {
     }
     const cab::standalone::Emulator* program = standaloneRun.emulator();
     const bool ownBorder = program && program->ownGunBorder;
+    cab::Core& core = cab::Core::shared();
+    if (playing && (session.gunDevice || (session.gunsByCore && core.gunPortsRead())))
+        for (int n = 0; n < lightgun::kMaxGuns; ++n)
+            if (core.gunWaits(n) && (lightgun::gun(n).buttons & lightgun::kTrigger) &&
+                core.letGunIn(n))
+                std::fprintf(stderr, "[lightgun] gun %d's trigger brings it into %s\n", n + 1,
+                             session.title.c_str());
     if (gunGameHasScreen()) {
         const unsigned plugged = lightgun::plugged();
         if (playing)
             for (int n = 0; n < lightgun::kMaxGuns; ++n)
-                if (plugged & (1u << n)) cab::Core::shared().plugGun(n);
+                if (plugged & (1u << n)) core.plugGun(n);
         // THE BORDER (#575 rule 9), once a gun has been plugged in, for the
         // rest of the game
         // (docs/decisions/2026-11-27-light-gun-border-stays-for-the-game.md):
@@ -374,8 +384,9 @@ void App::followGunsInGame() {
 }
 
 bool App::gunGameHasScreen() const {
+    const cab::Core& core = cab::Core::shared();
     const bool coreGunGame =
-        session.gunDevice != 0 || (session.gunsByCore && cab::Core::shared().gunPortsRead());
+        (session.gunDevice != 0 || (session.gunsByCore && core.gunPortsRead())) && core.gunsIn();
     return (playing && coreGunGame) || (standaloneRun.active() && session.gunProgram);
 }
 

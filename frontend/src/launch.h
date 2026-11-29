@@ -143,11 +143,12 @@ struct LaunchJob {
     lightgun::HomeGame homeGun;
     // STARTED BY A LIGHT GUN: the press on Play that started the game came
     // from a gun (App::lastPressFromGun; a gun's presses in the menus carry
-    // its own pad id, lightgun::isGun). Where an emulator's order follows
-    // whoever started the game, a gun's start puts the guns first
-    // (lightgun::portsFor, #575). False for every other start, a
-    // controller's, a Wii Remote's, LinkUp's, a Resume or a state: cleared by
-    // beginLaunch, set by the Play press (actions.cpp).
+    // its own pad id, lightgun::isGun). Whoever starts a home light-gun game
+    // decides (#575): a gun's start has its guns in from the start, any other
+    // has them wait for their trigger (lightgun::gunsWaitForTrigger), and on
+    // the 3DO the start orders the ports (lightgun::portsFor). False for
+    // every other start, a controller's, a Wii Remote's, LinkUp's, a Resume
+    // or a state: cleared by beginLaunch, set by the Play press (actions.cpp).
     bool startedByGun = false;
     std::string title;
     std::string message;

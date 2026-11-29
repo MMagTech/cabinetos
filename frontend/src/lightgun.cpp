@@ -969,7 +969,7 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
     return true;
 }
 
-Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged, Kind kind) {
+Takes takes(const std::string& core, const std::string& platformSlug, bool startedByGun, Kind kind) {
     Takes t;
     // FinalBurn Neo offers a "Lightgun" on every player port (its
     // SetControllerInfo at our pin), and with it reads the aim as libretro's
@@ -1112,11 +1112,12 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // Enforcers and Snatcher take the Justifiers), with its own aim offsets
     // for each, as the game loads; any later word on port 2 replaces it with
     // what it says, and nothing can bring it back. So port 2 is told nothing,
-    // but only while a gun is plugged in as the game starts: Body Count and
-    // Lethal Enforcers also play with two pads, and a player with pads only
-    // keeps player 2's. The pad stays in port 1, which those games read for
-    // Start and their menus. The gun's own buttons are the Menacer's and
-    // Justifier's: the trigger, B, C and Start.
+    // but only in a game a gun's press on Play started (gunsWaitForTrigger):
+    // Body Count and Lethal Enforcers also play with two pads, and a game
+    // started any other way keeps player 2's pad, guns plugged in or not. The
+    // pad stays in port 1, which those games read for Start and their menus.
+    // The gun's own buttons are the Menacer's and Justifier's: the trigger, B,
+    // C and Start.
     // On a MASTER SYSTEM the core picks no Light Phaser: the console's home
     // list does (lightgun_games.h), and the Phaser goes in the gun's player's
     // port, port 1 for gun 1, where every Phaser game reads it. A Phaser is a
@@ -1128,7 +1129,7 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
             t.device[0] = t.device[1] = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
             t.padPort = 1;
             t.triggerOnly = true;
-        } else if ((platformSlug == "genesis" || platformSlug == "segacd") && gunPlugged) {
+        } else if ((platformSlug == "genesis" || platformSlug == "segacd") && startedByGun) {
             t.corePorts = 0b10u;
             t.padPort = 0;
         }
@@ -1145,6 +1146,11 @@ Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPl
     if (startedByGun && guns) at.firstPad = guns;
     else at.firstGun = pads;
     return at;
+}
+
+bool gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun) {
+    const bool takesGun = t.device[0] || t.device[1] || t.corePorts;
+    return takesGun && homeGame && !startedByGun && !t.orderByStarter;
 }
 
 uint32_t padPresses(uint16_t buttons, bool triggerOnly, bool secondIsA) {
@@ -1902,11 +1908,12 @@ int test() {
         const Takes cd = takes("genesis_plus_gx", "segacd", true, G);
         check(md.device[0] == 0 && md.corePorts == 0b10u && md.autoDevice == 0 &&
                   md.padPort == 0 && !md.triggerOnly && cd.corePorts == 0b10u,
-              "Genesis Plus GX on a Genesis or Sega CD, with a gun plugged in, keeps its own gun "
-              "in port 2, told nothing, beside player 1's pad, with the gun's own buttons");
+              "Genesis Plus GX on a Genesis or Sega CD, in a game a gun started, keeps its own "
+              "gun in port 2, told nothing, beside player 1's pad, with the gun's own buttons");
         check(takes("genesis_plus_gx", "genesis", false, G).corePorts == 0 &&
                   takes("genesis_plus_gx", "segacd", false, G).corePorts == 0,
-              "and with none plugged in, player 2's port is told as before");
+              "and in one started any other way, guns plugged in or not, player 2's port is "
+              "told as in any game");
         const Takes sms = takes("genesis_plus_gx", "sms", false, G);
         check(sms.device[0] == RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0) &&
                   sms.device[1] == sms.device[0] && sms.corePorts == 0 && sms.padPort == 1 &&
@@ -1991,6 +1998,21 @@ int test() {
                   !takes("genesis_plus_gx", "sms", true, G).orderByStarter &&
                   !scope.orderByStarter && saturnAt.firstPad == 0 && saturnAt.firstGun == 0,
               "every other emulator's gun goes into its own port, whoever started the game");
+        // Whoever starts a home game decides whether its guns are in.
+        bool padStartWaits = true;
+        for (const Takes& home : {guncon, scope, sms, saturn, fly, ps2, nes})
+            padStartWaits = padStartWaits && gunsWaitForTrigger(home, true, false) &&
+                            !gunsWaitForTrigger(home, true, true);
+        check(padStartWaits,
+              "a home gun game started any other way than by a gun waits for a gun's trigger, "
+              "on the PlayStation, SNES, Master System, Saturn, Dreamcast, PS2 and NES alike, "
+              "and one a gun started has its guns in from the start");
+        check(!gunsWaitForTrigger(fbneo, false, false) && !gunsWaitForTrigger(fly, false, false) &&
+                  !gunsWaitForTrigger(opera, true, false) &&
+                  !gunsWaitForTrigger(takes("genesis_plus_gx", "genesis", false, G), true, false) &&
+                  !gunsWaitForTrigger(takes("pcsx_rearmed", "psx", false, Kind::None), true, false),
+              "never in an arcade game, nor on the 3DO, whose guns go after the controllers, nor "
+              "on a Genesis a gun did not start, nor in a game no list names");
         const Takes none = takes("mupen64plus_next", "n64", true, G);
         check(none.device[0] == 0 && none.corePorts == 0 && takes("", "", true, G).device[0] == 0 &&
                   coreOptions("fceumm", {G, false}).empty() &&

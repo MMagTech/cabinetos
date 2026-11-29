@@ -2614,8 +2614,9 @@ struct App {
     void followRemotesInGame();
     void followGunsInGame();
     // A LIGHT-GUN GAME HAS THE SCREEN (#575), paused or not: a core's, given
-    // a gun's device (GameSession::gunDevice), or an emulator of its own's,
-    // handed the guns (GameSession::gunProgram). The one test for what the
+    // a gun's device (GameSession::gunDevice) with a gun in (cab::Core::gunsIn:
+    // in a home game no gun started, once a gun's trigger brought it in), or
+    // an emulator of its own's, handed the guns (GameSession::gunProgram). The one test for what the
     // guns do in their own games alone: the border raised, the cameras kept.
     bool gunGameHasScreen() const;
     bool readGameInput(cab::Core& core);

@@ -95,9 +95,8 @@ behind the menu as you choose, and the choice is kept for that system.
 The looks are RetroArch's own shaders. PS2 and newer, DS, PSP, Virtual Boy and
 Vectrex have no Look row.
 
-In a light-gun game with a [Sinden light gun](light-guns.md)
-plugged in, a look that curves the picture (CRT geom, CRT lottes) is drawn
-flat: its scanlines stay, its bulge and rounded corners go, so a shot lands
+In a light-gun game played with a [Sinden light gun](light-guns.md#plugging-in),
+a look that curves the picture (CRT geom, CRT lottes) is drawn flat: its scanlines stay, its bulge and rounded corners go, so a shot lands
 where the gun points. Every other game looks as you chose.
 
 Three systems have a row of their own in the pause menu:

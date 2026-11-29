@@ -20,6 +20,16 @@ Sinden's software, which aims them, runs only in light-gun games and on the
 calibration screen, so other games pay nothing for it. When the console starts
 with both in, the numbers go by the USB ports they are in.
 
+**How you start a game decides who plays it.** To play a home console's gun
+game with the gun, press Play with the gun's trigger: the guns are in from
+the start, with the white border. Press Play with a controller and the
+controllers play it, as if no gun were plugged in. Pull a gun's trigger in
+the game and that gun comes in as its player, border and all, for the rest of
+the game. On a Genesis, Sega CD or PlayStation 3 a gun can come in only at
+the start, so press Play with the gun there. A 3DO game puts the guns
+before or after your controllers as you start it ([The buttons](#the-buttons)).
+Arcade gun games always start with the guns.
+
 **To swap the two**, go to Settings, Controllers, **Light guns** (the row is
 there while a gun is plugged in). It lists each gun as **Light gun** with its
 player, and the gun you last pressed a button on has a dot. Press a gun and
@@ -93,16 +103,18 @@ plugging in one gun knocks the other off for a moment in the same way.
   Gun 1's Start, a tap of the rear right and its D-pad press player 1's
   controller too, which Yoshi's Safari and Metal Combat read for a second
   player.
-- **In a Genesis or Sega CD gun game** the gun is the game's Menacer or
-  Justifier: the trigger, the pump and the front right are its three buttons
-  and the rear left its Start. Gun 1 also presses player 1's controller's
-  Start, Select and D-pad.
-- **In a PlayStation 3 gun game** started with a gun plugged in, each gun is
+- **In a Genesis or Sega CD gun game** started with a gun's trigger, the gun
+  is the game's Menacer or Justifier: the trigger, the pump and the front
+  right are its three buttons and the rear left its Start. Gun 1 also presses
+  player 1's controller's Start, Select and D-pad. Started with a controller,
+  the game plays with controllers to its end, two in Body Count or Lethal
+  Enforcers.
+- **In a PlayStation 3 gun game** started with a gun's trigger, each gun is
   a PlayStation Move: the trigger is the Move's trigger, the pump its Move
   button, the front right Cross, the rear left Start and a tap of the rear
   right Select, and the D-pad is Triangle, Cross, Square and Circle. Gun 1
   also presses player 1's controller's Start, Select and D-pad. Started with
-  pads only, the game plays with pads to its end.
+  a controller, the game plays with controllers to its end.
 - **In a PlayStation 2 gun game** the gun is the game's GunCon 2: the pump
   is its A button, the front right its B, and a tap of the rear right is the
   GunCon 2's calibration shot instead of a coin. Time Crisis II and most
@@ -172,13 +184,14 @@ other arcade emulators play stay greyed, with a gun or without. See
 [Arcade](arcade.md).
 
 Home gun games take a gun too, and are never greyed: without one they play
-with controllers, as before. The console knows them by what their files
+with controllers, as before, and with one the way you start them decides
+([Plugging in](#plugging-in)). The console knows them by what their files
 hold, so a renamed file still counts.
 
 - **NES:** the Zapper's games, such as Duck Hunt.
 - **Genesis and Sega CD:** the Menacer's and the Justifier's games, such as
-  T2: The Arcade Game and Lethal Enforcers, when a gun is plugged in as the
-  game starts.
+  T2: The Arcade Game and Lethal Enforcers, when a gun's trigger starts the
+  game.
 - **Master System:** the Light Phaser's games, such as Operation Wolf and
   Wanted.
 - **Saturn:** the Virtua Gun's games, such as Virtua Cop and The House of
@@ -193,20 +206,21 @@ hold, so a renamed file still counts.
   games, such as Super Scope 6, Yoshi's Safari and Lethal Enforcers.
 - **PlayStation 2:** the GunCon 2's games, such as Time Crisis II.
 - **PlayStation 3:** the games made for the PlayStation Move, such as Time
-  Crisis: Razing Storm and Deadstorm Pirates, when a gun is plugged in as the
-  game starts.
+  Crisis: Razing Storm and Deadstorm Pirates, when a gun's trigger starts the
+  game.
 
 ## How the games look
 
-**A white border** goes around the screen in a light-gun game, for the guns
-to aim by, and the picture is drawn a little smaller inside it. In a Model 2,
+**A white border** goes around the screen in a light-gun game once a gun is
+in, for the guns to aim by, and the picture is drawn a little smaller inside
+it. In a Model 2,
 Model 3, Chihiro, Lindbergh or PlayStation 3 game, which run in emulators of
 their own, the border goes over the outer edge of the picture instead; a
 Windows Arcade game draws its own, with the picture inside it. A PlayStation 2
-gun game started with a gun plugged in is drawn inside the border; one started
-with controllers only gets it over the edge of its picture once a gun is
-plugged in. The border stays until you leave the game, even if every gun is
-unplugged, so the picture never jumps under the other player.
+gun game started with a gun's trigger is drawn inside the border; one started
+with a controller gets it over the edge of its picture once a gun's trigger
+brings the gun in. The border stays until you leave the game, even if every
+gun is unplugged, so the picture never jumps under the other player.
 
 **The picture is flat.** A [screen look](picture.md#screen-looks) that curves
 the picture, CRT geom or CRT lottes, is drawn flat in a light-gun game, its
@@ -224,6 +238,10 @@ calibration screen is the one place with crosshairs.
 - **A game says *Needs a light gun*.** Plug in a Sinden light gun. Only some
   emulators' gun games start with one
   ([Which games take a gun](#which-games-take-a-gun)).
+- **The gun does nothing in a home game.** The game was started with a
+  controller: pull the gun's trigger to bring it in, or on a Genesis, Sega CD
+  or PlayStation 3 start the game again with the gun's trigger
+  ([Plugging in](#plugging-in)).
 - **Shots land away from where you aim.** Hold the gun's D-pad left for three
   seconds, then line up your sights on the target and pull the trigger
   ([Calibrating](#calibrating)).

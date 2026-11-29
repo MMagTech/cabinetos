@@ -733,7 +733,8 @@ std::optional<int> App::startDeveloperLaunch() {
         // platform by the core, or for Genesis Plus GX by the game file's
         // ending: a Master System or Game Gear game by its own, any other
         // taken as a Genesis one. The gun the home list names for it, by what
-        // the file holds.
+        // the file holds. Started as no gun starts it, so a home game's guns
+        // come in on their trigger (lightgun::gunsWaitForTrigger).
         {
             std::string file = corePath;
             file.erase(0, file.find_last_of('/') + 1);
@@ -756,11 +757,10 @@ std::optional<int> App::startDeveloperLaunch() {
             const lightgun::HomeGame home = lightgun::homeGame(slug, romPath, 0);
             lightgun::GunGame game = home.gunGame();
             if (!home.listed() && arcadematch::byName(zip, false).gun) game.kind = lightgun::Kind::Gun;
-            const lightgun::Takes guns =
-                lightgun::takes(name, slug, lightgun::plugged() != 0, game.kind);
+            const lightgun::Takes guns = lightgun::takes(name, slug, /*startedByGun=*/false, game.kind);
             const bool gunGame = guns.device[0] && game.kind != lightgun::Kind::None;
             core.setGuns(guns, gunGame, lightgun::plugged(), lightgun::startAndCoinOnPad(name),
-                         /*startedByGun=*/false);
+                         /*startedByGun=*/false, /*homeGame=*/home.listed());
             session.gunDevice = gunGame ? guns.device[0] : 0;
             session.gunsByCore = guns.corePorts != 0;
             if (gunGame) {
