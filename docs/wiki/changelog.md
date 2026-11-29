@@ -7,31 +7,39 @@ one you install, so you only ever install the newest.
 ## Next
 
 - **New:** Sinden light guns. Plug in one or two and the light-gun arcade
-  games FinalBurn Neo plays start, Model 2's Virtua Cop, Virtua Cop 2 and
-  The House of the Dead, Model 3's The Lost World, Chihiro's The House of
-  the Dead III, Virtua Cop 3 and Ghost Squad, and Lindbergh's and Windows
-  Arcade's gun games, each gun its player's, the first gun plugged in player
-  1, with a white border around the screen for the gun to aim by and the
-  picture flat, even in CRT geom or CRT lottes, so shots land where you aim.
-  Without a gun they stay greyed, *Needs a light gun*. Sinden's
-  software is already on the console, running only in light-gun games and on
-  the calibration screen, and each gun sets its own camera for your room and
-  TV, and again by itself as the light changes. The trigger
-  shoots, the pump is the second button, the front right the third and the
-  rear left Start, which held a second on player 1's gun opens the game's own
-  settings as Start held on a controller does; a tap of the rear right puts
-  in a coin, and holding it a second opens the pause menu, in any game. Hold
-  the D-pad left three seconds in a light-gun game to calibrate a gun; in the
-  menus the hold opens calibration. In the menus the D-pad
-  moves, the trigger selects and the pump goes back. While a gun is in,
-  Settings, Controllers has a **Light guns** row: each gun with its player,
-  where **Make player N** swaps the two, **Calibrate** and
-  **Recoil**, off to start. The top bar shows G1 and G2 for the guns plugged
-  in, beside the controllers' P1 and P2. In a Model 2, Model 3, Chihiro,
-  Lindbergh, Windows Arcade or PlayStation 3 game, which run in emulators of
-  their own, the D-pad hold and the camera's own setting do not work yet:
-  calibrate from Settings before you start one. See
-  [Sinden light guns](light-guns.md).
+  games FinalBurn Neo, MAME 2003-Plus and MAME 0.289 play start, Model 2's
+  Virtua Cop, Virtua Cop 2 and The House of the Dead, Model 3's The Lost
+  World, Chihiro's The House of the Dead III, Virtua Cop 3 and Ghost Squad,
+  and Lindbergh's and Windows Arcade's gun games, each gun its player's, the
+  first gun plugged in player 1, with a white border around the screen for
+  the gun to aim by and the picture flat, even in CRT geom or CRT lottes, so
+  shots land where you aim. Without a gun they stay greyed, *Needs a light
+  gun*. Sinden's software is already on the console, running only in
+  light-gun games and on the calibration screen, and each gun sets its own
+  camera for your room and TV, and again by itself as the light changes. The
+  trigger shoots, the pump is the second button, the front right the third
+  and the rear left Start, which held a second on player 1's gun opens the
+  game's own settings as Start held on a controller does; a tap of the rear
+  right puts in a coin, and holding it a second opens the pause menu, in any
+  game. Hold the D-pad left three seconds to calibrate a gun: in a light-gun
+  game the game pauses and the gun re-aims; anywhere else calibration opens,
+  where you hold it again. In the menus the D-pad moves, the trigger selects
+  and the pump goes back. While a gun is in, Settings, Controllers has a
+  **Light guns** row: each gun with its player, where **Make player N**
+  swaps the two, **Calibrate** and **Recoil**, off to start. The top bar
+  shows G1 and G2 for the guns plugged in, beside the controllers' P1 and
+  P2. In a Model 2, Model 3, Chihiro, Lindbergh, Windows Arcade or
+  PlayStation 3 game, which run in emulators of their own, the D-pad hold
+  and the camera's own setting do not work yet: calibrate from Settings
+  before you start one. See [Sinden light guns](light-guns.md).
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** NES, Genesis, Sega CD and Master System gun games take one or two
+  Sinden light guns: the Zapper's games, such as Duck Hunt, the Menacer's and
+  the Justifier's, such as T2: The Arcade Game and Lethal Enforcers, when a
+  gun is plugged in as the game starts, and the Light Phaser's, such as
+  Operation Wolf. On a Zapper or a Light Phaser the pump is player 1's **B**
+  and the front right its **A**. A home game is known by what its file holds,
+  so a renamed file still counts. With controllers only they play as before.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** PlayStation 2 GunCon 2 games, such as Time Crisis II, play with
   one or two Sinden light guns, each aiming on its own. When a game asks you
@@ -55,8 +63,8 @@ one you install, so you only ever install the newest.
   fades in or out, and the rows below it slide to make room or close up,
   instead of popping: **Dark hours** when you set **Appearance** to
   Scheduled, or **Shortcuts use** when you switch **In-game shortcuts**. The
-  panels opened from Settings do the same when a controller or a Wi-Fi
-  network comes or goes.
+  panels opened from Settings do the same when a controller, a light gun or a
+  Wi-Fi network comes or goes.
 - **Fixed:** with the CRT aperture look, a game drawn larger than the TV
   shows it went black: Dreamcast, Naomi and Atomiswave games at Picture
   **Quality** on a 1080p TV, and vertical Naomi games at **Quality** on a 4K

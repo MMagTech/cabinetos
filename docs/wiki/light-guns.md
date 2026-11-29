@@ -58,8 +58,17 @@ plugging in one gun knocks the other off for a moment in the same way.
   beside the picture.
 - **In any other game** the gun does nothing but open the pause menu with the
   rear right button and, in most games, calibration with the D-pad held left,
-  as in the menus. The pause menu answers it as it does a pad: the D-pad moves, the trigger
-  selects, the pump goes back.
+  as in the menus. The pause menu answers it as it does a pad: the D-pad
+  moves, the trigger selects, the pump goes back.
+- **In an NES or Master System gun game** the gun is the Zapper or the Light
+  Phaser, which have only a trigger, so the pump is player 1's controller's
+  **B**, where Operation Wolf's grenade is, and the front right its **A**;
+  the rear left, a tap of the rear right and the D-pad are that controller's
+  Start, Select and D-pad. Player 1's controller keeps working beside the gun.
+- **In a Genesis or Sega CD gun game** the gun is the game's Menacer or
+  Justifier: the trigger, the pump and the front right are its three buttons
+  and the rear left its Start. Gun 1 also presses player 1's controller's
+  Start, Select and D-pad.
 - **In a PlayStation 3 gun game** started with a gun plugged in, each gun is
   a PlayStation Move: the trigger is the Move's trigger, the pump its Move
   button, the front right Cross, the rear left Start and a tap of the rear
@@ -77,14 +86,14 @@ plugging in one gun knocks the other off for a moment in the same way.
 
 ## Calibrating
 
-Open Settings, Controllers, **Light guns**, **Calibrate**, or hold
-a gun's **D-pad left for three seconds**: in the
-menus, or in a game, which pauses under the same screen. Nothing in a game
-says so; the hold is the way in. In a light-gun game the hold also starts
-re-aiming the gun (step 2 below); anywhere else it only opens the screen, at
-step 2, so hold it again there to re-aim. In a Model 2, Model 3, Chihiro, Lindbergh,
-Windows Arcade or PlayStation 3 game, which run in emulators of their own,
-the hold does nothing yet: calibrate from Settings before you start one.
+Open Settings, Controllers, **Light guns**, **Calibrate**, or hold a gun's
+**D-pad left for three seconds**: in the menus, or in a game, which pauses
+under the same screen. Nothing in a game says so; the hold is the way in. In
+a light-gun game the hold also starts re-aiming the gun (step 2 below);
+anywhere else it only opens the screen, at step 2, so hold it again there to
+re-aim. In a Model 2, Model 3, Chihiro, Lindbergh, Windows Arcade or
+PlayStation 3 game, which run in emulators of their own, the hold does
+nothing yet: calibrate from Settings before you start one.
 
 The screen shows a target in the middle and, a few seconds after it opens,
 a crosshair for each gun plugged in, in that gun's own colour, where it
@@ -118,25 +127,37 @@ the screen, can still trouble it.
 
 ## Recoil
 
-Off to start: Settings, Controllers, **Light guns**, **Recoil**. On,
-it is the same
-in every game: a tap of the trigger kicks once, and holding it keeps kicking.
+Off to start: Settings, Controllers, **Light guns**, **Recoil**. On, it is
+the same in every game: a tap of the trigger kicks once, and holding it keeps
+kicking.
 A change applies from the next light-gun game. Sinden advises against recoil
 for anyone under 18.
 
 ## Which games take a gun
 
-The light-gun arcade games that FinalBurn Neo plays, such as Operation Wolf,
-and Model 2's, Model 3's, Chihiro's, Lindbergh's and Windows Arcade's, such
-as Virtua Cop, The Lost World, The House of the Dead III and 4, take a gun,
-each gun its player's. They start while a gun is plugged in; without one
-they are greyed, *Needs a light gun*. Gun games other emulators play stay
-greyed, with a gun or without, among them every Naomi and Atomiswave gun
-game. See [Arcade](arcade.md).
+The light-gun arcade games that FinalBurn Neo, MAME 2003-Plus and MAME 0.289
+play, such as Operation Wolf and Point Blank, and Model 2's, Model 3's,
+Chihiro's, Lindbergh's and Windows Arcade's, such as Virtua Cop, The Lost
+World, The House of the Dead III and 4, take a gun, each gun its player's.
+They start while a gun is plugged in; without one they are greyed, *Needs a
+light gun*. Gun games other arcade emulators play stay greyed, with a gun or
+without, among them every Naomi and Atomiswave gun game. See
+[Arcade](arcade.md).
 
-PlayStation 3 gun games made for the PlayStation Move, such as Time Crisis:
-Razing Storm and Deadstorm Pirates, take one or two guns when one is plugged
-in as the game starts, and play with pads without one.
+Home gun games take a gun too, and are never greyed: without one they play
+with controllers, as before. The console knows them by what their files
+hold, so a renamed file still counts.
+
+- **NES:** the Zapper's games, such as Duck Hunt.
+- **Genesis and Sega CD:** the Menacer's and the Justifier's games, such as
+  T2: The Arcade Game and Lethal Enforcers, when a gun is plugged in as the
+  game starts.
+- **Master System:** the Light Phaser's games, such as Operation Wolf and
+  Wanted.
+- **PlayStation 2:** the GunCon 2's games, such as Time Crisis II.
+- **PlayStation 3:** the games made for the PlayStation Move, such as Time
+  Crisis: Razing Storm and Deadstorm Pirates, when a gun is plugged in as the
+  game starts.
 
 ## How the games look
 
@@ -144,9 +165,11 @@ in as the game starts, and play with pads without one.
 to aim by, and the picture is drawn a little smaller inside it. In a Model 2,
 Model 3, Chihiro, Lindbergh or PlayStation 3 game, which run in emulators of
 their own, the border goes over the outer edge of the picture instead; a
-Windows Arcade game draws its own, with the picture inside it. It stays until
-you leave the game, even if every gun is unplugged, so the picture never jumps
-under the other player.
+Windows Arcade game draws its own, with the picture inside it. A PlayStation 2
+gun game started with a gun plugged in is drawn inside the border; one started
+with controllers only gets it over the edge of its picture once a gun is
+plugged in. The border stays until you leave the game, even if every gun is
+unplugged, so the picture never jumps under the other player.
 
 **The picture is flat.** A [screen look](picture.md#screen-looks) that curves
 the picture, CRT geom or CRT lottes, is drawn flat in a light-gun game, its

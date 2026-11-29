@@ -44,7 +44,8 @@ status here to Built.
 - **Changing category cross-fades the rows**, about 150 ms, no movement.
   **Built.** MMagTech on the TV, 2026-09-24: good.
 - **A row that comes or goes while Settings shows glides,** and so does an
-  answer in a panel opened from it (Controllers, Wi-Fi, Add a controller):
+  answer in a panel opened from it (Controllers, Light guns, Wi-Fi, Add a
+  controller):
   the rows that stay slide to their new places, a new one fades in at its
   own, one that goes fades out where it was, and a panel grows or shrinks
   with them about its middle. The rows above a change in Settings never
@@ -183,8 +184,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   light gun is plugged in, and working as Wii Remotes does. (Built first as
   a row per gun at the end of the Controllers panel, with the guns' two
   settings as the last two rows of this section.) The rows above it never
-  move as it comes and goes, measured on 4K captures; the rows under it move
-  down one, and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
+  move as it comes and goes, measured on 4K captures; the rows under it
+  glide down one or back up, as every row that comes or goes does (above),
+  and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
   - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
     "Player 2"**, gun 1 first, then Recoil and Calibrate
     (below): the rows showing a value on the right together, the one that

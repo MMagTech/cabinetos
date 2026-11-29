@@ -344,7 +344,7 @@ run it while a light-gun game runs in an arcade board's emulator or RPCS3 on
 the same console: they find the guns by their ids, and RPCS3 by udev's mouse
 mark.
 
-**Every flag is in `frontend/src/cli.cpp`**, 150 of them plus
+**Every flag is in `frontend/src/cli.cpp`**, 152 of them plus
 `--check-option-tables` in `main.cpp`; there is no `--help`.
 `frontend/README.md` holds the build recipe and the storage tree. What it
 said about running and the flags in September 2026 is history, in
