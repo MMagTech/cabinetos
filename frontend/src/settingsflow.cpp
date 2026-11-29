@@ -615,7 +615,7 @@ void App::applySettingChoice(const screens::Result& res) {
     if (res.value == SetShortcuts) {
         shortcuts::setEnabled(settingsScreen.choiceOf(SetShortcuts) == 1);
         sound::play(sound::Cue::Move);
-        buildSettings();   // the Shortcut button row comes and goes
+        buildSettings();   // Shortcuts use comes and goes, gliding (SettingsScreen::setCategories)
     }
     if (res.value == SetAppearance) {
         const int i = settingsScreen.choiceOf(SetAppearance);
@@ -625,7 +625,7 @@ void App::applySettingChoice(const screens::Result& res) {
             look::setDark(wantDark());
         }
         sound::play(sound::Cue::Move);
-        buildSettings();   // the From and Until rows come and go
+        buildSettings();   // Dark hours comes and goes, gliding (SettingsScreen::setCategories)
     }
     if (res.value == SetColour) {
         const int i = settingsScreen.choiceOf(SetColour);

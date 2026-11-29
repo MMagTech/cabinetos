@@ -63,6 +63,7 @@ TESTS=(
     --arcade-match-test
     --arcade-tile-test
     --library-refresh-test
+    --rows-glide-test
     --screen-view-test
     --controls-test
     --netblock-test
