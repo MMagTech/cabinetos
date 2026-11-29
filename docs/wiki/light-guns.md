@@ -27,7 +27,8 @@ instead. A gun never takes a controller's place, so a gun and a controller can
 both be player 1.
 
 The top bar shows **G1** and **G2** for the guns plugged in, beside the
-controllers' **P1** and **P2**.
+controllers' **P1** and **P2**. A gun that drops out for a moment keeps its
+mark.
 
 **If your second gun does not aim at all,** plug the two into ports on
 different USB controllers, for example one on the front of the PC and one on

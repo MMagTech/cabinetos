@@ -125,6 +125,10 @@ bool playable();
 // Light guns row and its panel count and list these, so a gun that drops off
 // USB for a moment moves nothing there (App::gunsPanelRows).
 unsigned seated();
+// GUN `n`'S USB PORT while it is in its seat (seated), a drop's three seconds
+// included, when where() has none; empty for a gun not seated, or a capture's
+// made-up one. The top bar keeps each gun's mark by it (batteryrow.cpp).
+std::string seatPort(int n);
 // Whether a light-gun game on `core` plays now: a gun is there (playable)
 // and the console hands `core` one (deviceFor). arcadematch asks it of every
 // gun game (startup.cpp, setGunReady).

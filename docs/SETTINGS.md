@@ -254,7 +254,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     no battery. They come and go as the pads do (MMagTech, 2026-11-28): a
     gun plugged in fades in where it goes while the others slide aside,
     one unplugged fades out, then the rest close up, a gun's number closing
-    up with them as a pad's does. Offline and the
+    up with them as a pad's does. A gun back within 3 seconds, a USB drop,
+    was never away, so its mark stays through a drop (the light guns'
+    audit, 2026-11-29). Offline and the
     download ring, left of the row, move left past a gun as they do past a
     pad. While someone streams the guns leave the row, as the Wii Remotes
     do.

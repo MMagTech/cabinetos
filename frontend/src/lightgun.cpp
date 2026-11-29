@@ -202,6 +202,18 @@ unsigned seatedBits(const Devices& devices, const Numbering& numbers, int64_t t)
     return bits;
 }
 
+// GUN `n`'S PORT IN ITS SEAT (seatPort), as of `t`: plugged in, or gone for
+// less than a drop's kDropMs and still seated; empty otherwise. Called with
+// gLock held.
+template <typename Devices>
+std::string seatPortOf(const Devices& devices, const Numbering& numbers, int n, int64_t t) {
+    for (const auto& d : devices)
+        if (d.slot == n && d.aimFd >= 0) return d.port;
+    for (const Numbering::Away& a : numbers.away)
+        if (t - a.since < kDropMs && numbers.seats.playerOf(a.id) == n) return a.port;
+    return {};
+}
+
 // IN THE MENUS a gun is a small controller (#575 rule 4 and rule 10): the
 // trigger selects, the pump goes back, the rear left button is Start and the
 // D-pad moves. The front right and rear right buttons do nothing there.
@@ -821,6 +833,11 @@ unsigned seated() {
 
 bool playable() { return !players::streaming() && seated() != 0; }
 
+std::string seatPort(int n) {
+    std::lock_guard<std::mutex> lk(gLock);
+    return seatPortOf(gDevices, gNumbers, n, nowMs());
+}
+
 bool readyFor(const char* core) { return core && playable() && deviceFor(core) != 0; }
 
 void pretendForCapture(unsigned plugged) { gPretend = plugged & ((1u << kMaxGuns) - 1); }
@@ -969,23 +986,29 @@ int test() {
             // THERE TO PLAY WITH through a drop, and gone after it.
             struct Plugged {
                 int slot, aimFd;
+                std::string port;
             };
             Numbering g;
             const uint32_t a = in(g, "A");
             in(g, "B");
-            const std::vector<Plugged> both = {{0, 7}, {1, 9}}, two = {{1, 9}}, none;
+            const std::vector<Plugged> both = {{0, 7, "A"}, {1, 9, "B"}}, two = {{1, 9, "B"}}, none;
             const bool plugged = seatedBits(both, g, t0) == 3u;
             g.gone(a, "A", t0);
             const bool dropping = seatedBits(two, g, t0 + kDropMs - 1) == 3u;
+            const bool ports = seatPortOf(both, g, 0, t0) == "A" &&
+                               seatPortOf(two, g, 0, t0 + kDropMs - 1) == "A" &&
+                               seatPortOf(two, g, 1, t0 + kDropMs - 1) == "B" &&
+                               seatPortOf(two, g, 0, t0 + kDropMs).empty();
             const bool after = seatedBits(two, g, t0 + kDropMs) == 2u;
             const bool alone = seatedBits(none, g, t0 + kDropMs - 1) == 1u;
             g.settle(t0 + kDropMs, false);
             const bool settled = seatedBits(none, g, t0 + kDropMs) == 0u;
-            const bool aimless = seatedBits(std::vector<Plugged>{{0, -1}}, Numbering{}, t0) == 0u;
+            const bool aimless = seatedBits(std::vector<Plugged>{{0, -1, "A"}}, Numbering{}, t0) == 0u;
             check(plugged && dropping && after && alone && settled && aimless,
                   "a gun is in its seat, and there to play with, while plugged in and for a "
                   "drop's three seconds after it goes, so a drop never takes a gun game off a "
                   "list nor a gun off Settings; not after, nor with no aim");
+            check(ports, "and its port with it, so the top bar keeps its mark through a drop");
         }
         {
             Numbering g;
