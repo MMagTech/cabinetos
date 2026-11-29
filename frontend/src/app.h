@@ -2596,10 +2596,6 @@ struct App {
     // play.cpp
     void followRemotesInGame();
     void followGunsInGame();
-    // The light gun's border (#575 rule 9): its width in canvas points for a
-    // screen `dh` pixels high, and the border drawn (play.cpp).
-    float gunBorderEdge(int dh) const;
-    void drawGunBorder(float edge);
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
     // The light gun's border (#575 rule 9): its width in canvas points on a
