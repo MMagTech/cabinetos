@@ -231,6 +231,7 @@ std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quali
     const std::string data = chihiroData(saveDir);
     const std::string saves = chihiroSaves(saveDir);
     const std::string off = "0";
+    auto player2 = [&](lightgun::Button b) { return guns ? gunButton(b) : off; };
     const std::string gpu = cab::gpu::vulkan().deviceName;
     // THE CONSOLE'S SETTINGS, written whole before every start, so nothing
     // the fork kept can differ; a key left out is its own default. Names from
@@ -334,8 +335,7 @@ std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quali
         // right button), Virtua Cop 3's pedal and Ghost Squad's change on the
         // front right; no reload key, since these games reload when the gun
         // is aimed off the screen, which the fork tells them as the cabinet
-        // did. Player 2's Start and Coin on gun 2's rear buttons: a pad's
-        // number there reads player 1's pad.
+        // did.
         {"chihiro.jvs.hotd3", "trigger", gunButton(lightgun::kTrigger)},
         {"chihiro.jvs.hotd3", "body_button", gunButton(lightgun::kSecond)},
         {"chihiro.jvs.vc3", "trigger", gunButton(lightgun::kTrigger)},
@@ -346,19 +346,25 @@ std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quali
         {"chihiro.jvs.gs", "body_button", gunButton(lightgun::kSecond)},
         {"chihiro.jvs.gs", "change", gunButton(lightgun::kThird)},
         {"chihiro.jvs.gs", "reload", off},
+        // PLAYER 2, in a light-gun game: their aim from gun 2 and its buttons
+        // as gun 1's are player 1's, and Start and Coin on its rear buttons,
+        // since a pad's number there reads player 1's pad; no Card In. In any
+        // other game nothing. Each key once: the fork refuses a file that
+        // names one twice ("cannot redefine existing string").
         {"chihiro.jvs_p2", "pointer_device", guns ? gunIdentity(1) : std::string("\"\"")},
         {"chihiro.jvs_p2", "crosshair_path", "\"\""},
-        {"chihiro.jvs_p2", "start", gunButton(lightgun::kStart)},
-        {"chihiro.jvs_p2", "coin", gunButton(lightgun::kCoin)},
-        {"chihiro.jvs_p2", "hotd3_trigger", gunButton(lightgun::kTrigger)},
-        {"chihiro.jvs_p2", "hotd3_body_button", gunButton(lightgun::kSecond)},
-        {"chihiro.jvs_p2", "vc3_trigger", gunButton(lightgun::kTrigger)},
-        {"chihiro.jvs_p2", "vc3_body_button", gunButton(lightgun::kSecond)},
-        {"chihiro.jvs_p2", "vc3_pedal", gunButton(lightgun::kThird)},
+        {"chihiro.jvs_p2", "start", player2(lightgun::kStart)},
+        {"chihiro.jvs_p2", "coin", player2(lightgun::kCoin)},
+        {"chihiro.jvs_p2", "card_in", off},
+        {"chihiro.jvs_p2", "hotd3_trigger", player2(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "hotd3_body_button", player2(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "vc3_trigger", player2(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "vc3_body_button", player2(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "vc3_pedal", player2(lightgun::kThird)},
         {"chihiro.jvs_p2", "vc3_reload", off},
-        {"chihiro.jvs_p2", "gs_trigger", gunButton(lightgun::kTrigger)},
-        {"chihiro.jvs_p2", "gs_body_button", gunButton(lightgun::kSecond)},
-        {"chihiro.jvs_p2", "gs_change", gunButton(lightgun::kThird)},
+        {"chihiro.jvs_p2", "gs_trigger", player2(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "gs_body_button", player2(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "gs_change", player2(lightgun::kThird)},
         {"chihiro.jvs_p2", "gs_reload", off},
         // Crazy Taxi High Roller: Drive and Reverse on the shoulders, Jump on A.
         {"chihiro.jvs.ctx", "drive_gear", padButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)},
@@ -399,21 +405,6 @@ std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quali
         {"chihiro.jvs.gundam", "r_trigger", padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, true)},
         {"chihiro.jvs.gundam", "r_button", padButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)},
         {"chihiro.jvs.gundam", "pedal", padButton(SDL_GAMEPAD_BUTTON_SOUTH)},
-        // Player 2's controls, all for the light-gun games: nothing.
-        {"chihiro.jvs_p2", "pointer_device", "\"\""},
-        {"chihiro.jvs_p2", "start", off},
-        {"chihiro.jvs_p2", "coin", off},
-        {"chihiro.jvs_p2", "card_in", off},
-        {"chihiro.jvs_p2", "hotd3_trigger", off},
-        {"chihiro.jvs_p2", "hotd3_body_button", off},
-        {"chihiro.jvs_p2", "vc3_trigger", off},
-        {"chihiro.jvs_p2", "vc3_body_button", off},
-        {"chihiro.jvs_p2", "vc3_pedal", off},
-        {"chihiro.jvs_p2", "vc3_reload", off},
-        {"chihiro.jvs_p2", "gs_trigger", off},
-        {"chihiro.jvs_p2", "gs_body_button", off},
-        {"chihiro.jvs_p2", "gs_change", off},
-        {"chihiro.jvs_p2", "gs_reload", off},
         {"chihiro.card_reader", "enable", "true"},
     };
     for (const CardSlot& c : kCardSlots)
