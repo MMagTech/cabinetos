@@ -27,8 +27,9 @@
 // run on the result; a side drawn larger or at its own size is left as it
 // comes. RetroArch hands a look the core's picture whatever its size, and
 // crt-aperture draws black when it is larger (its scale, OutputSize over
-// InputSize floored, is 0): a Dreamcast game at Quality on a 1080p TV, or in
-// a light-gun game's border on a 4K one.
+// InputSize floored, is 0): a Dreamcast, Naomi or Atomiswave game at Quality
+// on a 1080p TV, a vertical Naomi board on a 4K one, or a Dreamcast game in a
+// light gun's border on a 4K one.
 
 #pragma once
 
