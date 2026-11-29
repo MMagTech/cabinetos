@@ -42,6 +42,12 @@ one you install, so you only ever install the newest.
   it was used in that game. One lying unused that goes to sleep, or that
   somebody switches off with its Home button, no longer pauses a game
   somebody else is playing.
+- **Changed:** in Settings, a row that appears or goes while you look now
+  fades in or out, and the rows below it slide to make room or close up,
+  instead of popping: **Dark hours** when you set **Appearance** to
+  Scheduled, or **Shortcuts use** when you switch **In-game shortcuts**. The
+  panels opened from Settings do the same when a controller or a Wi-Fi
+  network comes or goes.
 
 ## 2026.11.28 {#v2026-11-28}
 

@@ -165,6 +165,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [stop-a-download-from-its-row](2026-11-06-stop-a-download-from-its-row.md): A on the row that is filling asks "Stop downloading?", Continue focused; no other button stops a download.
 - [tailscale-own-switch](2026-11-15-tailscale-own-switch.md): Tailscale is its own switch in Network, apart from Remote Play, and runs whenever it is on; the update turns off a Tailscale whose row read Off.
 - [game-events](2026-11-15-game-events.md): the console sends what is happening in a game to one app at home, at an address the owner types and only while it is on their own network, and that app does the rest; no Discord, switches or QR code on the console.
+- [settings-rows-glide](2026-11-28-settings-rows-glide.md): a Settings row or a panel's answer that comes or goes glides as Home's rows do, what stayed sliding and what came or went fading, the rows above a change in Settings never moving and a panel growing about its middle.
 
 ### The image and updates
 

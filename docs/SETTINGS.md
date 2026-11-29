@@ -43,6 +43,14 @@ status here to Built.
   "just gray out the menu option"). **Built.**
 - **Changing category cross-fades the rows**, about 150 ms, no movement.
   **Built.** MMagTech on the TV, 2026-09-24: good.
+- **A row that comes or goes while Settings shows glides,** and so does an
+  answer in a panel opened from it (Controllers, Wi-Fi, Add a controller):
+  the rows that stay slide to their new places, a new one fades in at its
+  own, one that goes fades out where it was, and a panel grows or shrinks
+  with them about its middle. The rows above a change in Settings never
+  move. The same glide as Home's rows and the Library's tiles, for every row
+  by one rule (docs/decisions/2026-11-28-settings-rows-glide.md). They used
+  to appear and go in one frame, the rows below jumping. **Built.**
 - **No emulator settings page.** Emulator options are either covered by
   Picture quality, set once by us and never shown, or live in the pause menu
   (see below).
