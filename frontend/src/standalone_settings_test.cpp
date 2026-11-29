@@ -1,0 +1,223 @@
+// --program-settings-test: every settings file the console writes for an
+// emulator of its own holds each table once and each key once in it, in every
+// case it is written in. A program that meets a key twice refuses the whole
+// file, as xemu-chihiro did ("cannot redefine existing string", #575), or
+// keeps one of the two without a word. In a scratch root, with no program, no
+// BIOS and no screen (standalone.h, settingsTest).
+
+#include "standalone.h"
+#include "standalone_internal.h"
+
+#include "arcadematch.h"
+#include "fileio.h"
+#include "quality.h"
+#include "storage.h"
+
+#include <stdlib.h>
+
+#include <cstdio>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace cab::standalone {
+
+namespace {
+
+std::string trimmed(const std::string& s) {
+    const size_t a = s.find_first_not_of(" \t");
+    if (a == std::string::npos) return {};
+    return s.substr(a, s.find_last_not_of(" \t") - a + 1);
+}
+
+std::string text(const std::string& path) {
+    const std::vector<uint8_t> b = cab::readBytes(path);
+    return std::string(b.begin(), b.end());
+}
+
+// The first key `t` holds twice in one table, as "<table>.<key>", or the first
+// table it opens twice, as "[<table>]"; empty when there is none. An INI or
+// TOML file opens a table with `[<table>]` and holds `<key> = <value>` lines
+// in it. A YAML file's key is in the table of the keys above it at a smaller
+// indent. Blank lines, comments and a YAML list's items are no key.
+std::string twice(const std::string& t, bool yaml) {
+    std::set<std::string> seen;
+    std::vector<std::pair<size_t, std::string>> above;
+    std::string table;
+    for (size_t at = 0; at < t.size();) {
+        size_t end = t.find('\n', at);
+        if (end == std::string::npos) end = t.size();
+        const std::string raw = t.substr(at, end - at);
+        at = end + 1;
+        const size_t indent = raw.find_first_not_of(' ');
+        if (indent == std::string::npos) continue;
+        const std::string line = trimmed(raw.substr(indent));
+        if (line.empty() || line[0] == '#' || line[0] == ';') continue;
+        if (yaml) {
+            if (line == "---" || line == "..." || line.rfind("- ", 0) == 0) continue;
+            size_t colon = line.find(": ");
+            if (colon == std::string::npos && line.back() == ':') colon = line.size() - 1;
+            if (colon == std::string::npos) continue;
+            while (!above.empty() && above.back().first >= indent) above.pop_back();
+            std::string key;
+            for (const auto& a : above) key += a.second + ".";
+            key += line.substr(0, colon);
+            if (!seen.insert(key).second) return key;
+            above.push_back({indent, line.substr(0, colon)});
+        } else if (line[0] == '[') {
+            table = trimmed(line.substr(1, line.find(']') - 1));
+            if (!seen.insert("[" + table + "]").second) return "[" + table + "]";
+        } else if (const size_t eq = line.find('='); eq != std::string::npos) {
+            const std::string key = table + "." + trimmed(line.substr(0, eq));
+            if (!seen.insert(key).second) return key;
+        }
+    }
+    return {};
+}
+
+// The first `--<name>=` a command line gives twice; empty when there is none.
+std::string givenTwice(const std::vector<std::string>& args) {
+    std::set<std::string> seen;
+    for (const std::string& a : args) {
+        if (a.rfind("--", 0) != 0 || a.find('=') == std::string::npos) continue;
+        const std::string name = a.substr(0, a.find('='));
+        if (!seen.insert(name).second) return name;
+    }
+    return {};
+}
+
+}  // namespace
+
+int settingsTest() {
+    using namespace detail;
+    int failures = 0;
+    auto check = [&](bool ok, const std::string& what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what.c_str());
+        if (!ok) ++failures;
+    };
+    // A file with nothing twice, or the key or table it holds twice, by name.
+    auto once = [&](const std::string& t, bool yaml, const std::string& what) {
+        const std::string two = twice(t, yaml);
+        check(!t.empty() && two.empty(),
+              what + (t.empty() ? " was not written" : two.empty() ? "" : ": " + two + " twice"));
+    };
+
+    // ---- The check itself
+    check(twice("[a]\nx = 1\n[b]\nx = 2\n", false).empty(),
+          "a key in two tables is no key twice");
+    check(twice("[a]\nx = 1\ny = 2\nx = 3\n", false) == "a.x",
+          "a table holding a key twice is found, as xemu-chihiro's player 2 was");
+    check(twice("[a]\nx = 1\n[b]\n[a]\n", false) == "[a]", "and a table opened twice");
+    check(twice("A:\n  x: 1\nB:\n  x: 2\n", true).empty() &&
+              twice("A:\n  x: 1\nB:\n  y: 2\nA:\n  z: 3\n", true) == "A" &&
+              twice("A:\n  x: 1\n  B:\n    x: 2\n  x: 3\n", true) == "A.x",
+          "and in YAML by its indent");
+
+    char made[] = "/tmp/cabinetos-program-settings-XXXXXX";
+    if (!mkdtemp(made)) {
+        std::fprintf(stderr, "[program settings] could not make a scratch root\n");
+        return 1;
+    }
+    const std::string root = made;
+    setenv("CABINETOS_DRIVES", (root + "/drives").c_str(), 1);
+    storage::setRoot(root);
+    std::string serr;
+    if (!storage::ensureTree(&serr)) {
+        std::fprintf(stderr, "[program settings] scratch root unusable: %s\n", serr.c_str());
+        return 1;
+    }
+    const std::string save = root + "/saves/1 - Test";
+    // Every file is written as the console writes it before a start: at each
+    // picture quality, for one player and for four, in a light-gun game and in
+    // any other. A light-gun game's program is handed both guns whether one
+    // gun or two is plugged in (App::startStandalone), and an arcade one does
+    // not start with none (#575 rule 8, lightgun.h), so with the guns and
+    // without them are every case its settings are written in.
+    const quality::Level levels[] = {quality::Level::Performance, quality::Level::Balanced,
+                                     quality::Level::Quality};
+    for (const quality::Level level : levels) {
+        const std::string at = std::string(" at ") + quality::levelWord(level);
+        for (const bool guns : {false, true}) {
+            const std::string with = guns ? ", with the guns," : ", with no gun,";
+            std::string err;
+
+            // ---- Chihiro: xemu-chihiro's xemu.toml
+            once(chihiroSettings(*find("xemu-chihiro"), save, level, guns), false,
+                 "xemu-chihiro's xemu.toml" + with + at);
+
+            for (const int players : {1, 4}) {
+                const std::string who = with + " for " + std::to_string(players) + " player(s)" + at;
+
+                // ---- Lindbergh: Linux Loader's settings and controls
+                const Emulator& ll = *find("linuxloader");
+                check(prepareLindbergh(ll, save, players, level, guns, &err),
+                      "Linux Loader's settings are written" + who);
+                once(text(home(ll) + "/run/linuxloader.ini"), false,
+                     "Linux Loader's linuxloader.ini" + who);
+                once(text(home(ll) + "/run/controls.ini"), false,
+                     "Linux Loader's controls.ini" + who);
+
+                // ---- Model 2 and Model 3: sm2-emu's and Supermodel's settings
+                const Emulator& m2 = *find("sm2emu");
+                check(prepareSm2emu(m2, save, players, level, guns, &err),
+                      "sm2-emu's settings are written" + who);
+                once(text(save + "/config/sm2-emu.ini"), false, "sm2-emu's sm2-emu.ini" + who);
+                const Emulator& m3 = *find("supermodel");
+                check(prepareSupermodel(m3, "/nowhere/lostwsga.zip", save, players, level, guns,
+                                        &err),
+                      "Supermodel's settings are written" + who);
+                once(text(home(m3) + "/Config/Supermodel.ini"), false,
+                     "Supermodel's Supermodel.ini" + who);
+
+                // ---- PlayStation 3: RPCS3's settings, its folders and its controls,
+                // with its system software installed
+                const Emulator& ps3 = *find("rpcs3");
+                const std::string config = home(ps3) + "/rpcs3";
+                cab::writeBytes(config + "/dev_flash/.cabinetos-firmware", std::string("there\n"));
+                storage::makeDirs(root + "/cache/1 - Game");
+                bool missing = false;
+                check(prepareRpcs3(ps3, root + "/cache/1 - Game", save, "Test", "A Game", players,
+                                   level, guns, &missing, &err),
+                      "RPCS3's settings are written" + who);
+                once(text(config + "/config.yml"), true, "RPCS3's config.yml" + who);
+                once(text(config + "/vfs.yml"), true, "RPCS3's vfs.yml" + who);
+                once(text(config + "/input_configs/global/Default.yml"), true,
+                     "RPCS3's Default.yml" + who);
+                once(text(config + "/GuiConfigs/CurrentSettings.ini"), false,
+                     "RPCS3's CurrentSettings.ini" + who);
+            }
+
+            // ---- Windows arcade boards: windowsarcadeloader's layer, for a game
+            // with a size and a scale among its picture options, as the
+            // catalogue gives them
+            arcadematch::WindowsGame game;
+            game.known = true;
+            game.prefix = "full";
+            game.runner = "GE-Proton10-25-x86_64";
+            arcadematch::WindowsOption size, scale;
+            size.key = "TP_RESOLUTION";
+            size.def = "1280x720";
+            size.choices = {"1280x720", "1920x1080", "3840x2160"};
+            scale.key = "TP_RENDER_SCALE";
+            scale.def = "1";
+            scale.min = 1;
+            scale.max = 4;
+            game.options = {size, scale};
+            once(windowsLayer(*find("windowsarcadeloader"), game, level, guns), true,
+                 "windowsarcadeloader's layer.yaml" + with + at);
+        }
+
+        // ---- Xbox 360: Edge's settings, all on its command line
+        std::vector<std::string> args = {"xenia_edge"};
+        xeniaArgs(args, home(*find("xenia")), save, root + "/xenia.log", level, "/games/game.iso");
+        const std::string two = givenTwice(args);
+        check(args.size() > 20 && two.empty(),
+              "Edge's command line" + at + (two.empty() ? "" : ": " + two + " twice"));
+    }
+
+    std::printf("%s\n", failures ? "program-settings test FAILED" : "program-settings test passed");
+    return failures ? 1 : 0;
+}
+
+}  // namespace cab::standalone

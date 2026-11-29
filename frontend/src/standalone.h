@@ -253,6 +253,10 @@ bool offPicture(float u, float v);
 // --program-gun-test: what each program's settings say of the guns, and the
 // sticks' arithmetic, with no gun and no program (standalone_guns_test.cpp).
 int gunTest();
+// --program-settings-test: each settings file written for a program holds
+// each table once and each key once in it, in every case it is written in
+// (standalone_settings_test.cpp).
+int settingsTest();
 
 // The emulator for a catalog core name, or nullptr for an ordinary core.
 const Emulator* find(const std::string& core);

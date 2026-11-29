@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -126,6 +127,37 @@ int gunTest() {
           "each of a gun's buttons by the fork's number for that pointer button");
     check(chihiroGunIdentity(0) == "vidpid:1209:cab2" && chihiroGunIdentity(1) == "vidpid:1209:cab3",
           "and each player's gun named by the virtual gun's own ids, as the fork names it");
+    {
+        // Player 2's table in xemu.toml as it is written, its `key = value`
+        // lines.
+        const Emulator& chihiro = *find("xemu-chihiro");
+        auto player2 = [&](bool guns) {
+            const std::string t =
+                chihiroSettings(chihiro, home(chihiro) + "/gun-test-save", quality::Level{}, guns);
+            const std::string head = "[chihiro.jvs_p2]\n";
+            const size_t at = t.find(head);
+            if (at == std::string::npos) return std::string();
+            const size_t from = at + head.size(), to = t.find("\n[", from);
+            return t.substr(from, to == std::string::npos ? std::string::npos : to + 1 - from);
+        };
+        const std::string with = player2(true);
+        check(has(with, "pointer_device = \"vidpid:1209:cab3\"") && has(with, "start = 1002") &&
+                  has(with, "coin = 1006") && has(with, "vc3_trigger = 1001") &&
+                  has(with, "gs_change = 1007") && has(with, "card_in = 0"),
+              "in a light-gun game player 2 aims with gun 2 and plays its buttons, Start and Coin "
+              "on its rear ones, with no Card In");
+        const std::string without = player2(false);
+        bool nothing = !without.empty();
+        for (size_t at = 0; at < without.size();) {
+            const size_t end = std::min(without.find('\n', at), without.size());
+            const std::string line = without.substr(at, end - at);
+            at = end + 1;
+            const size_t eq = line.find(" = ");
+            if (eq != std::string::npos && line.substr(eq + 3) != "0" && line.substr(eq + 3) != "\"\"")
+                nothing = false;
+        }
+        check(nothing, "and in any other game player 2 plays nothing");
+    }
 
     // ---- Windows arcade boards: windowsarcadeloader's layer
     check(takesGuns("windowsarcadeloader") && find("windowsarcadeloader")->guns == Guns::Virtual &&

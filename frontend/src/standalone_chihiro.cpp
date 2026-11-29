@@ -223,55 +223,13 @@ struct Setting {
 
 }  // namespace
 
-bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
-                    quality::Level level, bool guns, bool* missing, std::string* err) {
+std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quality::Level level,
+                            bool guns) {
     const std::string dir = home(e);
     const std::string bios = dir + "/bios";
-    storage::makeDirs(bios);
-    // THE BOARD'S FILES AND THE NETWORK BOARD'S FIRMWARE, for every game, or
-    // it is refused with "No <folder> BIOS on the server" (the row's `needs`):
-    // without the first the board does not start, and without the second
-    // OutRun 2 Special Tours stops on the board's "Error 14: Network firmware
-    // version does not fulfill the game spec" (seen on the A9, 2026-11-25),
-    // as Gundam would. Only the firmware's version is read, at start-up;
-    // nothing goes online (net and chihiro.link below).
-    const std::string board = zipHolding(kBoard[0].name);
-    const std::string netZip = zipHolding(kNetFirmware.name);
-    std::string why;
-    if (board.empty() || netZip.empty() ||
-        !takeOut(board, std::vector<BoardFile>(std::begin(kBoard), std::end(kBoard)), bios,
-                 &why) ||
-        !takeOut(netZip, {kNetFirmware}, bios, &why)) {
-        if (board.empty()) why = "no zip in bios/ holds chihiro_xbox_bios.bin";
-        else if (netZip.empty()) why = "no zip in bios/ holds ver1305.bin";
-        std::fprintf(stderr, "[chihiro] the board's files are not here: %s\n", why.c_str());
-        *missing = true;
-        return false;
-    }
     const std::string net = bios + "/" + kNetFirmware.name;
-
-    // ITS DATA FOLDER, this person's for the game: the save folder, cards in
-    // it, and the shared shader caches linked in.
     const std::string data = chihiroData(saveDir);
     const std::string saves = chihiroSaves(saveDir);
-    const std::string shaders = dir + "/shaders";
-    storage::makeDirs(saves);
-    storage::makeDirs(shaders + "/vk_shader_cache");
-    storage::makeDirs(shaders + "/shader_seeds");
-    if (!placeLink("saves", data + "/cards") ||
-        !placeLink(shaders + "/vk_shader_cache", data + "/vk_shader_cache") ||
-        !placeLink(shaders + "/shader_seeds", data + "/shader_seeds")) {
-        *err = "could not link xemu-chihiro's cards and shader caches in " + data;
-        return false;
-    }
-    // EACH PLAYER'S CONTROLLER, BY NAME, and nothing else, as for xemu.
-    std::string db;
-    for (int p = 0; p < cab::vpad::kMaxPlayers; ++p) db += cab::vpad::sdlMapping(p) + "\n";
-    if (!writeFile(dir + "/gamecontrollerdb.txt", db)) {
-        *err = "could not write xemu-chihiro's controller list";
-        return false;
-    }
-
     const std::string off = "0";
     const std::string gpu = cab::gpu::vulkan().deviceName;
     // THE CONSOLE'S SETTINGS, written whole before every start, so nothing
@@ -473,7 +431,57 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         for (const Setting& x : s)
             if (table == x.table) t += std::string(x.key) + " = " + x.value + "\n";
     }
-    if (!writeFile(saveDir + "/xemu.toml", t)) {
+    return t;
+}
+
+bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
+                    quality::Level level, bool guns, bool* missing, std::string* err) {
+    const std::string dir = home(e);
+    const std::string bios = dir + "/bios";
+    storage::makeDirs(bios);
+    // THE BOARD'S FILES AND THE NETWORK BOARD'S FIRMWARE, for every game, or
+    // it is refused with "No <folder> BIOS on the server" (the row's `needs`):
+    // without the first the board does not start, and without the second
+    // OutRun 2 Special Tours stops on the board's "Error 14: Network firmware
+    // version does not fulfill the game spec" (seen on the A9, 2026-11-25),
+    // as Gundam would. Only the firmware's version is read, at start-up;
+    // nothing goes online (net and chihiro.link in chihiroSettings).
+    const std::string board = zipHolding(kBoard[0].name);
+    const std::string netZip = zipHolding(kNetFirmware.name);
+    std::string why;
+    if (board.empty() || netZip.empty() ||
+        !takeOut(board, std::vector<BoardFile>(std::begin(kBoard), std::end(kBoard)), bios,
+                 &why) ||
+        !takeOut(netZip, {kNetFirmware}, bios, &why)) {
+        if (board.empty()) why = "no zip in bios/ holds chihiro_xbox_bios.bin";
+        else if (netZip.empty()) why = "no zip in bios/ holds ver1305.bin";
+        std::fprintf(stderr, "[chihiro] the board's files are not here: %s\n", why.c_str());
+        *missing = true;
+        return false;
+    }
+
+    // ITS DATA FOLDER, this person's for the game: the save folder, cards in
+    // it, and the shared shader caches linked in.
+    const std::string data = chihiroData(saveDir);
+    const std::string saves = chihiroSaves(saveDir);
+    const std::string shaders = dir + "/shaders";
+    storage::makeDirs(saves);
+    storage::makeDirs(shaders + "/vk_shader_cache");
+    storage::makeDirs(shaders + "/shader_seeds");
+    if (!placeLink("saves", data + "/cards") ||
+        !placeLink(shaders + "/vk_shader_cache", data + "/vk_shader_cache") ||
+        !placeLink(shaders + "/shader_seeds", data + "/shader_seeds")) {
+        *err = "could not link xemu-chihiro's cards and shader caches in " + data;
+        return false;
+    }
+    // EACH PLAYER'S CONTROLLER, BY NAME, and nothing else, as for xemu.
+    std::string db;
+    for (int p = 0; p < cab::vpad::kMaxPlayers; ++p) db += cab::vpad::sdlMapping(p) + "\n";
+    if (!writeFile(dir + "/gamecontrollerdb.txt", db)) {
+        *err = "could not write xemu-chihiro's controller list";
+        return false;
+    }
+    if (!writeFile(saveDir + "/xemu.toml", chihiroSettings(e, saveDir, level, guns))) {
         *err = "could not write xemu-chihiro's settings in " + saveDir;
         return false;
     }
