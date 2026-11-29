@@ -71,7 +71,8 @@ struct Api {
 } gApi;
 
 // THE GUN'S BUTTONS CROSS THE WIRE AS lightgun.h HAS THEM, which is the order
-// frontend/ps2/CabinetPS2Host.h's kGun bits are written in.
+// frontend/ps2/CabinetPS2Host.h writes its gun's bits in, kGunTrigger to
+// kGunRight.
 static_assert(lightgun::kTrigger == 1u << 0 && lightgun::kSecond == 1u << 1 &&
                   lightgun::kThird == 1u << 2 && lightgun::kStart == 1u << 3 &&
                   lightgun::kCoin == 1u << 4 && lightgun::kUp == 1u << 5 &&
