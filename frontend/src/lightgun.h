@@ -422,8 +422,8 @@ Where where(int n);
 
 // WHETHER SINDEN'S SOFTWARE AIMS THE GUN whose USB device is `usb` (Where::usb)
 // now: a gun's aim is wanted and its copy streams from the gun's camera, as
-// gunaim.h finds it; never while no aim is wanted, a copy run for the gun's
-// buttons as it comes included.
+// gunaim.h finds it; never while no aim is wanted, a copy run to load the
+// gun's settings included.
 // The gun reports its aim only as Sinden's software writes it, so while
 // nothing does, what it last reported is old, from the last game or from
 // before the console started. A gun not aimed reads at the screen's edge
@@ -436,8 +436,8 @@ void setAimed(const std::string& usb, bool aimed);
 
 // THE RECOIL SWITCH (#575 rule 14), in Settings: saved as "lightgun_recoil" in
 // settings.json, "off" unless it says "on". The console does not kick the gun:
-// Sinden's software does, set at its start, and the gun keeps what it was
-// last set to until its next copy starts or it loses power. Sinden's
+// the gun kicks itself as Sinden's software set it at its start, and keeps
+// that until its next copy starts or it loses power. Sinden's
 // launcher (system_files/usr/libexec/cabinetos-sinden) reads this word for
 // each gun's copy as it starts, and setRecoil has each gun's copy run again
 // to load it (gunaim::settingsChanged), so a change reaches the guns in a few
