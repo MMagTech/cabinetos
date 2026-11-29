@@ -65,7 +65,7 @@ void App::pressGunRow(int row) {
 }
 
 void App::openGunsPanelAt(int focus) {
-    if (lightgun::seated() == 0) return;   // none to show; its row says None
+    if (lightgun::seated() == 0) return;   // its row has gone with the last gun
     std::vector<std::string> names, values;
     gunsPanelRows(&names, &values);
     const int recoilAt = static_cast<int>(gunsShown.size());
@@ -95,7 +95,7 @@ void App::openGunsPanelAt(int focus) {
 // out, a swap, and the dot on the gun last pressed; a drop's three seconds
 // change nothing (lightgun::seated). Focus stays on the gun it was on, or the
 // setting, since both gun rows read "Light gun". With no gun left it closes,
-// onto its row in Settings, which stays.
+// as its row in Settings goes.
 void App::followGunsPanel() {
     if (!choiceScreen.isOpen() || choiceScreen.title() != "Light guns" ||
         here() != Screen::Settings)

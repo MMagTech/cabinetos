@@ -50,9 +50,14 @@ void SettingsScreen::setCategories(std::vector<SettingsCategory> cats) {
     cats_ = std::move(cats);
     if (cats_.empty()) { cat_ = 0; row_ = -1; return; }
     cat_ = std::clamp(cat_, 0, static_cast<int>(cats_.size()) - 1);
+    bool kept = false;
     if (id != 0)
         for (int r = 0; r < static_cast<int>(cats_[cat_].rows.size()); ++r)
-            if (cats_[cat_].rows[r].id == id) row_ = r;
+            if (cats_[cat_].rows[r].id == id) {
+                row_ = r;
+                kept = true;
+            }
+    if (id != 0 && !kept && row_ >= 0) row_ = nearestFocusable(cat_, row_);
     if (row_ >= 0 && !focusable(cat_, row_)) row_ = firstFocusable(cat_);
 }
 
@@ -112,6 +117,16 @@ int SettingsScreen::choiceOf(int id) const {
 int SettingsScreen::firstFocusable(int cat) const {
     if (cat < 0 || cat >= static_cast<int>(cats_.size())) return -1;
     for (int i = 0; i < static_cast<int>(cats_[cat].rows.size()); ++i)
+        if (focusable(cat, i)) return i;
+    return -1;
+}
+
+int SettingsScreen::nearestFocusable(int cat, int row) const {
+    if (cat < 0 || cat >= static_cast<int>(cats_.size())) return -1;
+    const int n = static_cast<int>(cats_[cat].rows.size());
+    for (int i = std::clamp(row, 0, n); i < n; ++i)
+        if (focusable(cat, i)) return i;
+    for (int i = std::min(row, n) - 1; i >= 0; --i)
         if (focusable(cat, i)) return i;
     return -1;
 }

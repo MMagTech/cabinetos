@@ -171,23 +171,24 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   Bluetooth pad, with "Forget <name>?" and Cancel focused. No PIN. A lone
   wired pad has nothing to press.
 - **Light guns: one row, "2 connected", opening a panel, under Wii
-  Remotes** (#575 rules 2 and 11; MMagTech, 2026-11-28), once a Sinden
+  Remotes** (#575 rules 2 and 11; MMagTech, 2026-11-28), only while a Sinden
   light gun is plugged in, and working as Wii Remotes does. (Built first as
   a row per gun at the end of the Controllers panel, with the guns' two
   settings as the last two rows of this section.) The rows above it never
-  move as it comes, measured on 4K captures; the rows under it move
+  move as it comes and goes, measured on 4K captures; the rows under it move
   down one, and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
-  It then stays until Settings is left, reading "None" with no gun, and a
-  gun back within 3 seconds, a USB drop, is still counted: a gun dropping
-  off took the row from under the focus, which stayed on the row that took
-  its place (the light guns' audit, finding 12, 2026-11-29). Pressed with no
-  gun it has nothing to open. **Built; not judged on the TV.**
+  A gun back within 3 seconds, a USB drop, is still counted, so a drop moves
+  nothing; a gun unplugged takes the row away after them, and focus on it
+  passes to the row that takes its place, or to the one above it when none
+  follows, never to the top: a drop took the row from under the focus,
+  which stayed on the row that took its place as the gun came back (the
+  light guns' audit, finding 12, 2026-11-29). **Built; not judged on the TV.**
   - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
     "Player 2"**, gun 1 first, then Recoil and Calibrate
     (below): the rows showing a value on the right together, the one that
     opens a screen last (MMagTech on the TV, 2026-11-28). It follows the guns while it is open, focus staying on
-    its gun, a drop's 3 seconds changing nothing, and closes onto its row
-    when the last one is unplugged.
+    its gun, a drop's 3 seconds changing nothing, and closes when the last
+    one is unplugged, as its row goes.
   - **The guns are numbered as the pads are**, by the same rules above
     (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the
     order they came, so a lone gun is player 1; during a game a gun that
@@ -284,7 +285,7 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   2026-09-27: match Cabinet). One switch for the console, every pad and
   every system with motors: N64's Rumble Pak, PlayStation's DualShock (PS1
   and PS2), GameCube, Dreamcast's Puru Puru Pack, Game Boy rumble carts.
-  Below Wii Remotes, and Light guns once a gun is in, above In-game
+  Below Wii Remotes, and Light guns while a gun is in, above In-game
   shortcuts. Motors stop in the pause
   menu, while a state loads, during rewind and when the game ends; every
   send lasts 250 ms and is renewed while it holds, so a crash cannot leave

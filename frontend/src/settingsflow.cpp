@@ -100,7 +100,6 @@ void App::buildSettings() {
         const std::vector<players::Pad> pads = players::connected();
         settingsPadsSeen = players::generation();
         settingsGunsSeen = lightgun::seated();
-        settingsKeepsGuns = settingsKeepsGuns || settingsGunsSeen != 0;
         rows.push_back({K::Action, SetPads, "Controllers", "",
                         pads.empty() ? "None" : std::to_string(pads.size()) + " connected"});
         // REAL WII REMOTES (#200, PROJECT.md question 35): pair one once,
@@ -116,21 +115,19 @@ void App::buildSettings() {
         // LIGHT GUNS (#575 rules 2 and 11, MMagTech 2026-11-28): ONE ROW,
         // under Wii Remotes and working as it does, opening a panel of its
         // own: each gun plugged in with its player, Recoil
-        // and Calibrate (gunpanel.cpp). Once a gun is plugged in, since
-        // nothing in it means anything without one; the count is the guns in
-        // their seats, a drop's three seconds included, the gun rows the
-        // panel lists. The rows above it never move as it comes (frame.cpp
-        // rebuilds the rows then), and a row below it keeps focus as it
-        // moves down (SettingsScreen::setCategories). AND IT STAYS until
-        // Settings is left, "None" with no gun: a gun dropping off USB, or
-        // unplugged, took the row from under the focus, which went to the
-        // row that took its place and stayed there as the gun came back (the
-        // gun audit's finding 12). Pressed with none, it has nothing to open.
-        if (settingsKeepsGuns)
+        // and Calibrate (gunpanel.cpp). Only while a gun is in its seat
+        // (lightgun::seated), since nothing in it means anything without
+        // one; the count is the guns, the gun rows the panel lists. A gun
+        // back within a drop's three seconds was never away, so a drop moves
+        // nothing here; a gun unplugged takes the row away after them. The
+        // rows above it never move as it comes and goes (frame.cpp rebuilds
+        // the rows then), a row below it keeps focus as it moves down or up,
+        // and focus on the row itself as it goes passes to the row that
+        // takes its place (SettingsScreen::setCategories), never to the top
+        // (the gun audit's finding 12).
+        if (settingsGunsSeen != 0)
             rows.push_back({K::Action, SetLightGuns, "Light guns", "",
-                            settingsGunsSeen == 0
-                                ? "None"
-                                : std::to_string(std::popcount(settingsGunsSeen)) + " connected"});
+                            std::to_string(std::popcount(settingsGunsSeen)) + " connected"});
         // RUMBLE, on by default, for every pad and every system with
         // motors: one switch, as Cabinet had it (rumble.h, #149). Above
         // the shortcuts so their button row stays under its own switch.
@@ -562,12 +559,8 @@ void App::applySetting(const screens::Result& res) {
         sound::play(sound::Cue::Activate);
         openWiiPanel();
     } else if (res.value == SetLightGuns) {
-        if (lightgun::seated() == 0) {
-            sound::play(sound::Cue::Edge);
-        } else {
-            sound::play(sound::Cue::Activate);
-            openGunsPanelAt(0);
-        }
+        sound::play(sound::Cue::Activate);
+        openGunsPanelAt(0);
     } else if (res.value == SetShortcutButton) {
         // The pad that pressed A, which the row already names.
         const std::vector<players::Pad> pads = players::connected();

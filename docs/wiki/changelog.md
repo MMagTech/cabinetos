@@ -19,7 +19,7 @@ one you install, so you only ever install the newest.
   settings as Start held on a controller does; a tap of the rear right puts
   in a coin, and holding it a second opens the pause menu, in any game. Hold
   the D-pad left three seconds to calibrate a gun. In the menus the D-pad
-  moves, the trigger selects and the pump goes back. Once a gun is in,
+  moves, the trigger selects and the pump goes back. While a gun is in,
   Settings, Controllers has a **Light guns** row: each gun with its player,
   where **Make player N** swaps the two, **Calibrate** and
   **Recoil**, off to start. The top bar shows G1 and G2 for the guns plugged

@@ -4,6 +4,7 @@
 #include "libretro.h"
 #include "players.h"
 #include "prefs.h"
+#include "settings.h"
 #include "storage.h"
 
 #include <SDL3/SDL.h>
@@ -1458,6 +1459,39 @@ int test() {
             gDevInput = "/dev/input";
             std::filesystem::remove_all(root, ec);
         }
+    }
+
+    // ---- Settings, Controllers' Light guns row going with focus on it (the
+    // light guns' audit, finding 12): focus to the row that takes its place,
+    // or the one above it when none follows; never to the top.
+    {
+        using Kind = screens::SettingsRow::Kind;
+        auto controllers = [](bool guns, bool after) {
+            screens::SettingsCategory c;
+            c.name = "Controllers";
+            c.rows = {{Kind::Action, 1, "Controllers", "", ""}, {Kind::Action, 2, "Wii Remotes", "", ""}};
+            if (guns) c.rows.push_back({Kind::Action, 3, "Light guns", "", "1 connected"});
+            if (after) c.rows.push_back({Kind::Action, 4, "Rumble", "", "On"});
+            return std::vector<screens::SettingsCategory>{c};
+        };
+        auto focused = [](screens::SettingsScreen& s) { return s.key(screens::Nav::Activate).value; };
+        screens::SettingsScreen s;
+        s.setCategories(controllers(true, true));
+        s.focusSetting(3, true);
+        const bool onRow = focused(s) == 3;
+        s.setCategories(controllers(false, true));
+        const bool toBelow = focused(s) == 4;
+        s.setCategories(controllers(true, true));
+        const bool stays = focused(s) == 4;
+        screens::SettingsScreen last;
+        last.setCategories(controllers(true, false));
+        last.focusSetting(3, true);
+        last.setCategories(controllers(false, false));
+        const bool toAbove = focused(last) == 2;
+        check(onRow && toBelow && stays && toAbove,
+              "Settings' Light guns row going with focus on it gives focus to the row that takes "
+              "its place, or the one above when none follows, never the top; and the row coming "
+              "back leaves focus where it is");
     }
 
     // ---- Which emulators get a gun

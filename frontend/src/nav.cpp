@@ -55,9 +55,7 @@ void App::goToDestination(int d) {
         stack.push_back(Screen::LinkUp);
     } else if (d == BarSettings) {
         // Rebuilt on every visit: the drives, the network and the account
-        // are read fresh, never remembered. The Light guns row too: kept
-        // with no gun only for the visit a gun was in.
-        settingsKeepsGuns = false;
+        // are read fresh, never remembered.
         buildSettings();
         askNetwork();
         askWifi();
