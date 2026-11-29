@@ -737,7 +737,7 @@ std::optional<int> App::startDeveloperLaunch() {
             const std::string slug = ending == ".sms" ? "sms" : ending == ".gg" ? "gamegear" : "genesis";
             const lightgun::Takes guns = lightgun::takes(name, slug, lightgun::plugged() != 0);
             const bool gunGame = guns.device && (arcadematch::byName(zip, false).gun ||
-                                                 lightgun::listedGunGame(slug, romPath));
+                                                 lightgun::homeGame(slug, romPath, 0).listed());
             core.setGuns(guns, gunGame, lightgun::plugged(), lightgun::startAndCoinOnPad(name));
             session.gunDevice = gunGame ? guns.device : 0;
             session.gunsByCore = guns.corePorts != 0;

@@ -72,6 +72,7 @@ constexpr Credit kCredits[] = {
     {"SDL_GameControllerDB", "The controller list \xC2\xB7 zlib"},
     {"GameTDB", "Wii and Wii U pads \xC2\xB7 Its own terms"},
     {"Batocera's game list", "Home light-gun games \xC2\xB7 MIT"},
+    {"libretro-database", "Home light-gun games \xC2\xB7 CC BY-SA 4.0"},
     // Not an open licence: Sinden Technology's own (License.txt, beside its
     // software in /usr/lib/cabinetos/sinden), shipped by its permission.
     {"Sinden Lightgun software", "Light guns, Sinden Technology \xC2\xB7 Its own terms"},

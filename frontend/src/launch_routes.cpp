@@ -210,15 +210,13 @@ static bool pickArcade(LaunchJob& job, const std::string& fileName, const arcade
 // RomM lists nothing inside, by the ID its boot.id carries; one with none is
 // no image at all.
 //
-// A HOME GAME ON THE CONSOLE'S OWN LIGHT-GUN LIST, a Master System Light
-// Phaser game, is known here, by its ROM on the disk (#575,
-// lightgun::listedGunGame).
+// A HOME GAME THAT TAKES A LIGHT GUN is known here, by what the file it is
+// handed holds (#575, lightgun_games.h).
 static void finish(LaunchJob& job, romm::Client& client, const storage::User& user) {
     if (cancelled(job)) return;
-    if (!job.arcade && lightgun::listedGunGame(job.platformSlug, job.romPath)) {
-        job.lightGunGame = true;
-        std::fprintf(stderr, "[launch] %s is a light-gun game, by its ROM\n",
-                     baseName(job.romPath).c_str());
+    if (!job.arcade) {
+        job.homeGun = lightgun::homeGame(job.platformSlug, job.romPath, job.romId);
+        job.lightGunGame = job.homeGun.listed();
     }
     if (job.arcade && !job.arcadePicked && endsWithNoCase(job.romPath, ".bin")) {
         const std::string file = baseName(job.romPath);

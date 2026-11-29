@@ -198,10 +198,9 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     // pressed Play. See catalog::coreFileName.
     job.corePath = coreDir + "/" + catalog::coreFileName(cov.core);
     job.arcade = cov.arcade;
-    // A HOME LIGHT-GUN GAME by Batocera's list (lightgun_games.h); an arcade
-    // game's is the arcade lists', set with its pick (pickArcade).
-    job.lightGunGame = !cov.arcade && lightgun::homeGame(game.platformSlug, game.name, game.fsName);
     job.arcadePicked = false;
+    job.lightGunGame = false;
+    job.homeGun = {};
     job.coreChanged = false;
     job.romPath.clear();
     job.discs.clear();

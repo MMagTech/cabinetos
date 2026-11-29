@@ -338,13 +338,21 @@ no statement of its own; GameTDB's FAQ describes all its databases as "for
 anyone to use in any game-related project". It decides which Wii U games play
 on an ordinary pad (open question 36).
 
-**Batocera's game list** (`resources/gamesdb.xml` in
-github.com/batocera-linux/batocera-emulationstation, MIT) is carried as data:
-`/usr/share/cabinetos/light-gun-games.txt`, the home games it marks as taking
-a light gun, for each system whose emulator knows none of its own, made by
-`tools/light-gun-games.py` and pinned in `frontend/data/` with the commit in
-its first line; its licence is `licences/batocera-gamesdb.txt`. It decides
-which home games the Sinden guns go into (#575).
+**The home light-gun list**, `/usr/share/cabinetos/light-gun-games.txt`, is
+made by `tools/light-gun-games.py` from three sources, each read at the commit
+its first lines name, and kept in `frontend/data/`. Which games take a gun
+comes from **Batocera's list of games** (the `resources/gamesdb.xml` of
+github.com/batocera-linux/batocera-emulationstation, MIT, its text in
+`licences/batocera-gamesdb.txt`), with the games it misses and less the ones
+it has wrong, each with its source, in `frontend/data/light-gun-games-checked.txt`.
+Each release's name, CRC and product code come from **libretro-database**'s
+copies of No-Intro's and Redump's databases (github.com/libretro/libretro-database,
+`metadat/no-intro` and `metadat/redump`, CC BY-SA 4.0, its text in
+`licences/libretro-database.txt`), so the list itself is shared under CC BY-SA
+4.0 as well; the console's code that reads it is not, being no adaptation of
+it. The NES's CRCs come from **MAME's NES software list** (`hash/nes.xml` of
+github.com/mamedev/mame, CC0). It decides which home games get a light gun
+(#575, docs/decisions/2026-11-28-home-light-gun-games-by-fingerprint.md).
 
 **RPCS3's per-game settings database** (api.rpcs3.net, kept by the RPCS3
 team) is carried as data: `/usr/lib/cabinetos/rpcs3/config_database.dat`, a

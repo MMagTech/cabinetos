@@ -182,14 +182,15 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 // One of two ways, and nothing for a core the console hands no gun yet:
 struct Takes {
     // THE CONSOLE PUTS THE GUN IN: in a light-gun game a list names (the
-    // arcade lists, listedGunGame), each gun plugged in goes into its player's
-    // port as this device, gun 1 in port 1 and gun 2 in port 2
-    // (Core::setGuns). libretro's light gun on FinalBurn Neo; the pad's own
-    // on both MAMEs, which read the gun beside the pad of the same port once
-    // an option says so (coreOptions); Genesis Plus GX on a Master System,
-    // whose Light Phaser the core never picks itself; and PCSX2, no libretro
-    // core, whose gun is the GunCon 2 in the gun's USB port (ps2.h), for
-    // which libretro's light gun stands only as "this emulator takes a gun".
+    // arcade lists, or the home list, lightgun_games.h), each gun plugged in
+    // goes into its player's port as this device, gun 1 in port 1 and gun 2
+    // in port 2 (Core::setGuns). libretro's light gun on FinalBurn Neo; the
+    // pad's own on both MAMEs, which read the gun beside the pad of the same
+    // port once an option says so (coreOptions); Genesis Plus GX on a Master
+    // System, whose Light Phaser the core never picks itself; and PCSX2, no
+    // libretro core, whose gun is the GunCon 2 in the gun's USB port (ps2.h),
+    // for which libretro's light gun stands only as "this emulator takes a
+    // gun".
     unsigned device = 0;
     // THE CORE PUTS THE GUN IN, per game, from what it knows of the game:
     // these ports, one bit each, are left to it, told `autoDevice`, its own
@@ -215,13 +216,6 @@ struct Takes {
 // Plus GX's own gun takes player 2's pad port, so on a Genesis or Sega CD the
 // console leaves that port to the core only then.
 Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged);
-
-// A HOME GAME THAT TAKES A GUN BY THE CONSOLE'S OWN LIST, for a system whose
-// core never picks its gun itself: a Master System game the Light Phaser
-// plays, by the CRC32 of its ROM, `romPath` (phaserGame). False for any
-// other platform, a file that cannot be read, and every other game.
-bool listedGunGame(const std::string& platformSlug, const std::string& romPath);
-bool phaserGame(uint32_t crc);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the

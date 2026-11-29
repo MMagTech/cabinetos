@@ -16,7 +16,6 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <zlib.h>
 
 #include <algorithm>
 #include <atomic>
@@ -931,9 +930,9 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // keeps player 2's. The pad stays in port 1, which those games read for
     // Start and their menus. The gun's own buttons are the Menacer's and
     // Justifier's: the trigger, B, C and Start.
-    // On a MASTER SYSTEM the core picks no Light Phaser: the console's list
-    // does (listedGunGame), and the Phaser goes in the gun's player's port,
-    // port 1 for gun 1, where every Phaser game reads it. A Phaser is a
+    // On a MASTER SYSTEM the core picks no Light Phaser: the console's home
+    // list does (lightgun_games.h), and the Phaser goes in the gun's
+    // player's port, port 1 for gun 1, where every Phaser game reads it. A Phaser is a
     // trigger only; Operation Wolf's grenades and Laser Ghost's special
     // weapon are a pad's buttons, the pad in port 2 (reviews of both games;
     // no manual of either was found).
@@ -948,42 +947,6 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
         }
     }
     return t;
-}
-
-// THE MASTER SYSTEM'S LIGHT PHASER GAMES: the thirteen Batocera's gamesdb.xml
-// marks as gun games (batocera-emulationstation 7772b79f, 2026-11-08), each
-// dump of them No-Intro lists (libretro-database's "Sega - Master System -
-// Mark III" DAT of 2026-11-14), by its CRC32. Only Assault City's Light
-// Phaser version: its other version plays with a pad, which Batocera's
-// name-only list cannot tell apart. Not Hang-On & Safari Hunt, whose Hang-On
-// is a pad game in port 1. By the ROM, not its name: a server's files can be
-// named anything ("Rambo III.7z").
-bool phaserGame(uint32_t crc) {
-    static constexpr uint32_t kPhaser[] = {
-        0x861B6E79,   // Assault City (Europe, Brazil) (En) (Light Phaser)
-        0x5FC74D2A,   // Gangster Town (USA, Europe, Brazil) (En)
-        0x0CA95637,   // Laser Ghost (Europe)
-        0xE8215C2E,   // Marksman Shooting & Trap Shooting & Safari Hunt (Europe)
-        0xE8EA842C,   // Marksman Shooting & Trap Shooting (USA, Brazil) (En)
-        0xFBE5CFBB,   // Missile Defense 3-D (USA, Europe, Brazil) (En)
-        0x43DEF05D,   // Missile Defense 3-D (USA, Europe, Brazil) (En) (Sample)
-        0x205CAAE8,   // Operation Wolf (Europe, Brazil) (En)
-        0xDA5A7013,   // Rambo III (USA, Europe, Brazil) (En)
-        0x79AC8E7F,   // Rescue Mission (USA, Europe, Brazil) (En)
-        0x4B051022,   // Shooting Gallery (USA, Europe, Brazil) (En)
-        0xA908CFF5,   // Space Gun (Europe)
-        0x5359762D,   // Wanted (USA, Europe, Brazil) (En)
-    };
-    return std::find(std::begin(kPhaser), std::end(kPhaser), crc) != std::end(kPhaser);
-}
-
-bool listedGunGame(const std::string& platformSlug, const std::string& romPath) {
-    if (platformSlug != "sms") return false;
-    const std::vector<uint8_t> rom = cab::readBytes(romPath);
-    if (rom.empty()) return false;
-    const uint32_t crc =
-        static_cast<uint32_t>(::crc32(0L, rom.data(), static_cast<uInt>(rom.size())));
-    return phaserGame(crc);
 }
 
 uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
@@ -1602,13 +1565,6 @@ int test() {
     }
     check(!startAndCoinOnPad("fbneo_libretro") && !startAndCoinOnPad("mame2003_plus"),
           "FinalBurn Neo and MAME 2003-Plus take a gun's Start and coin from the gun");
-    check(phaserGame(0x205CAAE8) && phaserGame(0x861B6E79) && phaserGame(0x5FC74D2A),
-          "Operation Wolf, Assault City's Light Phaser version and Gangster Town take the "
-          "Light Phaser");
-    check(!phaserGame(0x0BD8DA96) && !phaserGame(0),
-          "Assault City's pad version does not, nor any other game");
-    check(!listedGunGame("genesis", "/nonexistent") && !listedGunGame("sms", "/nonexistent"),
-          "no game of another system, and no file that cannot be read, is on the list");
     {
         constexpr auto b = [](unsigned id) { return 1u << id; };
         const uint32_t dpad = b(RETRO_DEVICE_ID_JOYPAD_UP) | b(RETRO_DEVICE_ID_JOYPAD_DOWN) |
@@ -1635,6 +1591,7 @@ int test() {
               gunOf(kGunId + 2) == -1 && gunOf(1) == -1,
           "a gun's presses in the menus are told from a pad's and a Wii Remote's, and gun 1's "
           "from gun 2's");
+
 
     std::printf("%s\n", failures ? "light-gun test FAILED" : "light-gun test passed");
     return failures ? 1 : 0;

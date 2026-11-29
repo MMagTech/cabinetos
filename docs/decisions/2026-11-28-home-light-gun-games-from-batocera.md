@@ -1,7 +1,0 @@
-# Which home games take a light gun: Batocera's list, by its own rule
-
-- **Decided:** a home game whose emulator knows no gun game of its own takes the light gun when Batocera's `resources/gamesdb.xml` (batocera-emulationstation, MIT), read at a pinned commit by `tools/light-gun-games.py`, marks it as a gun game for its system. A game is matched as Batocera matches it: its name's letters and digits outside brackets, lower case, holding one of the system's ids, tried on RomM's name and on the file's. Saturn first; each system is added with its emulator.
-- **Date:** 2026-11-28
-- **Why:** #575 ("To decide before building", 2) needs one rule for which port gets the gun, and rule 8 a list that says which games take a gun, not which need one. Beetle Saturn, Flycast's Dreamcast and Opera hold no such list. RomM keeps none (ScreenScraper's "Lightgun Shooter" genre is mostly hidden behind IGDB's, and a server without ScreenScraper has none), a list kept by hand here is what the project does not keep, and a disc has no checksum the console can read as cheaply as a name. Batocera's list is kept by the people who run these games with Sinden guns, and read at a pin as the arcade lists are. Its rule is used unchanged, so a game named as it names it plays as it does there; the one difference is a digit in brackets, which Batocera keeps by a slip in its test and this does not.
-- **Numbers:** #575, "Sinden light guns: plug in and play gun games (waiting on the guns)".
-- **Replaces:** none.

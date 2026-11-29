@@ -1,4 +1,4 @@
-batocera-gamesdb: LICENSE.md from github.com/batocera-linux/batocera-emulationstation at 7772b79f70ee6bb9fa55e1009982ec69ed0f438c
+batocera-gamesdb: LICENSE.md from github.com/batocera-linux/batocera-emulationstation at bdec3bf306def41bfe9b7b4f2f253b6832411c38
 
 Copyright (c) 2014 Alec Lofquist
 
