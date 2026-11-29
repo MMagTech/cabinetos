@@ -35,7 +35,8 @@ PadState gPads[kMaxPorts];
 int gPlayers = 1;
 // WHAT EACH PORT HAS BEEN TOLD IT HOLDS, since the game loaded: a pad's
 // device, a light gun's, a real Wii Remote, or nothing (Core::loadGame,
-// setPlayers, plugGun).
+// setPlayers, plugGun); and in a port past the ones the core names, which is
+// told nothing, the light gun the console put there (unnamedPort).
 unsigned gPortDevice[kMaxPorts] = {};
 // What goes into each player's port. See Core::setPadDevice.
 unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
@@ -97,6 +98,17 @@ bool offers(unsigned port, unsigned device) {
                                          device) != gPortOffers[port].end();
 }
 
+// A PORT PAST THE ONES THE CORE NAMES takes no word, and Core::loadGame tells
+// it nothing; but a core can read every player's port all the same. MAME
+// 0.289 names one port and reads each player's pad and light gun on that
+// player's port (lightgun::takes), so its player 2's gun is in port 2. A
+// light gun the console puts in such a port is in it: noted as the port's
+// device (gPortDevice), the core told nothing. Not on a core that names no
+// port, which offers a gun nowhere.
+bool unnamedPort(unsigned port) {
+    return gCorePorts > 0 && port >= gCorePorts && port < kMaxPorts;
+}
+
 void forgetGuns() {
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         gGunDevice[n] = 0;
@@ -155,7 +167,7 @@ bool gunWantedAtLoad(int n) {
 unsigned gunDeviceAtLoad(unsigned port) {
     for (int n = 0; n < lightgun::kMaxGuns; ++n)
         if (gGunDevice[n] && gunPortOf(n) == static_cast<int>(port) && gunWantedAtLoad(n) &&
-            offers(port, gGunDevice[n]))
+            (offers(port, gGunDevice[n]) || unnamedPort(port)))
             return gGunDevice[n];
     return 0;
 }
@@ -676,8 +688,11 @@ void Core::plugGun(int n) {
         gPortDevice[p] = device;
         return;
     }
-    if (!g.set_controller_port_device) return;
-    if (p >= std::max(gCorePorts, 1u) || gPortDevice[p] == device || !offers(p, device)) return;
+    // A port past the ones the core names is told nothing, and the gun is in
+    // it all the same (unnamedPort: MAME 0.289's player 2).
+    const bool told = !unnamedPort(p);
+    if (told && !g.set_controller_port_device) return;
+    if (gPortDevice[p] == device || (told && !offers(p, device))) return;
     // Where whoever started the game orders the ports, never in place of a
     // controller: a pad that came mid-game into that port keeps it.
     if (gGunOrderByStarter && gPortDevice[p] != RETRO_DEVICE_NONE) return;
@@ -690,10 +705,12 @@ void Core::plugGun(int n) {
         rumble::set(static_cast<unsigned>(player), 0, 0);
         rumble::set(static_cast<unsigned>(player), 1, 0);
     }
-    g.set_controller_port_device(p, device);
+    if (told) g.set_controller_port_device(p, device);
     gPortDevice[p] = device;
-    std::fprintf(stderr, "[input] light gun %d plugged into port %u\n", n + 1, p + 1);
-    if (n == 0 && gGunSecondAfterFirst && gPortDevice[gunPortOf(1)] == gGunDevice[1]) {
+    std::fprintf(stderr, "[input] light gun %d plugged into port %u%s\n", n + 1, p + 1,
+                 told ? "" : ", told nothing: the core names no such port");
+    if (n == 0 && gGunSecondAfterFirst && gPortDevice[gunPortOf(1)] == gGunDevice[1] &&
+        !unnamedPort(static_cast<unsigned>(gunPortOf(1)))) {
         g.set_controller_port_device(static_cast<unsigned>(gunPortOf(1)), gGunDevice[1]);
         std::fprintf(stderr, "[input] light gun 2 told again, after gun 1\n");
     }
@@ -770,6 +787,46 @@ int Core::gunAnswersTest() {
               joy(1) == 0,
           "MAME 0.289: the gun answers in its pad's port, and its Start and coin are that pad's "
           "Start and Select, and no other pad's");
+
+    // MAME 0.289 NAMES ONE PORT, a pad (retro_set_inputs at our pin), and
+    // reads player 2's gun on port 2 all the same: port 2 holds gun 2 as the
+    // game loads, told nothing, and a gun 2 plugged in mid-game goes in there
+    // the same way (Virtua Cop on the A9, 2026-11-29, where gun 2 coined and
+    // started nothing). Each port laid out as loadGame lays it, one player.
+    {
+        const lightgun::Takes t = lightgun::takes("mame_libretro", "arcade", true, Kind::Gun);
+        const unsigned corePortsBefore = gCorePorts;
+        auto loadMame = [&](unsigned plugged) {
+            gCorePorts = 1;
+            gPortOffers[0] = {RETRO_DEVICE_JOYPAD, RETRO_DEVICE_KEYBOARD, RETRO_DEVICE_NONE};
+            shared().setGuns(t, true, plugged, lightgun::startAndCoinOnPad("mame_libretro"), true,
+                             false);
+            for (unsigned port = 0; port < kMaxPorts; ++port)
+                gPortDevice[port] = gunDeviceAtLoad(port);
+            for (PadState& p : gPads) p = {};
+            for (GunState& g : gGuns) g = {};
+        };
+        loadMame(0b11u);
+        gun(1, lightgun::kTrigger | lightgun::kStart | lightgun::kCoin);
+        check(gunDeviceAtLoad(1) == RETRO_DEVICE_JOYPAD &&
+                  lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  joy(1) == (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_SELECT)) &&
+                  !lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && joy(0) == 0,
+              "MAME 0.289, both guns in as the game loads: gun 2 answers on port 2, which the "
+              "core does not name, its Start and coin player 2's, and nothing of it on port 1");
+        loadMame(0b01u);
+        const bool notAtLoad = gPortDevice[1] == RETRO_DEVICE_NONE;
+        shared().gameLoaded_ = true;
+        shared().plugGun(1);
+        shared().gameLoaded_ = false;
+        gun(1, lightgun::kTrigger | lightgun::kStart);
+        check(notAtLoad && gPortDevice[1] == RETRO_DEVICE_JOYPAD &&
+                  lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  joy(1) == b(RETRO_DEVICE_ID_JOYPAD_START),
+              "and gun 2 plugged in mid-game goes into port 2 the same way, told nothing");
+        gCorePorts = corePortsBefore;
+        forgetPortOffers();
+    }
 
     // The GunCon: the pump A alone, Start and the front right B.
     load("pcsx_rearmed", "psx", Kind::Gun);

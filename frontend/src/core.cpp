@@ -597,9 +597,13 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // in a light-gun game whose core the console puts the gun in for (#575,
     // Core::setGuns), in place of a pad: in FinalBurn Neo, the MAMEs and on
     // the PlayStation, gun 1 in port 1 and gun 2 in port 2; on the SNES, port
-    // 2 and port 3. A pad in a gun's own player's port keeps its Start, Select
-    // and D-pad through the gun's answer (core_input.cpp). The pad that game reads beside the gun is plugged in
-    // whoever is playing (a Master System's, in port 2), as gun 1 presses it.
+    // 2 and port 3. A port past the ones the core names takes no word, so a
+    // gun there is in it told nothing: MAME 0.289 names one port and reads
+    // player 2's gun on port 2 all the same (unnamedPort). A pad in a gun's
+    // own player's port keeps its Start, Select and D-pad through the gun's
+    // answer (core_input.cpp). The pad that game reads beside the gun is
+    // plugged in whoever is playing (a Master System's, in port 2), as gun 1
+    // presses it.
     //
     // AND A PORT LEFT TO A CORE THAT PUTS ITS OWN GUN IN
     // (lightgun::Takes::corePorts): told the core's own "choose for this
@@ -665,6 +669,17 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
                                  gun);
                 gunTold |= gun != 0;
             }
+            // A gun's port past the ones the core names is told nothing, and
+            // the gun is in it all the same (unnamedPort, core_input.cpp).
+            for (unsigned p = ports; p < 4; ++p)
+                if (const unsigned gun = gunDeviceAtLoad(p)) {
+                    gPortDevice[p] = gun;
+                    std::fprintf(stderr,
+                                 "[input] port %u holds a light gun, device %u, told nothing: "
+                                 "the core names %u port(s)\n",
+                                 p + 1, gun, gCorePorts);
+                    gunTold = true;
+                }
             if (gunsAtLoad() && !gunTold)
                 std::fprintf(stderr, "[input] the core offers no light gun on the guns' ports\n");
             if (gPadDevice != RETRO_DEVICE_JOYPAD)

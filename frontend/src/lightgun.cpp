@@ -982,12 +982,14 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool start
     // src/mame2003/mame2003.c at our pin. So a gun's port holds the plain
     // pad, which is what a player's port is told there in every game.
     //
-    // MAME 0.289 offers one port with a pad and does nothing when told what a
-    // port holds (retro_set_controller_port_device is empty at our pin); once
-    // its light-gun mode is on (coreOptions) it reads every player's gun on
-    // that player's port (process_lightgun_state in src/osd/modules/input/
-    // input_retro.cpp). The pad's device all the same, so the port is told
-    // what it is told in every game.
+    // MAME 0.289 names one port, offering a pad (retro_set_inputs), and does
+    // nothing when told what a port holds (retro_set_controller_port_device
+    // is empty at our pin); once its light-gun mode is on (coreOptions) it
+    // reads every player's gun on that player's port (process_lightgun_state
+    // in src/osd/modules/input/input_retro.cpp). The pad's device all the
+    // same, so its one port is told what it is told in every game, and gun
+    // 2's port 2, which it does not name, is told nothing and holds gun 2
+    // all the same (core_input.cpp, unnamedPort).
     if (core == "mame2003_plus" || core == "mame_libretro")
         t.device[0] = t.device[1] = RETRO_DEVICE_JOYPAD;
     // PCSX2 is no libretro core: its gun is the GunCon 2 in a USB port of the

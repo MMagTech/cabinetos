@@ -89,7 +89,8 @@ extern int gRealRemotesFrom;
 extern unsigned gCorePorts;
 void forgetPortOffers();
 // The light guns (Core::setGuns): forgotten when a core loads and a game
-// unloads; the device `port` is told as the game loads, 0 for none; whether a
+// unloads; the gun's device `port` holds as the game loads, 0 for none, told
+// to the core where it names that port (unnamedPort, core_input.cpp); whether a
 // gun plugged in as it loads has a device in this game; whether any gun has a
 // device the console puts in.
 void forgetGuns();
