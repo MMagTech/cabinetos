@@ -429,8 +429,10 @@ public:
     // takes a gun, as the core takes them (lightgun::Takes):
     //  - where the console puts the gun in, and only in a light-gun game the
     //    lists name (`gunGame`): each gun in `gunsPlugged`, one bit each, has
-    //    its port told its device is plugged in, in place of a pad, when the
-    //    core offers that device there (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO);
+    //    its port told its device is plugged in, in place of a pad, or on the
+    //    3DO before or after the controllers as whoever started the game
+    //    decides (`startedByGun`, lightgun::portsFor), when the core offers
+    //    that device there (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO);
     //  - where the core puts it in itself: its ports are left to it
     //    (lightgun::Takes::corePorts), and a gun answers wherever the core
     //    reads one (gunPortsRead).
@@ -440,12 +442,13 @@ public:
     // Cleared when the game unloads; nothing, the default, for every other
     // core.
     void setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlugged,
-                 bool startAndCoinOnPad);
+                 bool startAndCoinOnPad, bool startedByGun);
     // Gun `n` came mid-game, where the console puts the guns in: its port is
-    // told the gun is plugged in now, as a pad's is (setPlayers). Never
-    // unplugged: a gun that went keeps its port, answered as off the picture
-    // with nothing pressed, so a gun that drops off USB and comes back carries
-    // on (#575 rule 6).
+    // told the gun is plugged in now, as a pad's is (setPlayers); where
+    // whoever started the game orders the ports, only while that port is
+    // empty. Never unplugged: a gun that went keeps its port, answered as off
+    // the picture with nothing pressed, so a gun that drops off USB and comes
+    // back carries on (#575 rule 6).
     void plugGun(int n);
     // THE PORTS THE CORE HAS READ A LIGHT GUN FROM since the game loaded, one
     // bit each. libretro has no call by which a core says which device it put

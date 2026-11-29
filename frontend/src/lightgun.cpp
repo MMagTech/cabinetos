@@ -933,6 +933,53 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // Core::setGun. Libretro's light gun stands for it here only as "this
     // emulator takes a gun".
     if (core == "pcsx2") t.device[0] = t.device[1] = RETRO_DEVICE_LIGHTGUN;
+    // BEETLE SATURN offers the Virtua Gun, RETRO_DEVICE_SUBCLASS(LIGHTGUN, 0),
+    // and the Stunner, its American name, on both ports, and makes the same
+    // gun of either (input.c at our pin, ed549bda: input_device_types,
+    // retro_set_controller_port_device). It reads the aim, the trigger, Start,
+    // off the screen, and RELOAD as a shot off the screen, which the console
+    // never sends; nothing else of a gun. Which games: the home list
+    // (lightgun_games.h).
+    if (core == "beetle_saturn")
+        t.device[0] = t.device[1] = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
+    // FLYCAST offers its "Light Gun", libretro's own, on all four ports, for
+    // the Dreamcast and for Naomi and Atomiswave alike (shell/libretro/
+    // libretro.cpp at our pin, a172e000: ports_default,
+    // retro_set_controller_port_device). With it a Dreamcast game gets the
+    // Sega gun, the trigger as A, the second button as B, Start and the D-pad;
+    // an arcade board gets the gun's aim and trigger, its buttons, Start, coin
+    // and the D-pad, and a shot off the screen. The four Atomiswave games
+    // whose guns sit on the board's third and fourth buses (Extreme Hunting 1
+    // and 2, Ranger Mission, Sports Shooting USA, core/hw/maple/maple_cfg.cpp)
+    // read the aim and trigger of the same player's port, so they take the
+    // gun by the same rule. Which Dreamcast games: the home list.
+    if (core == "flycast") t.device[0] = t.device[1] = RETRO_DEVICE_LIGHTGUN;
+    // OPERA offers the "3DO Lightgun", libretro's own, on all eight ports
+    // (libretro.c at our pin, a501a278: retro_environment_set_controller_info),
+    // and reads its aim, its trigger, Select as its Option button, and a shot
+    // off the screen as its reload; nothing else of a gun (lr_input.c,
+    // lr_input_poll_lightgun). Its "Arcade Lightgun" is for the arcade boards
+    // built on the 3DO, which this console does not play. Opera lays the
+    // ports on the 3DO's chain of controllers in port order, passing over an
+    // empty one (lr_input_update), and a game reads the chain from its start:
+    // Demolition Man takes a pad only first on it, and its title ignores a
+    // pad behind a gun, while the American Laser Games titles find their gun
+    // anywhere on it (Crime Patrol aimed the same from port 2; measured on
+    // the A9, 2026-11-29), but each takes player 1 from the first device on
+    // the chain, and two players only from the first two (Crime Patrol's
+    // manual; its "1 PLAYER" never became "2 PLAYER" for guns behind a
+    // pad). So whoever starts the game decides (orderByStarter): a gun's
+    // press on Play puts the guns first, a controller's the controllers
+    // first, and a controller never moves for a gun nobody started with.
+    // Gun 1's Start, D-pad, pump and front right press player 1's
+    // controller, which a game that also wants a pad (Demolition Man's
+    // fights) reads. Which games: the home list.
+    if (core == "opera") {
+        t.device[0] = t.device[1] = RETRO_DEVICE_LIGHTGUN;
+        t.orderByStarter = true;
+        t.padPort = 0;
+        t.triggerOnly = true;
+    }
     // PCSX ReARMed offers the GunCon and the Konami gun on every port
     // (frontend/libretro.c at our pin, `pads[]`), and plugs a pad unless told
     // otherwise: which one a game takes is its list's. The GunCon is a
@@ -1026,6 +1073,17 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     return t;
 }
 
+Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPlugged) {
+    Ports at;
+    if (!orderByStarter) return at;
+    int guns = 0;
+    for (int n = 0; n < kMaxGuns; ++n)
+        if ((gunsPlugged >> n) & 1u) guns = n + 1;
+    if (startedByGun && guns) at.firstPad = guns;
+    else at.firstGun = pads;
+    return at;
+}
+
 uint32_t padPresses(uint16_t buttons, bool triggerOnly, bool secondIsA) {
     uint32_t pad = 0;
     auto press = [&](uint16_t b, unsigned id) {
@@ -1069,6 +1127,17 @@ bool startAndCoinOnPad(const std::string& core) { return core == "mame_libretro"
 // SNES9X: snes9x_superscope_reverse_buttons, as Batocera sets it for the
 // games its list marks (batocera_launch_libretro's snes9x.py), read as the
 // game loads.
+//
+// BEETLE SATURN LAYS THE AIM RIGHT ONLY ON A WHOLE PICTURE: it moves the aim
+// down by the picture's height less 240 lines (input.c at our pin, offset_y,
+// "empirical-guesswork"), where the picture begins at the first line it
+// shows. Right for a PAL picture from line 16, its default, and for an NTSC
+// one of all 240 lines; its own NTSC default shows lines 8 to 231, and put
+// every shot 24 lines high, a tenth of the picture, in Virtua Cop 2 and The
+// House of the Dead (measured on the A9 with the core's crosshair,
+// 2026-11-28). Shown whole, the aim landed within 0.2% of the screen at four
+// points. The cost is the eight lines above and below a 224-line game, black
+// on the Saturn, in its gun games only.
 std::map<std::string, std::string> coreOptions(const std::string& core, const GunGame& game) {
     if (core == "mame2003_plus")
         return {
@@ -1078,6 +1147,8 @@ std::map<std::string, std::string> coreOptions(const std::string& core, const Gu
     if (core == "mame_libretro") return {{"mame_lightgun_mode", "lightgun"}};
     if (core == "snes9x" && game.kind == Kind::Gun && game.reversed)
         return {{"snes9x_superscope_reverse_buttons", "enabled"}};
+    if (core == "beetle_saturn")
+        return {{"beetle_saturn_initial_scanline", "0"}, {"beetle_saturn_last_scanline", "239"}};
     return {};
 }
 
@@ -1736,10 +1807,49 @@ int test() {
                   coreOptions("pcsx_rearmed", {G, true}).empty(),
               "a Super Scope game its list marks reversed fires with the cursor button, and no "
               "other");
-        const Takes none = takes("flycast", "dc", true, G);
+        const Takes saturn = takes("beetle_saturn", "saturn", true, G);
+        check(saturn.device[0] == 260 && saturn.device[1] == 260 && saturn.port[1] == 1 &&
+                  saturn.padPort < 0,
+              "Beetle Saturn is given the Virtua Gun, gun 1 in port 1 and gun 2 in port 2");
+        const Takes fly = takes("flycast", "dc", true, G);
+        check(fly.device[0] == RETRO_DEVICE_LIGHTGUN && fly.device[1] == RETRO_DEVICE_LIGHTGUN &&
+                  takes("flycast", "arcade", false, G).device[0] == RETRO_DEVICE_LIGHTGUN,
+              "Flycast is given libretro's light gun, for the Dreamcast and the arcade boards "
+              "alike");
+        const auto saturnOpts = coreOptions("beetle_saturn", {G, false});
+        check(saturnOpts.size() == 2 && saturnOpts.at("beetle_saturn_initial_scanline") == "0" &&
+                  saturnOpts.at("beetle_saturn_last_scanline") == "239" &&
+                  coreOptions("flycast", {G, false}).empty(),
+              "a Saturn gun game shows all 240 lines, where Beetle Saturn's aim lands right, and "
+              "Flycast gets no option of the gun's");
+        const Takes opera = takes("opera", "3do", true, G);
+        check(opera.device[0] == RETRO_DEVICE_LIGHTGUN && opera.orderByStarter &&
+                  opera.padPort == 0 && opera.triggerOnly && !opera.secondIsA,
+              "Opera is given the 3DO's light gun where whoever started the game puts it, gun 1 "
+              "pressing player 1's controller, a gun with only a trigger and its Option button");
+        auto at = [&](bool byGun, int pads, unsigned guns, int firstPad, int firstGun) {
+            const Ports p = portsFor(opera.orderByStarter, byGun, pads, guns);
+            return p.firstPad == firstPad && p.firstGun == firstGun;
+        };
+        check(at(true, 1, 0b11u, 2, 0) && at(true, 1, 0b01u, 1, 0) && at(true, 2, 0b11u, 2, 0),
+              "on the 3DO a game a gun started has the guns in ports 1 and 2 and every "
+              "controller after them, none dropped");
+        check(at(false, 1, 0b11u, 0, 1) && at(false, 2, 0b01u, 0, 2) && at(false, 2, 0b11u, 0, 2),
+              "a game started any other way keeps every controller in its port and has the guns "
+              "after them, ports 2 and 3 beside one controller, 3 and 4 beside two");
+        check(at(true, 1, 0u, 0, 1) && at(false, 1, 0u, 0, 1),
+              "with no gun plugged in the controllers are where they always are, whoever started "
+              "the game, and a gun that comes later goes after them");
+        const Ports saturnAt = portsFor(saturn.orderByStarter, true, 2, 0b11u);
+        check(!fbneo.orderByStarter && !fly.orderByStarter &&
+                  !takes("genesis_plus_gx", "sms", true, G).orderByStarter &&
+                  !scope.orderByStarter && saturnAt.firstPad == 0 && saturnAt.firstGun == 0,
+              "every other emulator's gun goes into its own port, whoever started the game");
+        const Takes none = takes("mupen64plus_next", "n64", true, G);
         check(none.device[0] == 0 && none.corePorts == 0 && takes("", "", true, G).device[0] == 0 &&
                   coreOptions("fceumm", {G, false}).empty() &&
-                  coreOptions("flycast", {G, false}).empty() && !startAndCoinOnPad("fceumm"),
+                  coreOptions("mupen64plus_next", {G, false}).empty() &&
+                  !startAndCoinOnPad("fceumm"),
               "no other emulator is given a gun yet, nor an option for one");
     }
     check(coreOptions("fbneo_libretro", {Kind::Gun, false}).empty(),

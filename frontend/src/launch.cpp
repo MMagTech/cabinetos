@@ -199,6 +199,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     // pressed Play. See catalog::coreFileName.
     job.corePath = coreDir + "/" + catalog::coreFileName(cov.core);
     job.arcade = cov.arcade;
+    job.startedByGun = false;
     job.arcadePicked = false;
     job.lightGunGame = false;
     job.homeGun = {};
@@ -888,9 +889,10 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // LIGHT GUNS (#575), as the game's core takes them (lightgun::takes). A
     // light-gun game the lists name, on a core the console puts the gun in
     // for: each gun plugged in now goes into the port its core takes it in,
-    // as the device the game's list names (the home list's gun word,
-    // HomeGame::gunGame), in place of a pad; one plugged in later goes in
-    // then (App::followGunsInGame). Any game on a core that puts its
+    // or on the 3DO where whoever started the game puts it
+    // (lightgun::portsFor), as the device the game's list names (the home
+    // list's gun word, HomeGame::gunGame), in place of a pad; one plugged in
+    // later goes in then (App::followGunsInGame). Any game on a core that puts its
     // own gun in: its ports are left to it, and the game is a gun game once
     // the core reads a gun. And the options that turn the core's gun on and
     // its crosshair off, which only a gun game gets: known only now, once the
@@ -907,7 +909,8 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     const unsigned plugged = lightgun::plugged();
     const lightgun::Takes guns =
         lightgun::takes(launchJob.coreName, launchJob.platformSlug, plugged != 0, game.kind);
-    c.core.setGuns(guns, gunGame, plugged, lightgun::startAndCoinOnPad(launchJob.coreName));
+    c.core.setGuns(guns, gunGame, plugged, lightgun::startAndCoinOnPad(launchJob.coreName),
+                   launchJob.startedByGun);
     c.gunDevice = gunGame ? guns.device[0] : 0;
     c.gunsByCore = guns.corePorts != 0;
     if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName, game));

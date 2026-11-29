@@ -65,6 +65,17 @@ plugging in one gun knocks the other off for a moment in the same way.
   **B**, where Operation Wolf's grenade is, and the front right its **A**;
   the rear left, a tap of the rear right and the D-pad are that controller's
   Start, Select and D-pad. Player 1's controller keeps working beside the gun.
+- **In a Saturn or Dreamcast gun game** the first gun takes player 1's
+  place and the second player 2's, and a controller there keeps its Start.
+- **In a 3DO gun game** how you start the game decides. Press Play with a
+  gun's trigger and the guns are players 1 and 2, as Crime Patrol's
+  two-player game wants. Press Play with a controller and your controllers
+  keep their places with the guns after them, so a game that also wants a
+  pad, such as Demolition Man, still finds yours; a gun then plays as player
+  2. A 3DO gun has only a trigger and an Option button (the rear right), so
+  the first gun's Start, D-pad, pump and front right press player 1's
+  controller; the shots land a little to the left until you use Calibrate in
+  the game's menu.
 - **In a PlayStation gun game** the gun is the one the game was made for.
   On Namco's GunCon (Time Crisis, Point Blank) the pump is its A, and the
   front right and the rear left are its B, which most of its games start and
@@ -143,13 +154,13 @@ for anyone under 18.
 
 ## Which games take a gun
 
-The light-gun arcade games that FinalBurn Neo, MAME 2003-Plus and MAME 0.289
-play, such as Operation Wolf and Point Blank, and Model 2's, Model 3's,
-Chihiro's, Lindbergh's and Windows Arcade's, such as Virtua Cop, The Lost
-World, The House of the Dead III and 4, take a gun, each gun its player's.
-They start while a gun is plugged in; without one they are greyed, *Needs a
-light gun*. Gun games other arcade emulators play stay greyed, with a gun or
-without, among them every Naomi and Atomiswave gun game. See
+The light-gun arcade games that FinalBurn Neo, MAME 2003-Plus, MAME 0.289
+and Flycast (Naomi and Atomiswave) play, such as Operation Wolf, Point Blank
+and The House of the Dead 2, and Model 2's, Model 3's, Chihiro's, Lindbergh's
+and Windows Arcade's, such as Virtua Cop, The Lost World, The House of the
+Dead III and 4, take a gun, each gun its player's. They start while a gun is
+plugged in; without one they are greyed, *Needs a light gun*. Gun games
+other arcade emulators play stay greyed, with a gun or without. See
 [Arcade](arcade.md).
 
 Home gun games take a gun too, and are never greyed: without one they play
@@ -162,6 +173,12 @@ hold, so a renamed file still counts.
   game starts.
 - **Master System:** the Light Phaser's games, such as Operation Wolf and
   Wanted.
+- **Saturn:** the Virtua Gun's games, such as Virtua Cop and The House of
+  the Dead.
+- **Dreamcast:** the Sega gun's games, such as Confidential Mission and The
+  House of the Dead 2.
+- **3DO:** the gun's games, such as Crime Patrol, Space Pirates and
+  Demolition Man.
 - **PlayStation:** the GunCon's and Konami's gun's games, such as Time
   Crisis, Point Blank and Area 51.
 - **SNES:** the Super Scope's, the Justifiers' and the M.A.C.S. rifle's
@@ -185,7 +202,9 @@ unplugged, so the picture never jumps under the other player.
 
 **The picture is flat.** A [screen look](picture.md#screen-looks) that curves
 the picture, CRT geom or CRT lottes, is drawn flat in a light-gun game, its
-scanlines kept, so a shot lands where the gun points.
+scanlines kept, so a shot lands where the gun points. A Saturn gun game shows
+the whole picture, eight more lines at the top and bottom, where the gun aims
+true.
 
 **No crosshair.** The console adds none and every emulator's own is off, so
 each game looks as its cabinet did: a game that draws its own cursor, as

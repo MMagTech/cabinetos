@@ -141,6 +141,14 @@ struct LaunchJob {
     // (lightgun_games.h): its gun, and the list's other words for it. Empty
     // for an arcade game and every home game not on the list.
     lightgun::HomeGame homeGun;
+    // STARTED BY A LIGHT GUN: the press on Play that started the game came
+    // from a gun (App::lastPressFromGun; a gun's presses in the menus carry
+    // its own pad id, lightgun::isGun). Where an emulator's order follows
+    // whoever started the game, a gun's start puts the guns first
+    // (lightgun::portsFor, #575). False for every other start, a
+    // controller's, a Wii Remote's, LinkUp's, a Resume or a state: cleared by
+    // beginLaunch, set by the Play press (actions.cpp).
+    bool startedByGun = false;
     std::string title;
     std::string message;
     // THE GAME'S SAVE AS RomM HOLDS IT, fetched by the worker once the game

@@ -949,8 +949,10 @@ struct App {
     // for a press that starts a game (refuseStartWithoutController). Any other
     // controller's press, a key or a click clears it.
     bool lastPressFromRemote = false;
-    // And from a light gun: the calibration screen's last line names the
-    // trigger for a gun and A for a pad (guncalibration.cpp).
+    // And from a light gun (lightgun::isGun): the calibration screen's last
+    // line names the trigger for a gun and A for a pad (guncalibration.cpp),
+    // and a gun's press on Play starts its game as a gun's
+    // (LaunchJob::startedByGun).
     bool lastPressFromGun = false;
 
 

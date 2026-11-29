@@ -59,6 +59,22 @@ one you install, so you only ever install the newest.
   as before. Time Crisis 4 on its own disc takes only its GunCon 3, and plays
   with pads.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in Sega Saturn gun games, such as Virtua Cop 1
+  and 2 and The House of the Dead. Plug in a gun and it takes player 1's
+  place, a second gun player 2's.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in Naomi and Atomiswave gun games, such as The
+  House of the Dead 2, Confidential Mission and Ranger Mission, and in
+  Dreamcast ones, such as Confidential Mission. The arcade ones play while a
+  gun is plugged in; the coin and Start are on the gun.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in 3DO gun games, such as Crime Patrol, Space
+  Pirates and Demolition Man. Start the game with a gun's trigger and the
+  guns are players 1 and 2; start it with a controller and your controllers
+  keep their places, with the guns after them, so a game that also wants a
+  pad finds yours. Use Calibrate in the game's menu once: until then the
+  shots land a little to the left.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **Changed:** a controller that switches off in a game pauses it only if
   it was used in that game. One lying unused that goes to sleep, or that
   somebody switches off with its Home button, no longer pauses a game
@@ -74,6 +90,8 @@ one you install, so you only ever install the newest.
   **Quality** on a 1080p TV, and vertical Naomi games at **Quality** on a 4K
   TV. They show now. Over those games the other CRT looks change very
   slightly too.
+- **Fixed:** a second player's controller now works in 3DO games, such as
+  Samurai Shodown and Way of the Warrior.
 
 ## 2026.11.28 {#v2026-11-28}
 

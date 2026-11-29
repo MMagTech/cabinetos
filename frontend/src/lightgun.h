@@ -246,6 +246,14 @@ struct Takes {
     // gun plugged into the first): gun 1's port is told its device first,
     // whenever gun 2's is, and gun 2's again after it.
     bool secondAfterFirst = false;
+    // WHOEVER STARTS THE GAME DECIDES WHERE THE GUNS GO (portsFor): started
+    // by a gun's press on Play (LaunchJob::startedByGun), the guns go first,
+    // gun 1 in port 1 and gun 2 in port 2, and every controller in the ports
+    // after them; started any other way, every controller keeps the port it
+    // has with no gun and the guns go after them. A gun never takes a
+    // controller's port. Opera, whose 3DO reads its chain of controllers in
+    // port order.
+    bool orderByStarter = false;
 };
 
 // `core` is the manifest's name (launchJob.coreName), `platformSlug` RomM's
@@ -255,6 +263,23 @@ struct Takes {
 // game's list names, which PCSX ReARMed and Snes9x need; they take no gun in
 // a game no list names.
 Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged, Kind kind);
+
+// WHERE THE CONTROLLERS AND THE GUNS GO as a game loads, where the console
+// puts the guns in, counted from 0: player p's controller into port
+// firstPad + p, gun n into port firstGun + its own (Takes::port). Both 0,
+// each gun in its own port, unless the emulator's order follows whoever
+// started the game (Takes::orderByStarter, `orderByStarter` here): then,
+// started by a gun's press with a gun plugged in, the guns first and the
+// controllers after them; started any other way, or with no gun plugged in,
+// the controllers where they are with no gun and the guns after them. `pads`
+// is how many controller ports the game loads with, `gunsPlugged` the guns
+// plugged in as it loads, one bit each. One rule for any emulator whose
+// order follows the start.
+struct Ports {
+    int firstPad = 0;
+    int firstGun = 0;
+};
+Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPlugged);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the

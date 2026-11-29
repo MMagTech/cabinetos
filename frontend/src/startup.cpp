@@ -742,19 +742,23 @@ std::optional<int> App::startDeveloperLaunch() {
             zip.erase(0, zip.find_last_of('/') + 1);
             std::string ending = zip.substr(std::min(zip.size(), zip.find_last_of('.')));
             for (char& ch : ending) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-            const std::string slug = name == "snes9x"         ? "snes"
-                                     : name == "pcsx_rearmed" ? "psx"
-                                     : name == "fceumm"       ? "nes"
-                                     : ending == ".sms"       ? "sms"
-                                     : ending == ".gg"        ? "gamegear"
-                                                              : "genesis";
+            const std::string slug = name == "snes9x"          ? "snes"
+                                     : name == "pcsx_rearmed"  ? "psx"
+                                     : name == "fceumm"        ? "nes"
+                                     : name == "beetle_saturn" ? "saturn"
+                                     : name == "opera"         ? "3do"
+                                     : name == "flycast"       ? "dc"
+                                     : ending == ".sms"        ? "sms"
+                                     : ending == ".gg"         ? "gamegear"
+                                                               : "genesis";
             const lightgun::HomeGame home = lightgun::homeGame(slug, romPath, 0);
             lightgun::GunGame game = home.gunGame();
             if (!home.listed() && arcadematch::byName(zip, false).gun) game.kind = lightgun::Kind::Gun;
             const lightgun::Takes guns =
                 lightgun::takes(name, slug, lightgun::plugged() != 0, game.kind);
             const bool gunGame = guns.device[0] && game.kind != lightgun::Kind::None;
-            core.setGuns(guns, gunGame, lightgun::plugged(), lightgun::startAndCoinOnPad(name));
+            core.setGuns(guns, gunGame, lightgun::plugged(), lightgun::startAndCoinOnPad(name),
+                         /*startedByGun=*/false);
             session.gunDevice = gunGame ? guns.device[0] : 0;
             session.gunsByCore = guns.corePorts != 0;
             if (gunGame) {

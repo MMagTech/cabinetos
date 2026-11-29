@@ -98,7 +98,8 @@ void App::handleEvent(const SDL_Event& e) {
         players::used(e.gbutton.which);
     if (touched && e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) players::used(e.gaxis.which);
     // WHO PRESSED, for a press that starts a game (refuseStartWithoutController),
-    // and for the calibration screen's words (guncalibration.cpp).
+    // and for the calibration screen's words (guncalibration.cpp). And
+    // whether a light gun made it, for Play (LaunchJob::startedByGun).
     if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
         lastPressFromGun = lightgun::isGun(e.gbutton.which);

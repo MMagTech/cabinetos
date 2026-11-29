@@ -1,6 +1,7 @@
 #include "core.h"
 #include "core_state.h"
 #include "cpus.h"
+#include "lightgun.h"
 #include "netblock.h"
 #include "ps2.h"
 
@@ -607,6 +608,11 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // port 2 only so: a port 2 told nothing for an absent player 2 had none.
     // A core that chose as the game loaded is told nothing at all, since
     // any word would replace its choice (Genesis Plus GX's Menacer).
+    //
+    // ON THE 3DO WHOEVER STARTED THE GAME DECIDES (lightgun::portsFor):
+    // started by a gun, gun 1 in port 1, gun 2 in port 2 and the controllers
+    // after them; started any other way, every controller in its own port
+    // and the guns after them.
     for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
     gGunsRead = 0;
     if (g.set_controller_port_device) {
@@ -624,6 +630,16 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
             std::fprintf(stderr, "[input] %u pad port(s) holding device %u, %u real Wii Remote port(s)\n",
                          pads, gPadDevice, ports - pads);
         } else {
+            const lightgun::Ports at = lightgun::portsFor(gGunOrderByStarter, gGunStartedByGun,
+                                                          static_cast<int>(players), gGunsAtLoad);
+            gPadFirstPort = at.firstPad;
+            gGunFirstPort = at.firstGun;
+            if (gGunOrderByStarter && gGunsAtLoad)
+                std::fprintf(stderr,
+                             "[input] %s: the controllers from port %d, the guns from port %d\n",
+                             gGunStartedByGun ? "started by a light gun"
+                                              : "not started by a light gun",
+                             gPadFirstPort + 1, gGunFirstPort + 1);
             bool gunTold = false;
             for (unsigned p = 0; p < ports; ++p) {
                 if (p < 4 && (gGunCorePorts >> p) & 1u) {
@@ -633,11 +649,13 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
                     continue;
                 }
                 const unsigned gun = gunDeviceAtLoad(p);
-                const bool padBeside = consoleGuns() && static_cast<int>(p) == gGunPadPort;
-                tell(p, gun                          ? gun
-                        : p < players || padBeside ? gPadDevice
-                                                   : RETRO_DEVICE_NONE);
-                if (!gun && padBeside)
+                const int player = static_cast<int>(p) - gPadFirstPort;
+                const bool own = player >= 0 && player < static_cast<int>(players);
+                const bool padBeside = consoleGuns() && static_cast<int>(p) == padBesidePort();
+                tell(p, gun                  ? gun
+                        : own || padBeside ? gPadDevice
+                                           : RETRO_DEVICE_NONE);
+                if (!gun && padBeside && !own)
                     std::fprintf(stderr, "[input] port %u holds the pad beside the light gun\n",
                                  p + 1);
                 if (gun)

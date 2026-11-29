@@ -178,7 +178,19 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // stays shared on the console and does not travel, as Sigil says for this
     // setting. savetable.cpp (saveFiles, saveForm) reads the card under the
     // names this gives it. Arcade boards in Flycast have no card.
-    if (coreName == "flycast") return {{"reicast_per_content_vmus", "VMU A1"}};
+    //
+    // AND NO CROSSHAIR on any of the four guns (#575,
+    // docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md). Already
+    // the declared default at our pin; set anyway, as the Saturn's save is,
+    // so a core bump that changed it would not draw one over every gun game.
+    if (coreName == "flycast")
+        return {
+            {"reicast_per_content_vmus", "VMU A1"},
+            {"reicast_lightgun1_crosshair", "disabled"},
+            {"reicast_lightgun2_crosshair", "disabled"},
+            {"reicast_lightgun3_crosshair", "disabled"},
+            {"reicast_lightgun4_crosshair", "disabled"},
+        };
 
     // Beetle Saturn, and this one also decides where the save is. "libretro"
     // hands the Saturn's backup RAM to the frontend through SAVE_RAM, which
@@ -191,8 +203,15 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // (NativeCoreOptions.swift): its Saturn saves had nowhere to go once
     // before, and a core bump that changed the default would strand them
     // again without a word.
+    //
+    // AND NO CROSSHAIR (#575,
+    // docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md): the
+    // declared default, "Cross", draws one over every gun game.
     if (coreName == "beetle_saturn") {
-        return {{"beetle_saturn_save_method", "libretro"}};
+        return {
+            {"beetle_saturn_save_method", "libretro"},
+            {"beetle_saturn_virtuagun_crosshair", "Off"},
+        };
     }
 
     // NINTENDO 64 DRAWS WITH ParaLLEl-RDP WHEREVER THERE IS VULKAN — 2026-09-27
@@ -322,7 +341,7 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // in every Zapper game.
     if (coreName == "fceumm") return {{"fceumm_show_crosshair", "disabled"}};
 
-    // Opera, and both of these are the difference between 3DO working and
+    // Opera, and the first two of these are the difference between 3DO working and
     // 3DO not starting at all.
     //
     // opera_bios is the defaults trap at its purest. Its declared default is
@@ -342,10 +361,23 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // filename, `opera/shared/nvram.0.srm`, that the save sync can rely on,
     // and each game already has its own save directory here so shared IS per
     // game. catalog::saveFiles depends on this being set.
+    //
+    // EVERY PORT THE CONSOLE FILLS IS READ. The declared default of
+    // opera_active_devices, 1, reads port 1 alone (lr_input_update in
+    // lr_input.c at our pin), so a second player's pad, and the pad beside a
+    // light gun in port 2 (lightgun::takes), would never be heard. A port the
+    // console leaves empty is passed over, so 4, the console's players, reads
+    // nothing that is not there.
+    //
+    // AND NO CROSSHAIR (#575,
+    // docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md): the
+    // declared default draws one for every gun.
     if (coreName == "opera") {
         return {
             {"opera_bios", "panafz10.bin"},
             {"opera_nvram_storage", "shared"},
+            {"opera_active_devices", "4"},
+            {"opera_hide_lightgun_crosshairs", "enabled"},
         };
     }
     return {};
