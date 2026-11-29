@@ -36,7 +36,8 @@ not open while a game is being played on the TV.
   [pause menu](pause-menu.md), in every game.
 - The Streaming section in Settings is greyed, marked *In use*, and so is the
   Tailscale row in Network.
-- Wii games that need a Wii Remote cannot be played from a device.
+- Wii games that need a Wii Remote, and light-gun games, cannot be played from a
+  device: they are greyed while it streams.
 - The quality (resolution, frame rate, codec) is set in Moonlight, not on the
   console.
 

@@ -798,6 +798,10 @@ int gunOf(uint32_t padId) {
     return padId >= kGunId && padId < kGunId + kMaxGuns ? static_cast<int>(padId - kGunId) : -1;
 }
 
+bool playable() { return !players::streaming() && count() > 0; }
+
+bool readyFor(const char* core) { return core && playable() && deviceFor(core) != 0; }
+
 void pretendForCapture(unsigned plugged) { gPretend = plugged & ((1u << kMaxGuns) - 1); }
 
 int64_t clockMs() { return nowMs(); }
@@ -1417,6 +1421,21 @@ int test() {
     // ---- Which emulators get a gun
     check(deviceFor("fbneo_libretro") == RETRO_DEVICE_LIGHTGUN,
           "FinalBurn Neo is given libretro's light gun");
+    {
+        const bool none = !playable() && !readyFor("fbneo_libretro");
+        pretendForCapture(1);
+        const bool in = playable() && readyFor("fbneo_libretro") && !readyFor("mame2003_plus") &&
+                        !readyFor(nullptr);
+        players::setStreaming(true);
+        const bool streamed = !playable() && !readyFor("fbneo_libretro");
+        players::setStreaming(false);
+        const bool back = playable() && readyFor("fbneo_libretro");
+        pretendForCapture(0);
+        check(none && in && streamed && back,
+              "a light-gun game plays while a gun is in, on an emulator handed one, and not "
+              "while someone streams (Remote Play), as a Wii Remote game: the guns are by the "
+              "TV");
+    }
     check(deviceFor("mame2003_plus") == 0 && deviceFor("fceumm") == 0 && deviceFor("") == 0,
           "no other emulator is given a gun yet");
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&

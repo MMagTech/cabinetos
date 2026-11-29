@@ -111,6 +111,17 @@ void start();
 int count();
 unsigned plugged();
 
+// WHETHER A GUN IS THERE TO PLAY WITH (#575 rule 8): which games play and
+// which say "Needs a light gun" (readyFor), and the game's page follows it
+// (App::followGunsOnDetail). A gun plugged in is there, but NONE WHILE
+// SOMEONE STREAMS (Remote Play, #286): the guns are by the TV and the person
+// streaming is not, as for a Wii Remote (catalog.cpp).
+bool playable();
+// Whether a light-gun game on `core` plays now: a gun is there (playable)
+// and the console hands `core` one (deviceFor). arcadematch asks it of every
+// gun game (startup.cpp, setGunReady).
+bool readyFor(const char* core);
+
 // GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as the Light guns panel asks:
 // each takes the other number, and it holds while both stay plugged in, as
 // a pad's swap does. Allowed while both guns are plugged in; refused in a

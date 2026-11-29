@@ -105,7 +105,9 @@ seconds later. Sinden advises against recoil for anyone under 18.
 
 The light-gun arcade games that FinalBurn Neo plays, such as Operation Wolf,
 take a gun, each gun its player's. They start while a gun is plugged in;
-without one they are greyed, *Needs a light gun*. Gun games FinalBurn Neo
+without one they are greyed, *Needs a light gun*, and so they are while a
+device streams with [Remote Play](remote-play.md), since the guns are by the
+TV. Gun games FinalBurn Neo
 does not play stay greyed, with a gun or without, among them every Naomi,
 Atomiswave, Model 2, Model 3, Chihiro, Lindbergh and Windows Arcade gun game.
 See [Arcade](arcade.md).

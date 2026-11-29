@@ -167,15 +167,14 @@ std::optional<int> App::startDisplay() {
     wiiremote::start();
     // Light guns (#575): the thread that finds and reads them, and the rule
     // that an arcade light-gun game plays while a gun its emulator is handed
-    // is plugged in, and greys otherwise (rule 8).
+    // is there to play with, and greys otherwise (rule 8): not while someone
+    // streams (lightgun::playable).
     lightgun::start();
     // Each gun's camera kept at the exposure it sees the border at (#575 rule
     // 12): the thread, which touches no camera until a gun game or the
     // calibration screen asks.
     guncamera::start();
-    arcadematch::setGunReady([](const char* core) {
-        return lightgun::count() > 0 && lightgun::deviceFor(core) != 0;
-    });
+    arcadematch::setGunReady(lightgun::readyFor);
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
 

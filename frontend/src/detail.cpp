@@ -331,7 +331,7 @@ void App::openDetail(int cardIndex) {
     if (cardIndex < 0 || cardIndex >= static_cast<int>(cards.size())) return;
     // Before the game is asked whether it plays, so a gun that comes or goes
     // after is followed (followGunsOnDetail).
-    detailGunsSeen = lightgun::plugged();
+    detailGunsSeen = lightgun::playable();
     screens::GameDetail d;
     d.cardIndex = cardIndex;
     d.romId = cards[cardIndex].id;
@@ -407,9 +407,10 @@ void App::openDetail(int cardIndex) {
 }
 
 // AN ARCADE LIGHT-GUN GAME'S PAGE FOLLOWS THE GUNS (#575 rule 8): Play while
-// a gun its emulator is handed is plugged in, "Needs a light gun" otherwise,
-// the page asking again (catalog::coverageFor) each time a gun comes or goes
-// while it is open. Asked only as it opened, it kept Play after its only gun
+// a gun its emulator is handed is there to play with (lightgun::playable:
+// plugged in, and nobody streaming), "Needs a light gun" otherwise, the page
+// asking again (catalog::coverageFor) each time that changes while it is
+// open. Asked only as it opened, it kept Play after its only gun
 // was unplugged, and Play then refused with a sound and no word; a gun
 // plugged in left "Needs a light gun" until the page was opened again. Not
 // while this game is downloading or starting: its progress, and the Stop on
@@ -417,7 +418,7 @@ void App::openDetail(int cardIndex) {
 void App::followGunsOnDetail() {
     const int romId = detailScreen.game().romId;
     if ((launchJob.busy() || launchJob.waiting()) && launchJob.romId == romId) return;
-    detailGunsSeen = lightgun::plugged();
+    detailGunsSeen = lightgun::playable();
     for (const auto& g : games) {
         if (g.id != romId) continue;
         const catalog::Coverage cov = catalog::coverageFor(g);
@@ -485,7 +486,7 @@ void App::showDetailProgress() {
 
 void App::tickDetail(float dt) {
     detailScreen.tick(dt);
-    if (here() == Screen::Detail && lightgun::plugged() != detailGunsSeen) followGunsOnDetail();
+    if (here() == Screen::Detail && lightgun::playable() != detailGunsSeen) followGunsOnDetail();
     // THE MANUAL (#364): gone with its page, or when a game starts;
     // otherwise it slides, and its file arrives.
     if (manualView.isOpen() &&
