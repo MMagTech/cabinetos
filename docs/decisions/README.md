@@ -74,6 +74,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [light-gun-port-from-the-core](2026-11-28-light-gun-port-from-the-core.md): a core that knows its gun games keeps its choice of port, FCEUmm's in every NES game and Genesis Plus GX's on a Genesis or Sega CD while a gun is plugged in; the gun answers where the core reads one.
 - [master-system-light-phaser-list](2026-11-28-master-system-light-phaser-list.md): the Master System's Light Phaser games are thirteen ROMs by CRC32 in the console, from Batocera's list and No-Intro, without Assault City's pad version.
 - [light-gun-presses-the-pad-beside-it](2026-11-28-light-gun-presses-the-pad-beside-it.md): gun 1 presses the pad beside it with Start, Select and the D-pad, and a trigger-only gun's second and third buttons are that pad's B and A.
+- [ps2-gun-rear-right-is-the-calibration-shot](2026-11-28-ps2-gun-rear-right-is-the-calibration-shot.md): in a PS2 game played with a light gun as the GunCon 2, a tap of the rear right button is PCSX2's calibration shot, not Select, so the GunCon 2 calibration games open at start-up can be passed.
+- [ps2-gun-game-drawn-by-the-console](2026-11-28-ps2-gun-game-drawn-by-the-console.md): a PS2 gun game started with a gun is drawn by the console inside the border, PCSX2 held at 3x; started with pads only it keeps PCSX2's own window.
 - [stand-in-dualsense-id](2026-11-10-stand-in-dualsense-id.md): the controller the console gives Eden, Cemu and Vita3K is a stand-in DualSense Edge over USB, Sony's id and the console's name, so the kernel's own driver makes the sensor pair SDL needs; the console tells its stand-ins apart by name.
 - [a-pad-without-sensors-gives-none](2026-11-11-a-pad-without-sensors-gives-none.md): a player whose controller has no motion sensors gets a stand-in on which the emulator finds none, so a Switch, Wii U or Vita game reads no tilt from it.
 - [wii-u-and-vita-tilt-is-player-ones](2026-11-11-wii-u-and-vita-tilt-is-player-ones.md): in Wii U and Vita games only player 1's controller tilts the game, as on a GamePad or a Vita held by one person.
@@ -88,6 +90,9 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 
 ### Sound and display
 
+- [ps2-widescreen-from-pcsx2s-patches](2026-10-02-ps2-widescreen-from-pcsx2s-patches.md): PCSX2's own widescreen and no-interlacing patches ship on, each only in a game that has one, as the PCSX2 team curates them; no other system's widescreen hacks.
+- [ps2-widescreen-row](2026-10-12-ps2-widescreen-row.md): a PS2 game with a widescreen patch gets Widescreen: On / Off in the pause menu, kept per game, from the next start; no list of good and bad patches.
+- [no-widescreen-in-guncon-2-games](2026-11-28-no-widescreen-in-guncon-2-games.md): a GunCon 2 game never gets PCSX2's widescreen patch nor the row, since the patch widens the picture and not the game's hit test.
 - [one-sound-rule](2026-11-04-one-sound-rule.md): the screen the picture is on plays the sound, an output that reports a plug takes over, nothing else; one script reads what each output reports, on every PC.
 - [sound-backup-output](2026-10-26-sound-backup-output.md): the image starts pipewire-pulse at login, so a backup output catches the console's sound while the TV's is gone.
 - [games-draw-on-the-screens-gpu](2026-11-06-games-draw-on-the-screens-gpu.md): on a PC with two GPUs, games draw on the one the screen is on, matched by device UUID; one GPU is unchanged; the old order is the fallback.

@@ -64,6 +64,12 @@ plugging in one gun knocks the other off for a moment in the same way.
   right Select, and the D-pad is Triangle, Cross, Square and Circle. Gun 1
   also presses player 1's controller's Start, Select and D-pad. Started with
   pads only, the game plays with pads to its end.
+- **In a PlayStation 2 gun game** the gun is the game's GunCon 2: the pump
+  is its A button, the front right its B, and a tap of the rear right is the
+  GunCon 2's calibration shot instead of a coin. Time Crisis II and most
+  other GunCon 2 games ask you to calibrate when they start: aim at the
+  cross in the middle, tap the rear right button, then press the pump. Two
+  guns aim on their own.
 - **Each arcade board's own buttons**, Virtua Cop 3's pedal and Lindbergh's
   pedals among them, are on [Arcade](arcade.md).
 

@@ -961,7 +961,8 @@ struct App {
     GameSession session;
     // WHERE THE GAME'S PICTURE WAS LAST DRAWN, as a share of the canvas
     // (x, y, width, height), for laying a light gun's aim onto it
-    // (App::readGameInput, lightgun::onPicture). Set by drawGamePicture.
+    // (App::readGameInput, lightgun::onPicture). Set by drawGamePicture, or
+    // for PCSX2 in its own window by followPs2Picture.
     float gunPicture[4] = {0, 0, 0, 0};
     // PCSX2'S OWN WINDOW (#226). PS2 runs inside this process, as before, but
     // presents its picture to a window of its own, which gamescope shows; this
@@ -979,6 +980,9 @@ struct App {
     int ps2ClearFrames = 0;
     void openPs2Window();
     void closePs2Window();
+    // A LIGHT GUN WITH PCSX2 IN ITS OWN WINDOW (#575): where PCSX2's picture
+    // is on the screen, for the aim (ps2window.cpp).
+    void followPs2Picture();
 
     // A game in an emulator that is its own application (standalone.h). While
     // it is active the emulator has the television and this loop only watches
@@ -2592,6 +2596,10 @@ struct App {
     // play.cpp
     void followRemotesInGame();
     void followGunsInGame();
+    // The light gun's border (#575 rule 9): its width in canvas points for a
+    // screen `dh` pixels high, and the border drawn (play.cpp).
+    float gunBorderEdge(int dh) const;
+    void drawGunBorder(float edge);
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
     // The light gun's border (#575 rule 9): its width in canvas points on a

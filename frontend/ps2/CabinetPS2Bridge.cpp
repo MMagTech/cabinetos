@@ -46,6 +46,11 @@ namespace
 	// Set and read on the frontend's thread, just before cps2_start.
 	bool s_guitar[2] = {false, false};
 
+	// Which USB port holds a GunCon 2 for the next start, set by
+	// cps2_set_guns. Set and read on the frontend's thread, just before
+	// cps2_start.
+	bool s_gun[2] = {false, false};
+
 	// The frame most recently handed over, kept so that `cps2_take_frame` can
 	// lend a pointer that stays valid until the NEXT call. The frontend
 	// uploads it to a texture immediately and never keeps it, which is the
@@ -100,6 +105,8 @@ int cps2_start(const char* disc, const char* bios_dir, const char* memcards_dir,
 	config.widescreen = s_widescreen.load();
 	config.guitar[0] = s_guitar[0];
 	config.guitar[1] = s_guitar[1];
+	config.gun[0] = s_gun[0];
+	config.gun[1] = s_gun[1];
 	config.stop_after = 0;
 
 	s_error.clear();
@@ -221,6 +228,53 @@ void cps2_set_guitar(unsigned port, int on)
 {
 	if (port < 2)
 		s_guitar[port] = on != 0;
+}
+
+// LIGHT GUNS (#575, CabinetPS2Gun.cpp), each optional for the frontend: an
+// older library lacks them and its gun games play with pads only.
+//
+// 1 when `serial`, a disc code (`SLUS-20219`), is a game PCSX2's own GunCon 2
+// table names.
+int cps2_gun_game(const char* serial)
+{
+	return serial && CabinetPS2::IsGunGame(serial) ? 1 : 0;
+}
+
+// Which USB ports hold a GunCon 2 for the next cps2_start, bit n for port n +
+// 1; none until told, and told again before every start.
+void cps2_set_guns(unsigned ports)
+{
+	s_gun[0] = (ports & 1u) != 0;
+	s_gun[1] = (ports & 2u) != 0;
+}
+
+// A gun that came mid-game: `port`, 0 or 1, is given a GunCon 2 if it has none.
+void cps2_plug_gun(unsigned port)
+{
+	CabinetPS2::PlugGun(port);
+}
+
+// The gun in `port` this frame: plugged in or not, on the picture or not, where
+// on it (0 to 1 across and down PCSX2's picture), and its buttons in the bits
+// of frontend/src/lightgun.h's Button.
+void cps2_set_gun(unsigned port, int present, int on_picture, float x, float y, unsigned buttons)
+{
+	CabinetPS2::Gun gun;
+	gun.present = present != 0;
+	gun.onPicture = on_picture != 0;
+	gun.x = x;
+	gun.y = y;
+	gun.buttons = buttons;
+	CabinetPS2::SetGun(port, gun);
+}
+
+// Where PCSX2 drew its picture in its window last frame, as a share of the
+// window, while a port holds a GunCon 2. Returns 0 while there is none.
+int cps2_gun_picture(float* x, float* y, float* w, float* h)
+{
+	if (!x || !y || !w || !h)
+		return 0;
+	return CabinetPS2::GunPicture(x, y, w, h) ? 1 : 0;
 }
 
 // 1 when the running game's patch file has a "Widescreen 16:9" section, known

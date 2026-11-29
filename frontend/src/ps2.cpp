@@ -3,6 +3,7 @@
 
 #include "ps2.h"
 
+#include "lightgun.h"
 #include "netblock.h"
 #include "rumble.h"
 #include "storage.h"
@@ -11,8 +12,10 @@
 
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#include <filesystem>
 
 #include <json-c/json.h>
 
@@ -58,7 +61,23 @@ struct Api {
     // Optional: a guitar in a port (guitar.h). A library without it plays
     // DualShock 2s in both.
     void     (*setGuitar)(unsigned, int) = nullptr;
+    // Optional: light guns (#575). A library without them plays its gun games
+    // with pads only.
+    int      (*gunGame)(const char*) = nullptr;
+    void     (*setGuns)(unsigned) = nullptr;
+    void     (*plugGun)(unsigned) = nullptr;
+    void     (*setGun)(unsigned, int, int, float, float, unsigned) = nullptr;
+    int      (*gunPicture)(float*, float*, float*, float*) = nullptr;
 } gApi;
+
+// THE GUN'S BUTTONS CROSS THE WIRE AS lightgun.h HAS THEM, which is the order
+// frontend/ps2/CabinetPS2Host.h's kGun bits are written in.
+static_assert(lightgun::kTrigger == 1u << 0 && lightgun::kSecond == 1u << 1 &&
+                  lightgun::kThird == 1u << 2 && lightgun::kStart == 1u << 3 &&
+                  lightgun::kCoin == 1u << 4 && lightgun::kUp == 1u << 5 &&
+                  lightgun::kDown == 1u << 6 && lightgun::kLeft == 1u << 7 &&
+                  lightgun::kRight == 1u << 8,
+              "a gun's buttons as frontend/ps2/CabinetPS2Host.h numbers them");
 
 bool gGuitar[2] = {false, false};
 
@@ -133,6 +152,12 @@ bool ps2::load(const std::string& soPath) {
         reinterpret_cast<decltype(gApi.setDiscCode)>(dlsym(gHandle, "cps2_set_disc_code"));
     gApi.setGuitar =
         reinterpret_cast<decltype(gApi.setGuitar)>(dlsym(gHandle, "cps2_set_guitar"));
+    gApi.gunGame = reinterpret_cast<decltype(gApi.gunGame)>(dlsym(gHandle, "cps2_gun_game"));
+    gApi.setGuns = reinterpret_cast<decltype(gApi.setGuns)>(dlsym(gHandle, "cps2_set_guns"));
+    gApi.plugGun = reinterpret_cast<decltype(gApi.plugGun)>(dlsym(gHandle, "cps2_plug_gun"));
+    gApi.setGun = reinterpret_cast<decltype(gApi.setGun)>(dlsym(gHandle, "cps2_set_gun"));
+    gApi.gunPicture =
+        reinterpret_cast<decltype(gApi.gunPicture)>(dlsym(gHandle, "cps2_gun_picture"));
 
     if (!ok) {
         dlclose(gHandle);
@@ -201,6 +226,31 @@ bool ps2::setGuitar(int port, bool on) {
 
 bool ps2::guitar(int port) { return port >= 0 && port < 2 && gGuitar[port]; }
 
+bool ps2::gunGame(const std::string& discCode) {
+    return gHandle && gApi.gunGame && !discCode.empty() && gApi.gunGame(discCode.c_str()) != 0;
+}
+
+void ps2::setGuns(unsigned ports) {
+    if (!gHandle || !gApi.setGuns) {
+        if (ports) std::fprintf(stderr, "[ps2] this library has no light gun\n");
+        return;
+    }
+    gApi.setGuns(ports & 3u);
+}
+
+void ps2::plugGun(int port) {
+    if (gHandle && gApi.plugGun && port >= 0 && port < 2) gApi.plugGun(static_cast<unsigned>(port));
+}
+
+void ps2::setGun(int port, bool present, bool onPicture, float x, float y, uint16_t buttons) {
+    if (gHandle && gApi.setGun && port >= 0 && port < 2)
+        gApi.setGun(static_cast<unsigned>(port), present ? 1 : 0, onPicture ? 1 : 0, x, y, buttons);
+}
+
+bool ps2::gunPicture(float out[4]) {
+    return gHandle && gApi.gunPicture && gApi.gunPicture(&out[0], &out[1], &out[2], &out[3]) != 0;
+}
+
 bool ps2::hasWidescreenPatch() {
     return gHandle && gApi.hasWidescreenPatch && gApi.hasWidescreenPatch() != 0;
 }
@@ -241,6 +291,59 @@ void ps2::setWidescreenOn(int romId, bool on) {
         std::rename(tmp.c_str(), widescreenPath().c_str()) != 0)
         std::fprintf(stderr, "[ps2] could not write %s\n", widescreenPath().c_str());
     json_object_put(o);
+}
+
+namespace {
+
+// widescreenFor's rule, with the GunCon 2 table to ask as a parameter, so the
+// self-test can stand one in: the library that holds the real one is not in
+// the test's world.
+bool widescreenRule(int romId, const std::string& discCode,
+                    bool (*gunGame)(const std::string&)) {
+    if (gunGame(discCode)) return false;
+    return ps2::widescreenOn(romId);
+}
+
+}  // namespace
+
+bool ps2::widescreenFor(int romId, const std::string& discCode) {
+    const bool on = widescreenRule(romId, discCode, gunGame);
+    if (!on && gunGame(discCode))
+        std::fprintf(stderr, "[ps2] %s is a GunCon 2 game: no widescreen patch\n",
+                     discCode.c_str());
+    return on;
+}
+
+int ps2::widescreenTest() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    char tmpl[] = "/tmp/cabinetos-ps2-widescreen-XXXXXX";
+    const char* root = ::mkdtemp(tmpl);
+    check(root != nullptr, "a scratch folder");
+    if (!root) return 1;
+    storage::setRoot(root);
+    // PCSX2's table, standing in with one of its codes (Time Crisis II).
+    auto table = [](const std::string& code) { return code == "SLUS-20219"; };
+
+    check(!widescreenRule(3358, "SLUS-20219", table),
+          "a GunCon 2 game with no choice kept plays without the widescreen patch");
+    setWidescreenOn(3358, true);
+    check(!widescreenRule(3358, "SLUS-20219", table), "and with On kept for it");
+    check(widescreenRule(630, "SLES-53964", table),
+          "any other PS2 game with no choice kept has the patch, as before");
+    setWidescreenOn(630, false);
+    check(!widescreenRule(630, "SLES-53964", table), "and keeps Off when Off is kept");
+    setWidescreenOn(630, true);
+    check(widescreenRule(630, "SLES-53964", table), "and On when On is kept");
+    check(widescreenRule(631, "", table), "a game with no disc code keeps its choice");
+
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::printf("%s\n", failures ? "PS2 widescreen test FAILED" : "PS2 widescreen test passed");
+    return failures ? 1 : 0;
 }
 
 bool ps2::setWindow(const std::string& display, unsigned long window, unsigned width,

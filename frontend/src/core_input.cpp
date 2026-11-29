@@ -534,7 +534,15 @@ void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned portsWit
 unsigned Core::gunPortsRead() const { return gGunsRead; }
 
 void Core::plugGun(int port) {
-    if (!gameLoaded_ || !g.set_controller_port_device || gIsPs2 || !gGunDevice || port < 0 ||
+    // PLAYSTATION 2: a GunCon 2 into the gun's USB port, once (ps2.h).
+    if (gIsPs2) {
+        if (!gameLoaded_ || !gGunDevice || port < 0 || port > 1 || gPortDevice[port] == gGunDevice)
+            return;
+        ps2::plugGun(port);
+        gPortDevice[port] = gGunDevice;
+        return;
+    }
+    if (!gameLoaded_ || !g.set_controller_port_device || !gGunDevice || port < 0 ||
         port >= kMaxPorts)
         return;
     const unsigned p = static_cast<unsigned>(port);
@@ -548,6 +556,13 @@ void Core::plugGun(int port) {
 void Core::setGun(int n, const GunState& gun) {
     if (n < 0 || n >= lightgun::kMaxGuns) return;
     gGuns[n] = gun;
+    // PLAYSTATION 2's GUNCON 2, gun n in USB port n, takes the aim as a share
+    // of PCSX2's picture, 0 to 1, where libretro's numbers run -32767 to 32767
+    // across it.
+    if (gIsPs2) {
+        auto share = [](int16_t v) { return (static_cast<float>(v) + 32767.0f) / 65534.0f; };
+        ps2::setGun(n, gun.present, gun.onPicture, share(gun.x), share(gun.y), gun.buttons);
+    }
 }
 
 void Core::setRealRemotesFrom(int firstPort) { gRealRemotesFrom = firstPort; }

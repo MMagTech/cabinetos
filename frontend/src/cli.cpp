@@ -23,6 +23,7 @@
 #include "guncamera.h"
 #include "lightgun.h"
 #include "mamehome.h"
+#include "ps2.h"
 #include "files.h"
 #include "firstrun.h"
 #include "gonegames.h"
@@ -349,6 +350,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             lightgun::pretendForCapture(static_cast<unsigned>(SDL_atoi(argv[++i])));
         } else if (SDL_strcmp(argv[i], "--mame-home-test") == 0) {
             return mamehome::test();
+        } else if (SDL_strcmp(argv[i], "--ps2-widescreen-test") == 0) {
+            return ps2::widescreenTest();
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

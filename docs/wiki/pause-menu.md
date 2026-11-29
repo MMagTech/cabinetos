@@ -49,7 +49,8 @@ Rows appear only where they apply:
 - **Picture**: only on systems with picture levels, and in Windows Arcade
   only in a game that offers a picture size, and only for the owner when a
   PIN is set.
-- **Widescreen**: only on PS2 games that have a widescreen patch.
+- **Widescreen**: only on PS2 games that have a widescreen patch, and never on a
+  light-gun game, which always plays without it.
 - **Look**: only on systems that have looks. See [Display and Sound](picture.md#screen-looks).
 - **Overlays**: only on a Vectrex game that has a screen sheet.
 - **Change disc**: only on a game with several discs. Not on GameCube, which

@@ -31,6 +31,13 @@ one you install, so you only ever install the newest.
   calibrate from Settings before you start one. See
   [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** PlayStation 2 GunCon 2 games, such as Time Crisis II, play with
+  one or two Sinden light guns, each aiming on its own. When a game asks you
+  to calibrate, aim at the cross in the middle, tap the rear right button,
+  then press the pump. They always play without the widescreen patch, so
+  shots land right to the edges of the screen. With pads only they play
+  as before.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** PlayStation 3 gun games made for the PlayStation Move, such as
   Time Crisis: Razing Storm with Time Crisis 4's arcade version and
   Deadstorm Pirates on its disc, take one or two Sinden light guns, each a

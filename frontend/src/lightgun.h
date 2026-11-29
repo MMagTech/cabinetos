@@ -187,7 +187,9 @@ struct Takes {
     // (Core::setGuns). libretro's light gun on FinalBurn Neo; the pad's own
     // on both MAMEs, which read the gun beside the pad of the same port once
     // an option says so (coreOptions); Genesis Plus GX on a Master System,
-    // whose Light Phaser the core never picks itself.
+    // whose Light Phaser the core never picks itself; and PCSX2, no libretro
+    // core, whose gun is the GunCon 2 in the gun's USB port (ps2.h), for
+    // which libretro's light gun stands only as "this emulator takes a gun".
     unsigned device = 0;
     // THE CORE PUTS THE GUN IN, per game, from what it knows of the game:
     // these ports, one bit each, are left to it, told `autoDevice`, its own

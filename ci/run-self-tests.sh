@@ -63,6 +63,7 @@ TESTS=(
     --program-gun-test
     --gun-camera-test
     --mame-home-test
+    --ps2-widescreen-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test

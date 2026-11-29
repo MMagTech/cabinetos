@@ -897,6 +897,12 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // input_retro.cpp). The pad's device all the same, so the port is told
     // what it is told in every game.
     if (core == "mame2003_plus" || core == "mame_libretro") t.device = RETRO_DEVICE_JOYPAD;
+    // PCSX2 is no libretro core: its gun is the GunCon 2 in a USB port of the
+    // PlayStation 2's (ps2.h, frontend/ps2/CabinetPS2Gun.cpp), gun 1 in port
+    // 1 and gun 2 in port 2, told the same aim and buttons through
+    // Core::setGun. Libretro's light gun stands for it here only as "this
+    // emulator takes a gun".
+    if (core == "pcsx2") t.device = RETRO_DEVICE_LIGHTGUN;
     // FCEUmm puts the Zapper in itself, from its own list of games by CRC
     // (src/ines.c; Duck Hunt's in port 2), but only on a port it is told is
     // RETRO_DEVICE_JOYPAD, its "Auto", after the game loads: it loads every
@@ -1561,6 +1567,9 @@ int test() {
                   sms.corePorts == 0 && sms.padPort == 1 && sms.triggerOnly,
               "on a Master System it is given the Light Phaser in the gun's player's port, a "
               "trigger only, the pad in port 2");
+        const Takes ps2 = takes("pcsx2", "ps2", true);
+        check(ps2.device == RETRO_DEVICE_LIGHTGUN && ps2.corePorts == 0 && ps2.padPort < 0,
+              "PCSX2 takes a gun, as its GunCon 2, in the gun's player's port");
         check(takes("genesis_plus_gx", "gamegear", true).device == 0 &&
                   takes("genesis_plus_gx", "gamegear", true).corePorts == 0,
               "and nothing on a Game Gear");

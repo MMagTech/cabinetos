@@ -7,6 +7,7 @@
 #include "core.h"
 #include "core_state.h"
 
+#include <cstdio>
 #include <string>
 
 #include "guitar.h"
@@ -61,8 +62,25 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
     // as the game starts.
     for (int port = 0; port < 2; ++port) ps2::setGuitar(port, guitar::seated(port) != nullptr);
 
+    // LIGHT GUNS (#575): in a light-gun game, a GunCon 2 in the USB port of
+    // each gun plugged in now, gun 1 in port 1 and gun 2 in port 2
+    // (Core::setGuns); none in any other game, so a player with pads
+    // only finds nothing changed. A gun that comes later is plugGun's.
+    const unsigned guns = gGunDevice ? gGunPorts & 3u : 0u;
+    ps2::setGuns(guns);
+    for (unsigned port = 0; port < 4; ++port)
+        gPortDevice[port] = (guns >> port) & 1u ? gGunDevice : RETRO_DEVICE_NONE;
+    // SUCH A GAME'S FRAMES ARE COPIED BACK (App::loadLaunchedGame), and the
+    // copy holds PCSX2 at 3x, as it held Quality until #226 (quality.cpp).
+    float upscale = gPs2Upscale;
+    if (guns && upscale > 3.0f) {
+        std::fprintf(stderr, "[ps2] a gun game drawn by the console: %gx held at 3x\n",
+                     static_cast<double>(upscale));
+        upscale = 3.0f;
+    }
+
     if (!ps2::startGame(romPath, biosDir, saveDir, stem + ".ps2", scratchDir,
-                        gPs2ResourcesDir, gPs2Upscale, gPs2Anisotropy, gPs2Widescreen,
+                        gPs2ResourcesDir, upscale, gPs2Anisotropy, gPs2Widescreen,
                         gPs2DiscCode)) {
         error_ = ps2::error();
         return false;

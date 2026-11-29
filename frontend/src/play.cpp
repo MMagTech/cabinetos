@@ -338,6 +338,7 @@ void App::followGunsInGame() {
         if (plugged && !session.gunBorder) {
             session.gunBorder = true;
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
+            ps2ClearFrames = 30;
         }
     }
     if (!lightgun::takePauseHold()) return;
@@ -604,10 +605,12 @@ bool App::readGameInput(cab::Core& core) {
         core.setPad(p, st);
     }
     // THE LIGHT GUNS (#575), in a game on a core that takes them: each gun's
-    // aim laid onto the picture where it was drawn last frame, for the port
-    // the core's rules give it (Core::setGuns), and while a menu is up none
-    // of its buttons (lightgun::gun), as a pad's are kept from the game
-    // above. In any other game a gun plays nothing.
+    // aim laid onto the picture where it was drawn last frame (by this
+    // window, or by PCSX2 in its own: followPs2Picture), for the port the
+    // core's rules give it (Core::setGuns), and while a menu is up none of
+    // its buttons (lightgun::gun), as a pad's are kept from the game above.
+    // In any other game a gun plays nothing.
+    followPs2Picture();
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
         if (session.gunDevice || session.gunsByCore) {
@@ -708,6 +711,13 @@ bool App::readGameInput(cab::Core& core) {
 // menu over Mario Kart in Eden and stayed after Resume. That
 // emulator draws its own picture; this window draws none of it.
 void App::drawGamePicture(cab::Core& core, int dh) {
+    // PCSX2 IN ITS OWN WINDOW draws the game (ps2window.cpp); over it, in a
+    // light-gun game once a gun has come, this window draws the border, over
+    // the picture's edges (followPs2Picture says why).
+    if (playing && ps2Window && session.gunDevice && session.gunBorder) {
+        drawGunBorder(gunBorderEdge(dh));
+        return;
+    }
     if (playing && core.texture() && core.frameWidth() > 0) {
         // Integer-scaled and centred. A Game Boy is 160x144 and its
         // pixels were each a deliberate choice; scaling by 6.4 makes
