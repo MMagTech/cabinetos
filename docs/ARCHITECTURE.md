@@ -498,8 +498,9 @@ the frontend asks for it over the local socket (`linkup_wire.h`, `linkupsession.
 
 1. **Inviting.** A press on an Online friend, then a game, comes to `linkupPickedGame` (`linkup.cpp`),
    which goes to the waiting screen and sends `invite` to the program. The game list has a system only
-   when a friend can play one of its games (`inviteHasSystem` in `gridfill.cpp`, the rule in
-   `linkuprules.cpp`); the systems judged game by game are read ahead as the LinkUp tab opens
+   when a friend can play one of its games (`inviteHasSystem` in `gridfill.cpp`, the rules in
+   `linkuprules.cpp`: `friendCanPlay` leaves out a game greyed here, a Wii game that needs a Remote
+   and a light-gun game, the card's `lightGun` from `catalog::Coverage`); the systems judged game by game are read ahead as the LinkUp tab opens
    (`readAheadForInvite`, from `goToDestination`). The program picks the invite's id,
    seals the game's name for that friend (`box.cpp`) and knocks (`conductor.cpp`). A game not on the drive
    starts downloading (`linkupFetchGame`).

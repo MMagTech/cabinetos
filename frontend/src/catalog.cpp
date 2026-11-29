@@ -303,10 +303,11 @@ Coverage arcadeGame(const romm::Game& g, bool dreamcast) {
         if (l.verdict == arcadematch::Verdict::Plays) {
             Coverage c = answer(arcadeRow(l.core));
             c.arcade = true;
+            c.lightGun = l.gun;
             return c;
         }
         if (l.verdict == arcadematch::Verdict::NeedsGun)
-            return {Support::NeedsController, nullptr, "Needs a light gun"};
+            return {Support::NeedsController, nullptr, "Needs a light gun", false, true};
         return {Support::UnsupportedGame, nullptr, "Not supported"};
     }
     arcadematch::Answer a = arcadematch::byName(g.fsName, dreamcast);
@@ -319,10 +320,11 @@ Coverage arcadeGame(const romm::Game& g, bool dreamcast) {
         case arcadematch::Verdict::Plays: {
             Coverage c = answer(arcadeRow(a.core));
             c.arcade = true;
+            c.lightGun = a.gun;
             return c;
         }
         case arcadematch::Verdict::NeedsGun:
-            return {Support::NeedsController, nullptr, "Needs a light gun"};
+            return {Support::NeedsController, nullptr, "Needs a light gun", false, true};
         default:
             return {Support::UnsupportedGame, nullptr, "Not supported"};
     }

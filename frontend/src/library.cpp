@@ -4,10 +4,12 @@
 
 #include <SDL3/SDL.h>
 #include <json-c/json.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <filesystem>
 #include <string_view>
 #include <utility>
 
@@ -32,10 +34,10 @@ constexpr size_t kFavoriteGames = 40;
 // (catalog::coverageFor). Worked out once, when the game was first fetched,
 // pairing the first Remote left Kirby greyed at the end of the Wii grid while
 // its page offered Play.
-static std::string greyedReason(const romm::Game& g) {
-    const catalog::Coverage cov = catalog::coverageFor(g);
+static std::string greyedReason(const catalog::Coverage& cov) {
     return catalog::shownGreyed(cov.support) ? cov.reason : std::string();
 }
+static std::string greyedReason(const romm::Game& g) { return greyedReason(catalog::coverageFor(g)); }
 
 // What RomM says of a game, onto its card: everything but the colour stand-in,
 // which is the first name's and stays.
@@ -48,7 +50,9 @@ static void dress(Card& c, const romm::Game& g) {
     c.wii = g.platformSlug == "wii";
     c.needsRemote = c.wii && wii::padDevice(wii::codeFromTitleId(g.titleId)) == 0;
     c.tagLabel = g.tagLabel;
-    c.unavailable = greyedReason(g);
+    const catalog::Coverage cov = catalog::coverageFor(g);
+    c.unavailable = greyedReason(cov);
+    c.lightGun = cov.lightGun;
     if (c.cover != g.coverPath) c.coverWas = std::exchange(c.cover, g.coverPath);
     if (c.coverLarge != g.coverLargePath)
         c.coverLargeWas = std::exchange(c.coverLarge, g.coverLargePath);
@@ -1229,6 +1233,18 @@ int arcadeTileTest() {
     check(catalog::displayName(server[0]) == "Super Nintendo Entertainment System",
           "any other platform keeps RomM's name");
 
+    // THE ARCADE CATALOGUE, written here: FinalBurn Neo's, a light-gun game
+    // and one that is not.
+    std::error_code ec;
+    const std::filesystem::path catDir =
+        std::filesystem::temp_directory_path(ec) / ("cabinetos-tile-test-" + std::to_string(::getpid()));
+    std::filesystem::create_directories(catDir, ec);
+    if (FILE* f = std::fopen((catDir / "fbneo_libretro.catalogue").c_str(), "w")) {
+        std::fputs("# fbneo\nsf2 w - 00000001:100\nopwolf w g 0000000a:10\n", f);
+        std::fclose(f);
+    }
+    arcadematch::setDirectory(catDir.string());
+
     romm::Game mvs;
     mvs.id = 1;
     mvs.name = "Metal Slug";
@@ -1254,6 +1270,32 @@ int arcadeTileTest() {
     check(card.platform == "Arcade" && card.folder == "NeoGeoMVS",
           "its card says Arcade where a list names the system, and keeps the folder for the "
           "Arcade tile's line");
+
+    // A LIGHT-GUN GAME'S CARD says it is one (#575), greyed or not, so a LinkUp
+    // friend is never invited to it (linkup::friendCanPlay).
+    romm::Game wolf = mvs;
+    wolf.id = 2;
+    wolf.name = "Operation Wolf";
+    wolf.fsName = "opwolf.zip";
+    wolf.platformSlug = "arcade";
+    romm::Game fighter = wolf;
+    fighter.id = 3;
+    fighter.name = "Street Fighter II";
+    fighter.fsName = "sf2.zip";
+    const int wolfCard = appendGame(lib, wolf);
+    const int fighterCard = appendGame(lib, fighter);
+    check(lib.cards[static_cast<size_t>(wolfCard)].lightGun &&
+              lib.cards[static_cast<size_t>(wolfCard)].unavailable == "Needs a light gun" &&
+              !lib.cards[static_cast<size_t>(fighterCard)].lightGun,
+          "a light-gun game's card says it is one, greyed with no gun in, and another arcade "
+          "game's does not");
+    arcadematch::setGunReady([](const char*) { return true; });
+    const int wolfAgain = appendGame(lib, wolf);
+    arcadematch::setGunReady(nullptr);
+    check(wolfAgain == wolfCard && lib.cards[static_cast<size_t>(wolfCard)].lightGun &&
+              lib.cards[static_cast<size_t>(wolfCard)].unavailable.empty(),
+          "and with a gun in, playable, it still is one");
+    std::filesystem::remove_all(catDir, ec);
 
     std::printf("%s\n", failures ? "arcade tile test: FAILED" : "arcade tile test: passed");
     return failures ? 1 : 0;
