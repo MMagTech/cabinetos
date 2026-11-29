@@ -187,15 +187,18 @@ struct Numbering {
     }
 };
 
-// A GUN THERE TO PLAY WITH (playable), as of `t`: one plugged in, or one gone
-// for less than a drop's kDropMs and still in its seat. Called with gLock held.
+// THE GUNS IN THEIR SEATS (seated, playable), as of `t`: bit n for gun n + 1
+// plugged in, or gone for less than a drop's kDropMs and still in its seat.
+// Called with gLock held.
 template <typename Devices>
-bool gunThere(const Devices& devices, const Numbering& numbers, int64_t t) {
+unsigned seatedBits(const Devices& devices, const Numbering& numbers, int64_t t) {
+    unsigned bits = 0;
     for (const auto& d : devices)
-        if (d.slot >= 0 && d.aimFd >= 0) return true;
+        if (d.slot >= 0 && d.slot < kMaxGuns && d.aimFd >= 0) bits |= 1u << d.slot;
     for (const Numbering::Away& a : numbers.away)
-        if (t - a.since < kDropMs && numbers.seats.playerOf(a.id) >= 0) return true;
-    return false;
+        if (const int p = numbers.seats.playerOf(a.id); t - a.since < kDropMs && p >= 0 && p < kMaxGuns)
+            bits |= 1u << p;
+    return bits;
 }
 
 // IN THE MENUS a gun is a small controller (#575 rule 4 and rule 10): the
@@ -809,12 +812,13 @@ int gunOf(uint32_t padId) {
     return padId >= kGunId && padId < kGunId + kMaxGuns ? static_cast<int>(padId - kGunId) : -1;
 }
 
-bool playable() {
-    if (players::streaming()) return false;
-    if (gPretend) return true;
+unsigned seated() {
+    if (const unsigned p = gPretend) return p;
     std::lock_guard<std::mutex> lk(gLock);
-    return gunThere(gDevices, gNumbers, nowMs());
+    return seatedBits(gDevices, gNumbers, nowMs());
 }
+
+bool playable() { return !players::streaming() && seated() != 0; }
 
 bool readyFor(const char* core) { return core && playable() && deviceFor(core) != 0; }
 
@@ -967,18 +971,20 @@ int test() {
             };
             Numbering g;
             const uint32_t a = in(g, "A");
-            const std::vector<Plugged> one = {{0, 7}}, none;
-            const bool plugged = gunThere(one, g, t0);
+            in(g, "B");
+            const std::vector<Plugged> both = {{0, 7}, {1, 9}}, two = {{1, 9}}, none;
+            const bool plugged = seatedBits(both, g, t0) == 3u;
             g.gone(a, "A", t0);
-            const bool dropping = gunThere(none, g, t0 + kDropMs - 1);
-            const bool after = !gunThere(none, g, t0 + kDropMs);
+            const bool dropping = seatedBits(two, g, t0 + kDropMs - 1) == 3u;
+            const bool after = seatedBits(two, g, t0 + kDropMs) == 2u;
+            const bool alone = seatedBits(none, g, t0 + kDropMs - 1) == 1u;
             g.settle(t0 + kDropMs, false);
-            const bool settled = !gunThere(none, g, t0 + kDropMs);
-            const bool aimless = !gunThere(std::vector<Plugged>{{0, -1}}, Numbering{}, t0);
-            check(plugged && dropping && after && settled && aimless,
-                  "a gun is there to play with while plugged in and for a drop's three seconds "
-                  "after it goes, so a drop never takes a gun game off a list; not after, nor "
-                  "with no aim");
+            const bool settled = seatedBits(none, g, t0 + kDropMs) == 0u;
+            const bool aimless = seatedBits(std::vector<Plugged>{{0, -1}}, Numbering{}, t0) == 0u;
+            check(plugged && dropping && after && alone && settled && aimless,
+                  "a gun is in its seat, and there to play with, while plugged in and for a "
+                  "drop's three seconds after it goes, so a drop never takes a gun game off a "
+                  "list nor a gun off Settings; not after, nor with no aim");
         }
         {
             Numbering g;

@@ -17,9 +17,11 @@
 // Calibrate (guncalibration.cpp) last, so the rows showing a value on the
 // right stand together and the one that opens a screen ends the list
 // (MMagTech on the TV, 2026-11-28).
+// A GUN THAT DROPS OFF USB for a moment keeps its row (lightgun::seated), so
+// nothing in the panel moves under the player.
 void App::gunsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values) {
     gunsShown.clear();
-    gunsPanelGuns = lightgun::plugged();
+    gunsPanelGuns = lightgun::seated();
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         if (!(gunsPanelGuns & (1u << n))) continue;
         gunsShown.push_back(n);
@@ -55,7 +57,7 @@ void App::pressGunRow(int row) {
         if (lightgun::isGun(settingsLastPad))
             settingsLastPad = lightgun::padId(settingsLastPad == lightgun::padId(0) ? 1 : 0);
         int at = 0;
-        const unsigned guns = lightgun::plugged();
+        const unsigned guns = lightgun::seated();
         for (int m = 0; m < other; ++m) at += (guns >> m) & 1u;
         openGunsPanelAt(at);
     });
@@ -63,7 +65,7 @@ void App::pressGunRow(int row) {
 }
 
 void App::openGunsPanelAt(int focus) {
-    if (lightgun::plugged() == 0) return;   // its row has gone with the last gun
+    if (lightgun::seated() == 0) return;   // none to show; its row says None
     std::vector<std::string> names, values;
     gunsPanelRows(&names, &values);
     const int recoilAt = static_cast<int>(gunsShown.size());
@@ -90,14 +92,15 @@ void App::openGunsPanelAt(int focus) {
 }
 
 // THE LIGHT GUNS PANEL FOLLOWS THE GUNS while it is open: one plugged in or
-// out, a swap, and the dot on the gun last pressed. Focus stays on the gun it
-// was on, or the setting, since both gun rows read "Light gun". With no gun
-// left it closes, as its row in Settings goes.
+// out, a swap, and the dot on the gun last pressed; a drop's three seconds
+// change nothing (lightgun::seated). Focus stays on the gun it was on, or the
+// setting, since both gun rows read "Light gun". With no gun left it closes,
+// onto its row in Settings, which stays.
 void App::followGunsPanel() {
     if (!choiceScreen.isOpen() || choiceScreen.title() != "Light guns" ||
         here() != Screen::Settings)
         return;
-    const unsigned plugged = lightgun::plugged();
+    const unsigned plugged = lightgun::seated();
     if (plugged == gunsPanelGuns && settingsLastPad == gunsPanelHand) return;
     if (plugged == 0) {
         choiceScreen.close();

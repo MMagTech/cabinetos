@@ -83,7 +83,7 @@ void App::runFrameLoop() {
         players::setInGame(playing || standaloneRun.active());
         if (playing) cab::Core::shared().setPlayers(players::count());
         if (here() == Screen::Settings && (players::generation() != settingsPadsSeen ||
-                                           lightgun::plugged() != settingsGunsSeen))
+                                           lightgun::seated() != settingsGunsSeen))
             buildSettings();
 
         repeatHeld(dt);

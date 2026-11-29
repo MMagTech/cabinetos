@@ -19,7 +19,7 @@ They can stay plugged in while you play anything else. When the console starts
 with both in, the numbers go by the USB ports they are in.
 
 **To swap the two**, go to Settings, Controllers, **Light guns** (the row is
-there while a gun is plugged in). It lists each gun as **Light gun** with its
+there once a gun is plugged in). It lists each gun as **Light gun** with its
 player, and the gun you last pressed a button on has a dot. Press a gun and
 choose **Make player N**. The swap holds while both guns stay plugged in, as a
 controller's does; to keep it after a restart, swap the guns' USB plugs
@@ -153,7 +153,6 @@ calibration screen is the one place with crosshairs.
 - **A gun stops for a moment.** It comes back by itself within a few seconds
   ([Plugging in](#plugging-in)).
 - **Recoil does not kick.** It is off to start ([Recoil](#recoil)).
-- **No Light guns row in Settings.** It is there only while a gun is plugged
-  in.
+- **No Light guns row in Settings.** It is there once a gun is plugged in.
 
 Anything else: [make a diagnostic report](troubleshooting.md#reporting-a-problem).

@@ -120,6 +120,11 @@ unsigned plugged();
 // STREAMS (Remote Play, #286): the guns are by the TV and the person
 // streaming is not, as for a Wii Remote (catalog.cpp).
 bool playable();
+// THE GUNS IN THEIR SEATS: bit n for gun n + 1 plugged in, or gone for less
+// than a drop's three seconds, as plugged() but for the drop. Settings'
+// Light guns row and its panel count and list these, so a gun that drops off
+// USB for a moment moves nothing there (App::gunsPanelRows).
+unsigned seated();
 // Whether a light-gun game on `core` plays now: a gun is there (playable)
 // and the console hands `core` one (deviceFor). arcadematch asks it of every
 // gun game (startup.cpp, setGunReady).

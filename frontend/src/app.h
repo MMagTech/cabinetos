@@ -1737,11 +1737,13 @@ struct App {
     // The paired Wii Remotes as the Wii Remotes panel last listed them.
     std::vector<wiiremote::Paired> wiiRowsShown;
     // The controllers the Controllers rows were built from, to rebuild them
-    // when one connects or goes (players::generation), and the light guns
-    // plugged in (lightgun::plugged): the Light guns row shows only while
-    // one is, and counts them.
+    // when one connects or goes (players::generation), and the light guns in
+    // their seats (lightgun::seated), which the Light guns row counts; and
+    // whether one has been in since Settings opened, which keeps the row
+    // there with none, so a gun leaving never moves a row or focus (#575).
     int settingsPadsSeen = -1;
     unsigned settingsGunsSeen = 0;
+    bool settingsKeepsGuns = false;
     // The pad last pressed in Settings, whose row has the dot. Kept as the
     // pad, not its row: a swap moves it to another row. A light gun's is the
     // id its number carries (lightgun::padId), so a gun swap changes it too.
