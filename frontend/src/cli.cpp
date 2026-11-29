@@ -341,8 +341,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return guncamera::test();
         } else if (SDL_strcmp(argv[i], "--light-guns-for-capture") == 0 && i + 1 < argc) {
             // As if these guns were plugged in (1 gun 1, 2 gun 2, 3 both),
-            // for a capture of Settings' light gun rows, the Controllers
-            // panel's and the top bar's guns on a machine with none.
+            // for a capture of Settings' Light guns row, its panel's and
+            // the top bar's guns on a machine with none.
             // lightgun.h, pretendForCapture.
             lightgun::pretendForCapture(static_cast<unsigned>(SDL_atoi(argv[++i])));
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {

@@ -170,18 +170,33 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   preferred pad keeps its number while both stay on) **and Forget** for a
   Bluetooth pad, with "Forget <name>?" and Cancel focused. No PIN. A lone
   wired pad has nothing to press.
-- **Sinden light guns in the panel** (#575 rule 11): after the pads, a row
-  per gun plugged in, **"Light gun" with "Player 1" or "Player 2"**, gun 1
-  first, the first gun plugged in being player 1. The gun last pressed has
-  the dot, as a pad does, which is how the two guns are told apart. Pressing
-  one: **"Make player N"** swaps gun 1 and gun 2, offered while the other
-  gun is in and to a gun 2 alone (its gun 1 went while the console ran); a
-  gun 1 alone has nothing to press. The order is kept for the next start.
-  A gun is never a pad's player (rule 3), so a gun and a pad can both say
-  "Player 1". The row's count counts the guns too: one pad and two guns are
-  "3 connected", the rows the panel lists. A gun pressed while Add a
-  controller is open moves in it, as a pad already on does, and does not
-  close it.
+- **Light guns: one row, "2 connected", opening a panel, under Wii
+  Remotes** (#575 rules 2 and 11; MMagTech, 2026-11-28), only while a Sinden
+  light gun is plugged in, and working as Wii Remotes does. (Built first as
+  a row per gun at the end of the Controllers panel, with the guns' two
+  settings as the last two rows of this section.) The rows above it never
+  move as it comes and goes, measured on 4K captures; the rows under it move
+  down one, and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
+  - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
+    "Player 2"**, gun 1 first, then Recoil and Calibrate
+    (below): the rows showing a value on the right together, the one that
+    opens a screen last (MMagTech on the TV, 2026-11-28). It follows the guns while it is open, focus staying on
+    its gun, and closes when the last one is unplugged, as its row goes.
+  - **The guns are numbered as the pads are**, by the same rules above
+    (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the
+    order they came, so a lone gun is player 1; during a game a gun that
+    goes keeps its number while the other is in. A gun back within 3
+    seconds, a USB drop, was never away. The gun last pressed has the dot,
+    as a pad does, which is how the two guns are told apart. Pressing one:
+    **"Make player N"** swaps gun 1 and gun 2, offered while both are in; a
+    gun alone has nothing to press. Like a pad's swap it holds while both
+    stay in, and is not kept for the next start, where guns found together
+    are numbered by their USB ports
+    (docs/decisions/2026-11-28-light-guns-numbered-as-controllers.md).
+  - A gun is never a pad's player (rule 3), so a gun and a pad can both say
+    "Player 1". The Controllers row counts the pads alone. A gun pressed
+    while Add a controller is open moves in it, as a pad already on does,
+    and does not close it.
 - **Add a controller** (#65): **a window over Settings, like Wi-Fi's**, no
   PIN. (First run's full pairing screen was built for it first and
   compared: it felt like leaving Settings. First run keeps that screen.)
@@ -227,15 +242,15 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   fades in as the others slide aside; one switching off fades out, then
   the rest close up. A long name gives way (shortened with "…") rather
   than the row running into Settings.
-  - **The light guns** (#575): left of the pads, "G1" and "G2" for each
+  - **The light guns** (#575): left of the pads, "G1" then "G2" for each
     Sinden gun plugged in, in the same letters and grey as "P1"; a gun has
-    no battery. Gun 1 sits next to "P1" and gun 2 outside it, so a gun
-    coming or going moves nothing already in the bar (measured on 4K
-    captures: only the guns' own columns change); while gun 2 is in
-    without gun 1, gun 1's place stays empty and gun 2 stays where it was.
-    Offline and the download ring, left of the row, move left past a gun
-    as they do past a pad. While someone streams the guns leave the row, as
-    the Wii Remotes do.
+    no battery. They come and go as the pads do (MMagTech, 2026-11-28): a
+    gun plugged in fades in where it goes while the others slide aside,
+    one unplugged fades out, then the rest close up, a gun's number closing
+    up with them as a pad's does. Offline and the
+    download ring, left of the row, move left past a gun as they do past a
+    pad. While someone streams the guns leave the row, as the Wii Remotes
+    do.
   - **Which pads show one:** any whose Linux driver reports its battery,
     which covers Xbox, Switch-type (an 8BitDo in Switch mode included),
     PlayStation and Steam pads; Wii Remotes, read by the console itself;
@@ -263,7 +278,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   2026-09-27: match Cabinet). One switch for the console, every pad and
   every system with motors: N64's Rumble Pak, PlayStation's DualShock (PS1
   and PS2), GameCube, Dreamcast's Puru Puru Pack, Game Boy rumble carts.
-  Below Add a controller, above In-game shortcuts. Motors stop in the pause
+  Below Wii Remotes, and Light guns while a gun is in, above In-game
+  shortcuts. Motors stop in the pause
   menu, while a state loads, during rewind and when the game ends; every
   send lasts 250 ms and is renewed while it holds, so a crash cannot leave
   a pad buzzing. Pads without motors ignore it.
@@ -278,12 +294,14 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   pad. B cancels. A button games or the shortcuts need is ignored, and it goes
   on listening; Select, Start, L3 and R3 are refused, and the row says why
   ("Games use Select"). **Built.**
-- **Light guns' two settings, the last two rows, only while a Sinden light
-  gun is plugged in** (#575 rule 2): with none, neither does anything, and
-  last, nothing above them moves when a gun comes or goes. Their names, place
-  and the rows hidden with no gun were the build session's call (2026-11-28),
-  for MMagTech to judge on the TV. **Built; not yet judged on the TV.**
-  - **Light gun calibration** opens the calibration screen: black, the
+- **The light guns' two settings, in the Light guns panel after the guns**
+  (#575 rule 2), since with no gun neither does anything. Named Calibrate
+  and Recoil on the TV (MMagTech, 2026-11-28): inside the Light guns panel,
+  "Light gun" again only repeated the panel's name. The gun rows keep "Light
+  gun", as the Wii Remotes panel's rows say "Wii Remote". **Built; judged on
+  the TV 2026-11-28.**
+  - **Calibrate** opens the calibration screen over the panel,
+    which is still there when it closes: black, the
     border around it, a target at its middle, and a crosshair for each gun
     plugged in, in its own colour, where it points, the whole time. Two
     steps, in order, each named. Step 1 of 2, "Setting the camera for this
@@ -314,7 +332,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     also keeps the camera at that exposure while a gun game plays, and tries
     again by itself when the gun keeps losing the border
     (docs/decisions/2026-11-28-light-gun-camera-sets-itself.md).
-  - **Light gun recoil: Off / On, off by default** (rule 14;
+  - **Recoil: Off / On, off by default**, flipped in place by a
+    press (rule 14;
     docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
     same in every game: a tap kicks once and a hold keeps kicking. Sinden's
     software starts again for it, so a gun aims again a few seconds after.

@@ -200,6 +200,7 @@ void App::runFrameLoop() {
             refreshWifiList();
             followWiiRemotes();
             followPads();
+            followGunsPanel();
             pumpWiiPairing();
             pumpPadWindow();
             takeWifiJoin();

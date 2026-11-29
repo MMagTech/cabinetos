@@ -45,15 +45,19 @@
 // hold of a second opens the pause menu without spending one. In every game,
 // a gun game or not, as a Wii Remote's HOME held is (rule 3).
 //
-// TWO GUNS (#575 rule 11): the first one on is gun 1, which is player 1's,
-// and a gun that drops off USB and comes back gets its own number back, while
-// the console runs (rule 6). When the console starts with both in, they are
-// numbered as they were last time, remembered by their USB ports in
-// config/settings.json ("lightgun_order"). Settings, Controllers lists each
-// as "Light gun" and swaps the two (swap, controllers.cpp); the top bar shows
-// each as G1 or G2 (batteryrow.cpp). A third gun gets no number and is
-// ignored: its devices are grabbed, so nothing else reads them, and never
-// read.
+// TWO GUNS (#575 rules 6 and 11): gun 1 is player 1's, numbered by the
+// controllers' rule with the controllers' own code (players::Seats, two
+// seats; lightgun.cpp, Numbering): outside a game the guns in are 1 and 2 in
+// the order they came, so a lone gun is gun 1; during a game a gun that goes
+// keeps its number while the other is in. A gun back at its USB port within
+// three seconds, a drop, was never away. Nothing is kept across a restart:
+// guns found together are numbered by their ports
+// (docs/decisions/2026-11-28-light-guns-numbered-as-controllers.md).
+// Settings, Controllers, Light guns lists each as "Light gun" and swaps the
+// two (swap, gunpanel.cpp); the top bar shows each as G1 or G2
+// (batteryrow.cpp). A third gun gets no number until one is free and is
+// ignored meanwhile: its devices are grabbed, so nothing else reads them,
+// and never read.
 
 #pragma once
 
@@ -107,12 +111,11 @@ void start();
 int count();
 unsigned plugged();
 
-// GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as Settings, Controllers asks:
-// each plugged-in gun takes the other number, and the order is remembered
-// ("lightgun_order"), so it holds at the next start. Allowed while gun 2 is
-// plugged in, alone too (its gun 1 went while the console ran); refused in a
-// game and with no gun 2. A button held on a gun as they swap is let go
-// under its old number and does nothing more until it is let go.
+// GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as the Light guns panel asks:
+// each takes the other number, and it holds while both stay plugged in, as
+// a pad's swap does. Allowed while both guns are plugged in; refused in a
+// game. A button held on a gun as they swap is let go under its old number
+// and does nothing more until it is let go.
 bool swap();
 
 // Gun `n` (0 or 1) now. Cheap: a copy taken under the reader's lock, read
@@ -153,12 +156,12 @@ bool isGun(uint32_t padId);
 int gunOf(uint32_t padId);
 
 // The pad id gun `n`'s presses in the menus carry (0 or 1): which row of
-// Settings, Controllers has the dot for the gun last pressed.
+// the Light guns panel has the dot for the gun last pressed.
 uint32_t padId(int n);
 
 // FOR A CAPTURE ON A MACHINE WITH NO GUN (--light-guns-for-capture): count()
-// and plugged() say these guns are in, so Settings shows its light gun rows,
-// the Controllers panel lists them and the top bar shows G1 and G2. Nothing
+// and plugged() say these guns are in, so Settings shows its Light guns row,
+// its panel lists them and the top bar shows G1 and G2. Nothing
 // else changes: no gun is read, none can be swapped and no camera is touched.
 // CABINETOS_LIGHT_GUNS, above, is for a capture of guns that are read.
 void pretendForCapture(unsigned plugged);

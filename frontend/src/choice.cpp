@@ -101,7 +101,7 @@ void ChoiceScreen::forget() {
 }
 
 void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::string> values,
-                           std::string detail) {
+                           std::string detail, int focus) {
     const std::string was = (slot_ >= 0 && slot_ < static_cast<int>(options_.size()))
                                 ? options_[slot_] : std::string();
     options_ = std::move(options);
@@ -110,6 +110,8 @@ void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::st
     slot_ = 0;
     for (int i = 0; i < static_cast<int>(options_.size()); ++i)
         if (options_[i] == was) slot_ = i;
+    if (focus >= 0 && !options_.empty())
+        slot_ = std::min(focus, static_cast<int>(options_.size()) - 1);
     top_ = std::clamp(top_, 0, std::max(0, static_cast<int>(options_.size()) - fit()));
     if (slot_ < top_) top_ = slot_;
     if (slot_ >= top_ + fit()) top_ = slot_ - fit() + 1;

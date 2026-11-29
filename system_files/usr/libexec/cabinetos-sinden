@@ -36,7 +36,7 @@
 # And the launcher stays to watch it use its camera (THE WATCH, at the end).
 #
 # Its settings are Sinden's own file with the keys set_key names below: the
-# gun and camera of this world, recoil as the console's Light gun recoil
+# gun and camera of this world, recoil as the console's Recoil
 # switch says, off unless it says on, with its switch-on shortcut held back
 # while off (docs/decisions/2026-11-02-sinden-software-in-the-image.md
 # promises it is never on by default), and its log quiet. Every other line is
@@ -200,7 +200,7 @@ set_key SerialPortWrite 0
 # Its camera, by name, though it is the only one in this world: Sinden's own
 # search is what gave guns each other's cameras (#575, the first day).
 set_key VideoDevice "${capture}"
-# RECOIL (#575 rule 14): the console's Light gun recoil switch, in Settings,
+# RECOIL (#575 rule 14): the console's Recoil switch, in Settings, Controllers, Light guns,
 # which the console writes as "lightgun_recoil", "on" or "off", in its
 # settings file (frontend/src/lightgun.h); off when the file or the word is
 # missing. Off: recoil off, and its D-pad up shortcut with it ("Enable recoil
@@ -343,7 +343,7 @@ args+=(--ro-bind "${runtime}/input-devices" /proc/bus/input/devices)
 # every 2 seconds the launcher looks:
 #   - at the camera: when its USB device or its capture node is no longer
 #     the one this world was built with, the copy is stopped at once;
-#   - at the console's Light gun recoil switch: when it is no longer what
+#   - at the console's Recoil switch: when it is no longer what
 #     this copy was started with, the copy is stopped, and its count of
 #     failed starts set to 0, since that is no failure;
 #   - for the camera's capture buffers mapped into a process of this copy,

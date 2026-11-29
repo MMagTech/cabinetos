@@ -3,6 +3,7 @@
 #include "fileio.h"
 #include "lightgun_games.h"
 #include "libretro.h"
+#include "players.h"
 #include "prefs.h"
 #include "storage.h"
 
@@ -110,12 +111,12 @@ int64_t scanEvery(const std::map<std::string, int64_t>& refused, int64_t t) {
     return kScanMs;
 }
 
-// A GUN'S PORT, the key that tells guns apart and remembers their order: its
-// controller's PCI address and the chain of hub ports it hangs from, from its
-// USB device's place in sysfs. "/sys/devices/pci0000:00/0000:00:08.3/
-// 0000:c8:00.0/usb3/3-1/3-1.2/3-1.2.2" is "0000:c8:00.0-1.2.2". Not the bus
-// number, which the order controllers are found in can change; a path with no
-// `usbN` in it is itself.
+// A GUN'S PORT, the key that tells guns apart and gives a gun back at it its
+// number (Numbering): its controller's PCI address and the chain of hub
+// ports it hangs from, from its USB device's place in sysfs.
+// "/sys/devices/pci0000:00/0000:00:08.3/0000:c8:00.0/usb3/3-1/3-1.2/3-1.2.2"
+// is "0000:c8:00.0-1.2.2". Not the bus number, which the order controllers
+// are found in can change; a path with no `usbN` in it is itself.
 std::string portKey(const std::string& usbPath) {
     std::vector<std::string> parts;
     std::stringstream ss(usbPath);
@@ -130,39 +131,62 @@ std::string portKey(const std::string& usbPath) {
     return usbPath;
 }
 
-// WHICH NUMBER A GUN GETS. `slots` holds, for gun 1 and gun 2, the port of
-// the gun that has had that number while the console runs, here or away;
-// `here` says which of them is plugged in now. A gun that had a number gets
-// it back; another takes the first number no gun here holds. -1 when both are
-// held by guns that are here.
-int place(std::string (&slots)[kMaxGuns], const bool (&here)[kMaxGuns], const std::string& port) {
-    for (int s = 0; s < kMaxGuns; ++s)
-        if (slots[s] == port) return s;
-    for (int s = 0; s < kMaxGuns; ++s)
-        if (slots[s].empty() || !here[s]) {
-            slots[s] = port;
-            return s;
-        }
-    return -1;
-}
+// WHICH GUN IS GUN 1 (#575 rule 11): the controllers' rule, with the
+// controllers' own class, players::Seats, holding two seats (players.h), each
+// gun known by its port. OUTSIDE A GAME THE NUMBERS CLOSE UP: the guns in are
+// 1 and 2 in the order they came, so a lone gun is gun 1. DURING A GAME a gun
+// that goes keeps its number while the other is in, and gets it back when it
+// is back; with both gone, the first back is gun 1. A swap is refused in a
+// game and holds while both stay in. NOTHING IS KEPT ACROSS A RESTART, as
+// nothing of the pads' is: guns found together are numbered by their ports,
+// as pads found together are numbered in the order the system lists them,
+// so a swap lasts as long as a pad's does.
+//
+// A DROP IS NOT A GUN GOING. A gun's own USB hub can leave the bus and come
+// back 0.35 s later, as a plug moved in another front port does (measured on
+// the reference console on 2026-11-28), and its nodes are back within half a
+// second. A gun back at its port within kDropMs is the same gun in its own
+// seat, in a game or not, so a drop never swaps two players; only one away
+// longer has gone, for the rule above. A game starting settles the guns
+// still away, so a gun unplugged just before it does not hold its number
+// through it, and the gun left is gun 1 for the game.
+constexpr int64_t kDropMs = 3000;
 
-// GUNS FOUND TOGETHER (both in as the console starts) take their numbers in
-// the order last remembered (`remembered`, ports by commas); a gun never seen
-// goes after, by its port.
-void orderArrivals(std::vector<std::string>& ports, const std::string& remembered) {
-    std::vector<std::string> known;
-    std::stringstream ss(remembered);
-    for (std::string p; std::getline(ss, p, ',');)
-        if (!p.empty()) known.push_back(p);
-    auto rank = [&](const std::string& p) {
-        const auto it = std::find(known.begin(), known.end(), p);
-        return it == known.end() ? known.size() : static_cast<size_t>(it - known.begin());
+struct Numbering {
+    players::Seats seats{kMaxGuns};
+    struct Away {
+        std::string port;
+        uint32_t id = 0;
+        int64_t since = 0;
     };
-    std::stable_sort(ports.begin(), ports.end(), [&](const std::string& a, const std::string& b) {
-        const size_t ra = rank(a), rb = rank(b);
-        return ra != rb ? ra < rb : a < b;
-    });
-}
+    std::vector<Away> away;
+    uint32_t last = 0;
+
+    // A gun found at `port`: the id it had when it is back from a drop, a new
+    // one otherwise. Seats::add then gives its number.
+    uint32_t found(const std::string& port) {
+        for (auto a = away.begin(); a != away.end(); ++a)
+            if (a->port == port) {
+                const uint32_t id = a->id;
+                away.erase(a);
+                return id;
+            }
+        return ++last;
+    }
+    void gone(uint32_t id, const std::string& port, int64_t t) { away.push_back({port, id, t}); }
+    // The guns away longer than a drop, or every gun away (`all`), have gone.
+    void settle(int64_t t, bool all) {
+        std::erase_if(away, [&](const Away& a) {
+            if (!all && t - a.since < kDropMs) return false;
+            seats.remove(a.id);
+            return true;
+        });
+    }
+    void setInGame(bool on, int64_t t) {
+        if (on && !seats.inGame()) settle(t, true);
+        seats.setInGame(on);
+    }
+};
 
 // IN THE MENUS a gun is a small controller (#575 rule 4 and rule 10): the
 // trigger selects, the pump goes back, the rear left button is Start and the
@@ -210,7 +234,8 @@ struct Device {
     std::string usb;       // its USB device in sysfs
     std::string port;      // portKey
     std::string id;        // its USB id, "16c0:0f01"
-    int slot = -1;
+    uint32_t seat = 0;     // its id in the seats (Numbering)
+    int slot = -1;         // its number from them, 0 for gun 1; -1 for none
     // The node with the aim (ABS_X, ABS_Y) and the one with the keys; the
     // trigger and the pump are on the first.
     std::string aimNode, keysNode;   // "event15"
@@ -287,7 +312,7 @@ Sight sightOf(const std::deque<std::pair<int64_t, bool>>& seen,
 
 std::mutex gLock;
 std::vector<Device> gDevices;
-std::string gSlots[kMaxGuns];
+Numbering gNumbers;
 std::atomic<int> gCount{0};
 std::atomic<bool> gInMenus{true};
 std::atomic<bool> gInGame{false};
@@ -380,38 +405,44 @@ void readRanges(Device& d) {
     }
 }
 
-// THE ORDER REMEMBERED ("lightgun_order"), as gSlots holds it now. Called
-// without gLock: prefs::set syncs the file to the disk, and the frame's reads
-// of the guns (gun, plugged) wait on gLock. The order is read under gLock
-// and written under a lock of its own, so the last write is the newest order.
-void saveOrder() {
-    static std::mutex writing;
-    std::lock_guard<std::mutex> w(writing);
-    std::string order;
-    {
-        std::lock_guard<std::mutex> lk(gLock);
-        for (const std::string& s : gSlots) {
-            if (s.empty()) continue;
-            if (!order.empty()) order += ",";
-            order += s;
+// EACH GUN'S NUMBER FROM THE SEATS, after any change to them; a gun with no
+// seat takes one if there is one now (a third gun, once another has gone).
+// What the menus were told a gun holds is let go under the number it was
+// pressed with, and kept from them until it is let go: the trigger that chose
+// Make player 2 is not pressed again as the other gun. Called with gLock held.
+void renumber() {
+    for (const Device& d : gDevices)
+        if (gNumbers.seats.playerOf(d.seat) < 0) gNumbers.seats.add(d.seat, d.port);
+    int n = 0;
+    for (Device& d : gDevices) {
+        const int now = gNumbers.seats.playerOf(d.seat);
+        if (now != d.slot) {
+            if (d.slot >= 0) {
+                d.keptFromMenus |= d.held;
+                tellMenus(d);
+                std::fprintf(stderr, "[lightgun] gun %d is gun %d now (%s)\n", d.slot + 1,
+                             now + 1, d.port.c_str());
+            } else if (now >= 0) {
+                std::fprintf(stderr, "[lightgun] gun %d is in at %s (%s, %s)\n", now + 1,
+                             d.port.c_str(), d.aimNode.empty() ? "no aim yet" : d.aimNode.c_str(),
+                             d.keysNode.empty() ? "no keys yet" : d.keysNode.c_str());
+            }
+            d.slot = now;
         }
+        n += d.slot >= 0 && d.aimFd >= 0;
     }
-    if (prefs::get("lightgun_order", "") != order) prefs::set("lightgun_order", order);
+    gCount = n;
 }
 
-// Guns in, guns out. Called with gLock held. True when guns came: their order
-// is then saveOrder's to write, once gLock is let go.
-bool rescan() {
-    bool changed = false;
+// Guns in, guns out, as of `t` (the self-test looks later than now). Called
+// with gLock held.
+void rescan(int64_t t = nowMs()) {
     // GONE: a node no longer there, or no longer the same device.
     for (Device& d : gDevices) {
         for (auto [fd, node] : {std::pair<int*, std::string*>{&d.aimFd, &d.aimNode},
                                 std::pair<int*, std::string*>{&d.keysFd, &d.keysNode}}) {
             if (*fd < 0) continue;
-            if (usbDeviceOf(*node) != d.usb) {
-                closeNode(*fd, *node);
-                changed = true;
-            }
+            if (usbDeviceOf(*node) != d.usb) closeNode(*fd, *node);
         }
     }
     for (auto it = gDevices.begin(); it != gDevices.end();) {
@@ -419,8 +450,8 @@ bool rescan() {
             std::fprintf(stderr, "[lightgun] gun %d left (%s)\n", it->slot + 1, it->port.c_str());
             for (const MenuPress& m : kMenu)
                 if (it->pushed & m.bit) pushButton(it->slot, m.button, false);
+            gNumbers.gone(it->seat, it->port, t);
             it = gDevices.erase(it);
-            changed = true;
         } else {
             ++it;
         }
@@ -432,8 +463,12 @@ bool rescan() {
     // it is grabbed, read and handed on as if it had opened at once.
     std::vector<std::string> arrived;
     std::set<std::string> waiting;
+    gNumbers.settle(t, false);
     DIR* dir = ::opendir(gSysInput.c_str());
-    if (!dir) return false;
+    if (!dir) {
+        renumber();
+        return;
+    }
     while (dirent* e = ::readdir(dir)) {
         const std::string node = e->d_name;
         if (node.rfind("event", 0) != 0) continue;
@@ -478,6 +513,7 @@ bool rescan() {
             n.usb = usb;
             n.port = portKey(usb);
             n.id = readFile(usb + "/idVendor") + ":" + readFile(usb + "/idProduct");
+            n.seat = gNumbers.found(n.port);
             gDevices.push_back(std::move(n));
             d = gDevices.end() - 1;
             arrived.push_back(d->port);
@@ -488,35 +524,23 @@ bool rescan() {
             readRanges(*d);
             noteSight(*d, nowMs());
         }
-        changed = true;
     }
     ::closedir(dir);
     // A refused node that has gone is forgotten: if its name comes again, it
     // is a new node, said again.
     for (auto it = gRefused.begin(); it != gRefused.end();)
         it = waiting.count(it->first) ? std::next(it) : gRefused.erase(it);
-    // Numbers for the guns that came, in the remembered order when more than
-    // one came at once.
-    if (!arrived.empty()) orderArrivals(arrived, prefs::get("lightgun_order", ""));
-    for (const std::string& port : arrived) {
-        bool here[kMaxGuns] = {};
+    // Seats for the guns that came, by their ports when more than one came
+    // at once, then every gun's number from them.
+    std::sort(arrived.begin(), arrived.end());
+    for (const std::string& port : arrived)
         for (const Device& d : gDevices)
-            if (d.slot >= 0) here[d.slot] = true;
-        for (Device& d : gDevices) {
-            if (d.port != port) continue;
-            d.slot = place(gSlots, here, port);
-            if (d.slot < 0)
+            if (d.port == port) gNumbers.seats.add(d.seat, port);
+    renumber();
+    for (const std::string& port : arrived)
+        for (const Device& d : gDevices)
+            if (d.port == port && d.slot < 0)
                 std::fprintf(stderr, "[lightgun] a third gun at %s: not used\n", port.c_str());
-            else
-                std::fprintf(stderr, "[lightgun] gun %d is in at %s (%s, %s)\n", d.slot + 1,
-                             port.c_str(), d.aimNode.empty() ? "no aim yet" : d.aimNode.c_str(),
-                             d.keysNode.empty() ? "no keys yet" : d.keysNode.c_str());
-        }
-    }
-    int n = 0;
-    for (const Device& d : gDevices) n += d.slot >= 0 && d.aimFd >= 0;
-    if (changed || n != gCount) gCount = n;
-    return !arrived.empty();
 }
 
 void handle(Device& d, const input_event& ev, int64_t t) {
@@ -655,17 +679,15 @@ void run() {
     for (;;) {
         std::vector<pollfd> fds;
         int64_t every = kScanMs;
-        bool arrived = false;
         {
             std::lock_guard<std::mutex> lk(gLock);
             if (nowMs() - lastScan >= scanEvery(gRefused, nowMs())) {
-                arrived = rescan();
+                rescan();
                 lastScan = nowMs();
             }
             every = scanEvery(gRefused, nowMs());
             fds = watched();
         }
-        if (arrived) saveOrder();
         if (fds.empty()) {
             {
                 std::lock_guard<std::mutex> lk(gLock);
@@ -726,28 +748,16 @@ unsigned plugged() {
 }
 
 bool swap() {
-    {
-        std::lock_guard<std::mutex> lk(gLock);
-        if (gInGame) return false;
-        const bool twoHere = std::any_of(gDevices.begin(), gDevices.end(), [](const Device& d) {
-            return d.slot == 1 && d.aimFd >= 0;
-        });
-        if (!twoHere) return false;
-        for (Device& d : gDevices) {
-            if (d.slot < 0) continue;
-            // What the menus were told is down is let go under the number it
-            // was pressed with, and kept from them until it is let go: the
-            // trigger that chose Make player 2 is not pressed again as the
-            // other gun.
-            d.keptFromMenus |= d.held;
-            tellMenus(d);
-            d.slot = 1 - d.slot;
-        }
-        std::swap(gSlots[0], gSlots[1]);
-        std::fprintf(stderr, "[lightgun] gun 1 and gun 2 swapped: gun 1 is at %s\n",
-                     gSlots[0].c_str());
-    }
-    saveOrder();
+    std::lock_guard<std::mutex> lk(gLock);
+    bool here[kMaxGuns] = {};
+    for (const Device& d : gDevices)
+        if (d.slot >= 0 && d.aimFd >= 0) here[d.slot] = true;
+    if (!here[0] || !here[1] || !gNumbers.seats.swap(0, 1)) return false;
+    renumber();
+    for (const Device& d : gDevices)
+        if (d.slot == 0)
+            std::fprintf(stderr, "[lightgun] gun 1 and gun 2 swapped: gun 1 is at %s\n",
+                         d.port.c_str());
     return true;
 }
 
@@ -781,6 +791,9 @@ void setInMenus(bool inMenus) {
 void setInGame(bool inGame) {
     if (gInGame.exchange(inGame) == inGame) return;
     gPauseHold = false;
+    std::lock_guard<std::mutex> lk(gLock);
+    gNumbers.setInGame(inGame, nowMs());
+    renumber();
 }
 
 bool takePauseHold() { return gPauseHold.exchange(false); }
@@ -929,42 +942,125 @@ int test() {
               "a gun's port is its controller's PCI address and its hub ports, not the bus number");
         check(portKey("/sys/devices/pci0000:00/0000:00:14.0/usb1/1-4") == "0000:00:14.0-4",
               "and a gun in a port of the PC itself is that port");
-        std::string slots[kMaxGuns];
-        bool here[kMaxGuns] = {};
-        const int a = place(slots, here, "A");
-        here[0] = true;
-        const int b = place(slots, here, "B");
-        here[1] = true;
-        check(a == 0 && b == 1, "the first gun on is gun 1 and the next gun 2");
-        here[0] = false;   // A drops off USB
-        const int back = place(slots, here, "A");
-        check(back == 0, "a gun that drops off USB and comes back gets its own number back");
-        here[0] = false;
-        const int other = place(slots, here, "C");
-        check(other == 0 && slots[1] == "B",
-              "another gun in its place while it is away takes the number no gun here holds");
-        here[0] = true;
-        check(place(slots, here, "D") == -1, "a third gun gets no number");
-        // Both guns off USB at once, as when one port's plug knocks them
-        // both off, and gun 2 the first back: its number is its own, not the
-        // first one free.
-        std::string held[kMaxGuns] = {"A", "B"};
-        const bool neither[kMaxGuns] = {false, false};
-        const int second = place(held, neither, "B");
-        check(second == 1 && held[0] == "A",
-              "gun 2 back first while gun 1 is still away is still gun 2, and gun 1's number is "
-              "kept for it");
-        std::vector<std::string> both = {"B", "A"};
-        orderArrivals(both, "A,B");
-        std::vector<std::string> fresh = {"Z", "Y"};
-        orderArrivals(fresh, "");
-        std::vector<std::string> one = {"N", "A"};
-        orderArrivals(one, "A,B");
-        check(both == std::vector<std::string>({"A", "B"}) &&
-                  fresh == std::vector<std::string>({"Y", "Z"}) &&
-                  one == std::vector<std::string>({"A", "N"}),
-              "guns found at once are numbered as last time, a gun never seen after them by its "
-              "port");
+    }
+
+    // ---- Gun 1 and gun 2: the controllers' rule (players.h), --players-test's
+    // cases with guns, each known by its port ("A", "B", "C"). A gun is
+    // unplugged at t0 and has gone once a drop's kDropMs have passed.
+    {
+        const int64_t t0 = 1000000, later = t0 + kDropMs;
+        auto in = [](Numbering& g, const std::string& port) {
+            const uint32_t id = g.found(port);
+            g.seats.add(id, port);
+            return id;
+        };
+        auto out = [](Numbering& g, uint32_t id, const std::string& port, int64_t t) {
+            g.gone(id, port, t);
+            g.settle(t + kDropMs, false);
+        };
+        auto gunOf = [](const Numbering& g, uint32_t id) { return g.seats.playerOf(id); };
+        {
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            check(gunOf(g, a) == 0 && gunOf(g, b) == 1,
+                  "the first gun plugged in is gun 1 and the next gun 2");
+            out(g, a, "A", t0);
+            check(gunOf(g, b) == 0, "outside a game, gun 1 unplugged makes gun 2 gun 1");
+            out(g, b, "B", t0);
+            check(gunOf(g, in(g, "B")) == 0,
+                  "both unplugged, and the gun that was gun 2 plugged in again is gun 1");
+        }
+        {
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            const bool swapped = g.seats.swap(0, 1);
+            check(swapped && gunOf(g, b) == 0 && gunOf(g, a) == 1,
+                  "giving gun 2 the number 1 swaps the two");
+            out(g, b, "B", t0);
+            check(gunOf(g, a) == 0,
+                  "and after a swap, with the other gun unplugged, the gun left alone outside a "
+                  "game is gun 1, never gun 2");
+        }
+        {
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            g.setInGame(true, t0);
+            out(g, a, "A", t0);
+            check(gunOf(g, b) == 1 && g.seats.idOf(0) == 0,
+                  "in a game, gun 1 unplugged leaves gun 2 as gun 2, and gun 1's number is held");
+            const uint32_t back = in(g, "A");
+            check(back != a && gunOf(g, back) == 0,
+                  "gun 1 plugged in again at its port, under a new id, is gun 1");
+            out(g, b, "B", t0);
+            const uint32_t c = in(g, "C");
+            check(gunOf(g, c) == 1,
+                  "a gun at another port takes the number held, two being all there are");
+            out(g, c, "C", t0);
+            g.setInGame(false, later);
+            check(g.seats.seats().size() == 1 && gunOf(g, back) == 0,
+                  "leaving the game closes up the number held");
+        }
+        {
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            g.setInGame(true, t0);
+            out(g, a, "A", t0);
+            out(g, b, "B", t0);
+            check(g.seats.seats().empty(), "in a game, both guns unplugged frees both numbers");
+            const uint32_t first = in(g, "B"), second = in(g, "A");
+            check(gunOf(g, first) == 0 && gunOf(g, second) == 1,
+                  "and the first gun back is gun 1, whichever it was, and the other gun 2");
+        }
+        {
+            Numbering g;
+            in(g, "A");
+            in(g, "B");
+            const uint32_t c = in(g, "C");
+            check(gunOf(g, c) == -1, "a third gun has no number");
+            g.setInGame(true, t0);
+            const uint32_t b = g.seats.idOf(1);
+            out(g, b, "B", t0);
+            check(g.seats.add(c, "C") == 1, "but takes a number held in a game, both being taken");
+        }
+        {
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            g.seats.swap(0, 1);
+            const uint32_t c = in(g, "C");
+            out(g, c, "C", t0);
+            check(gunOf(g, b) == 0 && gunOf(g, a) == 1,
+                  "the swap holds while both stay plugged in, a third gun coming and going");
+            g.setInGame(true, t0);
+            check(!g.seats.swap(0, 1), "a swap during a game is refused");
+        }
+        {
+            // A DROP: gone and back within kDropMs, as a gun's hub leaving
+            // the bus for 0.35 s.
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            g.gone(a, "A", t0);
+            g.settle(later - 1, false);
+            check(gunOf(g, b) == 1, "for a drop's three seconds, out of a game, gun 2 stays gun 2");
+            const uint32_t back = in(g, "A");
+            check(back == a && gunOf(g, back) == 0 && gunOf(g, b) == 1,
+                  "and gun 1 back from a drop is the same gun, gun 1: a drop never swaps two "
+                  "players");
+            g.gone(a, "A", t0);
+            g.gone(b, "B", t0);
+            const uint32_t two = in(g, "B");
+            check(two == b && gunOf(g, two) == 1 && g.seats.idOf(0) == a,
+                  "both dropped at once and gun 2 back first: still gun 2, gun 1's number kept "
+                  "for it");
+        }
+        {
+            Numbering g;
+            const uint32_t a = in(g, "A"), b = in(g, "B");
+            g.gone(a, "A", t0);
+            g.setInGame(true, t0 + 100);
+            check(gunOf(g, b) == 0,
+                  "a game starting a moment after gun 1 is unplugged starts with the gun left as "
+                  "gun 1");
+        }
     }
 
     // ---- The aim on the picture
@@ -1128,13 +1224,10 @@ int test() {
                 if (::mkfifo(p.c_str(), 0600) != 0) return -1;
                 return ::open(p.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
             };
-            auto look = [] {
-                bool arrived = false;
-                {
-                    std::lock_guard<std::mutex> lk(gLock);
-                    arrived = rescan();
-                }
-                if (arrived) saveOrder();
+            // A look for guns now, or `ms` from now.
+            auto look = [](int64_t ms = 0) {
+                std::lock_guard<std::mutex> lk(gLock);
+                rescan(nowMs() + ms);
             };
             gSysInput = root + "/class/input";
             gDevInput = root + "/dev";
@@ -1214,11 +1307,13 @@ int test() {
                       scanEvery(gRefused, nowMs()) == kScanMs,
                   "a gun unplugged is gone, and a node refused that goes is no longer tried");
 
-            // ---- Two guns swapped in Settings, Controllers (#575 rule 11), as
+            // ---- Two guns swapped in the Light guns panel (#575 rule 11), as
             // the console starts: gun A back in port 1.2.2 and gun B in 2.2.2,
             // each with its keyboard and its mouse.
-            for (std::string& s : gSlots) s.clear();
-            prefs::set("lightgun_order", "");
+            {
+                std::lock_guard<std::mutex> lk(gLock);
+                gNumbers = Numbering{};
+            }
             const std::string usbB =
                 root + "/devices/pci0000:00/0000:c8:00.0/usb3/3-2/3-2.2/3-2.2.2";
             const std::string inputB = usbB + "/3-2.2.2:1.2/0003:16C0:0F02.0013/input";
@@ -1251,15 +1346,14 @@ int test() {
             look();
             check(aimA >= 0 && keysB >= 0 && aimB >= 0 && plugged() == 3u && slotOf(portA) == 0 &&
                       slotOf(portB) == 1,
-                  "two guns found at once with no order remembered: gun 1 and gun 2 by port");
+                  "two guns found at once: gun 1 and gun 2 by port");
             setInGame(true);
             const bool inGameSwap = swap();
             setInGame(false);
             check(!inGameSwap && slotOf(portA) == 0, "no swap in a game");
             const bool swapped = swap();
-            check(swapped && slotOf(portA) == 1 && slotOf(portB) == 0 && plugged() == 3u &&
-                      prefs::get("lightgun_order", "") == portB + "," + portA,
-                  "swapped, gun A is gun 2 and gun B gun 1, and the order is remembered");
+            check(swapped && slotOf(portA) == 1 && slotOf(portB) == 0 && plugged() == 3u,
+                  "swapped, gun A is gun 2 and gun B gun 1");
             // The next start: nothing open, no numbers, the guns in.
             {
                 std::lock_guard<std::mutex> lk(gLock);
@@ -1268,18 +1362,22 @@ int test() {
                     closeNode(d.keysFd, d.keysNode);
                 }
                 gDevices.clear();
-                for (std::string& s : gSlots) s.clear();
+                gNumbers = Numbering{};
             }
             look();
-            check(slotOf(portB) == 0 && slotOf(portA) == 1,
-                  "and at the next start gun B is gun 1 again");
+            check(slotOf(portA) == 0 && slotOf(portB) == 1,
+                  "and at the next start nothing is kept, as for two pads: by port again, gun A "
+                  "gun 1");
+            const bool swappedAgain = swap();
             std::filesystem::remove(root + "/class/input/event15", ec);
             std::filesystem::remove(root + "/class/input/event16", ec);
             look();
             const unsigned twoAlone = plugged();
             const bool loneSwap = swap();
-            check(twoAlone == 2u && loneSwap && slotOf(portA) == 0 && plugged() == 1u,
-                  "gun 2 left alone when gun 1 goes is made gun 1 by a swap");
+            look(kDropMs);
+            check(swappedAgain && twoAlone == 2u && !loneSwap && slotOf(portA) == 0 && plugged() == 1u,
+                  "swapped again and gun B unplugged: gun A is gun 2 for a drop's three seconds, "
+                  "with nothing to swap with, then gun 1, the one gun in");
             check(!swap() && slotOf(portA) == 0, "and a gun 1 alone has nothing to swap with");
             std::filesystem::remove(root + "/class/input/event13", ec);
             std::filesystem::remove(root + "/class/input/event14", ec);

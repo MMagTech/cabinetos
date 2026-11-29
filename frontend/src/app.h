@@ -1128,13 +1128,11 @@ struct App {
     // Each is the pad itself (its key) or the Remote (its address), so a number
     // closing up (P3 becoming P2) slides rather than swaps. The bar coming
     // back (from a game, a game's page) lays it out at once: nothing slides
-    // that was not seen to change. A light gun's (#575) is its number, and
-    // its place is kept, drawn as nothing, while gun 2 is in without gun 1.
+    // that was not seen to change. A light gun's (#575) is its USB port.
     struct BatteryEntry {
-        std::string id;   // "pad:<key>", "wii:<address>" or "gun:<number>"
+        std::string id;   // "pad:<key>", "wii:<address>" or "gun:<port>"
         std::string label;
         battery::Reading r;
-        bool hidden = false;   // its place kept, nothing drawn
     };
     struct BatterySlot {
         BatteryEntry e;
@@ -1740,8 +1738,8 @@ struct App {
     std::vector<wiiremote::Paired> wiiRowsShown;
     // The controllers the Controllers rows were built from, to rebuild them
     // when one connects or goes (players::generation), and the light guns
-    // plugged in (lightgun::plugged): the panel lists them, and the light gun
-    // rows show only while one is.
+    // plugged in (lightgun::plugged): the Light guns row shows only while
+    // one is, and counts them.
     int settingsPadsSeen = -1;
     unsigned settingsGunsSeen = 0;
     // The pad last pressed in Settings, whose row has the dot. Kept as the
@@ -2004,17 +2002,29 @@ struct App {
     // controller. Pressing a pad gives it another number (the two swap) or
     // forgets a Bluetooth pad; a lone wired pad has neither. After either,
     // back to this panel, on the same row (after a swap that row is the other
-    // pad: the rows are in seat order). The light guns plugged in (#575 rule
-    // 11) are listed after the pads, each "Light gun" and its player, and a
-    // gun pressed swaps with the other gun (lightgun::swap).
+    // pad: the rows are in seat order).
     std::vector<players::Pad> padsShown;
-    std::vector<int> gunsShown;   // the guns' numbers, 0 for gun 1, in row order
     bool padsPanelSeenOpen = false;
     int padsPanelGen = -1;
-    unsigned padsPanelGuns = 0;
     SDL_JoystickID padsPanelHand = 0;
     void padsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values);
     void openPadsPanelAt(int focus);
+
+    // ---- The Light guns panel (#575 rules 2 and 11, gunpanel.cpp) -----------
+    //
+    // A ROW PER GUN PLUGGED IN, "Light gun" and its player ("• Player 1" on
+    // the gun last pressed, which is how two guns are told apart), gun 1
+    // first; then Recoil, Off or On, which a press flips in place, and
+    // Calibrate, which opens the calibration screen over the panel. A gun
+    // pressed swaps with the other gun (lightgun::swap), and the question
+    // goes back to this panel on the same gun. It follows the
+    // guns while open, and closes when the last one is unplugged, as its row
+    // in Settings goes.
+    std::vector<int> gunsShown;   // the guns' numbers, 0 for gun 1, in row order
+    unsigned gunsPanelGuns = 0;
+    SDL_JoystickID gunsPanelHand = 0;
+    void gunsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values);
+    void openGunsPanelAt(int focus);
     void pressGunRow(int row);
     void askWifi();
     // JOINING BLOCKS FOR UP TO 45 SECONDS (net::join), so it is a job too. The
@@ -2507,6 +2517,8 @@ struct App {
     // wiipanel.cpp
     void followWiiRemotes();
     void pumpWiiPairing();
+    // gunpanel.cpp
+    void followGunsPanel();
     // serveraddressflow.cpp
     void takeServerCheck();
     void pressServer();
