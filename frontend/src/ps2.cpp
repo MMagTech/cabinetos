@@ -12,8 +12,10 @@
 
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#include <filesystem>
 
 #include <json-c/json.h>
 
@@ -289,6 +291,59 @@ void ps2::setWidescreenOn(int romId, bool on) {
         std::rename(tmp.c_str(), widescreenPath().c_str()) != 0)
         std::fprintf(stderr, "[ps2] could not write %s\n", widescreenPath().c_str());
     json_object_put(o);
+}
+
+namespace {
+
+// widescreenFor's rule, with the GunCon 2 table to ask as a parameter, so the
+// self-test can stand one in: the library that holds the real one is not in
+// the test's world.
+bool widescreenRule(int romId, const std::string& discCode,
+                    bool (*gunGame)(const std::string&)) {
+    if (gunGame(discCode)) return false;
+    return ps2::widescreenOn(romId);
+}
+
+}  // namespace
+
+bool ps2::widescreenFor(int romId, const std::string& discCode) {
+    const bool on = widescreenRule(romId, discCode, gunGame);
+    if (!on && gunGame(discCode))
+        std::fprintf(stderr, "[ps2] %s is a GunCon 2 game: no widescreen patch\n",
+                     discCode.c_str());
+    return on;
+}
+
+int ps2::widescreenTest() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    char tmpl[] = "/tmp/cabinetos-ps2-widescreen-XXXXXX";
+    const char* root = ::mkdtemp(tmpl);
+    check(root != nullptr, "a scratch folder");
+    if (!root) return 1;
+    storage::setRoot(root);
+    // PCSX2's table, standing in with one of its codes (Time Crisis II).
+    auto table = [](const std::string& code) { return code == "SLUS-20219"; };
+
+    check(!widescreenRule(3358, "SLUS-20219", table),
+          "a GunCon 2 game with no choice kept plays without the widescreen patch");
+    setWidescreenOn(3358, true);
+    check(!widescreenRule(3358, "SLUS-20219", table), "and with On kept for it");
+    check(widescreenRule(630, "SLES-53964", table),
+          "any other PS2 game with no choice kept has the patch, as before");
+    setWidescreenOn(630, false);
+    check(!widescreenRule(630, "SLES-53964", table), "and keeps Off when Off is kept");
+    setWidescreenOn(630, true);
+    check(widescreenRule(630, "SLES-53964", table), "and On when On is kept");
+    check(widescreenRule(631, "", table), "a game with no disc code keeps its choice");
+
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::printf("%s\n", failures ? "PS2 widescreen test FAILED" : "PS2 widescreen test passed");
+    return failures ? 1 : 0;
 }
 
 bool ps2::setWindow(const std::string& display, unsigned long window, unsigned width,

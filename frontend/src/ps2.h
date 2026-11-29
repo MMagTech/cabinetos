@@ -89,6 +89,13 @@ bool hasWidescreenPatch();
 // because the patch's writes stay in the game's memory.
 bool widescreenOn(int romId);
 void setWidescreenOn(int romId, bool on);
+// THE PATCH FOR A GAME ABOUT TO START: never for a game PCSX2's GunCon 2 table
+// names (gunGame), whatever is kept for it, since the patch widens the
+// picture and not the game's hit test (#575, docs/decisions/
+// 2026-11-28-no-widescreen-in-guncon-2-games.md); for any other game, the
+// choice kept for it. Asked once the library, which holds the table, is
+// loaded.
+bool widescreenFor(int romId, const std::string& discCode);
 
 // Freezes the emulated machine, for the in-game overlay. Not optional the way
 // it is for a libretro core: those stop because the frame loop stops stepping
@@ -126,6 +133,10 @@ void setGun(int port, bool present, bool onPicture, float x, float y, uint16_t b
 // that window: x, y, width, height. False before its first picture, with no
 // gun in a port, and when the library is older than this.
 bool gunPicture(float out[4]);
+
+// --ps2-widescreen-test: widescreenFor's rule, with a stand-in for PCSX2's
+// GunCon 2 table, in a scratch folder of its own.
+int widescreenTest();
 
 // Hands what the game last asked of each DualShock 2's motors to rumble.h.
 // Once a frame; PCSX2 runs on its own thread, so this is read, not told.

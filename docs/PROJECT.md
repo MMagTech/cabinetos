@@ -15252,37 +15252,11 @@ game, each off until a setting turns it on (mainly `Widescreen 16:9` and
 it**: they come from `GameIndex.yaml`, which is in the image (240 games with
 patches; Patch.cpp:727-733).
 
-**Decided: ship it, pinned in the image, with the widescreen and no-interlacing
-patches on.** Both switch patches on by name, game by game (Patch.cpp:597-611):
-a game with no such patch in the file is left exactly as it was, 4:3 and
-PCSX2's normal deinterlacing; nothing is stretched (the aspect changes only
-when a game's own patch asks, Patch.cpp:823-828).
-MMagTech: the other systems' widescreen settings stretch every game the same
-way and distort it; PS2's are written and checked per game by the PCSX2 team,
-meant not to distort. So the rule for every system is: **a change to the game
-ships on only where the emulator's own team curates it per game.** Today only
-PS2 meets it; GameCube, Dreamcast and N64 keep their widescreen hacks off.
-Judged on the TV with several PS2 games before it ships. Patches a person
-keeps in RomM are a separate idea, after the first release.
+**Decided:** moved to docs/decisions/2026-10-02-ps2-widescreen-from-pcsx2s-patches.md (2026-11-28).
 
 #### DECIDED, MMagTech 2026-10-12: a Widescreen row for PS2 games with a patch (#368)
 
-A player found Armored Core 3 stretched: its "Widescreen 16:9" section is a
-thin hack (three code lines and `gsaspectratio=16:9`) that widens the 3D view
-and leaves the HUD, menus and videos stretched. Burnout 3's is thorough (112
-lines: FOV, HUD and FMVs). The patch set holds both under the same name and
-nothing in a file says which kind it is.
-
-- Widescreen stays **on by default** for every game whose patch file has the
-  section.
-- Those games, and only those, get **Widescreen: On / Off** in the pause menu,
-  for everyone (it is a look, like Look), remembered per game on this console
-  in `config/ps2-widescreen.json`, `{"<rom id>": "off"}`, the way Picture's
-  `picture-quality.json` is.
-- From the game's next start, said in the notice as Picture's row does.
-- No list of good and bad patches: that would be a per-game fix. Accepted
-  downside: a player sees the stretched HUD the first time, until they find
-  the row.
+The decision: moved to docs/decisions/2026-10-12-ps2-widescreen-row.md (2026-11-28).
 
 How it knows: PCSX2 reports the running program's serial and CRC to the host
 (`Host::OnGameChanged`, on its CPU thread, once the program has booted), and

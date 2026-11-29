@@ -221,8 +221,10 @@ void App::toggleOverlay(SDL_JoystickID opener) {
         // WIDESCREEN (#368), for everyone, only on a PS2 game whose patch
         // file has a "Widescreen 16:9" section: a row that does nothing
         // is worse than none. Some patches leave the HUD stretched, and
-        // some players want 4:3. From the next start, as Picture is.
-        if (session.core == "pcsx2" && ps2::hasWidescreenPatch()) {
+        // some players want 4:3. From the next start, as Picture is. Never
+        // on a GunCon 2 game (session.gunDevice, PCSX2's own list), which
+        // plays without the patch whatever the row says (ps2::widescreenFor).
+        if (session.core == "pcsx2" && !session.gunDevice && ps2::hasWidescreenPatch()) {
             PauseChoice c;
             c.label = "Widescreen";
             c.values = {"On", "Off"};

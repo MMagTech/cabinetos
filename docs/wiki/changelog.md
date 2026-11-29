@@ -20,7 +20,9 @@ one you install, so you only ever install the newest.
 - **New:** PlayStation 2 GunCon 2 games, such as Time Crisis II, play with
   one or two Sinden light guns, each aiming on its own. When a game asks you
   to calibrate, aim at the cross in the middle, tap the rear right button,
-  then press the pump. With pads only they play as before.
+  then press the pump. They always play without the widescreen patch, so
+  shots land right to the edges of the screen. With pads only they play
+  as before.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 
 ## 2026.11.28 {#v2026-11-28}

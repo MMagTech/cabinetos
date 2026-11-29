@@ -59,6 +59,7 @@ TESTS=(
     --fightstick-test
     --guitar-test
     --light-gun-test
+    --ps2-widescreen-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test

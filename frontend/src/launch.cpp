@@ -119,6 +119,12 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         quality::logApplied(job.coreName, job.romId, level);
     }
 
+    if (!core.load(job.corePath)) {
+        std::fprintf(stderr, "[launch] core %s: %s\n", job.coreName.c_str(),
+                     core.error().c_str());
+        return false;
+    }
+
     // PLAYSTATION 2 NEEDS THREE THINGS NO LIBRETRO CORE DOES, and the second
     // is the one that matters most.
     //
@@ -131,6 +137,10 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
     // (restore before launch, capture after, refuse an unformatted card, file
     // it on the server under the name Cabinet's Mac used) works on it
     // unchanged.
+    //
+    // AFTER THE LOAD: a GunCon 2 game never gets the widescreen patch, and
+    // which games those are is PCSX2's table, in the library just loaded
+    // (ps2::widescreenFor).
     if (job.coreName == "pcsx2") {
         // The level's values, unless a --ps2-upscale or --ps2-aniso
         // given for a measurement says otherwise.
@@ -138,13 +148,7 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         core.setPs2(storage::imageAssetsDir() + "/pcsx2/resources",
                     gPs2Upscale > 0.0f ? gPs2Upscale : q.upscale,
                     gPs2Anisotropy >= 0 ? gPs2Anisotropy : q.anisotropy,
-                    ps2::widescreenOn(job.romId), job.titleId);
-    }
-
-    if (!core.load(job.corePath)) {
-        std::fprintf(stderr, "[launch] core %s: %s\n", job.coreName.c_str(),
-                     core.error().c_str());
-        return false;
+                    ps2::widescreenFor(job.romId, job.titleId), job.titleId);
     }
     return true;
 }
