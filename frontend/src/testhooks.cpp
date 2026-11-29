@@ -82,44 +82,52 @@ void App::openScreenForCapture() {
         settingsScreen.focusCategory(initialTile, initialRow > 0);
     } else if (initialScreen && SDL_strcmp(initialScreen, "gun-calibration") == 0) {
         // `--screen gun-calibration --tile N`: the light guns' calibration
-        // screen as it shows (guncalibration.cpp): 0 opening, 1 setting the
-        // camera (gun 1's, its ring part filled, its crosshair dimmed and
-        // kept where last seen), 2 done, 3 couldn't see the screen, 4 Sinden
-        // calibrating gun 1 (its crosshair held at the middle), 5 done to a
-        // pad, 6 the finish, 7 both guns' cameras being set, 8 couldn't set
-        // the camera. Its route needs guns that aim, so a capture opens it at
-        // the state and holds it there, with two made-up guns' crosshairs.
+        // screen as it shows (guncalibration.cpp). Step 1: 0 opening, 1 gun
+        // 1's camera being set (its ring part filled, its crosshair dimmed and
+        // kept where last seen), 2 the camera set, 3 couldn't see the screen,
+        // 10 couldn't set the camera, 11 both guns' cameras being set. Step 2:
+        // 4 check your aim, 5 gun 1's D-pad held left, counting, 6 Sinden
+        // calibrating gun 1 (its crosshair held at the middle), 7 aim set, 8
+        // the finish, 9 check your aim to a pad. Its route needs guns that
+        // aim, so a capture opens it at the state and holds it there, with
+        // two made-up guns' crosshairs.
         using View = GunCalibration::View;
+        using Words = View::Words;
         openGunCalibration(-1);
         gunCal.capture = true;
         View v;
-        const int at = std::clamp(initialTile, 0, 8);
-        const float aims[9][2][2] = {
+        const int at = std::clamp(initialTile, 0, 11);
+        const float aims[12][2][2] = {
             {{0.555f, 0.440f}, {0.380f, 0.600f}}, {{0.540f, 0.455f}, {0.420f, 0.580f}},
             {{0.502f, 0.497f}, {0.493f, 0.506f}}, {{0, 0}, {0, 0}},
-            {{0.500f, 0.500f}, {0.640f, 0.360f}}, {{0.502f, 0.497f}, {0.493f, 0.506f}},
-            {{0.502f, 0.497f}, {0.493f, 0.506f}}, {{0.540f, 0.455f}, {0.470f, 0.540f}},
-            {{0.555f, 0.440f}, {0.380f, 0.600f}},
+            {{0.530f, 0.470f}, {0.640f, 0.360f}}, {{0.530f, 0.470f}, {0.640f, 0.360f}},
+            {{0.500f, 0.500f}, {0.640f, 0.360f}}, {{0.502f, 0.497f}, {0.640f, 0.360f}},
+            {{0.502f, 0.497f}, {0.640f, 0.360f}}, {{0.530f, 0.470f}, {0.640f, 0.360f}},
+            {{0.555f, 0.440f}, {0.380f, 0.600f}}, {{0.540f, 0.455f}, {0.470f, 0.540f}},
         };
+        const Words words[12] = {Words::Camera, Words::Camera,       Words::CameraSet,
+                                 Words::CameraUnseen, Words::Aim,    Words::Aim,
+                                 Words::LineUp, Words::AimSet,       Words::Aim,
+                                 Words::Aim,    Words::CameraNotSet, Words::Camera};
         for (int n = 0; n < 2; ++n) {
-            v.aimShown[n] = at != 3;
-            v.aimDim[n] = (at == 1 && n == 0) || at == 7;
+            v.aimShown[n] = at != 3 && at != 10;
+            v.aimDim[n] = (at == 1 && n == 0) || at == 11;
             v.aim[n][0] = aims[at][n][0];
             v.aim[n][1] = aims[at][n][1];
         }
-        v.line = at == 1 || at == 7 ? View::Line::Setting
-                 : at == 3          ? View::Line::Unseen
-                 : at == 8          ? View::Line::NotSet
-                                    : View::Line::None;
-        v.prompt = at == 2 || at == 5   ? View::Prompt::Finish
-                   : at == 3 || at == 8 ? View::Prompt::TryAgain
-                                        : View::Prompt::None;
-        v.along[0] = at == 1 ? 0.45f : at == 7 ? 0.62f : -1.0f;
-        v.along[1] = at == 7 ? 0.30f : -1.0f;
-        v.check = at == 2 || at == 5 || at == 6;
-        v.finished = at == 6;
+        v.words = words[at];
+        v.fill[0] = at == 1 ? 0.45f : at == 11 ? 0.62f : at == 5 ? 0.60f : -1.0f;
+        v.fill[1] = at == 11 ? 0.30f : -1.0f;
+        v.check = at == 2 || at == 7 || at == 8;
+        v.prompt = at == 4 || at == 5 || at == 9 ? View::Prompt::Finish
+                   : at == 3 || at == 10         ? View::Prompt::TryAgain
+                                                 : View::Prompt::None;
         gunCal.view = v;
-        gunCal.gunInUse = at != 5;
+        gunCal.step = v.words == Words::Aim || v.words == Words::LineUp ||
+                              v.words == Words::AimSet
+                          ? 2
+                          : 1;
+        gunCal.gunInUse = at != 9;
         gunCal.shown.settle(1.0f);
     } else if (initialScreen && SDL_strcmp(initialScreen, "search") == 0) {
         goToDestination(2);

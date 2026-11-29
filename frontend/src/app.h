@@ -1394,14 +1394,26 @@ struct App {
 
     // THE LIGHT GUNS' CALIBRATION SCREEN (#575 rules 12 and 13,
     // guncalibration.cpp): over everything, a game paused under it while it
-    // is open, as under the pause menu.
+    // is open, as under the pause menu. Two steps, in order, never both at
+    // once: 1, the camera; 2, the aim.
     struct GunCalibration {
         bool isOpen = false;
-        // Each gun's camera on this screen: waiting for the gun to be aimed
-        // at the screen, being set (guncamera.h's sweep), set, the border
-        // seen at no exposure, or not set (no camera the console can reach,
-        // or one that refused an exposure or left USB in the sweep). Two,
-        // lightgun::kMaxGuns.
+        int step = 1;
+        // Opened by a gun's D-pad held left, with Sinden's software
+        // calibrating: straight to step 2, and no step 1 after it.
+        bool byHold = false;
+        // Step 1 has set a camera on this screen; and when its check began.
+        bool cameraDone = false;
+        int64_t cameraSetAt = -1;
+        // Sinden's software held an aim at the middle last frame; "Aim set"
+        // shows until then; step 1 follows it, its camera not yet set.
+        bool sindenHeld = false;
+        int64_t aimSetUntil = -1;
+        bool cameraAfterAim = false;
+        // Each gun's camera in step 1: waiting for the gun to be aimed at the
+        // screen, being set (guncamera.h's sweep), set, the border seen at no
+        // exposure, or not set (no camera the console can reach, or one that
+        // refused an exposure or left USB in the sweep). Two, lightgun::kMaxGuns.
         enum class Camera { Waiting, Setting, Set, Unseen, NotSet };
         struct Gun {
             Camera camera = Camera::Waiting;
@@ -1417,20 +1429,21 @@ struct App {
             bool sawHeld = false, saidHeld = false;
         } guns[2];
         // WHAT IT SHOWS, made each frame from the above (or held by a
-        // capture): each gun's crosshair where its latest reading on the
-        // screen puts it, dimmed while its camera is set; how far each gun's
-        // camera is set, which the target's rings fill with (-1 for a gun
-        // not being set); the check that takes the target's middle once a
-        // camera is set; the line under the words, the last line, and the
-        // finish ("Camera set for this room").
+        // capture): the step, its words, each gun's crosshair where its
+        // latest reading on the screen puts it (dimmed while its camera is
+        // set), how far each gun's ring is filled (its camera in step 1, its
+        // D-pad's hold in step 2; -1 for none), the check that takes the
+        // target's middle, and the last line.
         struct View {
+            enum class Words {
+                Camera, CameraUnseen, CameraNotSet, CameraSet,
+                Aim, LineUp, AimSet
+            } words = Words::Camera;
             bool aimShown[2] = {};
             bool aimDim[2] = {};
             float aim[2][2] = {};
-            float along[2] = {-1.0f, -1.0f};
+            float fill[2] = {-1.0f, -1.0f};
             bool check = false;
-            bool finished = false;
-            enum class Line { None, Setting, Unseen, NotSet } line = Line::None;
             enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;
         } view;
         // The last line names the trigger to a gun in hand, and A to a pad.

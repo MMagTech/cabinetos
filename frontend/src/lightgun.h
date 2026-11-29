@@ -210,6 +210,9 @@ constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
 // gun, in the menus or in a game; `*n` is which.
 bool takeCalibrateHold(int* n);
+// How long gun `n`'s D-pad has been held left now, 0 while it is not: the
+// calibration screen counts the hold up to kCalibrateHoldMs.
+int64_t leftHeldMs(int n);
 // Whether gun `n`'s latest reading is the middle of the screen to within one
 // step on both axes, where Sinden's software holds the aim while it
 // calibrates.

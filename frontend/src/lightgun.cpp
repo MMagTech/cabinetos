@@ -803,6 +803,13 @@ bool parked(int n) {
     return false;
 }
 
+int64_t leftHeldMs(int n) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices)
+        if (d.slot == n && d.keysFd >= 0 && d.leftSince >= 0) return nowMs() - d.leftSince;
+    return 0;
+}
+
 bool parkedLately(int n, int64_t withinMs) {
     std::lock_guard<std::mutex> lk(gLock);
     for (const Device& d : gDevices)

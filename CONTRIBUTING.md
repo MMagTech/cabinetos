@@ -218,8 +218,10 @@ detail --game <id>` (a game's RomM id on your own server) open a screen by
 walking the route a person would, as do `--screen settings --tile N`,
 `--screen search --query <text>` and `--screen howto` (`testhooks.cpp`);
 `--screen gun-calibration --tile N` opens the light guns' calibration screen
-as it shows N (0 opening, 1 setting the camera, 2 done, 3 couldn't see the
-screen, 4 Sinden calibrating, 5 done to a pad, 6 the finish, 7 both cameras being set, 8 couldn't set the camera) with two made-up guns'
+as it shows N: step 1, 0 opening, 1 setting the camera, 2 the camera set, 3
+couldn't see the screen, 10 couldn't set the camera, 11 both cameras being
+set; step 2, 4 check your aim, 5 the D-pad's hold counting, 6 Sinden
+calibrating, 7 aim set, 8 the finish, 9 check your aim to a pad; with two made-up guns'
 crosshairs, since its route needs guns that aim, and `--light-guns-for-capture N` (1 gun 1, 2 gun 2, 3 both) has
 Settings show its light gun rows, and the Controllers panel and the top bar
 those guns, on a machine with no gun, none of them read; `--focus N` starts with a card
