@@ -18,6 +18,7 @@
 #include "cache.h"
 #include "catalog.h"
 #include "favorites.h"
+#include "savetable.h"
 #include "storage.h"
 #include "timewords.h"
 #include "wii.h"
@@ -1321,6 +1322,12 @@ int arcadeTileTest() {
               !lib.cards[static_cast<size_t>(fighterCard)].lightGun,
           "a light-gun game's card says it is one, greyed with no gun in, and another arcade "
           "game's does not");
+    const catalog::Coverage wolfCov = catalog::coverageFor(wolf);
+    check(wolfCov.support == catalog::Support::NeedsController && wolfCov.core &&
+              std::string(wolfCov.core) == "fbneo_libretro" && wolfCov.arcade &&
+              catalog::saveTag(wolfCov.core),
+          "and with no gun in it names the emulator that plays it, as arcadematch's answer does, "
+          "so its save is fetched for offline");
     arcadematch::setGunReady([](const char*) { return true; });
     const int wolfAgain = appendGame(lib, wolf);
     arcadematch::setGunReady(nullptr);
