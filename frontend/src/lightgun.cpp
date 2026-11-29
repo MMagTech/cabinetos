@@ -643,11 +643,14 @@ Gun viewOf(int n, int64_t t) {
     return g;
 }
 
-// Tells the follower (setFollower) where both guns are now, under gLock.
+// Tells the follower (setFollower) where both guns are now, under gLock: as
+// the game hears each, and while a menu has the guns, no gun at all, so an
+// emulator of its own hears neither a shot nor an aim at the calibration
+// screen's target, nor at the pause menu.
 void follow(int64_t t) {
     const Follower f = gFollower.load();
     if (!f) return;
-    for (int n = 0; n < kMaxGuns; ++n) f(n, viewOf(n, t));
+    for (int n = 0; n < kMaxGuns; ++n) f(n, gInMenus ? Gun{} : viewOf(n, t));
 }
 
 void run() {
@@ -1197,6 +1200,39 @@ int test() {
                       (shot.buttons & kTrigger),
                   "while a menu is up the game hears none of its buttons, the trigger held as the "
                   "menu closes not until it is let go, and the next pull again");
+
+            // THE FOLLOWER, an emulator of its own's virtual guns (vgun.h),
+            // told the gun as the game hears it, and while a menu has the
+            // guns (the pause menu, the calibration screen over the game) no
+            // gun at all: the program keeps the aim it had, nothing pressed.
+            {
+                static Gun told[kMaxGuns];
+                setFollower([](int n, const Gun& f) {
+                    if (n >= 0 && n < kMaxGuns) told[n] = f;
+                });
+                auto tell = [] {
+                    std::lock_guard<std::mutex> lk(gLock);
+                    follow(nowMs());
+                };
+                setInMenus(false);
+                const bool pulled = send(1);
+                tell();
+                const Gun inGame = told[0];
+                setInMenus(true);   // the calibration screen opens, the trigger held
+                tell();
+                const Gun underMenu = told[0];
+                const bool shotAtTarget = send(0) && send(1);
+                tell();
+                const Gun atTarget = told[0];
+                const bool released = send(0);
+                setFollower(nullptr);
+                check(pulled && shotAtTarget && released && inGame.present &&
+                          (inGame.buttons & kTrigger) && !underMenu.present &&
+                          underMenu.buttons == 0 && !atTarget.present && atTarget.buttons == 0,
+                      "an emulator of its own is told the gun's aim and trigger in its game, and "
+                      "while a menu is up no gun, so a shot at the calibration screen's target "
+                      "reaches it neither as a shot nor as an aim");
+            }
 
             // Unplugged: both go, and a mouse node left refused when it goes
             // is forgotten, not looked for every 50 ms.

@@ -123,8 +123,9 @@ Gun gun(int n);
 // WHO IS TOLD OF THE GUNS AS THEY CHANGE: an emulator of its own handed them
 // (vgun.h), which reads them itself and so must not wait on a frame of ours.
 // Called on the reader's own thread, for both guns, after every read and at
-// least every 50 ms, with each as gun() gives it, its buttons let go while
-// the menus have the guns (the pause menu). nullptr: nobody.
+// least every 50 ms, with each as gun() gives it in the game, and while the
+// menus have the guns (the pause menu, the calibration screen) as no gun at
+// all, Gun{}, so the program hears neither aim nor press. nullptr: nobody.
 using Follower = void (*)(int n, const Gun& g);
 void setFollower(Follower f);
 

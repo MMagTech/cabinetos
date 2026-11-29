@@ -263,7 +263,7 @@ void App::followRemotesInGame() {
     wiiremote::setInGame(playing || standaloneRun.active());
     if (!wiiremote::takeHomeHold()) return;
     if (standaloneRun.active() && !standalonePaused) openStandaloneMenu();
-    else if (playing || overlayOpen) toggleOverlay();
+    else if (playing || standalonePaused || overlayOpen) toggleOverlay();
 }
 
 // THE LIGHT GUN'S BORDER (#575 rule 9): 2% of the screen's height, in whole
@@ -289,21 +289,23 @@ void App::drawGunBorder(float edge) {
 }
 
 // LIGHT GUNS (#575, lightgun.h). Where their presses go: the menus while
-// nothing plays, the pause menu is up, or a loaded state waits on "Press (A)
-// to continue", which the trigger answers as a pad's A does; the game
-// otherwise. A press in a
+// nothing plays, the pause menu or the calibration screen is up, or a loaded
+// state waits on "Press (A) to continue", which the trigger answers as a
+// pad's A does; the game otherwise. A press in a
 // game is a press for the screen's dim and time played, as a pad's is. The
 // rear right button held a second opens the pause menu in every game, an
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
 // player's port, and once a gun has been in, the border stays for the game.
 // A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
-// menus and over any game the console draws, which it pauses (rule 13;
-// guncalibration.cpp); not yet over an emulator of its own, whose hold is let
-// go untaken. AND THE CAMERAS (guncamera.h) are kept while a light-gun game
-// the console draws shows its border and is being played, and while the
-// calibration screen is open; at no other time are they touched, a light-gun
-// game in an emulator of its own included.
+// menus and over any game, which it pauses (rule 13; guncalibration.cpp): an
+// emulator of its own is paused as its pause menu pauses it
+// (openStandaloneCalibration). AND THE CAMERAS (guncamera.h) are kept while a
+// light-gun game shows its border and is being played, and while the
+// calibration screen is open, and at no other time. The border is the
+// console's own, over a game of ours or over an emulator of its own's
+// picture, or the one an emulator of its own draws itself
+// (Emulator::ownGunBorder).
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -312,16 +314,17 @@ void App::followGunsInGame() {
                          gunCal.open());
     lightgun::setInGame(inGame);
     if (int n = -1; lightgun::takeCalibrateHold(&n)) {
-        if (standaloneRun.active() && !standalonePaused)
-            std::fprintf(stderr, "[guncal] gun %d's hold not taken: an emulator of its own has "
-                                 "the screen\n",
-                         n + 1);
-        else
-            openGunCalibration(n);
+        if (standaloneRun.active() && !standalonePaused) openStandaloneCalibration(n);
+        else openGunCalibration(n);
     }
-    guncamera::setWanted(playing && session.gunDevice && session.gunBorder && !overlayOpen &&
-                             !stateHold && !stateHoldWaiting && !gunCal.open(),
-                         gunCal.open());
+    const cab::standalone::Emulator* program = standaloneRun.emulator();
+    const bool borderShows =
+        session.gunBorder || (session.gunProgram && program && program->ownGunBorder);
+    const bool played =
+        (playing && session.gunDevice && !overlayOpen && !stateHold && !stateHoldWaiting) ||
+        (standaloneRun.active() && session.gunProgram && !standalonePaused &&
+         !standaloneRun.stopping());
+    guncamera::setWanted(borderShows && played && !gunCal.open(), gunCal.open());
     if (lightgun::takePressInGame()) {
         playClock.touch();
         idleWatch.input(clockSeconds());
@@ -337,7 +340,7 @@ void App::followGunsInGame() {
     }
     if (!lightgun::takePauseHold()) return;
     if (standaloneRun.active() && !standalonePaused) openStandaloneMenu();
-    else if (playing || overlayOpen) toggleOverlay();
+    else if (playing || standalonePaused || overlayOpen) toggleOverlay();
 }
 
 // Buttons first, then run: a core samples input inside retro_run,

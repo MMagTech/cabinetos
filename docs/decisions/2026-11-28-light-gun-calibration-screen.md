@@ -20,8 +20,12 @@
   to finish to a pad), then the check for half a second and the pause
   menu's own fade (`kOverlayFade`). The hold opens the screen at step 2,
   with no step 1 after it. The pump or B leaves; while Sinden holds a gun's
-  aim, only that gun.
-- **Date:** 2026-11-28
+  aim, only that gun. Over a game run in an emulator of its own (Model 2,
+  Model 3, Chihiro, Lindbergh, Windows Arcade, PlayStation 3) the hold opens
+  the same screen: the program is paused as its pause menu pauses it, hears
+  neither a gun's aim nor its presses while the screen is up, and goes on
+  once the screen has faded out.
+- **Date:** 2026-11-28; over emulators of their own, 2026-11-29
 - **Why:** MMagTech tried two earlier forms at the TV that day. In the last,
   one screen of words for both, the camera's setting began by itself as he
   aimed, he could not tell whether holding the D-pad left set the camera or
@@ -38,10 +42,14 @@
   game. The camera is not judged while Sinden holds an aim, since the
   reading says nothing of it then. Reading the hold on the console's own
   side works whether or not Sinden's software sees the D-pad while the
-  console holds the gun's input devices; the screen's log says which. Not
-  over an emulator run as a program yet: none is handed a gun.
+  console holds the gun's input devices; the screen's log says which. Over
+  an emulator of its own, because a gun game is calibrated the same way
+  whichever program plays it: one rule for every game, code per program only
+  where the programs differ, and none differs here, since the pause, the
+  screen and the guns are all the console's.
 - **Numbers:** #575, "Sinden light guns: plug in and play gun games
   (waiting on the guns)".
 - **Replaces:** this file's earlier forms of the same day: a shot at the
   middle, then the camera's sweep, then the gun's aim; then one screen of
-  words with the camera set quietly as the player aimed.
+  words with the camera set quietly as the player aimed. And, over an
+  emulator of its own, the hold let go untaken (2026-11-28).

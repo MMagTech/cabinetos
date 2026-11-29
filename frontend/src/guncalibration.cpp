@@ -150,7 +150,7 @@ void App::openGunCalibration(int gun) {
     }
     std::fprintf(stderr, "[guncal] open%s%s%s, step %d\n", was ? " again" : "",
                  gun < 0 ? " from Settings" : (gun == 0 ? " by gun 1's hold" : " by gun 2's hold"),
-                 playing ? ", the game paused" : "", gunCal.step);
+                 playing || standalonePaused ? ", the game paused" : "", gunCal.step);
 }
 
 void App::closeGunCalibration(const char* why) {

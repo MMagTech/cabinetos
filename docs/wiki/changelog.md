@@ -25,10 +25,7 @@ one you install, so you only ever install the newest.
   lists each gun as *Light gun*, where **Make player N** swaps the two, and
   while a gun is in it has **Light gun calibration** and **Light gun
   recoil**, off to start. The top bar shows G1 and G2 for the guns plugged
-  in, beside the controllers' P1 and P2. In a Model 2, Model 3, Chihiro,
-  Lindbergh, Windows Arcade or PlayStation 3 game, which run in emulators of
-  their own, the D-pad hold and the camera's own setting do not work yet:
-  calibrate from Settings before you start one. See
+  in, beside the controllers' P1 and P2. See
   [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** PlayStation 3 gun games made for the PlayStation Move, such as

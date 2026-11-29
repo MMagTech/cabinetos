@@ -67,10 +67,8 @@ plugging in one gun knocks the other off for a moment in the same way.
 
 Open Settings, Controllers, **Light gun calibration** (the row is there while
 a gun is plugged in), or hold a gun's **D-pad left for three seconds**: in the
-menus, or in a game, which pauses under the same screen. Nothing in a game
-says so; the hold is the way in. In a Model 2, Model 3, Chihiro, Lindbergh,
-Windows Arcade or PlayStation 3 game, which run in emulators of their own,
-the hold does nothing yet: calibrate from Settings before you start one.
+menus, or in any game, which pauses under the same screen. Nothing in a game
+says so; the hold is the way in.
 
 The screen shows a target in the middle and, for each gun plugged in, a
 crosshair in that gun's own colour where it points. It has two steps, one
@@ -96,11 +94,9 @@ The pump leaves the screen, as **B** does on a pad.
 
 A gun aims by the white border its camera sees around the screen. The console
 keeps each gun's camera at a setting it sees the border at, remembered for
-each gun and TV, and finds another by itself when the gun keeps losing the
-border, as when the room gets brighter: in the games the console draws
-itself. In a game that runs in an emulator of its own the camera stays as it
-was set. A very bright room, with sunlight on
-the screen, can still trouble it.
+each gun and TV, and in any game finds another by itself when the gun keeps
+losing the border, as when the room gets brighter. A very bright room, with
+sunlight on the screen, can still trouble it.
 
 ## Recoil
 

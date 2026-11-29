@@ -369,13 +369,14 @@ void App::finishStandalone() {
     }
 }
 
-// THE PAUSE MENU OVER A GAME THIS WINDOW DID NOT DRAW (#169). The same
-// menu as every other system, from the same code; what differs is only
-// what "pause" means. The emulator is frozen where it is, its controllers
-// are let go, and this window, already the overlay, takes the controllers
-// and draws the menu over the frozen picture. Resume hands them back.
-void App::openStandaloneMenu() {
-    if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return;
+// THE PAUSE OVER A GAME THIS WINDOW DID NOT DRAW (#169), for its pause menu
+// or the light guns' calibration screen. The emulator is frozen where it is,
+// its controllers are let go, and this window, already the overlay, takes the
+// controllers and draws over the frozen picture. When what it draws has
+// closed and faded out, the controllers go back and the emulator thaws
+// (watchStandalone). False with no emulator to pause, or one closing.
+bool App::pauseStandalone() {
+    if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return false;
     standaloneRun.freeze();
     cab::vpad::releaseAll();
     // The guns let go too: the reader's own let-go follows within 50 ms, and
@@ -397,8 +398,32 @@ void App::openStandaloneMenu() {
     // game left running past the screen-off time went dark the instant
     // its menu opened: a pad going off, with nobody pressing anything.
     idleWatch.input(clockSeconds());
+    standaloneCalibrating = false;
+    return true;
+}
+
+// THE PAUSE MENU OVER IT: the same menu as every other system, from the same
+// code; what differs is only what "pause" means. Resume hands the controllers
+// back.
+void App::openStandaloneMenu() {
+    if (!pauseStandalone()) return;
     toggleOverlay();
     std::fprintf(stderr, "[standalone] paused\n");
+}
+
+// THE LIGHT GUNS' CALIBRATION SCREEN OVER IT (#575 rule 13), opened by a
+// gun's D-pad held left three seconds, as over every game: the same pause as
+// its menu's, the screen alone over it, at step 2; the game goes on once the
+// screen has closed and faded out, as after its menu.
+void App::openStandaloneCalibration(int gun) {
+    if (!pauseStandalone()) {
+        std::fprintf(stderr, "[guncal] gun %d's hold not taken: the emulator is closing\n",
+                     gun + 1);
+        return;
+    }
+    standaloneCalibrating = true;
+    std::fprintf(stderr, "[standalone] paused for the light gun calibration\n");
+    openGunCalibration(gun);
 }
 
 // THE EMULATOR HAS THE TELEVISION AND THE CONTROLLERS. Nothing here
@@ -585,10 +610,14 @@ bool App::watchStandalone(float dt) {
     }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
-    // draws the menu; here it only keeps watch. The emulator can still end
-    // (Exit to Home asked it to, or it fell over), and when the menu has
-    // closed and faded right out, the controllers go back and it thaws.
+    // draws the menu or the calibration screen; here it only keeps watch. The
+    // emulator can still end (Exit to Home asked it to, or it fell over), and
+    // when both have closed and faded right out, the controllers go back and
+    // it thaws.
     if (standaloneRun.active() && standalonePaused) {
+        // A pause for the calibration screen is a pause menu's once that menu
+        // opens over it (followGameEventsPause).
+        if (overlayOpen) standaloneCalibrating = false;
         // CONTROLS, OPEN OVER IT, kept true to the controllers on, as over a
         // game of ours (play.cpp's readGameInput, which does not run here).
         followControls();
@@ -603,8 +632,8 @@ bool App::watchStandalone(float dt) {
         rumble::update(false);
         if (!standaloneRun.poll()) {
             finishStandalone();
-        } else if (!overlayOpen && overlayFade.value() <= 0.001f &&
-                   !standaloneRun.stopping()) {
+        } else if (!overlayOpen && overlayFade.value() <= 0.001f && !gunCal.open() &&
+                   gunCal.shown.value() <= 0.001f && !standaloneRun.stopping()) {
             cab::overlaywin::mark(window, /*takeInput=*/false);
             standalonePaused = false;
             for (auto& sh : standaloneShortcut) sh = {};
