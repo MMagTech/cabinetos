@@ -39,13 +39,24 @@ int gPlayers = 1;
 unsigned gPortDevice[kMaxPorts] = {};
 // What goes into each player's port. See Core::setPadDevice.
 unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
-// A light gun's device, and the ports that have one as the game loads. See
-// Core::setGunDevice.
+// HOW THIS CORE TAKES ITS LIGHT GUNS (Core::setGuns, lightgun::Takes): the
+// device the console puts in and the ports that have a gun as the game loads,
+// in a light-gun game the lists name; the ports left to the core, which puts
+// its guns in itself, and what they are told; the pad beside gun 1; whether
+// the gun has only a trigger.
 unsigned gGunDevice = 0;
 unsigned gGunPorts = 0;
-// A gun's Start and coin on the pad of its port too. See Core::setGunDevice.
+// A gun's Start and coin on the pad of its port too. See Core::setGuns.
 bool gGunStartOnPad = false;
-GunState gGuns[kMaxPorts];
+unsigned gGunCorePorts = 0;
+unsigned gGunAutoDevice = 0;
+int gGunPadPort = -1;
+bool gGunTriggerOnly = false;
+// The ports the core has read a light gun from since the game loaded
+// (Core::gunPortsRead).
+unsigned gGunsRead = 0;
+// Gun 1 and gun 2, as App::readGameInput last set them (Core::setGun).
+GunState gGuns[lightgun::kMaxGuns];
 // The first port given to real Wii Remotes, or -1 for none. See
 // Core::setRealRemotesFrom.
 int gRealRemotesFrom = -1;
@@ -72,6 +83,53 @@ bool offers(unsigned port, unsigned device) {
 // Whether `port` gets the light gun as the game loads.
 bool gunPortAtLoad(unsigned port) {
     return gGunDevice && port < kMaxPorts && (gGunPorts >> port) & 1u && offers(port, gGunDevice);
+}
+
+void forgetGuns() {
+    gGunDevice = 0;
+    gGunPorts = 0;
+    gGunStartOnPad = false;
+    gGunCorePorts = 0;
+    gGunAutoDevice = 0;
+    gGunPadPort = -1;
+    gGunTriggerOnly = false;
+    gGunsRead = 0;
+}
+
+// THE PORT GUN `n` ANSWERS ON, or -1: where the console put the guns in, the
+// gun's player's own port, while it holds the gun; where the core did, the
+// n-th of the ports the core reads a light gun from, counted from port 1, so
+// gun 1 is Duck Hunt's Zapper in port 2.
+int portOfGun(int n) {
+    if (gGunDevice) return n < kMaxPorts && gPortDevice[n] == gGunDevice ? n : -1;
+    if (!gGunCorePorts) return -1;
+    for (int p = 0; p < kMaxPorts; ++p)
+        if ((gGunsRead >> p) & 1u && n-- == 0) return p;
+    return -1;
+}
+
+// And the other way: which gun answers on `port`, or -1.
+int gunAt(unsigned port) {
+    for (int n = 0; n < lightgun::kMaxGuns; ++n)
+        if (portOfGun(n) == static_cast<int>(port)) return n;
+    return -1;
+}
+
+// GUN 1 ALSO PRESSES THE PAD BESIDE IT (#575 rule 4): in a gun game whose
+// gun 1 answers on another port than the pad its game reads beside the gun,
+// that pad is pressed by gun 1's buttons (lightgun::padPresses) as well as
+// by its own player's; and where that pad is not in player 1's port (a
+// Master System's, in port 2), by player 1's own pad too, which has no port
+// of its own then, so a real pad keeps working. Gun 2 presses no pad, and a
+// pad port holding a gun is no pad. Nothing in a game whose core read no
+// gun: there a gun does nothing (rule 3).
+uint32_t gunPresses(unsigned port) {
+    if (gGunPadPort < 0 || port != static_cast<unsigned>(gGunPadPort) || gunAt(port) >= 0)
+        return 0;
+    if (portOfGun(0) < 0) return 0;
+    uint32_t pressed = port != 0 ? gPads[0].buttons : 0;
+    if (gGuns[0].present) pressed |= lightgun::padPresses(gGuns[0].buttons, gGunTriggerOnly);
+    return pressed;
 }
 
 // Once per game, like the rotation line. Cleared in loadGame.
@@ -151,15 +209,18 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     if (port >= kMaxPorts) return 0;
     const PadState& pad = gPads[port];
     if (device == RETRO_DEVICE_JOYPAD) {
-        // A LIGHT GUN'S START AND COIN ON ITS PLAYER'S PAD, for a core that
-        // takes them from nowhere else (Core::setGunDevice, MAME 0.289): the
-        // rear left and rear right buttons, in a light-gun game only.
-        uint32_t buttons = pad.buttons;
+        // A LIGHT GUN'S PRESSES ON A PAD: gun 1's on the pad beside it
+        // (gunPresses, rule 4), and in a light-gun game a gun's Start and coin
+        // on its player's pad, the rear left and rear right buttons, for a
+        // core that takes them from nowhere else (Core::setGuns, MAME 0.289).
+        uint32_t buttons = pad.buttons | gunPresses(port);
         if (gGunStartOnPad) {
-            if (gGuns[port].buttons & lightgun::kStart)
-                buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_START;
-            if (gGuns[port].buttons & lightgun::kCoin)
-                buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
+            if (const int n = gunAt(port); n >= 0) {
+                if (gGuns[n].buttons & lightgun::kStart)
+                    buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_START;
+                if (gGuns[n].buttons & lightgun::kCoin)
+                    buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
+            }
         }
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return static_cast<int16_t>(buttons);
         return (buttons >> id) & 1;
@@ -208,18 +269,39 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     }
     if (device == RETRO_DEVICE_KEYBOARD)
         return port == 0 && id < gKeys.size() && gKeys[id] ? 1 : 0;
-    if (device == RETRO_DEVICE_LIGHTGUN && gGunDevice && gPortDevice[port] == gGunDevice) {
+    if (device == RETRO_DEVICE_LIGHTGUN &&
+        ((gGunDevice && gPortDevice[port] == gGunDevice) || gGunCorePorts)) {
         // A LIGHT GUN (#575 rule 10), in a port the core has been told holds
-        // one (Core::loadGame, Core::plugGun): the aim on the picture or off
-        // it, and its buttons as the rule's table gives them in a game. A pad
-        // in the same port keeps its Start, Select and D-pad, so a player who
-        // also holds a pad can coin up and start with it (rule 4). A port
-        // whose gun is away answers off the picture with nothing pressed. Any
-        // other port, and every port in a game that is no light-gun game,
-        // answers nothing, as before there were guns.
-        const GunState& gun = gGuns[port];
-        auto has = [&](uint16_t b) -> int16_t { return (gun.buttons & b) ? 1 : 0; };
-        auto padHas = [&](unsigned id) -> int16_t { return (pad.buttons >> id) & 1u; };
+        // one (Core::loadGame, Core::plugGun), or on a core that puts its own
+        // gun in (lightgun::Takes::corePorts), wherever it reads one: the aim
+        // on the picture or off it, and its buttons as the rule's table gives
+        // them in a game; on a gun with only a trigger, its second and third
+        // buttons are the pad's beside it instead (gunPresses). Where the
+        // console put the gun in its player's own port, a pad in that port
+        // keeps its Start, Select and D-pad, so a player who also holds a pad
+        // can coin up and start with it (rule 4). A port with no gun, or whose
+        // gun is away, answers off the picture with nothing pressed. Any other
+        // port, and every port in a game that is no light-gun game on a core
+        // that puts no gun in itself, answers nothing, as before there were
+        // guns.
+        //
+        // THE PORT IS NOTED as the core reads it: where the core puts its
+        // guns in itself, that is how the console learns where they are
+        // (portOfGun) and that the game is a gun game (Core::gunPortsRead).
+        if (!((gGunsRead >> port) & 1u)) {
+            gGunsRead |= 1u << port;
+            std::fprintf(stderr, "[input] the core reads a light gun on port %u\n", port + 1);
+        }
+        static const GunState kAway{};
+        const int n = gunAt(port);
+        const GunState& gun = n >= 0 ? gGuns[n] : kAway;
+        const uint16_t mine = gGunTriggerOnly
+                                  ? static_cast<uint16_t>(gun.buttons & ~(lightgun::kSecond |
+                                                                          lightgun::kThird))
+                                  : gun.buttons;
+        auto has = [&](uint16_t b) -> int16_t { return (mine & b) ? 1 : 0; };
+        const uint32_t ownPad = gGunDevice ? pad.buttons : 0;
+        auto padHas = [&](unsigned id) -> int16_t { return (ownPad >> id) & 1u; };
         switch (id) {
             case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X: return gun.onPicture ? gun.x : -0x8000;
             case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y: return gun.onPicture ? gun.y : -0x8000;
@@ -419,12 +501,12 @@ void Core::setPlayers(int n) {
     // A player who arrived mid-game: plug their port in now. libretro allows
     // it at any time, and it is what a person plugging a pad into the real
     // machine did. A port that already holds something (a light gun, a real
-    // Wii Remote) keeps it.
+    // Wii Remote), or that is left to the core for its own gun, keeps it.
     if (!gameLoaded_ || !g.set_controller_port_device || gIsPs2) return;
     const unsigned ports = std::min(std::max(gCorePorts, 1u), static_cast<unsigned>(kMaxPorts));
     const unsigned want = std::min(static_cast<unsigned>(gPlayers), ports);
     for (unsigned p = 0; p < want; ++p) {
-        if (gPortDevice[p] != RETRO_DEVICE_NONE) continue;
+        if (gPortDevice[p] != RETRO_DEVICE_NONE || (gGunCorePorts >> p) & 1u) continue;
         g.set_controller_port_device(p, gPadDevice);
         gPortDevice[p] = gPadDevice;
         std::fprintf(stderr, "[input] controller plugged into port %u\n", p + 1);
@@ -435,11 +517,21 @@ void Core::setPadDevice(unsigned device) {
     gPadDevice = device ? device : RETRO_DEVICE_JOYPAD;
 }
 
-void Core::setGunDevice(unsigned device, unsigned portsWithGun, bool startAndCoinOnPad) {
-    gGunDevice = device;
-    gGunPorts = device ? portsWithGun : 0;
-    gGunStartOnPad = device && startAndCoinOnPad;
+void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned portsWithGun,
+                   bool startAndCoinOnPad) {
+    forgetGuns();
+    gGunDevice = gunGame ? takes.device : 0;
+    gGunPorts = gGunDevice ? portsWithGun : 0;
+    gGunStartOnPad = gGunDevice && startAndCoinOnPad;
+    gGunCorePorts = takes.corePorts;
+    gGunAutoDevice = takes.autoDevice;
+    if (gGunDevice || gGunCorePorts) {
+        gGunPadPort = takes.padPort;
+        gGunTriggerOnly = takes.triggerOnly;
+    }
 }
+
+unsigned Core::gunPortsRead() const { return gGunsRead; }
 
 void Core::plugGun(int port) {
     if (!gameLoaded_ || !g.set_controller_port_device || gIsPs2 || !gGunDevice || port < 0 ||
@@ -453,9 +545,9 @@ void Core::plugGun(int port) {
     std::fprintf(stderr, "[input] light gun plugged into port %u\n", p + 1);
 }
 
-void Core::setGun(int port, const GunState& gun) {
-    if (port < 0 || port >= kMaxPorts) return;
-    gGuns[port] = gun;
+void Core::setGun(int n, const GunState& gun) {
+    if (n < 0 || n >= lightgun::kMaxGuns) return;
+    gGuns[n] = gun;
 }
 
 void Core::setRealRemotesFrom(int firstPort) { gRealRemotesFrom = firstPort; }

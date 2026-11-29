@@ -297,6 +297,8 @@ void App::drawGunBorder(float edge) {
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
 // player's port, and once a gun has been in, the border stays for the game.
+// A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
+// in for, or any game whose core put its own gun in and reads it (Duck Hunt).
 // A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
 // menus and over any game the console draws, which it pauses (rule 13;
 // guncalibration.cpp); not yet over an emulator of its own, whose hold is let
@@ -319,14 +321,17 @@ void App::followGunsInGame() {
         else
             openGunCalibration(n);
     }
-    guncamera::setWanted(playing && session.gunDevice && session.gunBorder && !overlayOpen &&
+    guncamera::setWanted(playing && (session.gunDevice || session.gunsByCore) &&
+                             session.gunBorder && !overlayOpen &&
                              !stateHold && !stateHoldWaiting && !gunCal.open(),
                          gunCal.open());
     if (lightgun::takePressInGame()) {
         playClock.touch();
         idleWatch.input(clockSeconds());
     }
-    if (playing && session.gunDevice) {
+    const bool gunGame =
+        session.gunDevice || (session.gunsByCore && cab::Core::shared().gunPortsRead());
+    if (playing && gunGame) {
         const unsigned plugged = lightgun::plugged();
         for (int n = 0; n < lightgun::kMaxGuns; ++n)
             if (plugged & (1u << n)) cab::Core::shared().plugGun(n);
@@ -598,14 +603,14 @@ bool App::readGameInput(cab::Core& core) {
             arcadesettings::keepClicks(session.arcadeCore(), st.buttons);
         core.setPad(p, st);
     }
-    // THE LIGHT GUNS (#575), in a light-gun game on a core that takes them:
-    // gun n in port n, its aim laid onto the picture where it was drawn last
-    // frame, and while a menu is up none of its buttons (lightgun::gun), as
-    // a pad's are kept from the game above. In any other game a gun plays
-    // nothing.
+    // THE LIGHT GUNS (#575), in a game on a core that takes them: each gun's
+    // aim laid onto the picture where it was drawn last frame, for the port
+    // the core's rules give it (Core::setGuns), and while a menu is up none
+    // of its buttons (lightgun::gun), as a pad's are kept from the game
+    // above. In any other game a gun plays nothing.
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
-        if (session.gunDevice) {
+        if (session.gunDevice || session.gunsByCore) {
             const lightgun::Gun gun = lightgun::gun(n);
             g.present = gun.present;
             g.buttons = gun.buttons;
@@ -784,7 +789,7 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // height, around the whole screen, in a light-gun game once a gun
         // has been plugged in (followGunsInGame). The picture is drawn inside
         // it, by the same rule as always, in what the border leaves.
-        const bool border = session.gunDevice && session.gunBorder;
+        const bool border = (session.gunDevice || session.gunsByCore) && session.gunBorder;
         const float edge = border ? gunBorderEdge(dh) : 0.0f;
         const float roomW = ui::kCanvasWidth - 2.0f * edge;
         const float roomH = ui::kCanvasHeight - 2.0f * edge;

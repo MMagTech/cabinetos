@@ -42,10 +42,15 @@ struct GameSession {
     // The core, for what only an arcade game gets (the fight stick's layout,
     // Controls, holding Start), or empty for any other game.
     std::string arcadeCore() const { return arcade ? core : std::string(); }
-    // THE DEVICE ITS CORE IS GIVEN FOR A LIGHT GUN (#575, lightgun::deviceFor):
-    // a light-gun game on a core that takes a gun. 0 for every other game:
-    // its guns play nothing but the pause menu's hold, and no border shows.
+    // THE DEVICE ITS CORE IS GIVEN FOR A LIGHT GUN (#575, lightgun::Takes):
+    // a light-gun game the lists name, on a core the console puts the gun in
+    // for. 0 for every other game.
     unsigned gunDevice = 0;
+    // ITS CORE PUTS ITS OWN GUN IN (lightgun::Takes::corePorts): the game is a
+    // gun game once the core reads a gun (Core::gunPortsRead). In a game that
+    // is neither, the guns play nothing but the pause menu's hold, and no
+    // border shows.
+    bool gunsByCore = false;
     // THE BORDER (#575 rule 9) has shown in this game: once a gun was plugged
     // in, it stays until the game ends, so a gun dropping off USB never moves
     // the picture under the other player (App::followGunsInGame). Over an
