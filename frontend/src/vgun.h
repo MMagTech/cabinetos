@@ -11,8 +11,9 @@
 // 2. So, as with pads, the emulator is given one of these per player, whose
 // name, place and layout are fixed here, and the console writes each gun's
 // aim and buttons into its player's, as the game would see them (a tap of the
-// rear right button as the coin it is let go as, nothing under the pause
-// menu). No change to any emulator
+// rear right button as the coin it is let go as; under the pause menu and the
+// calibration screen, the aim kept where it was and nothing pressed). No
+// change to any emulator
 // (docs/decisions/2026-11-28-light-guns-for-emulators-of-their-own.md).
 //
 // WHAT ONE IS: a uinput absolute pointer, "CabinetOS light gun N", its phys

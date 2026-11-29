@@ -989,10 +989,15 @@ struct App {
     // it: nothing is drawn and nothing reaches the screens here.
     cab::standalone::Run standaloneRun;
     float standaloneRan = 0.0f;
-    // THE PAUSE MENU OVER IT. Paused, the emulator is frozen, this window has
-    // the controllers, and the ordinary loop runs and draws the ordinary menu
-    // over the frozen picture.
+    // THE PAUSE MENU OVER IT, or the light guns' calibration screen. Paused,
+    // the emulator is frozen, this window has the controllers, and the
+    // ordinary loop runs and draws the ordinary menu or screen over the
+    // frozen picture.
     bool standalonePaused = false;
+    // Paused for the calibration screen alone, no pause menu opened over it
+    // since: no pause menu over a game, as over one of ours
+    // (followGameEventsPause).
+    bool standaloneCalibrating = false;
     // Frames still to clear to nothing after this window becomes the overlay,
     // and again when the pause menu over the game closes, or a notice still
     // showing stays frozen over the game (#398, PLAY-31). ONE WAS NOT ENOUGH:
@@ -2396,7 +2401,10 @@ struct App {
     void overlayActivate();
     // `opener` is the pad whose press opened it, when one did (menuOpener).
     void toggleOverlay(SDL_JoystickID opener = 0);
+    bool pauseStandalone();
     void openStandaloneMenu();
+    // `gun` held its D-pad left (lightgun::takeCalibrateHold).
+    void openStandaloneCalibration(int gun);
     void openPowerMenu();
     // Set while logind is waiting on us to leave a game before it proceeds.
     bool releasePending = false;
@@ -2596,6 +2604,11 @@ struct App {
     // play.cpp
     void followRemotesInGame();
     void followGunsInGame();
+    // A LIGHT-GUN GAME HAS THE SCREEN (#575), paused or not: a core's, given
+    // a gun's device (GameSession::gunDevice), or an emulator of its own's,
+    // handed the guns (GameSession::gunProgram). The one test for what the
+    // guns do in their own games alone: the border raised, the cameras kept.
+    bool gunGameHasScreen() const;
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
     // The light gun's border (#575 rule 9): its width in canvas points on a

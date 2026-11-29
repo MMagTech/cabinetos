@@ -784,6 +784,7 @@ void App::linkupHostGameEnded() {
 void App::linkupPauseGame() {
     if (standaloneRun.active()) {
         if (!standalonePaused) openStandaloneMenu();
+        else if (!overlayOpen) toggleOverlay();   // paused for the calibration screen
     } else if (playing && !overlayOpen) {
         toggleOverlay();
     }

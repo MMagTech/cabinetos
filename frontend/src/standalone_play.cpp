@@ -374,17 +374,23 @@ void App::finishStandalone() {
     }
 }
 
-// THE PAUSE MENU OVER A GAME THIS WINDOW DID NOT DRAW (#169). The same
-// menu as every other system, from the same code; what differs is only
-// what "pause" means. The emulator is frozen where it is, its controllers
-// are let go, and this window, already the overlay, takes the controllers
-// and draws the menu over the frozen picture. Resume hands them back.
-void App::openStandaloneMenu() {
-    if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return;
+// THE PAUSE OVER A GAME THIS WINDOW DID NOT DRAW (#169), for its pause menu
+// or the light guns' calibration screen. The emulator is frozen where it is,
+// its controllers are let go, and this window, already the overlay, takes the
+// controllers and draws over the frozen picture. When what it draws has
+// closed and faded out, the controllers go back and the emulator thaws
+// (watchStandalone). False with no emulator to pause, or one closing.
+bool App::pauseStandalone() {
+    if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return false;
     standaloneRun.freeze();
     cab::vpad::releaseAll();
-    // The guns let go too: the reader's own let-go follows within 50 ms, and
-    // what a stick's player held is held no more.
+    // The guns let go too, and are the menus' from here, as the next frame
+    // says again (followGunsInGame): the reader tells the virtual guns no gun
+    // until the game goes on, and what a stick's player held is held no more.
+    // Left to the next frame, a D-pad held left for the calibration was
+    // written into the frozen program again in between, for it to read as it
+    // thawed.
+    lightgun::setInMenus(true);
     cab::vgun::releaseAll();
     standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
     // The pointer's fingers come off with everything else, and an L3 held
@@ -402,8 +408,32 @@ void App::openStandaloneMenu() {
     // game left running past the screen-off time went dark the instant
     // its menu opened: a pad going off, with nobody pressing anything.
     idleWatch.input(clockSeconds());
+    standaloneCalibrating = false;
+    return true;
+}
+
+// THE PAUSE MENU OVER IT: the same menu as every other system, from the same
+// code; what differs is only what "pause" means. Resume hands the controllers
+// back.
+void App::openStandaloneMenu() {
+    if (!pauseStandalone()) return;
     toggleOverlay();
     std::fprintf(stderr, "[standalone] paused\n");
+}
+
+// THE LIGHT GUNS' CALIBRATION SCREEN OVER IT (#575 rule 13), opened by a
+// gun's D-pad held left three seconds, as over every game: the same pause as
+// its menu's, the screen alone over it, at step 2; the game goes on once the
+// screen has closed and faded out, as after its menu.
+void App::openStandaloneCalibration(int gun) {
+    if (!pauseStandalone()) {
+        std::fprintf(stderr, "[guncal] gun %d's hold not taken: the emulator is closing\n",
+                     gun + 1);
+        return;
+    }
+    standaloneCalibrating = true;
+    std::fprintf(stderr, "[standalone] paused for the light gun calibration\n");
+    openGunCalibration(gun);
 }
 
 // THE EMULATOR HAS THE TELEVISION AND THE CONTROLLERS. Nothing here
@@ -562,38 +592,25 @@ bool App::watchStandalone(float dt) {
         savePicture.tick(session, SDL_GetTicks());
     // HOME HELD ON A WII REMOTE, and a light gun's rear right button held,
     // open the menu here as in every game (followRemotesInGame,
-    // followGunsInGame). While the emulator has the screen the frame loop
-    // stops before its own calls, so they are asked here.
+    // followGunsInGame, which also raises a light-gun game's border). While
+    // the emulator has the screen the frame loop stops before its own calls,
+    // so they are asked here.
     if (standaloneRun.active() && !standalonePaused) {
         followRemotesInGame();
         followGunsInGame();
-        // THE LIGHT GUN'S BORDER (#575 rule 9) over a light-gun game handed
-        // the guns, once a gun has been plugged in, for the rest of the game
-        // (docs/decisions/2026-11-27-light-gun-border-stays-for-the-game.md),
-        // as over one of ours: the console's own, on this window, around the
-        // whole screen. It cannot shrink the program's picture, so it covers
-        // that picture's outermost rows, those inside 2% of the screen's
-        // height from its edge (in a 4:3 game on a wide screen, only at the
-        // top and the bottom); the gun aims at the whole screen and the
-        // program lays that onto its picture, so the aim is unchanged. A
-        // program that draws the border itself, the picture fitted inside it,
-        // gets none of the console's (Emulator::ownGunBorder;
-        // docs/decisions/2026-11-28-light-gun-border-over-a-program.md).
-        const cab::standalone::Emulator* program = standaloneRun.emulator();
-        if (session.gunProgram && !session.gunBorder && program && !program->ownGunBorder &&
-            lightgun::plugged()) {
-            session.gunBorder = true;
-            pointer.dirty = std::max(pointer.dirty, 3);
-            std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
-        }
-        if (session.gunProgram) gunsOnPads();
+        // Not once a hold above has paused it: the sticks were let go.
+        if (session.gunProgram && !standalonePaused) gunsOnPads();
     }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
-    // draws the menu; here it only keeps watch. The emulator can still end
-    // (Exit to Home asked it to, or it fell over), and when the menu has
-    // closed and faded right out, the controllers go back and it thaws.
+    // draws the menu or the calibration screen; here it only keeps watch. The
+    // emulator can still end (Exit to Home asked it to, or it fell over), and
+    // when both have closed and faded right out, the controllers go back and
+    // it thaws.
     if (standaloneRun.active() && standalonePaused) {
+        // A pause for the calibration screen is a pause menu's once that menu
+        // opens over it (followGameEventsPause).
+        if (overlayOpen) standaloneCalibrating = false;
         // CONTROLS, OPEN OVER IT, kept true to the controllers on, as over a
         // game of ours (play.cpp's readGameInput, which does not run here).
         followControls();
@@ -608,8 +625,8 @@ bool App::watchStandalone(float dt) {
         rumble::update(false);
         if (!standaloneRun.poll()) {
             finishStandalone();
-        } else if (!overlayOpen && overlayFade.value() <= 0.001f &&
-                   !standaloneRun.stopping()) {
+        } else if (!overlayOpen && overlayFade.value() <= 0.001f && !gunCal.open() &&
+                   gunCal.shown.value() <= 0.001f && !standaloneRun.stopping()) {
             cab::overlaywin::mark(window, /*takeInput=*/false);
             standalonePaused = false;
             for (auto& sh : standaloneShortcut) sh = {};
@@ -1011,7 +1028,7 @@ void App::drawOverGame() {
     renderer.presentScene();
     // A LinkUp friend's bars and glow around the host's game, under the rest (#692).
     if (linkupPictureBehind()) linkupPlay.drawPlace(renderer);
-    // The light gun's border (watchStandalone), under the dots and the dim.
+    // The light gun's border (followGunsInGame), under the dots and the dim.
     if (session.gunBorder) drawGunBorder(gunBorderEdge(dh));
     for (int d = 0; pointer.on && d < 2; ++d) {
         if (d == 1 && !pointer.second) break;

@@ -28,10 +28,7 @@ one you install, so you only ever install the newest.
   **Light guns** row: each gun with its player, where **Make player N**
   swaps the two, **Calibrate** and **Recoil**, off to start. The top bar
   shows G1 and G2 for the guns plugged in, beside the controllers' P1 and
-  P2. In a Model 2, Model 3, Chihiro, Lindbergh, Windows Arcade or
-  PlayStation 3 game, which run in emulators of their own, the D-pad hold
-  and the camera's own setting do not work yet: calibrate from Settings
-  before you start one. See [Sinden light guns](light-guns.md).
+  P2. See [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** NES, Genesis, Sega CD and Master System gun games take one or two
   Sinden light guns: the Zapper's games, such as Duck Hunt, the Menacer's and

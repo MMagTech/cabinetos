@@ -264,7 +264,7 @@ void App::followRemotesInGame() {
     wiiremote::setInGame(playing || standaloneRun.active());
     if (!wiiremote::takeHomeHold()) return;
     if (standaloneRun.active() && !standalonePaused) openStandaloneMenu();
-    else if (playing || overlayOpen) toggleOverlay();
+    else if (playing || standalonePaused || overlayOpen) toggleOverlay();
 }
 
 // THE LIGHT GUN'S BORDER (#575 rule 9): 2% of the screen's height, in whole
@@ -290,9 +290,9 @@ void App::drawGunBorder(float edge) {
 }
 
 // LIGHT GUNS (#575, lightgun.h). Where their presses go: the menus while
-// nothing plays, the pause menu is up, or a loaded state waits on "Press (A)
-// to continue", which the trigger answers as a pad's A does; the game
-// otherwise. A press in a
+// nothing plays, the pause menu or the calibration screen is up, or a loaded
+// state waits on "Press (A) to continue", which the trigger answers as a
+// pad's A does; the game otherwise. A press in a
 // game is a press for the screen's dim and time played, as a pad's is. The
 // rear right button held a second opens the pause menu in every game, an
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
@@ -302,15 +302,16 @@ void App::drawGunBorder(float edge) {
 // A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
 // in for, or any game whose core put its own gun in and reads it (Duck Hunt).
 // A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
-// menus and over any game the console draws, which it pauses (rule 13;
-// guncalibration.cpp); not yet over an emulator of its own, whose hold is let
-// go untaken. AND THE CAMERAS (guncamera.h) are kept while a light-gun game
-// the console draws shows its border and is being played, and while the
-// calibration screen is open; at no other time are they touched, a light-gun
-// game in an emulator of its own included. SINDEN'S SOFTWARE (gunaim.h) runs
-// while a light-gun game plays, paused or not, the console's or an emulator
-// of its own's handed the guns (session.gunProgram), and while the
-// calibration screen is open; at no other time.
+// menus and over any game, which it pauses (rule 13; guncalibration.cpp): an
+// emulator of its own is paused as its pause menu pauses it
+// (openStandaloneCalibration). AND THE CAMERAS (guncamera.h) are kept while a
+// light-gun game shows its border and is being played, and while the
+// calibration screen is open, and at no other time. The border is the
+// console's own, over a game of ours or over an emulator of its own's
+// picture, or the one an emulator of its own draws itself
+// (Emulator::ownGunBorder). SINDEN'S SOFTWARE (gunaim.h) runs while a
+// light-gun game has the screen, paused or not (gunGameHasScreen), and
+// while the calibration screen is open; at no other time.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -319,38 +320,59 @@ void App::followGunsInGame() {
                          gunCal.open());
     lightgun::setInGame(inGame);
     if (int n = -1; lightgun::takeCalibrateHold(&n)) {
-        if (standaloneRun.active() && !standalonePaused)
-            std::fprintf(stderr, "[guncal] gun %d's hold not taken: an emulator of its own has "
-                                 "the screen\n",
-                         n + 1);
-        else
-            openGunCalibration(n);
+        if (standaloneRun.active() && !standalonePaused) openStandaloneCalibration(n);
+        else openGunCalibration(n);
     }
-    guncamera::setWanted(playing && (session.gunDevice || session.gunsByCore) &&
-                             session.gunBorder && !overlayOpen &&
-                             !stateHold && !stateHoldWaiting && !gunCal.open(),
-                         gunCal.open());
-    const bool gunGame =
-        session.gunDevice || (session.gunsByCore && cab::Core::shared().gunPortsRead());
-    gunaim::setWanted((playing && gunGame) || (standaloneRun.active() && session.gunProgram) ||
-                      gunCal.open());
-    if (lightgun::takePressInGame()) {
-        playClock.touch();
-        idleWatch.input(clockSeconds());
-    }
-    if (playing && gunGame) {
+    const cab::standalone::Emulator* program = standaloneRun.emulator();
+    const bool ownBorder = program && program->ownGunBorder;
+    if (gunGameHasScreen()) {
         const unsigned plugged = lightgun::plugged();
-        for (int n = 0; n < lightgun::kMaxGuns; ++n)
-            if (plugged & (1u << n)) cab::Core::shared().plugGun(n);
-        if (plugged && !session.gunBorder) {
+        if (playing)
+            for (int n = 0; n < lightgun::kMaxGuns; ++n)
+                if (plugged & (1u << n)) cab::Core::shared().plugGun(n);
+        // THE BORDER (#575 rule 9), once a gun has been plugged in, for the
+        // rest of the game
+        // (docs/decisions/2026-11-27-light-gun-border-stays-for-the-game.md):
+        // the console's own, around the whole screen. Over a game of ours its
+        // picture is drawn inside it (drawGamePicture). Over an emulator of
+        // its own it is on this window (drawOverGame) and cannot shrink the
+        // program's picture, so it covers that picture's outermost rows,
+        // those inside 2% of the screen's height from its edge (in a 4:3 game
+        // on a wide screen, only at the top and the bottom); the gun aims at
+        // the whole screen and the program lays that onto its picture, so the
+        // aim is unchanged. A program that draws the border itself, the
+        // picture fitted inside it, gets none of the console's
+        // (Emulator::ownGunBorder;
+        // docs/decisions/2026-11-28-light-gun-border-over-a-program.md).
+        if (plugged && !session.gunBorder && !ownBorder) {
             session.gunBorder = true;
+            if (program) pointer.dirty = std::max(pointer.dirty, 3);
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
             ps2ClearFrames = 30;
         }
     }
+    // THE CAMERAS, kept while a light-gun game shows its border and is
+    // played: not under the pause menu or the calibration screen, nor held on
+    // a state's "Press (A) to continue", nor while an emulator of its own is
+    // paused or closing.
+    const bool held = overlayOpen || stateHold || stateHoldWaiting || standalonePaused ||
+                      standaloneRun.stopping() || gunCal.open();
+    guncamera::setWanted(gunGameHasScreen() && (session.gunBorder || ownBorder) && !held,
+                         gunCal.open());
+    gunaim::setWanted(gunGameHasScreen() || gunCal.open());
+    if (lightgun::takePressInGame()) {
+        playClock.touch();
+        idleWatch.input(clockSeconds());
+    }
     if (!lightgun::takePauseHold()) return;
     if (standaloneRun.active() && !standalonePaused) openStandaloneMenu();
-    else if (playing || overlayOpen) toggleOverlay();
+    else if (playing || standalonePaused || overlayOpen) toggleOverlay();
+}
+
+bool App::gunGameHasScreen() const {
+    const bool coreGunGame =
+        session.gunDevice != 0 || (session.gunsByCore && cab::Core::shared().gunPortsRead());
+    return (playing && coreGunGame) || (standaloneRun.active() && session.gunProgram);
 }
 
 // Buttons first, then run: a core samples input inside retro_run,

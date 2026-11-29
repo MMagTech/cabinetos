@@ -220,7 +220,8 @@ struct Emulator {
     // IT DRAWS THE GUN'S BORDER ITSELF, the game's picture fitted inside it
     // and each gun's aim laid onto that (#575 rule 9): windowsarcadeloader,
     // which its gun games are made and tested with. For every other the
-    // console draws it on its own window over the game (App::watchStandalone).
+    // console draws it on its own window over the game (App::followGunsInGame
+    // raises it, App::drawOverGame draws it).
     bool ownGunBorder;
 };
 

@@ -11,9 +11,11 @@
   port) and per TV (its EDID's maker, product code and serial), and set
   again whenever the camera is found at another, as after Sinden's software
   starts again. Cameras are touched only while a light-gun game shows its
-  border and is being played, or the calibration screen is open. On a TV
-  with nothing remembered, a camera starts at 39 (3.9 ms), not Sinden's 78.
-- **Date:** 2026-11-28
+  border and is being played, or the calibration screen is open: a game the
+  console draws, or one run in an emulator of its own, by the console's
+  border over it or, in Windows Arcade, the program's own. On a TV with
+  nothing remembered, a camera starts at 39 (3.9 ms), not Sinden's 78.
+- **Date:** 2026-11-28; in emulators of their own, 2026-11-29
 - **Why:** a fixed exposure failed within one morning on the reference
   console: at 08:35 the gun saw the border from 10 to 160, at 09:50 the room
   brighter it lost it three readings in four at Sinden's 78 and saw it 510
@@ -32,7 +34,10 @@
   be handed to it); its automatic exposure (Sinden's file offers it, and a
   camera averaging a bright room dims the border); a slow walk to a
   neighbouring exposure in play (a lost border needs the whole range found
-  again, and a walk spends as long at bad exposures).
+  again, and a walk spends as long at bad exposures). In an emulator of its
+  own the same rule, since the room's light changes whichever program plays
+  the game, and the gun is still read by the console there.
 - **Numbers:** #575, "Sinden light guns: plug in and play gun games
   (waiting on the guns)".
-- **Replaces:** none.
+- **Replaces:** the camera left as it was set in a game run in an emulator
+  of its own (2026-11-28).

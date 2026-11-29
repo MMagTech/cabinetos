@@ -323,7 +323,7 @@ void App::remotePlayHandover() {
         if (on && choiceScreen.isOpen()) choiceScreen.close();
         buildSettings();
     }
-    if (playing && !overlayOpen) toggleOverlay();
+    if ((playing || standalonePaused) && !overlayOpen) toggleOverlay();
     else if (standaloneRun.active()) openStandaloneMenu();
     // A Remote game's pause menu already open loses or gets back its
     // Resume with the handover.
