@@ -693,19 +693,39 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // and reads its aim, its trigger, Select as its Option button, and a shot
     // off the screen as its reload; nothing else of a gun (lr_input.c,
     // lr_input_poll_lightgun). Its "Arcade Lightgun" is for the arcade boards
-    // built on the 3DO, which this console does not play. A 3DO game finds
-    // each device on the chain of controllers whatever its place on it, as a
-    // gun with a pad plugged into it was on the real machine, so the pad
-    // beside gun 1 is the next port's: there player 1's pad keeps working in
-    // a game that also wants a pad (Demolition Man's fights), and gun 1's
-    // Start, D-pad, pump and front right press it. Which games: Batocera's
-    // list.
+    // built on the 3DO, which this console does not play. Opera lays the
+    // ports on the 3DO's chain of controllers in port order, passing over an
+    // empty one (lr_input_update), and a game reads the chain from its start:
+    // Demolition Man takes a pad only first on it, and its title ignores a
+    // pad behind a gun, while the American Laser Games titles find their gun
+    // anywhere on it (Crime Patrol aimed the same from port 2; measured on
+    // the A9, 2026-11-29), but each takes player 1 from the first device on
+    // the chain, and two players only from the first two (Crime Patrol's
+    // manual; its "1 PLAYER" never became "2 PLAYER" for guns behind a
+    // pad). So whoever starts the game decides (orderByStarter): a gun's
+    // press on Play puts the guns first, a controller's the controllers
+    // first, and a controller never moves for a gun nobody started with.
+    // Gun 1's Start, D-pad, pump and front right press player 1's
+    // controller, which a game that also wants a pad (Demolition Man's
+    // fights) reads. Which games: Batocera's list.
     if (core == "opera") {
         t.device = RETRO_DEVICE_LIGHTGUN;
-        t.padPort = 1;
+        t.orderByStarter = true;
+        t.padPort = 0;
         t.triggerOnly = true;
     }
     return t;
+}
+
+Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPlugged) {
+    Ports at;
+    if (!orderByStarter) return at;
+    int guns = 0;
+    for (int n = 0; n < kMaxGuns; ++n)
+        if ((gunsPlugged >> n) & 1u) guns = n + 1;
+    if (startedByGun && guns) at.firstPad = guns;
+    else at.firstGun = pads;
+    return at;
 }
 
 std::map<std::string, std::string> coreOptions(const std::string& core, bool gunGame) {
@@ -1035,9 +1055,30 @@ int test() {
               "a Saturn gun game shows all 240 lines, where Beetle Saturn's aim lands right, and "
               "no other game gets an option of the gun's");
         const Takes opera = takes("opera", "3do", true);
-        check(opera.device == RETRO_DEVICE_LIGHTGUN && opera.padPort == 1 && opera.triggerOnly,
-              "Opera is given the 3DO's light gun in the gun's player's port, the pad beside it "
-              "in port 2, a gun with only a trigger and its Option button");
+        check(opera.device == RETRO_DEVICE_LIGHTGUN && opera.orderByStarter &&
+                  opera.padPort == 0 && opera.triggerOnly,
+              "Opera is given the 3DO's light gun where whoever started the game puts it, gun 1 "
+              "pressing player 1's controller, a gun with only a trigger and its Option button");
+        auto at = [&](bool byGun, int pads, unsigned guns, int firstPad, int firstGun) {
+            const Ports p = portsFor(opera.orderByStarter, byGun, pads, guns);
+            return p.firstPad == firstPad && p.firstGun == firstGun;
+        };
+        check(at(true, 1, 0b11u, 2, 0) && at(true, 1, 0b01u, 1, 0) && at(true, 2, 0b11u, 2, 0),
+              "on the 3DO a game a gun started has the guns in ports 1 and 2 and every "
+              "controller after them, none dropped");
+        check(at(false, 1, 0b11u, 0, 1) && at(false, 2, 0b01u, 0, 2) && at(false, 2, 0b11u, 0, 2),
+              "a game started any other way keeps every controller in its port and has the guns "
+              "after them, ports 2 and 3 beside one controller, 3 and 4 beside two");
+        check(at(true, 1, 0u, 0, 1) && at(false, 1, 0u, 0, 1),
+              "with no gun plugged in the controllers are where they always are, whoever started "
+              "the game, and a gun that comes later goes after them");
+        const Ports saturnAt =
+            portsFor(takes("beetle_saturn", "saturn", true).orderByStarter, true, 2, 0b11u);
+        check(!fbneo.orderByStarter && !takes("flycast", "dc", true).orderByStarter &&
+                  !takes("genesis_plus_gx", "sms", true).orderByStarter &&
+                  saturnAt.firstPad == 0 && saturnAt.firstGun == 0,
+              "every other emulator's gun goes into its player's own port, whoever started the "
+              "game");
         const Takes none = takes("mame2003_plus", "arcade", true);
         check(none.device == 0 && none.corePorts == 0 && takes("", "", true).device == 0,
               "no other emulator is given a gun yet");

@@ -201,6 +201,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     // A HOME LIGHT-GUN GAME by Batocera's list (lightgun_games.h); an arcade
     // game's is the arcade lists', set with its pick (pickArcade).
     job.lightGunGame = !cov.arcade && lightgun::homeGame(game.platformSlug, game.name, game.fsName);
+    job.startedByGun = false;
     job.arcadePicked = false;
     job.coreChanged = false;
     job.romPath.clear();
@@ -888,14 +889,15 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // LIGHT GUNS (#575), as the game's core takes them (lightgun::takes). A
     // light-gun game the lists name, on a core the console puts the gun in
     // for: each gun plugged in now goes into its player's port, gun 1 into
-    // port 1 and gun 2 into port 2, in place of a pad; one plugged in later
+    // port 1 and gun 2 into port 2, in place of a pad, or on the 3DO where
+    // whoever started the game puts it (lightgun::portsFor); one plugged in later
     // goes in then (App::followGunsInGame). Any game on a core that puts its
     // own gun in: its ports are left to it, and the game is a gun game once
     // the core reads a gun.
     const unsigned plugged = lightgun::plugged();
     const lightgun::Takes guns =
         lightgun::takes(launchJob.coreName, launchJob.platformSlug, plugged != 0);
-    c.core.setGuns(guns, launchJob.lightGunGame, plugged);
+    c.core.setGuns(guns, launchJob.lightGunGame, plugged, launchJob.startedByGun);
     c.gunDevice = launchJob.lightGunGame ? guns.device : 0;
     c.gunsByCore = guns.corePorts != 0;
     if (launchJob.platformSlug == "wii") {

@@ -423,21 +423,27 @@ public:
     // LIGHT GUNS (#575), set before loadGame for every game on a core that
     // takes a gun, as the core takes them (lightgun::Takes):
     //  - where the console puts the gun in, and only in a light-gun game the
-    //    lists name (`gunGame`): each port in `portsWithGun`, one bit each, is
-    //    told the gun's device is plugged in, in place of a pad, when the core
-    //    offers that device there (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO);
+    //    lists name (`gunGame`): the port of each gun in `gunsPlugged`, one
+    //    bit each, its player's or, on the 3DO, the one whoever started the
+    //    game gives it (`startedByGun`, lightgun::portsFor), is told the
+    //    gun's device is plugged in, in place of a pad, or before or after
+    //    the controllers, when the core offers that device there
+    //    (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO);
     //  - where the core puts it in itself: its ports are left to it
     //    (lightgun::Takes::corePorts), and a gun answers wherever the core
     //    reads one (gunPortsRead).
     // Cleared when the game unloads; nothing, the default, for every other
     // core.
-    void setGuns(const lightgun::Takes& takes, bool gunGame, unsigned portsWithGun);
-    // A gun that came mid-game, where the console puts the guns in: its port
-    // is told the gun is plugged in now, as a pad's is (setPlayers). Never
-    // unplugged: a gun that went keeps its port, answered as off the picture
-    // with nothing pressed, so a gun that drops off USB and comes back carries
-    // on (#575 rule 6).
-    void plugGun(int port);
+    void setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlugged,
+                 bool startedByGun);
+    // Gun `gun` (0 or 1) came mid-game, where the console puts the guns in:
+    // its port is told the gun is plugged in now, as a pad's is (setPlayers);
+    // where whoever started the game orders the ports, only while that port
+    // is empty. Never unplugged:
+    // a gun that went keeps its port, answered as off the picture with
+    // nothing pressed, so a gun that drops off USB and comes back carries on
+    // (#575 rule 6).
+    void plugGun(int gun);
     // THE PORTS THE CORE HAS READ A LIGHT GUN FROM since the game loaded, one
     // bit each. libretro has no call by which a core says which device it put
     // in a port, so where the core puts its guns in itself, this is how the

@@ -946,6 +946,9 @@ struct App {
     // for a press that starts a game (refuseStartWithoutController). Any other
     // controller's press, a key or a click clears it.
     bool lastPressFromRemote = false;
+    // And from a light gun (lightgun::isGun), for Play: a gun's press starts
+    // its game as a gun's (LaunchJob::startedByGun).
+    bool lastPressFromGun = false;
 
 
     // Starting a game from the UI. Everything it needs was decided elsewhere:

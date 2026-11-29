@@ -135,11 +135,20 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 struct Takes {
     // THE CONSOLE PUTS THE GUN IN: in a light-gun game a list names (the
     // arcade lists, Batocera's list of home gun games in lightgun_games.h,
-    // listedGunGame), each gun plugged in goes into its player's port as this
-    // device, gun 1 in port 1 and gun 2 in port 2 (Core::setGuns). FinalBurn
-    // Neo, Beetle Saturn, Flycast; Genesis Plus GX on a Master System, whose
-    // Light Phaser the core never picks itself.
+    // listedGunGame), each gun plugged in goes in as this device, into its
+    // player's port, gun 1 in port 1 and gun 2 in port 2, or where whoever
+    // started the game puts it (orderByStarter, portsFor; Core::setGuns).
+    // FinalBurn Neo, Beetle Saturn, Flycast, Opera; Genesis Plus GX on a
+    // Master System, whose Light Phaser the core never picks itself.
     unsigned device = 0;
+    // WHOEVER STARTS THE GAME DECIDES WHERE THE GUNS GO (portsFor): started
+    // by a gun's press on Play (LaunchJob::startedByGun), the guns go first,
+    // gun 1 in port 1 and gun 2 in port 2, and every controller in the ports
+    // after them; started any other way, every controller keeps the port it
+    // has with no gun and the guns go after them. A gun never takes a
+    // controller's port. Opera, whose 3DO reads its chain of controllers in
+    // port order.
+    bool orderByStarter = false;
     // THE CORE PUTS THE GUN IN, per game, from what it knows of the game:
     // these ports, one bit each, are left to it, told `autoDevice`, its own
     // "choose for this game", or nothing at all where it chose as the game
@@ -163,6 +172,22 @@ struct Takes {
 // the game starts: Genesis Plus GX's own gun takes player 2's pad port, so on
 // a Genesis or Sega CD the console leaves that port to the core only then.
 Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged);
+
+// WHERE THE CONTROLLERS AND THE GUNS GO as a game loads, where the console
+// puts the guns in, counted from 0: player p's controller into port
+// firstPad + p, gun n into port firstGun + n. Both 0, each gun in its
+// player's own port, unless the emulator's order follows whoever started
+// the game (Takes::orderByStarter, `orderByStarter` here): then, started by
+// a gun's press with a gun plugged in, the guns first and the controllers
+// after them; started any other way, or with no gun plugged in, the
+// controllers where they are with no gun and the guns after them. `pads` is
+// how many controller ports the game loads with, `gunsPlugged` the guns
+// plugged in as it loads, one bit each.
+struct Ports {
+    int firstPad = 0;
+    int firstGun = 0;
+};
+Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPlugged);
 
 // A HOME GAME THAT TAKES A GUN BY THE CONSOLE'S OWN LIST, for a system whose
 // core never picks its gun itself: a Master System game the Light Phaser

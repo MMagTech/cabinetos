@@ -27,9 +27,11 @@ one you install, so you only ever install the newest.
   gun is plugged in; the coin and Start are on the gun.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** Sinden light guns in 3DO gun games, such as Crime Patrol, Space
-  Pirates and Demolition Man. Your pad still plays beside the gun, where a
-  game wants one. Use Calibrate in the game's menu once: until then the shots
-  land a little to the left.
+  Pirates and Demolition Man. Start the game with a gun's trigger and the
+  guns are players 1 and 2; start it with a controller and your controllers
+  keep their places, with the guns after them, so a game that also wants a
+  pad finds yours. Use Calibrate in the game's menu once: until then the
+  shots land a little to the left.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **Fixed:** a second player's controller now works in 3DO games, such as
   Samurai Shodown and Way of the Warrior.

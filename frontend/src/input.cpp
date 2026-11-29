@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "lightgun.h"
 #include "power.h"
 #include "savepush.h"
 #include "saves.h"
@@ -90,10 +91,14 @@ void App::handleEvent(const SDL_Event& e) {
             break;
     }
     // WHO PRESSED, for a press that starts a game (refuseStartWithoutController).
-    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+    // And whether a light gun made it, for Play (LaunchJob::startedByGun).
+    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
-    else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+        lastPressFromGun = lightgun::isGun(e.gbutton.which);
+    } else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
         lastPressFromRemote = false;
+        lastPressFromGun = false;
+    }
     // The power and Sleep keys are never swallowed: on a dark screen
     // they light it AND open the Power menu, which is what the person
     // reaching for that button wants.

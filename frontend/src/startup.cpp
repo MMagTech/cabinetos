@@ -728,7 +728,7 @@ std::optional<int> App::startDeveloperLaunch() {
             const lightgun::Takes guns = lightgun::takes(name, slug, lightgun::plugged() != 0);
             const bool gunGame = guns.device && (arcadematch::byName(zip, false).gun ||
                                                  lightgun::listedGunGame(slug, romPath));
-            core.setGuns(guns, gunGame, lightgun::plugged());
+            core.setGuns(guns, gunGame, lightgun::plugged(), /*startedByGun=*/false);
             session.gunDevice = gunGame ? guns.device : 0;
             session.gunsByCore = guns.corePorts != 0;
             if (gunGame) std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());

@@ -273,7 +273,8 @@ void App::followRemotesInGame() {
 // rear right button held a second opens the pause menu in every game, an
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
-// player's port, and once a gun has been in, the border stays for the game.
+// port (Core::plugGun), and once a gun has been in, the border stays for the
+// game.
 // A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
 // in for, or any game whose core put its own gun in and reads it (Duck Hunt).
 // The frame loop calls this, and watchStandalone does while an emulator of

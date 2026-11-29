@@ -153,15 +153,19 @@ A mouse works too: point and click.
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
 | D-pad | Move | The D-pad |
 
-In a home system's light-gun game (Sega Saturn, Dreamcast, 3DO) the first gun
-takes player 1's place and the second player 2's, and a pad there keeps its
-Start. Which games those are comes from Batocera's list of gun games. A
-Saturn gun game shows the whole picture, eight more lines at the top and
-bottom, where the gun aims true. A 3DO gun has only a trigger
-and an Option button (the rear right), so in a 3DO gun game the first gun's
-Start, D-pad, pump and front right press a pad beside it, which your own pad
-plays too; the shots land a little to the left until you use Calibrate in the
-game's menu.
+In a Sega Saturn or Dreamcast light-gun game the first gun takes player 1's
+place and the second player 2's, and a pad there keeps its Start. In a 3DO
+one, how you start the game decides. Press Play with a gun's trigger and the
+guns are players 1 and 2, as Crime Patrol's two-player game wants. Press Play
+with a controller and your controllers keep their places with the guns after
+them, so a game that also wants a pad, such as Demolition Man, still finds
+yours; a gun then plays as player 2. A 3DO gun has only a trigger and an
+Option button (the rear right), so the first gun's Start, D-pad, pump and
+front right press player 1's controller; the shots land a little to the left
+until you use Calibrate in the game's menu.
+Which games take a gun comes from Batocera's list of gun games. A Saturn gun
+game shows the whole picture, eight more lines at the top and bottom, where
+the gun aims true.
 
 In any other game the gun does nothing but open the pause menu with the rear
 right button. The pause menu answers it as it does a pad: the D-pad moves,
