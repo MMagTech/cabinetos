@@ -36,8 +36,9 @@ A wired pad needs nothing: plug it in.
 ## Players
 
 Up to **four players**. Each controller takes the next free number as it
-connects. In a game, a controller that switches off keeps its place (and the
-game pauses until any pad resumes it).
+connects. In a game, a controller that switches off keeps its place, and if
+it was used in that game, the game pauses until any pad resumes it. A
+controller nobody touched in the game can go to sleep without pausing it.
 
 Settings, Controllers, **Controllers** lists each controller with its player.
 Press one for:
@@ -138,6 +139,11 @@ RedOctane's Xbox 360 **Guitar Hero X-plorer** should play the same way, from
 how it is documented; it has not been tried on a console yet. A wireless Xbox
 360 guitar on Microsoft's own Xbox 360 receiver shows as a pad and plays as
 one.
+
+## Sinden light guns
+
+Plug in one or two Sinden light guns to play light-gun games: see
+[Sinden light guns](light-guns.md).
 
 ## Wii Remotes
 

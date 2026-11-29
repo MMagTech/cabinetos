@@ -36,10 +36,12 @@
 # And the launcher stays to watch it use its camera (THE WATCH, at the end).
 #
 # Its settings are Sinden's own file with the keys set_key names below: the
-# gun and camera of this world, recoil off with its switch-on shortcut held
-# back (docs/decisions/2026-11-02-sinden-software-in-the-image.md promises it
-# is never on by default), and its log quiet. Every other line is as Sinden
-# ships it, so the gun's buttons and the hold-left calibration are Sinden's.
+# gun and camera of this world, recoil as the console's Light gun recoil
+# switch says, off unless it says on, with its switch-on shortcut held back
+# while off (docs/decisions/2026-11-02-sinden-software-in-the-image.md
+# promises it is never on by default), and its log quiet. Every other line is
+# as Sinden ships it, so the gun's buttons and the hold-left calibration are
+# Sinden's.
 
 set -euo pipefail
 
@@ -77,8 +79,14 @@ echo $((failed + 1)) > "${FAILED_STARTS}"
 # THE GUN: the USB device the serial port belongs to. THE CAMERA: the
 # SindenCam beside it on the gun's own hub. Never by device numbers or order,
 # which a replug reshuffles; and both of Sinden's guns here report the same
-# serial number, so /dev/serial/by-id cannot tell them apart either.
-iface=$(readlink -f "/sys/class/tty/${tty}/device")
+# serial number, so /dev/serial/by-id cannot tell them apart either. A port
+# already gone, as when a gun drops off USB as its copy starts, is said here:
+# readlink fails then, and under set -e it ended the launcher with 1 and no
+# word.
+if ! iface=$(readlink -e "/sys/class/tty/${tty}/device"); then
+    echo "${tty} is gone: not a Sinden light gun's port" >&2
+    exit 2
+fi
 gun=${iface%/*}
 hub=${gun%/*}
 if [[ "$(cat "${gun}/product" 2>/dev/null)" != SindenLightgun ]]; then
@@ -139,8 +147,33 @@ for e in "${gun}"/*:*/tty/* "${gun}"/*:*/*/input/input*/event* "${gun}"/*:*/*/in
         *) nodes+=("/dev/${e##*/}") ;;
     esac
 done
-if ! udevadm wait --timeout=10 "${nodes[@]}"; then
-    echo "udev did not finish the gun on ${tty} in time (${nodes[*]})" >&2
+# Udev is done with a node once its record says when it finished it
+# (USEC_INITIALIZED), what `udevadm wait` waits for. ASKED, a quarter second
+# apart, NOT WAITED FOR AS NEWS: udev sends its news on a netlink socket,
+# which this unit's own network (PrivateNetwork=) never hears, so `udevadm
+# wait` saw only what udev had finished before it asked. Asked as a gun came
+# back on USB, it ran its ten seconds out every time and the start failed
+# (#575, reference console, 2026-11-28). The records are files, read with no
+# news. The properties are read whole before they are looked at: grep -q on
+# a pipe can stop udevadm mid-write, and pipefail would take that for "not
+# finished".
+udev_done() {
+    local props
+    props=$(udevadm info -q property -n "$1" 2>/dev/null) || return 1
+    [[ $'\n'"${props}" == *$'\n'USEC_INITIALIZED=* ]]
+}
+waiting=("${nodes[@]}")
+for _ in $(seq 40); do
+    left=()
+    for node in "${waiting[@]}"; do
+        udev_done "${node}" || left+=("${node}")
+    done
+    waiting=("${left[@]}")
+    if ((${#waiting[@]} == 0)); then break; fi
+    sleep 0.25
+done
+if ((${#waiting[@]} > 0)); then
+    echo "udev did not finish the gun on ${tty} in time (${waiting[*]})" >&2
     exit 1
 fi
 
@@ -167,12 +200,35 @@ set_key SerialPortWrite 0
 # Its camera, by name, though it is the only one in this world: Sinden's own
 # search is what gave guns each other's cameras (#575, the first day).
 set_key VideoDevice "${capture}"
-# Recoil off, and its D-pad up shortcut with it: "Enable recoil system so
-# dpad up toggle works and recoil can be enabled", the file says. Gun 2's
-# too, though no world here has a second gun.
-set_key EnableRecoil 0
+# RECOIL (#575 rule 14): the console's Light gun recoil switch, in Settings,
+# which the console writes as "lightgun_recoil", "on" or "off", in its
+# settings file (frontend/src/lightgun.h); off when the file or the word is
+# missing. Off: recoil off, and its D-pad up shortcut with it ("Enable recoil
+# system so dpad up toggle works and recoil can be enabled", the file says).
+# On: the same in every game, Sinden's mixed mode, a tap kicks once and a
+# hold keeps kicking (TriggerRecoilNormalOrRepeat 1 with AutoRecoilStartDelay
+# 10, measured on the reference console on 2026-11-28). Gun 2's keys stay
+# off: no world here has a second gun. THE WATCH, at the end, starts the
+# copy again when the switch changes, since Sinden's software reads its
+# settings only as it starts.
+readonly CONSOLE_SETTINGS=/var/lib/cabinetos/config/settings.json
+recoil_word() {
+    local word
+    word=$(sed -n -E 's/.*"lightgun_recoil"[[:space:]]*:[[:space:]]*"([a-z]+)".*/\1/p' \
+        "${CONSOLE_SETTINGS}" 2>/dev/null | head -n 1) || true
+    if [[ "${word}" == on ]]; then echo on; else echo off; fi
+}
+recoil=$(recoil_word)
+if [[ "${recoil}" == on ]]; then
+    set_key IAgreeRecoilTermsInLicense 1
+    set_key EnableRecoil 1
+    set_key TriggerRecoilNormalOrRepeat 1
+    set_key AutoRecoilStartDelay 10
+else
+    set_key IAgreeRecoilTermsInLicense 0
+    set_key EnableRecoil 0
+fi
 set_key EnableRecoilP2 0
-set_key IAgreeRecoilTermsInLicense 0
 set_key IAgreeRecoilTermsInLicenseP2 0
 # Quiet: 2, as shipped, logs every camera frame, about a hundred lines a
 # second; 0 logs its start and nothing after.
@@ -287,6 +343,9 @@ args+=(--ro-bind "${runtime}/input-devices" /proc/bus/input/devices)
 # every 2 seconds the launcher looks:
 #   - at the camera: when its USB device or its capture node is no longer
 #     the one this world was built with, the copy is stopped at once;
+#   - at the console's Light gun recoil switch: when it is no longer what
+#     this copy was started with, the copy is stopped, and its count of
+#     failed starts set to 0, since that is no failure;
 #   - for the camera's capture buffers mapped into a process of this copy,
 #     which Sinden's software has only while it streams from the camera
 #     (measured: a copy that could not have the camera opened it but never
@@ -336,6 +395,16 @@ cpu_ticks() {
     echo $((fields[11] + fields[12]))
 }
 stop_copy() {
+    # NOT WHILE THE UNIT STOPS. systemd sends every process of the unit
+    # SIGTERM at once, a look's own reads among them, so a look under way
+    # reads nothing and takes it for a change (once in 64 stops, the recoil
+    # switch read as changed; reference console, 2026-11-28). The trap below
+    # has set `stopping` by the time a look acts (10 of 10 tried): the
+    # launcher then just ends, as asked.
+    if [[ -n "${stopping}" ]]; then
+        wait "${copy}" || true
+        exit 0
+    fi
     echo "$1; stopping Sinden's software on ${tty} to start it again" >&2
     kill -TERM "${copy}" 2>/dev/null || true
     wait "${copy}" || true
@@ -345,7 +414,11 @@ stop_copy() {
 bwrap "${args[@]}" /usr/bin/mono "${SINDEN}/LightgunMono.exe" &
 copy=$!
 stopping=""
-trap 'stopping=1; kill -TERM "${copy}" 2>/dev/null' TERM INT HUP
+# Stopped by the unit: systemd sends every process of the unit SIGTERM at
+# once, so the copy is often gone before this runs, and a failed kill under
+# set -e ended the launcher with 1, the unit "failed" at a stop (one copy stop
+# in six, measured on the reference console, 2026-11-28).
+trap 'stopping=1; kill -TERM "${copy}" 2>/dev/null || true' TERM INT HUP
 user=""
 ticks=0
 bad=0
@@ -356,6 +429,10 @@ while [[ -z "${stopping}" ]] && kill -0 "${copy}" 2>/dev/null; do
     [[ -z "${stopping}" ]] || break
     if camera_changed; then
         stop_copy "its camera ${capture} is gone or is a new device"
+    fi
+    if [[ "$(recoil_word)" != "${recoil}" ]]; then
+        echo 0 > "${FAILED_STARTS}"
+        stop_copy "the console's recoil switch is now $(recoil_word)"
     fi
     was=${user}
     was_ticks=${ticks}

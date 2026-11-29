@@ -333,9 +333,7 @@ bool marked(const std::vector<Candidate>& c, char flag) {
 }
 bool noController(const std::vector<Candidate>& c) { return marked(c, 'x'); }
 bool needsGun(const std::vector<Candidate>& c) { return marked(c, 'g'); }
-Answer gunAnswer(const Candidate& c) {
-    return {Verdict::NeedsGun, c.core, "Needs a light gun", true};
-}
+Answer gunAnswer(const char* core) { return {Verdict::NeedsGun, core, "Needs a light gun", true}; }
 
 std::atomic<GunReady> gGunReady{nullptr};
 
@@ -346,7 +344,8 @@ bool gunReady(const char* core) {
 
 // A LIGHT-GUN GAME PLAYS ONLY WHERE A GUN CAN PLAY IT NOW: the emulators
 // without a gun to hand are left out of `c`. False when that leaves none,
-// which is "Needs a light gun".
+// which is "Needs a light gun", named for the first emulator that had the
+// game; `c` is empty then, so its caller takes that name first.
 bool keepGunReady(std::vector<Candidate>& c) {
     c.erase(std::remove_if(c.begin(), c.end(), [](const Candidate& k) { return !gunReady(k.core); }),
             c.end());
@@ -357,7 +356,8 @@ Answer byNameIn(const Catalogue* cats, const std::string& fileName, bool dreamca
     std::vector<Candidate> c = candidates(cats, fileName, dreamcast);
     if (c.empty() || noController(c)) return notSupported();
     const bool gun = needsGun(c);
-    if (gun && !keepGunReady(c)) return gunAnswer(c.front());
+    const char* firstCore = c.front().core;
+    if (gun && !keepGunReady(c)) return gunAnswer(firstCore);
     return {Verdict::Plays, c.front().core, {}, gun};
 }
 
@@ -367,7 +367,8 @@ Answer byFilesIn(const Catalogue* cats, const std::string& fileName,
     std::vector<Candidate> c = candidates(cats, fileName, dreamcast);
     if (c.empty() || noController(c)) return notSupported();
     const bool gun = needsGun(c);
-    if (gun && !keepGunReady(c)) return gunAnswer(c.front());
+    const char* firstCore = c.front().core;
+    if (gun && !keepGunReady(c)) return gunAnswer(firstCore);
     std::set<std::pair<uint32_t, int64_t>> have;
     std::set<uint32_t> crcs;
     for (const Member& m : members) {
@@ -525,7 +526,8 @@ Answer byImageIn(const Catalogue* cats, const std::string& fileName, const std::
     std::vector<Candidate> c = candidates(cats, fileName, false);
     if (c.empty() || noController(c)) return notSupported();
     const bool gun = needsGun(c);
-    if (gun && !keepGunReady(c)) return gunAnswer(c.front());
+    const char* firstCore = c.front().core;
+    if (gun && !keepGunReady(c)) return gunAnswer(firstCore);
     std::string base = fileName;
     if (const size_t slash = base.find_last_of('/'); slash != std::string::npos)
         base.erase(0, slash + 1);
@@ -1062,8 +1064,9 @@ int test() {
     check(name("saturn.zip").verdict == Verdict::NotSupported,
           "an entry with nothing to check never fits");
     check(name("opwolf.zip").verdict == Verdict::NeedsGun &&
-              name("opwolf.zip").why == "Needs a light gun",
-          "a light-gun game needs a light gun");
+              name("opwolf.zip").why == "Needs a light gun" &&
+              core(name("opwolf.zip")) == "fbneo_libretro",
+          "a light-gun game needs a light gun, named for the first emulator that has it");
     check(name("tduno2.zip").verdict == Verdict::NotSupported &&
               name("tduno2.zip").why == "Not supported",
           "a game played on its screen is not supported: no controller plays it");
@@ -1112,8 +1115,11 @@ int test() {
           "opens only the converted image");
     check(name("sf2.bin").verdict == Verdict::NotSupported,
           "a .bin is never another emulator's, though its name is one of their sets");
-    check(name("vcop3.bin").verdict == Verdict::NeedsGun,
-          "a Chihiro light-gun game needs a light gun");
+    check(name("vcop3.bin").verdict == Verdict::NeedsGun &&
+              byImageIn(cats, "vcop3.bin", "SBFZ").verdict == Verdict::NeedsGun &&
+              core(byImageIn(cats, "vcop3.bin", "SBFZ")) == "xemu-chihiro",
+          "a Chihiro light-gun game needs a light gun, by its name and by its image, named for "
+          "xemu-chihiro");
     check(name("mj2.bin").verdict == Verdict::NotSupported &&
               name("questofd.bin").verdict == Verdict::NotSupported,
           "a Chihiro game the fork has no controls for is not supported, nor one it does not know");
@@ -1198,8 +1204,9 @@ int test() {
           "by files, a Model 2 zip with the files both lists give plays in sm2-emu");
     check(core(files("vf3.zip", {{"v", 0x202, 10}})) == "supermodel",
           "by files, a Model 3 zip with the files its list gives plays in Supermodel");
-    check(files("hotd2.zip", {{"r", 0xb23d1a0c, 1}}).verdict == Verdict::NeedsGun,
-          "by files too, a light-gun game needs a light gun");
+    const Answer gunByFiles = files("hotd2.zip", {{"r", 0xb23d1a0c, 1}});
+    check(gunByFiles.verdict == Verdict::NeedsGun && core(gunByFiles) == "flycast",
+          "by files too, a light-gun game needs a light gun, named for its emulator");
     check(files("vliner.zip", {{"v", 0x40, 10}}).verdict == Verdict::NotSupported,
           "and a game no controller plays is not supported, whatever its files");
 

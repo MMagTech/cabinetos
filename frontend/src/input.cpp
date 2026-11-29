@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "lightgun.h"
 #include "power.h"
 #include "savepush.h"
 #include "saves.h"
@@ -89,11 +90,20 @@ void App::handleEvent(const SDL_Event& e) {
         default:
             break;
     }
-    // WHO PRESSED, for a press that starts a game (refuseStartWithoutController).
-    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+    // A PAD USED IN THIS GAME (players::usedInGame): its press, or its stick
+    // or trigger past the dead zone, marked before anything can end the
+    // event, so a press a dark screen swallows still counts.
+    if (touched && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) players::used(e.gbutton.which);
+    if (touched && e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) players::used(e.gaxis.which);
+    // WHO PRESSED, for a press that starts a game (refuseStartWithoutController),
+    // and for the calibration screen's words (guncalibration.cpp).
+    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
-    else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+        lastPressFromGun = lightgun::isGun(e.gbutton.which);
+    } else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
         lastPressFromRemote = false;
+        lastPressFromGun = false;
+    }
     // The power and Sleep keys are never swallowed: on a dark screen
     // they light it AND open the Power menu, which is what the person
     // reaching for that button wants.
@@ -109,6 +119,9 @@ void App::handleEvent(const SDL_Event& e) {
     if (touched && (idleWatch.input(clockSeconds()) || power::justWoke()) &&
         owner != InputOwner::Game && !powerKey)
         return;
+    // THE LIGHT GUNS' CALIBRATION SCREEN takes every press while it is up
+    // (guncalibration.cpp), the power key's aside.
+    if (gunCalibrationTakes(e)) return;
     // THE PRESS THAT ENDS THE WAIT after a state loads: A, as the
     // prompt says (Return on a keyboard). It was any button, and
     // MMagTech: "it says press A to continue and any button works".
@@ -155,13 +168,24 @@ void App::handleEvent(const SDL_Event& e) {
             // A PLAYING PAD DROPPING OUT PAUSES THE GAME, as on a
             // Switch or an Apple TV (MMagTech, 2026-09-26): its
             // player would otherwise be run over while they find the
-            // charger. Any pad can resume.
+            // charger. Any pad can resume. PLAYING MEANS USED IN THIS
+            // GAME (players::usedInGame, 2026-11-28): a pad lying
+            // unused has no player to run over, and one going to sleep
+            // paused a two-gun game nobody had touched it in.
             const int was = players::playerOf(e.gdevice.which);
+            const bool used = players::usedInGame(e.gdevice.which);
             players::removed(e.gdevice.which);
             if (playing && !overlayOpen && was >= 0) {
-                std::fprintf(stderr, "[players] player %d's pad went off: pausing\n",
-                             was + 1);
-                toggleOverlay();
+                if (used) {
+                    std::fprintf(stderr, "[players] player %d's pad went off: pausing\n",
+                                 was + 1);
+                    toggleOverlay();
+                } else {
+                    std::fprintf(stderr,
+                                 "[players] player %d's pad went off, not pausing: it was "
+                                 "not used in this game\n",
+                                 was + 1);
+                }
             }
             break;
         }

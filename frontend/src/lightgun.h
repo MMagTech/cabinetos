@@ -34,7 +34,9 @@
 //   Trigger                 BTN_LEFT    menus: Select   game: shoot
 //   Pump, or front left     BTN_RIGHT   menus: Back     game: second button
 //   Front right             BTN_MIDDLE  menus: nothing  game: third button
-//   Rear left               KEY_1 or 2  menus: Start    game: Start
+//   Rear left               KEY_1 or 2  menus: Start    game: Start; gun 1's
+//                                       held a second in an arcade game,
+//                                       its own settings (arcadesettings.h)
 //   Rear right              KEY_5 or 6  menus: nothing  game: coin or Select;
 //                                       held a second, the pause menu
 //   D-pad                   arrows      menus: moves    game: the D-pad
@@ -47,7 +49,11 @@
 // and a gun that drops off USB and comes back gets its own number back, while
 // the console runs (rule 6). When the console starts with both in, they are
 // numbered as they were last time, remembered by their USB ports in
-// config/settings.json ("lightgun_order").
+// config/settings.json ("lightgun_order"). Settings, Controllers lists each
+// as "Light gun" and swaps the two (swap, controllers.cpp); the top bar shows
+// each as G1 or G2 (batteryrow.cpp). A third gun gets no number and is
+// ignored: its devices are grabbed, so nothing else reads them, and never
+// read.
 
 #pragma once
 
@@ -80,20 +86,38 @@ struct Gun {
     // day within 1% of the screen's height everywhere, uncalibrated, with
     // 0..32767 laid over the whole screen. Meaningful only while present.
     float x = 0.5f, y = 0.5f;
+    // Its latest reading is on the screen, not at its edge (Sight, below):
+    // where it aims is where its camera last saw the border put it.
+    bool seen = false;
     uint16_t buttons = 0;
 };
 
 // Starts the thread that finds guns, keeps up with them coming and going, and
 // reads them. A gun's node that cannot be opened yet, as one udev has just
 // made, is tried again until it opens or goes. Idempotent.
+//
+// CABINETOS_LIGHT_GUNS, when set, is the folder guns are looked for in
+// instead of the machine's own: its `class/input` stands for
+// /sys/class/input and its `dev` for /dev/input. An empty folder keeps a
+// console's own guns out of a headless run; one laid out as the self-test
+// lays out its gun puts guns in a capture.
 void start();
 
 // How many guns are plugged in now, and which: bit n for gun n + 1. Cheap.
 int count();
 unsigned plugged();
 
+// GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as Settings, Controllers asks:
+// each plugged-in gun takes the other number, and the order is remembered
+// ("lightgun_order"), so it holds at the next start. Allowed while gun 2 is
+// plugged in, alone too (its gun 1 went while the console ran); refused in a
+// game and with no gun 2. A button held on a gun as they swap is let go
+// under its old number and does nothing more until it is let go.
+bool swap();
+
 // Gun `n` (0 or 1) now. Cheap: a copy taken under the reader's lock, read
-// once a frame by the game's input (App::readGameInput).
+// once a frame by the game's input (App::readGameInput). While the menus have
+// the guns (setInMenus) it has no buttons: they are the menus' presses.
 Gun gun(int n);
 
 // WHO IS TOLD OF THE GUNS AS THEY CHANGE: an emulator of its own handed them
@@ -123,8 +147,21 @@ bool takePauseHold();
 // the pushed presses count by themselves (App::handleEvent).
 bool takePressInGame();
 
-// True for a press a gun made in the menus.
+// True for a press a gun made in the menus; and which gun, 0 or 1, -1 for
+// any other controller's.
 bool isGun(uint32_t padId);
+int gunOf(uint32_t padId);
+
+// The pad id gun `n`'s presses in the menus carry (0 or 1): which row of
+// Settings, Controllers has the dot for the gun last pressed.
+uint32_t padId(int n);
+
+// FOR A CAPTURE ON A MACHINE WITH NO GUN (--light-guns-for-capture): count()
+// and plugged() say these guns are in, so Settings shows its light gun rows,
+// the Controllers panel lists them and the top bar shows G1 and G2. Nothing
+// else changes: no gun is read, none can be swapped and no camera is touched.
+// CABINETOS_LIGHT_GUNS, above, is for a capture of guns that are read.
+void pretendForCapture(unsigned plugged);
 
 // WHERE THE AIM LANDS ON THE GAME'S PICTURE. `x`, `y` are the gun's aim as a
 // share of the screen (Gun::x, Gun::y); the picture is the rectangle it is
@@ -151,6 +188,69 @@ uint32_t padPresses(uint16_t buttons, bool triggerOnly);
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.
 constexpr float kBorderShare = 0.02f;
+
+// --- WHAT THE GUN'S CAMERA MAKES OF THE SCREEN (#575 rule 12) ---------------
+//
+// THE SIGNAL. Sinden's software reports the aim at exactly 0 or 32767 on an
+// axis when its camera does not see the border, and in between when it does
+// (measured on the reference console, 2026-11-28). The gun reports every
+// change of the aim and nothing else. Those two classes of reading share no
+// value, so going from one to the other is always a change, and always
+// reported: at every moment, the gun's latest reading says whether its camera
+// last saw the border, a gun held still included. What it cannot say is where
+// the gun was pointed: a gun put down, or aimed off the screen for a reload,
+// reads at the edge too. guncamera.h decides what the readings mean.
+struct Sight {
+    bool present = false;
+    int64_t onMs = 0;    // time in the window the latest reading was on the screen
+    int64_t offMs = 0;   // ... at its edge: off it, or the border not seen
+    int flips = 0;       // times it went from on the screen to its edge
+    int shots = 0;       // trigger pulls
+    int shotsOff = 0;    // ... with the latest reading at the edge
+};
+// Gun `n` from `fromMs` to now, on clockMs()'s clock. The readings of the
+// last kSightKeepMs are kept.
+Sight sight(int n, int64_t fromMs);
+constexpr int64_t kSightKeepMs = 10000;
+// The reader's clock, in milliseconds: steady, not the wall's.
+int64_t clockMs();
+
+// SINDEN'S CALIBRATION (#575 rule 13). The D-pad held left three seconds puts
+// Sinden's software in calibration: the gun's aim then stays at exactly the
+// middle of the screen until the trigger sets the calibration or the pump
+// cancels it (measured 2026-11-27). The console sees the hold itself, on the
+// gun's keys, so the screen opens whether or not Sinden's software saw it.
+constexpr int64_t kCalibrateHoldMs = 3000;
+// True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
+// gun, in the menus or in a game; `*n` is which.
+bool takeCalibrateHold(int* n);
+// How long gun `n`'s D-pad has been held left now, 0 while it is not: the
+// calibration screen counts the hold up to kCalibrateHoldMs.
+int64_t leftHeldMs(int n);
+// Whether gun `n`'s latest reading is the middle of the screen to within one
+// step on both axes, where Sinden's software holds the aim while it
+// calibrates.
+bool parked(int n);
+// Or was, within `withinMs`: the shot that sets Sinden's calibration can
+// arrive in the same report as the aim it lets go of.
+bool parkedLately(int n, int64_t withinMs);
+
+// WHERE GUN `n` IS: its USB device in sysfs (its camera hangs on the same hub,
+// guncamera.h), its port (the key that tells guns apart) and its USB id
+// ("16c0:0f01"). Empty while gun n is not plugged in.
+struct Where {
+    std::string usb, port, id;
+};
+Where where(int n);
+
+// THE RECOIL SWITCH (#575 rule 14), in Settings: saved as "lightgun_recoil" in
+// settings.json, "off" unless it says "on". The console does not kick the gun:
+// Sinden's software does, set at its start, and Sinden's launcher
+// (system_files/usr/libexec/cabinetos-sinden) reads this word for each gun's
+// copy and starts the copy again when it changes. On is the same in every
+// game: a tap kicks once and a hold keeps kicking.
+bool recoil();
+void setRecoil(bool on);
 
 // --light-gun-test: the rules here with no gun and no screen.
 int test();

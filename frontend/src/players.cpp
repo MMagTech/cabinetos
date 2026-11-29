@@ -85,8 +85,19 @@ void Seats::closeUp() {
 }
 
 void Seats::setInGame(bool on) {
+    if (on && !inGame_)
+        for (Seat& s : seats_) s.used = false;
     inGame_ = on;
     if (!on) closeUp();
+}
+
+void Seats::use(uint32_t id) {
+    if (const int s = seatOf(id); s >= 0) seats_[s].used = true;
+}
+
+bool Seats::used(uint32_t id) const {
+    const int s = seatOf(id);
+    return s >= 0 && seats_[s].used;
 }
 
 bool Seats::swap(int a, int b) {
@@ -350,6 +361,10 @@ bool swap(int a, int b) {
     return true;
 }
 
+void used(SDL_JoystickID id) { active().use(id); }
+
+bool usedInGame(SDL_JoystickID id) { return active().used(id); }
+
 void setStreaming(bool on) {
     if (gStreaming == on) return;
     gStreaming = on;
@@ -545,6 +560,36 @@ int test() {
         check(!s.swap(0, 5), "a number with no pad is refused");
         s.setInGame(true);
         check(!s.swap(0, 1), "a swap during a game is refused");
+    }
+    // A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (2026-11-28).
+    {
+        Seats s;
+        s.add(10, "a");
+        s.add(11, "b");
+        s.use(10);   // pressed in the menus, before the game
+        s.setInGame(true);
+        check(!s.used(10) && !s.used(11), "a game starts with no pad used in it");
+        s.use(11);
+        check(s.used(11) && !s.used(10), "a pad that pressed or moved in the game is used");
+        s.remove(11);
+        check(s.add(21, "b") == 1 && s.used(21),
+              "and it keeps that when it comes back to its seat under a new id");
+        s.add(12, "c");
+        check(!s.used(12), "a pad that came during the game and did nothing is not");
+        s.use(99);
+        check(!s.used(99), "a pad with no seat is never used");
+        s.setInGame(false);
+        s.setInGame(true);
+        check(!s.used(21), "and the next game starts with none used again");
+    }
+    {
+        Seats s;
+        for (uint32_t i = 1; i <= 4; ++i) s.add(i, "k" + std::to_string(i));
+        s.setInGame(true);
+        s.use(2);
+        s.remove(2);
+        check(s.add(5, "k5") == 1 && !s.used(5),
+              "a fifth pad taking a used pad's held seat is not used");
     }
 
     std::printf("\n%s\n", failures ? "FAILED" : "all passed");

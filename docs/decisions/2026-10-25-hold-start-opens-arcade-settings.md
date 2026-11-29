@@ -1,7 +1,9 @@
 # Hold Start opens an arcade game's own settings
 
 - **Decided:** In an arcade game, player 1 holding Start for about a second
-  (60 frames, FinalBurn Neo's own default) opens the emulator's own menu:
+  (60 frames, FinalBurn Neo's own default), on a controller or, in a
+  light-gun game, on player 1's light gun (its rear left button, #575),
+  opens the emulator's own menu:
   MAME's menu in MAME 2003-Plus and MAME 0.289, the DIP switches among the
   rest, and the board's test menu in FinalBurn Neo, Naomi and Atomiswave
   games where the board has one. The console draws no
@@ -37,5 +39,6 @@
   "Arcade: Sega Model 2 games play in sm2-emu"; #616, "Arcade: Sega Model 3
   games play in Supermodel"; #619, "Sega Chihiro: Virtua Cop 3 and The House
   of the Dead III in the xemu fork"; #620, "Sega Lindbergh: The House of the
-  Dead 4 and more with Linux Loader".
+  Dead 4 and more with Linux Loader"; #575, "Sinden light guns: plug in and
+  play gun games".
 - **Replaces:** none.

@@ -25,6 +25,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -208,6 +209,7 @@ uint16_t buttonOf(unsigned code) {
 struct Device {
     std::string usb;       // its USB device in sysfs
     std::string port;      // portKey
+    std::string id;        // its USB id, "16c0:0f01"
     int slot = -1;
     // The node with the aim (ABS_X, ABS_Y) and the one with the keys; the
     // trigger and the pump are on the first.
@@ -223,7 +225,65 @@ struct Device {
     // that pressed Resume is no shot.
     uint16_t keptFromMenus = 0, keptFromGame = 0;
     RearRight rear;
+    // THE SIGHT (lightgun.h, Sight): each change between a reading on the
+    // screen and one at its edge, oldest first, as (when, on the screen); the
+    // latest is how it is now. And each trigger pull, with how it was then.
+    // Kept for kSightKeepMs, with the change before them.
+    std::deque<std::pair<int64_t, bool>> seen, shots;
+    // The D-pad held left since then, -1 while it is not; and whether this
+    // hold has been told (takeCalibrateHold).
+    int64_t leftSince = -1;
+    bool leftTold = false;
+    // The aim at the middle as of the latest reading, and when it last left
+    // it (parkedLately); -1 for never.
+    bool atMid = false;
+    int64_t leftMidAt = -1;
 };
+
+// ON THE SCREEN: in between on both axes. Sinden's readings off the border's
+// frame, or with the border not seen, are exactly the ends of an axis.
+bool onScreen(int x, int y, int minX, int maxX, int minY, int maxY) {
+    return x > minX && x < maxX && y > minY && y < maxY;
+}
+bool onScreen(const Device& d) { return onScreen(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY); }
+
+// AT THE MIDDLE to within one step on both axes: 16383 or 16384 of 0..32767.
+bool atMiddle(int x, int y, int minX, int maxX, int minY, int maxY) {
+    return std::abs(2 * x - (minX + maxX)) <= 2 && std::abs(2 * y - (minY + maxY)) <= 2;
+}
+
+// The latest reading's class into the time line, and what is older than
+// kSightKeepMs out of it (but the change the window starts in).
+void noteSight(Device& d, int64_t t) {
+    const bool mid = atMiddle(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY);
+    if (d.atMid && !mid) d.leftMidAt = t;
+    d.atMid = mid;
+    const bool on = onScreen(d);
+    if (d.seen.empty() || d.seen.back().second != on) d.seen.emplace_back(t, on);
+    while (d.seen.size() > 1 && d.seen[1].first <= t - kSightKeepMs) d.seen.pop_front();
+    while (!d.shots.empty() && d.shots.front().first <= t - kSightKeepMs) d.shots.pop_front();
+}
+
+// A gun's sight from `from` to `now`, out of its time line: before its first
+// reading nothing is counted, either way.
+Sight sightOf(const std::deque<std::pair<int64_t, bool>>& seen,
+              const std::deque<std::pair<int64_t, bool>>& shots, int64_t from, int64_t now) {
+    Sight s;
+    for (size_t i = 0; i < seen.size(); ++i) {
+        const int64_t a = std::max(seen[i].first, from);
+        const int64_t b = i + 1 < seen.size() ? std::min(seen[i + 1].first, now) : now;
+        if (b > a) (seen[i].second ? s.onMs : s.offMs) += b - a;
+        if (i > 0 && !seen[i].second && seen[i - 1].second && seen[i].first >= from &&
+            seen[i].first <= now)
+            ++s.flips;
+    }
+    for (const auto& [t, on] : shots) {
+        if (t < from || t > now) continue;
+        ++s.shots;
+        if (!on) ++s.shotsOff;
+    }
+    return s;
+}
 
 std::mutex gLock;
 std::vector<Device> gDevices;
@@ -234,6 +294,10 @@ std::atomic<bool> gInGame{false};
 std::atomic<bool> gPauseHold{false};
 std::atomic<bool> gPressInGame{false};
 std::atomic<Follower> gFollower{nullptr};
+// The gun whose D-pad was held left long enough, not yet taken; -1 for none.
+std::atomic<int> gCalibrateHold{-1};
+// The guns a capture says are in (pretendForCapture); 0 for the real ones.
+std::atomic<unsigned> gPretend{0};
 std::once_flag gStarted;
 // Each gun's node that could not be opened yet, and when it was first
 // refused, while it is there (scanEvery). Under gLock.
@@ -316,18 +380,28 @@ void readRanges(Device& d) {
     }
 }
 
+// THE ORDER REMEMBERED ("lightgun_order"), as gSlots holds it now. Called
+// without gLock: prefs::set syncs the file to the disk, and the frame's reads
+// of the guns (gun, plugged) wait on gLock. The order is read under gLock
+// and written under a lock of its own, so the last write is the newest order.
 void saveOrder() {
+    static std::mutex writing;
+    std::lock_guard<std::mutex> w(writing);
     std::string order;
-    for (const std::string& s : gSlots) {
-        if (s.empty()) continue;
-        if (!order.empty()) order += ",";
-        order += s;
+    {
+        std::lock_guard<std::mutex> lk(gLock);
+        for (const std::string& s : gSlots) {
+            if (s.empty()) continue;
+            if (!order.empty()) order += ",";
+            order += s;
+        }
     }
     if (prefs::get("lightgun_order", "") != order) prefs::set("lightgun_order", order);
 }
 
-// Guns in, guns out. Called with gLock held.
-void rescan() {
+// Guns in, guns out. Called with gLock held. True when guns came: their order
+// is then saveOrder's to write, once gLock is let go.
+bool rescan() {
     bool changed = false;
     // GONE: a node no longer there, or no longer the same device.
     for (Device& d : gDevices) {
@@ -359,7 +433,7 @@ void rescan() {
     std::vector<std::string> arrived;
     std::set<std::string> waiting;
     DIR* dir = ::opendir(gSysInput.c_str());
-    if (!dir) return;
+    if (!dir) return false;
     while (dirent* e = ::readdir(dir)) {
         const std::string node = e->d_name;
         if (node.rfind("event", 0) != 0) continue;
@@ -403,13 +477,17 @@ void rescan() {
             Device n;
             n.usb = usb;
             n.port = portKey(usb);
+            n.id = readFile(usb + "/idVendor") + ":" + readFile(usb + "/idProduct");
             gDevices.push_back(std::move(n));
             d = gDevices.end() - 1;
             arrived.push_back(d->port);
         }
         (aim ? d->aimFd : d->keysFd) = fd;
         (aim ? d->aimNode : d->keysNode) = node;
-        if (aim) readRanges(*d);
+        if (aim) {
+            readRanges(*d);
+            noteSight(*d, nowMs());
+        }
         changed = true;
     }
     ::closedir(dir);
@@ -435,13 +513,17 @@ void rescan() {
                              d.keysNode.empty() ? "no keys yet" : d.keysNode.c_str());
         }
     }
-    if (!arrived.empty()) saveOrder();
     int n = 0;
     for (const Device& d : gDevices) n += d.slot >= 0 && d.aimFd >= 0;
     if (changed || n != gCount) gCount = n;
+    return !arrived.empty();
 }
 
 void handle(Device& d, const input_event& ev, int64_t t) {
+    if (ev.type == EV_SYN) {
+        if (ev.code == SYN_REPORT) noteSight(d, t);
+        return;
+    }
     if (ev.type == EV_ABS) {
         if (ev.code == ABS_X) d.rawX = ev.value;
         if (ev.code == ABS_Y) d.rawY = ev.value;
@@ -453,6 +535,11 @@ void handle(Device& d, const input_event& ev, int64_t t) {
     const bool down = ev.value != 0;
     if (down && !gInMenus) gPressInGame = true;
     if (b == kCoin) rearRightPress(d.rear, down, t, gInGame && !gInMenus);
+    if (b == kTrigger && down) d.shots.emplace_back(t, onScreen(d));
+    if (b == kLeft) {
+        d.leftSince = down ? t : -1;
+        d.leftTold = false;
+    }
     if (down) {
         d.held |= b;
     } else {
@@ -460,6 +547,13 @@ void handle(Device& d, const input_event& ev, int64_t t) {
         d.keptFromMenus &= static_cast<uint16_t>(~b);
         d.keptFromGame &= static_cast<uint16_t>(~b);
     }
+}
+
+// True once per hold, as the D-pad has been held left kCalibrateHoldMs.
+bool heldLeft(Device& d, int64_t t) {
+    if (d.leftSince < 0 || d.leftTold || t - d.leftSince < kCalibrateHoldMs) return false;
+    d.leftTold = true;
+    return true;
 }
 
 // A node that dropped events (SYN_DROPPED) is read whole again.
@@ -481,7 +575,12 @@ void resync(Device& d, int fd) {
         d.keptFromMenus &= d.held;
         d.keptFromGame &= d.held;
     }
-    if (fd == d.aimFd) readRanges(d);
+    if (fd == d.aimFd) {
+        readRanges(d);
+        noteSight(d, nowMs());
+    }
+    // The D-pad let go of while events were dropped is no longer held.
+    if (!(d.held & kLeft)) d.leftSince = -1;
 }
 
 // Reads what is waiting; false when the node has gone (unplugged).
@@ -508,6 +607,20 @@ bool drain(Device& d, int fd, int64_t t) {
     return true;
 }
 
+// THE NODES THE READER WAITS ON: a numbered gun's only. A third gun's are
+// grabbed (EVIOCGRAB), so nothing else reads them, and never read: waited on,
+// what it sends would wake the reader at once, every time, with nothing to
+// take it. Called with gLock held.
+std::vector<pollfd> watched() {
+    std::vector<pollfd> fds;
+    for (const Device& d : gDevices) {
+        if (d.slot < 0) continue;
+        if (d.aimFd >= 0) fds.push_back({d.aimFd, POLLIN, 0});
+        if (d.keysFd >= 0) fds.push_back({d.keysFd, POLLIN, 0});
+    }
+    return fds;
+}
+
 // Gun `n` as a game sees it at `t`, under gLock (gun()).
 Gun viewOf(int n, int64_t t) {
     Gun g;
@@ -518,6 +631,12 @@ Gun viewOf(int n, int64_t t) {
                          0.0f, 1.0f);
         g.y = std::clamp(static_cast<float>(d.rawY - d.minY) / static_cast<float>(d.maxY - d.minY),
                          0.0f, 1.0f);
+        g.seen = onScreen(d);
+        // While a menu is up its buttons are the menus' (tellMenus), and the
+        // game hears none, as it hears none of a pad's (#103): the frames the
+        // pause menu runs to redraw the game under it would take them as
+        // shots.
+        if (gInMenus) continue;
         g.buttons = static_cast<uint16_t>(d.held & ~d.keptFromGame & ~kCoin);
         if (coinOn(d.rear, t)) g.buttons |= kCoin;
     }
@@ -528,11 +647,7 @@ Gun viewOf(int n, int64_t t) {
 void follow(int64_t t) {
     const Follower f = gFollower.load();
     if (!f) return;
-    for (int n = 0; n < kMaxGuns; ++n) {
-        Gun g = viewOf(n, t);
-        if (gInMenus) g.buttons = 0;
-        f(n, g);
-    }
+    for (int n = 0; n < kMaxGuns; ++n) f(n, viewOf(n, t));
 }
 
 void run() {
@@ -540,18 +655,17 @@ void run() {
     for (;;) {
         std::vector<pollfd> fds;
         int64_t every = kScanMs;
+        bool arrived = false;
         {
             std::lock_guard<std::mutex> lk(gLock);
             if (nowMs() - lastScan >= scanEvery(gRefused, nowMs())) {
-                rescan();
+                arrived = rescan();
                 lastScan = nowMs();
             }
             every = scanEvery(gRefused, nowMs());
-            for (const Device& d : gDevices) {
-                if (d.aimFd >= 0) fds.push_back({d.aimFd, POLLIN, 0});
-                if (d.keysFd >= 0) fds.push_back({d.keysFd, POLLIN, 0});
-            }
+            fds = watched();
         }
+        if (arrived) saveOrder();
         if (fds.empty()) {
             {
                 std::lock_guard<std::mutex> lk(gLock);
@@ -571,6 +685,11 @@ void run() {
                 gPauseHold = true;
                 std::fprintf(stderr, "[lightgun] rear right held on gun %d\n", d.slot + 1);
             }
+            if (heldLeft(d, t)) {
+                gCalibrateHold = d.slot;
+                std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d\n",
+                             static_cast<long long>(kCalibrateHoldMs), d.slot + 1);
+            }
             tellMenus(d);
         }
         follow(t);
@@ -582,17 +701,54 @@ void run() {
 // --- Public ------------------------------------------------------------------------
 
 void start() {
-    std::call_once(gStarted, [] { std::thread(run).detach(); });
+    std::call_once(gStarted, [] {
+        if (const char* env = std::getenv("CABINETOS_LIGHT_GUNS"); env && *env) {
+            gSysInput = std::string(env) + "/class/input";
+            gDevInput = std::string(env) + "/dev";
+            std::fprintf(stderr, "[lightgun] looking for guns in %s\n", env);
+        }
+        std::thread(run).detach();
+    });
 }
 
-int count() { return gCount; }
+int count() {
+    if (const unsigned p = gPretend) return __builtin_popcount(p);
+    return gCount;
+}
 
 unsigned plugged() {
+    if (const unsigned p = gPretend) return p;
     unsigned bits = 0;
     std::lock_guard<std::mutex> lk(gLock);
     for (const Device& d : gDevices)
         if (d.slot >= 0 && d.aimFd >= 0) bits |= 1u << d.slot;
     return bits;
+}
+
+bool swap() {
+    {
+        std::lock_guard<std::mutex> lk(gLock);
+        if (gInGame) return false;
+        const bool twoHere = std::any_of(gDevices.begin(), gDevices.end(), [](const Device& d) {
+            return d.slot == 1 && d.aimFd >= 0;
+        });
+        if (!twoHere) return false;
+        for (Device& d : gDevices) {
+            if (d.slot < 0) continue;
+            // What the menus were told is down is let go under the number it
+            // was pressed with, and kept from them until it is let go: the
+            // trigger that chose Make player 2 is not pressed again as the
+            // other gun.
+            d.keptFromMenus |= d.held;
+            tellMenus(d);
+            d.slot = 1 - d.slot;
+        }
+        std::swap(gSlots[0], gSlots[1]);
+        std::fprintf(stderr, "[lightgun] gun 1 and gun 2 swapped: gun 1 is at %s\n",
+                     gSlots[0].c_str());
+    }
+    saveOrder();
+    return true;
 }
 
 Gun gun(int n) {
@@ -603,8 +759,13 @@ Gun gun(int n) {
 void setFollower(Follower f) { gFollower = f; }
 
 void setInMenus(bool inMenus) {
-    if (gInMenus.exchange(inMenus) == inMenus) return;
+    // Only the frame's thread changes it, here, so a look without the lock
+    // tells whether it changes; the change itself is made under gLock with
+    // the buttons kept from each side, so the reader never sees the new side
+    // with the buttons kept as they were for the old one.
+    if (gInMenus == inMenus) return;
     std::lock_guard<std::mutex> lk(gLock);
+    gInMenus = inMenus;
     for (Device& d : gDevices) {
         if (d.slot < 0) continue;
         if (inMenus) d.keptFromMenus = d.held;
@@ -626,7 +787,69 @@ bool takePauseHold() { return gPauseHold.exchange(false); }
 
 bool takePressInGame() { return gPressInGame.exchange(false); }
 
-bool isGun(uint32_t padId) { return padId >= kGunId && padId < kGunId + kMaxGuns; }
+bool isGun(uint32_t padId) { return gunOf(padId) >= 0; }
+
+int gunOf(uint32_t padId) {
+    return padId >= kGunId && padId < kGunId + kMaxGuns ? static_cast<int>(padId - kGunId) : -1;
+}
+
+void pretendForCapture(unsigned plugged) { gPretend = plugged & ((1u << kMaxGuns) - 1); }
+
+int64_t clockMs() { return nowMs(); }
+
+Sight sight(int n, int64_t fromMs) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices) {
+        if (d.slot != n || d.aimFd < 0) continue;
+        Sight s = sightOf(d.seen, d.shots, fromMs, nowMs());
+        s.present = true;
+        return s;
+    }
+    return {};
+}
+
+bool takeCalibrateHold(int* n) {
+    const int g = gCalibrateHold.exchange(-1);
+    if (g < 0) return false;
+    *n = g;
+    return true;
+}
+
+bool parked(int n) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices)
+        if (d.slot == n && d.aimFd >= 0)
+            return atMiddle(d.rawX, d.rawY, d.minX, d.maxX, d.minY, d.maxY);
+    return false;
+}
+
+int64_t leftHeldMs(int n) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices)
+        if (d.slot == n && d.keysFd >= 0 && d.leftSince >= 0) return nowMs() - d.leftSince;
+    return 0;
+}
+
+bool parkedLately(int n, int64_t withinMs) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices)
+        if (d.slot == n && d.aimFd >= 0)
+            return d.atMid || (d.leftMidAt >= 0 && nowMs() - d.leftMidAt <= withinMs);
+    return false;
+}
+
+Where where(int n) {
+    std::lock_guard<std::mutex> lk(gLock);
+    for (const Device& d : gDevices)
+        if (d.slot == n && d.aimFd >= 0) return {d.usb, d.port, d.id};
+    return {};
+}
+
+bool recoil() { return prefs::get("lightgun_recoil", "off") == "on"; }
+
+void setRecoil(bool on) { prefs::set("lightgun_recoil", on ? "on" : "off"); }
+
+uint32_t padId(int n) { return kGunId + static_cast<SDL_JoystickID>(n); }
 
 bool onPicture(float x, float y, float picX, float picY, float picW, float picH, int16_t* outX,
                int16_t* outY) {
@@ -722,6 +945,15 @@ int test() {
               "another gun in its place while it is away takes the number no gun here holds");
         here[0] = true;
         check(place(slots, here, "D") == -1, "a third gun gets no number");
+        // Both guns off USB at once, as when one port's plug knocks them
+        // both off, and gun 2 the first back: its number is its own, not the
+        // first one free.
+        std::string held[kMaxGuns] = {"A", "B"};
+        const bool neither[kMaxGuns] = {false, false};
+        const int second = place(held, neither, "B");
+        check(second == 1 && held[0] == "A",
+              "gun 2 back first while gun 1 is still away is still gun 2, and gun 1's number is "
+              "kept for it");
         std::vector<std::string> both = {"B", "A"};
         orderArrivals(both, "A,B");
         std::vector<std::string> fresh = {"Z", "Y"};
@@ -756,6 +988,94 @@ int test() {
         check(!onPicture(0.5f, 0.005f, px, py, w, h, &x, &y),
               "and so is aiming at the border");
         check(!onPicture(0.5f, 0.5f, 0, 0, 0, 0, &x, &y), "no picture drawn is off the picture");
+    }
+
+    // ---- The sight: a reading on the screen or at its edge (#575 rule 12)
+    {
+        check(onScreen(1, 1, 0, 32767, 0, 32767) && onScreen(32766, 16000, 0, 32767, 0, 32767) &&
+                  !onScreen(0, 16000, 0, 32767, 0, 32767) &&
+                  !onScreen(16000, 32767, 0, 32767, 0, 32767) &&
+                  !onScreen(32767, 0, 0, 32767, 0, 32767),
+              "a reading at either end of an axis is at the screen's edge, one in between on it");
+        check(atMiddle(16383, 16384, 0, 32767, 0, 32767) &&
+                  atMiddle(16384, 16383, 0, 32767, 0, 32767) &&
+                  !atMiddle(16385, 16384, 0, 32767, 0, 32767) &&
+                  !atMiddle(16383, 16381, 0, 32767, 0, 32767),
+              "the middle Sinden holds the aim at while it calibrates is 16383 or 16384 on both "
+              "axes, and nothing further");
+        using Line = std::deque<std::pair<int64_t, bool>>;
+        // On from 1000, lost at 1500, back at 1600, lost at 1700, back at 1900;
+        // shots at 1550 (lost), 1650 and 2100.
+        const Line seen = {{1000, true}, {1500, false}, {1600, true}, {1700, false}, {1900, true}};
+        const Line shots = {{1550, false}, {1650, true}, {2100, true}};
+        const Sight s = sightOf(seen, shots, 1200, 2200);
+        check(s.onMs == 700 && s.offMs == 300 && s.flips == 2 && s.shots == 3 && s.shotsOff == 1,
+              "a window's time on the screen and at its edge, its flips from one to the other and "
+              "its shots, from the changes the gun reported");
+        const Sight early = sightOf(seen, shots, 0, 900);
+        check(early.onMs == 0 && early.offMs == 0 && early.flips == 0 && early.shots == 0,
+              "before the gun's first reading nothing is counted either way");
+        const Sight still = sightOf(Line{{1000, true}}, Line{}, 2000, 9000);
+        check(still.onMs == 7000 && still.offMs == 0 && still.flips == 0,
+              "a gun held still on the screen reports nothing and is on it all the while");
+        Device d;
+        d.rawX = 16000;
+        d.rawY = 9000;
+        noteSight(d, 0);
+        d.rawX = 0;
+        noteSight(d, 4000);
+        noteSight(d, 4100);   // the same class: no new change
+        d.rawX = 20000;
+        noteSight(d, 12000);
+        const size_t at12 = d.seen.size();   // the window from 2000 starts in the first
+        noteSight(d, 15000);                 // from 5000: in the second
+        Device m;
+        m.rawX = 16384;
+        m.rawY = 16383;
+        noteSight(m, 100);
+        const bool heldThere = m.atMid && m.leftMidAt == -1;
+        m.rawX = 16500;
+        noteSight(m, 900);
+        check(heldThere && !m.atMid && m.leftMidAt == 900,
+              "the aim held at the middle, and when it leaves it, kept for the shot that let it "
+              "go");
+        check(at12 == 3 && d.seen.size() == 2 && d.seen[0].first == 4000 && !d.seen[0].second &&
+                  d.seen[1].first == 12000 && d.seen[1].second,
+              "only changes are kept, and what is older than ten seconds goes but for the change "
+              "the window starts in");
+    }
+
+    // ---- The D-pad held left: Sinden's calibration (#575 rule 13)
+    {
+        Device d;
+        d.slot = 0;
+        input_event left{};
+        left.type = EV_KEY;
+        left.code = KEY_LEFT;
+        left.value = 1;
+        handle(d, left, 1000);
+        const bool early = heldLeft(d, 3999);
+        const bool on = heldLeft(d, 4000);
+        const bool again = heldLeft(d, 6000);
+        left.value = 0;
+        handle(d, left, 6100);
+        left.value = 1;
+        handle(d, left, 7000);
+        const bool tap = heldLeft(d, 7500);
+        left.value = 0;
+        handle(d, left, 7600);
+        const bool after = heldLeft(d, 11000);
+        check(!early && on && !again && !tap && !after,
+              "the D-pad held left three seconds is told once per hold, and a shorter press "
+              "never");
+        input_event pull{};
+        pull.type = EV_KEY;
+        pull.code = BTN_LEFT;
+        pull.value = 1;
+        d.rawX = 0;
+        handle(d, pull, 8000);
+        check(d.shots.size() == 1 && d.shots[0].first == 8000 && !d.shots[0].second,
+              "a trigger pull is kept with where the aim was: at the edge here");
     }
 
     // ---- The keys Sinden gives each of its two guns
@@ -809,8 +1129,12 @@ int test() {
                 return ::open(p.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
             };
             auto look = [] {
-                std::lock_guard<std::mutex> lk(gLock);
-                rescan();
+                bool arrived = false;
+                {
+                    std::lock_guard<std::mutex> lk(gLock);
+                    arrived = rescan();
+                }
+                if (arrived) saveOrder();
             };
             gSysInput = root + "/class/input";
             gDevInput = root + "/dev";
@@ -844,17 +1168,35 @@ int test() {
             press[0].value = 1;
             press[1].type = EV_SYN;
             press[1].code = SYN_REPORT;
-            const bool pressed = aim >= 0 && ::write(aim, press, sizeof press) == sizeof press;
-            {
+            auto send = [&](int value) {
+                press[0].value = value;
+                const bool sent = aim >= 0 && ::write(aim, press, sizeof press) == sizeof press;
                 std::lock_guard<std::mutex> lk(gLock);
                 for (Device& d : gDevices)
                     if (d.aimFd >= 0) drain(d, d.aimFd, nowMs());
-            }
+                return sent;
+            };
+            setInMenus(false);   // in a game
+            const bool pressed = send(1);
             const Gun g = gun(0);
             check(pressed && count() == 1 && plugged() == 1u && g.present &&
                       (g.buttons & kTrigger) && gRefused.empty() &&
                       scanEvery(gRefused, nowMs()) == kScanMs,
                   "once it opens, gun 1 has its aim and its trigger, as if it had opened at once");
+            setInMenus(true);   // the pause menu, the trigger still held
+            const Gun inMenu = gun(0);
+            setInMenus(false);  // and closed with it
+            const Gun closed = gun(0);
+            const bool letGo = send(0);
+            const bool again = send(1);
+            const Gun shot = gun(0);
+            const bool done = send(0);
+            setInMenus(true);
+            check(inMenu.present && inMenu.buttons == 0 && closed.present &&
+                      !(closed.buttons & kTrigger) && letGo && again && done &&
+                      (shot.buttons & kTrigger),
+                  "while a menu is up the game hears none of its buttons, the trigger held as the "
+                  "menu closes not until it is let go, and the next pull again");
 
             // Unplugged: both go, and a mouse node left refused when it goes
             // is forgotten, not looked for every 50 ms.
@@ -871,6 +1213,97 @@ int test() {
             check(left && refusedAlone && gRefused.empty() &&
                       scanEvery(gRefused, nowMs()) == kScanMs,
                   "a gun unplugged is gone, and a node refused that goes is no longer tried");
+
+            // ---- Two guns swapped in Settings, Controllers (#575 rule 11), as
+            // the console starts: gun A back in port 1.2.2 and gun B in 2.2.2,
+            // each with its keyboard and its mouse.
+            for (std::string& s : gSlots) s.clear();
+            prefs::set("lightgun_order", "");
+            const std::string usbB =
+                root + "/devices/pci0000:00/0000:c8:00.0/usb3/3-2/3-2.2/3-2.2.2";
+            const std::string inputB = usbB + "/3-2.2.2:1.2/0003:16C0:0F02.0013/input";
+            cab::writeBytes(usbB + "/idVendor", std::string("16c0\n"));
+            cab::writeBytes(usbB + "/product", std::string(kProduct) + "\n");
+            cab::writeBytes(inputB + "/input49/name",
+                            std::string("Unknown SindenLightgun Keyboard\n"));
+            cab::writeBytes(inputB + "/input50/name",
+                            std::string("Unknown SindenLightgun Mouse\n"));
+            auto sysNodeB = [&](const std::string& node, const std::string& dev) {
+                const std::string at = inputB + "/" + dev + "/" + node;
+                std::filesystem::create_directories(at, ec);
+                std::filesystem::create_directory_symlink("..", at + "/device", ec);
+                std::filesystem::create_directory_symlink(at, root + "/class/input/" + node, ec);
+            };
+            sysNode("event13", "input47");
+            sysNode("event14", "input48");
+            sysNodeB("event15", "input49");
+            sysNodeB("event16", "input50");
+            const int aimA = devNode("event14");
+            const int keysB = devNode("event15");
+            const int aimB = devNode("event16");
+            auto slotOf = [](const std::string& port) {
+                std::lock_guard<std::mutex> lk(gLock);
+                for (const Device& d : gDevices)
+                    if (d.port == port) return d.slot;
+                return -1;
+            };
+            const std::string portA = "0000:c8:00.0-1.2.2", portB = "0000:c8:00.0-2.2.2";
+            look();
+            check(aimA >= 0 && keysB >= 0 && aimB >= 0 && plugged() == 3u && slotOf(portA) == 0 &&
+                      slotOf(portB) == 1,
+                  "two guns found at once with no order remembered: gun 1 and gun 2 by port");
+            setInGame(true);
+            const bool inGameSwap = swap();
+            setInGame(false);
+            check(!inGameSwap && slotOf(portA) == 0, "no swap in a game");
+            const bool swapped = swap();
+            check(swapped && slotOf(portA) == 1 && slotOf(portB) == 0 && plugged() == 3u &&
+                      prefs::get("lightgun_order", "") == portB + "," + portA,
+                  "swapped, gun A is gun 2 and gun B gun 1, and the order is remembered");
+            // The next start: nothing open, no numbers, the guns in.
+            {
+                std::lock_guard<std::mutex> lk(gLock);
+                for (Device& d : gDevices) {
+                    closeNode(d.aimFd, d.aimNode);
+                    closeNode(d.keysFd, d.keysNode);
+                }
+                gDevices.clear();
+                for (std::string& s : gSlots) s.clear();
+            }
+            look();
+            check(slotOf(portB) == 0 && slotOf(portA) == 1,
+                  "and at the next start gun B is gun 1 again");
+            std::filesystem::remove(root + "/class/input/event15", ec);
+            std::filesystem::remove(root + "/class/input/event16", ec);
+            look();
+            const unsigned twoAlone = plugged();
+            const bool loneSwap = swap();
+            check(twoAlone == 2u && loneSwap && slotOf(portA) == 0 && plugged() == 1u,
+                  "gun 2 left alone when gun 1 goes is made gun 1 by a swap");
+            check(!swap() && slotOf(portA) == 0, "and a gun 1 alone has nothing to swap with");
+            std::filesystem::remove(root + "/class/input/event13", ec);
+            std::filesystem::remove(root + "/class/input/event14", ec);
+            look();
+            check(gDevices.empty() && plugged() == 0, "both unplugged");
+            {
+                // Three guns' nodes, the third with no number.
+                std::lock_guard<std::mutex> lk(gLock);
+                for (int slot : {0, 1, -1}) {
+                    Device d;
+                    d.slot = slot;
+                    d.aimFd = 100 + 2 * (slot + 1);
+                    d.keysFd = 101 + 2 * (slot + 1);
+                    gDevices.push_back(d);
+                }
+                const std::vector<pollfd> fds = watched();
+                bool third = false;
+                for (const pollfd& p : fds) third = third || p.fd == 100 || p.fd == 101;
+                check(fds.size() == 4 && !third,
+                      "a third gun's nodes are never waited on: what it sends costs nothing");
+                gDevices.clear();
+            }
+            for (int fd : {aimA, keysB, aimB})
+                if (fd >= 0) ::close(fd);
 
             if (keys >= 0) ::close(keys);
             if (aim >= 0) ::close(aim);
@@ -889,8 +1322,10 @@ int test() {
     // ---- Which home games take a gun (lightgun_games.h)
     failures += gamesTest();
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
-              !isGun(0x57494900),
-          "a gun's presses in the menus are told from a pad's and a Wii Remote's");
+              !isGun(0x57494900) && gunOf(kGunId) == 0 && gunOf(kGunId + 1) == 1 &&
+              gunOf(kGunId + 2) == -1 && gunOf(1) == -1,
+          "a gun's presses in the menus are told from a pad's and a Wii Remote's, and gun 1's "
+          "from gun 2's");
 
     std::printf("%s\n", failures ? "light-gun test FAILED" : "light-gun test passed");
     return failures ? 1 : 0;

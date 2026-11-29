@@ -10,14 +10,26 @@ one you install, so you only ever install the newest.
   games FinalBurn Neo plays start, Model 2's Virtua Cop, Virtua Cop 2 and
   The House of the Dead, Model 3's The Lost World, Chihiro's The House of
   the Dead III, Virtua Cop 3 and Ghost Squad, and Lindbergh's and Windows
-  Arcade's gun games, each gun its player's, the first gun plugged in player 1, with a
-  white border around the screen for the gun to aim by. Without a gun they stay greyed, *Needs a light gun*. Sinden's
-  software is already on the console, with recoil off. The trigger shoots,
-  the pump is the second button, the front right the third and the rear left
-  Start; a tap of the rear right puts in a coin, and holding it a second
-  opens the pause menu, in any game. In the menus the D-pad moves, the
-  trigger selects and the pump goes back. See
-  [Buttons and shortcuts](navigation.md#a-sinden-light-gun).
+  Arcade's gun games, each gun its player's, the first gun plugged in player
+  1, with a white border around the screen for the gun to aim by and the
+  picture flat, even in CRT geom or CRT lottes, so shots land where you aim.
+  Without a gun they stay greyed, *Needs a light gun*. Sinden's
+  software is already on the console, and each gun sets its own camera for
+  your room and TV, and again by itself as the light changes. The trigger
+  shoots, the pump is the second button, the front right the third and the
+  rear left Start, which held a second on player 1's gun opens the game's own
+  settings as Start held on a controller does; a tap of the rear right puts
+  in a coin, and holding it a second opens the pause menu, in any game. Hold
+  the D-pad left three seconds to calibrate a gun. In the menus the D-pad
+  moves, the trigger selects and the pump goes back. Settings, Controllers
+  lists each gun as *Light gun*, where **Make player N** swaps the two, and
+  while a gun is in it has **Light gun calibration** and **Light gun
+  recoil**, off to start. The top bar shows G1 and G2 for the guns plugged
+  in, beside the controllers' P1 and P2. In a Model 2, Model 3, Chihiro,
+  Lindbergh, Windows Arcade or PlayStation 3 game, which run in emulators of
+  their own, the D-pad hold and the camera's own setting do not work yet:
+  calibrate from Settings before you start one. See
+  [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** PlayStation 3 gun games made for the PlayStation Move, such as
   Time Crisis: Razing Storm with Time Crisis 4's arcade version and
@@ -26,6 +38,9 @@ one you install, so you only ever install the newest.
   as before. Time Crisis 4 on its own disc takes only its GunCon 3, and plays
   with pads.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **Changed:** a controller that switches off in a game pauses it only if
+  it was used in that game. One lying unused that goes to sleep no longer
+  pauses a game somebody else is playing.
 
 ## 2026.11.28 {#v2026-11-28}
 

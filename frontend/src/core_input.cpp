@@ -196,12 +196,15 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     }
     if (device == RETRO_DEVICE_KEYBOARD)
         return port == 0 && id < gKeys.size() && gKeys[id] ? 1 : 0;
-    if (device == RETRO_DEVICE_LIGHTGUN) {
-        // A LIGHT GUN (#575 rule 10): the aim on the picture or off it, and
-        // its buttons as the rule's table gives them in a game. A pad in the
-        // same port keeps its Start, Select and D-pad, so a player who also
-        // holds a pad can coin up and start with it (rule 4). A port whose
-        // gun is away answers off the picture with nothing pressed.
+    if (device == RETRO_DEVICE_LIGHTGUN && gGunDevice && gPortDevice[port] == gGunDevice) {
+        // A LIGHT GUN (#575 rule 10), in a port the core has been told holds
+        // one (Core::loadGame, Core::plugGun): the aim on the picture or off
+        // it, and its buttons as the rule's table gives them in a game. A pad
+        // in the same port keeps its Start, Select and D-pad, so a player who
+        // also holds a pad can coin up and start with it (rule 4). A port
+        // whose gun is away answers off the picture with nothing pressed. Any
+        // other port, and every port in a game that is no light-gun game,
+        // answers nothing, as before there were guns.
         const GunState& gun = gGuns[port];
         auto has = [&](uint16_t b) -> int16_t { return (gun.buttons & b) ? 1 : 0; };
         auto padHas = [&](unsigned id) -> int16_t { return (pad.buttons >> id) & 1u; };

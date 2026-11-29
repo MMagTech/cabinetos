@@ -15,6 +15,7 @@
 #include "core.h"
 #include "discs.h"
 #include "fightstick.h"
+#include "guncamera.h"
 #include "lightgun.h"
 #include "ps2.h"
 #include "savepush.h"
@@ -273,17 +274,18 @@ float App::gunBorderEdge(int dh) const {
                   : lightgun::kBorderShare * ui::kCanvasHeight;
 }
 
-// White around the whole screen. Each side reaches as far again past the
-// screen's edge, so the shape's soft edge falls off the screen and the
-// outermost row of pixels is as white as the rest (measured at 4K: 119 of 255
-// when it ended on the edge).
+// White around the whole screen, every pixel of it 255: four exact
+// rectangles (Renderer::fillExact) on the screen's whole pixels, the edge's
+// width in from each side. As four shapes, each soft edge left grey where it
+// crossed another side's white (245, 200, 200, 245 measured in each corner at
+// 4K), the inner edge was soft, and the dither left pixels at 254.
 void App::drawGunBorder(float edge) {
-    const ui::Color white = ui::Color::white(1.0f);
     const float w = ui::kCanvasWidth, h = ui::kCanvasHeight;
-    renderer.draw(ui::Rect{-edge, -edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-    renderer.draw(ui::Rect{-edge, h - edge, w + 2.0f * edge, 2.0f * edge, 0, white});
-    renderer.draw(ui::Rect{-edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
-    renderer.draw(ui::Rect{w - edge, -edge, 2.0f * edge, h + 2.0f * edge, 0, white});
+    const ui::Color white = ui::Color::white(1.0f);
+    renderer.fillExact(0, 0, w, edge, white);
+    renderer.fillExact(0, h - edge, w, edge, white);
+    renderer.fillExact(0, 0, edge, h, white);
+    renderer.fillExact(w - edge, 0, edge, h, white);
 }
 
 // LIGHT GUNS (#575, lightgun.h). Where their presses go: the menus while
@@ -295,12 +297,31 @@ void App::drawGunBorder(float edge) {
 // emulator of its own included, and closes it, as a Wii Remote's HOME held
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
 // player's port, and once a gun has been in, the border stays for the game.
+// A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
+// menus and over any game the console draws, which it pauses (rule 13;
+// guncalibration.cpp); not yet over an emulator of its own, whose hold is let
+// go untaken. AND THE CAMERAS (guncamera.h) are kept while a light-gun game
+// the console draws shows its border and is being played, and while the
+// calibration screen is open; at no other time are they touched, a light-gun
+// game in an emulator of its own included.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
     const bool inGame = playing || standaloneRun.active();
-    lightgun::setInMenus(!inGame || overlayOpen || standalonePaused || stateHold);
+    lightgun::setInMenus(!inGame || overlayOpen || standalonePaused || stateHold ||
+                         gunCal.open());
     lightgun::setInGame(inGame);
+    if (int n = -1; lightgun::takeCalibrateHold(&n)) {
+        if (standaloneRun.active() && !standalonePaused)
+            std::fprintf(stderr, "[guncal] gun %d's hold not taken: an emulator of its own has "
+                                 "the screen\n",
+                         n + 1);
+        else
+            openGunCalibration(n);
+    }
+    guncamera::setWanted(playing && session.gunDevice && session.gunBorder && !overlayOpen &&
+                             !stateHold && !stateHoldWaiting && !gunCal.open(),
+                         gunCal.open());
     if (lightgun::takePressInGame()) {
         playClock.touch();
         idleWatch.input(clockSeconds());
@@ -352,8 +373,8 @@ bool App::readGameInput(cab::Core& core) {
     // 2026-09-26 a game read only the first pad SDL listed, so a second
     // person's pad walked the menus and did nothing in a game.
     bool fastForward = false, rewinding = false;
-    const bool menuWasUp = overlayOpen || stateHold || menuUpAtLastRead;
-    menuUpAtLastRead = overlayOpen || stateHold;
+    const bool menuWasUp = overlayOpen || stateHold || gunCal.open() || menuUpAtLastRead;
+    menuUpAtLastRead = overlayOpen || stateHold || gunCal.open();
     for (int p = 0; p < players::kMax; ++p) {
         cab::PadState st = p == 0 ? pad : cab::PadState{};
         if (SDL_Gamepad* gp = players::gamepad(p)) {
@@ -566,18 +587,22 @@ bool App::readGameInput(cab::Core& core) {
                     core.setOptionLive(kv.first, kv.second);
         // HOLDING START IN AN ARCADE GAME (#577, arcadesettings.h): player
         // 1's buttons as the game is about to hear them, so a hold kept from
-        // the game above does not count.
+        // the game above does not count; and in a light-gun game the rear
+        // left of player 1's gun, gun 1, by the same rule (#575 rule 10).
         if (p == 0)
             core.setKey(arcadesettings::kMenuKey,
-                        arcadesettings::step(arcadeHold, session.arcadeCore(), st.buttons,
-                                             core.framesRun()));
+                        arcadesettings::step(
+                            arcadeHold, session.arcadeCore(), st.buttons, core.framesRun(),
+                            session.gunDevice && (lightgun::gun(0).buttons & lightgun::kStart)));
         else
             arcadesettings::keepClicks(session.arcadeCore(), st.buttons);
         core.setPad(p, st);
     }
     // THE LIGHT GUNS (#575), in a light-gun game on a core that takes them:
     // gun n in port n, its aim laid onto the picture where it was drawn last
-    // frame. In any other game a gun plays nothing.
+    // frame, and while a menu is up none of its buttons (lightgun::gun), as
+    // a pad's are kept from the game above. In any other game a gun plays
+    // nothing.
     for (int n = 0; n < lightgun::kMaxGuns; ++n) {
         cab::GunState g;
         if (session.gunDevice) {
@@ -840,8 +865,16 @@ void App::drawGamePicture(cab::Core& core, int dh) {
         // in the game's own orientation and turned afterwards, as
         // RetroArch does. None chosen, or one that failed to load,
         // draws the picture as before.
+        // A LIGHT-GUN GAME WITH A GUN IN IS DRAWN FLAT (#575,
+        // docs/decisions/2026-11-28-gun-games-drawn-flat.md): the aim is laid
+        // on the flat rectangle the picture is drawn in, so a look that bends
+        // the picture is drawn with its curve at zero, its scanlines, mask
+        // and glow kept (looks.h, Look::flat). The border's own condition,
+        // for every look; any other game is drawn as chosen.
+        static const std::vector<screenfx::Setting> kAsChosen;
         screenfx::Chain& look = screenfx::shared();
-        look.use(screenfx::presetFor(session.platformSlug));
+        look.use(screenfx::presetFor(session.platformSlug),
+                 border ? screenfx::flatFor(session.platformSlug) : kAsChosen);
         GLuint looked = 0;
         if (look.active()) {
             const int rot = static_cast<int>(core.rotation());

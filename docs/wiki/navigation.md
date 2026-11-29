@@ -59,6 +59,7 @@ and **A** steps through it.
 | Power button | The Power menu, with **Resume** first |
 | Hold **HOME** (Wii Remote) | The pause menu, in every game |
 | Hold the **rear right** button (Sinden light gun) | The pause menu, in every game. A tap is a coin in an arcade light-gun game |
+| Hold the **D-pad left** three seconds (Sinden light gun) | The game pauses for [calibration](light-guns.md#calibrating); the same in the menus |
 | Hold **Select** (Remote Play device) | The pause menu |
 | Tap **Home** ([8BitDo Arcade Stick](controllers.md#fight-sticks)) | The pause menu, in every game |
 
@@ -144,22 +145,4 @@ A mouse works too: point and click.
 
 ## A Sinden light gun
 
-| Button | In the menus | In a light-gun game |
-|---|---|---|
-| Trigger | Select | Shoot |
-| Pump (or front left) | Back | The second button |
-| Front right | Nothing | The third button |
-| Rear left | Start | Start |
-| Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
-| D-pad | Move | The D-pad |
-
-In any other game the gun does nothing but open the pause menu with the rear
-right button. The pause menu answers it as it does a pad: the D-pad moves,
-the trigger selects, the pump goes back.
-
-In a PlayStation 3 gun game started with a gun plugged in, each gun is a
-PlayStation Move: the trigger is the Move's trigger, the pump its Move
-button, the front right Cross, the rear left Start and a tap of the rear
-right Select, and the D-pad is Triangle, Cross, Square and Circle. Gun 1
-also presses player 1's controller's Start, Select and D-pad. Started with
-pads only, the game plays with pads to its end.
+Every button, in the menus and in a game: [Sinden light guns](light-guns.md#the-buttons).

@@ -433,6 +433,7 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
                 if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
                     idleWatch.input(clockSeconds());
                     menuNotice.pressed();
+                    players::used(e.gbutton.which);
                 }
                 const int p = players::playerOf(e.gbutton.which);
                 const auto b = static_cast<SDL_GamepadButton>(e.gbutton.button);
@@ -502,8 +503,10 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
                 break;
             }
             case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
-                if (std::abs(static_cast<int>(e.gaxis.value)) > idle::kAxisDeadzone)
+                if (std::abs(static_cast<int>(e.gaxis.value)) > idle::kAxisDeadzone) {
                     idleWatch.input(clockSeconds());
+                    players::used(e.gaxis.which);
+                }
                 const int p = players::playerOf(e.gaxis.which);
                 const auto a = static_cast<SDL_GamepadAxis>(e.gaxis.axis);
                 // The dots' driver's sticks and triggers are the dots'.
@@ -517,13 +520,20 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
             case SDL_EVENT_GAMEPAD_REMOVED: {
                 // A PLAYING PAD DROPPING OUT PAUSES THE GAME, as one of ours
                 // does (handleEvent): its player would otherwise be run over
-                // while they find the charger. Any pad resumes.
+                // while they find the charger. Any pad resumes. Playing means
+                // used in this game (players::usedInGame), as there.
                 const int was = players::playerOf(e.gdevice.which);
+                const bool used = players::usedInGame(e.gdevice.which);
                 players::removed(e.gdevice.which);
-                if (was >= 0) {
+                if (was >= 0 && used) {
                     std::fprintf(stderr, "[players] player %d's pad went off: pausing\n",
                                  was + 1);
                     openStandaloneMenu();
+                } else if (was >= 0) {
+                    std::fprintf(stderr,
+                                 "[players] player %d's pad went off, not pausing: it was "
+                                 "not used in this game\n",
+                                 was + 1);
                 }
                 break;
             }

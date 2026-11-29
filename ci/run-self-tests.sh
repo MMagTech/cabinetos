@@ -61,12 +61,14 @@ TESTS=(
     --guitar-test
     --light-gun-test
     --program-gun-test
+    --gun-camera-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test
     --arcade-tile-test
     --library-refresh-test
     --screen-view-test
+    --screen-look-test
     --controls-test
     --netblock-test
     --idle-test

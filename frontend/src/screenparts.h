@@ -1,5 +1,5 @@
 // The parts more than one screen draws: the press prompt, and the caption,
-// focus, kept-mark, cover and focused-game-line helpers the screens' files and
+// focus, kept-mark, tick, cover and focused-game-line helpers the screens' files and
 // Home (home.cpp) share. Moved out of main.cpp and screens.cpp in the
 // restructure (#398).
 // choice.cpp keeps its own near-copy of the prompt (another button letter, no
@@ -27,6 +27,7 @@ std::vector<std::string> wrapTwoLines(ui::TextRenderer& text, const std::string&
                                       ui::TextStyle style, float sc, float width);
 void applyArtworkFocus(ui::Rect& rect, float f, bool rim);
 void drawKeptMark(Ctx& c, const design::Card& card, float x, float y, float w, float radius);
+void drawTick(Ctx& c, float x, float cy, float size, bool on, float a);
 void drawCover(Ctx& c, const design::Card& card, float x, float y, float w, float h,
                float radius, float f, bool rim, bool large = false);
 // A COVER THAT RomM CHANGED with the console on keeps its old picture until the

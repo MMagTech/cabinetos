@@ -19,6 +19,7 @@
     - { file: first-run.md, title: First run }
     - { file: romm.md, title: Your RomM server }
     - { file: controllers.md, title: Controllers and Bluetooth }
+    - { file: light-guns.md, title: Sinden light guns }
     - { file: network.md, title: Wi-Fi and network }
     - { file: drives.md, title: Drives and storage }
 - section: Playing

@@ -1,0 +1,167 @@
+# Sinden light guns
+
+Playing light-gun games with Sinden light guns: what you need, plugging in,
+the buttons, calibrating, recoil and which games take a gun.
+
+## What you need
+
+- **A Sinden light gun**, with recoil or without. Two for two players.
+- **Nothing to install or set up.** Sinden's software is already on the
+  console.
+- **No powered USB hub** is needed.
+
+## Plugging in
+
+Plug in one or two guns, at any time. The first gun plugged in is player 1's,
+the second player 2's. They can stay plugged in while you play anything else.
+When the console starts with both in, each has the number it had last time.
+
+**To swap the two**, go to Settings, Controllers, **Controllers**. It lists
+each gun as **Light gun** with its player, after the controllers, and the gun
+you last pressed a button on has a dot. Press a gun and choose **Make player
+N**; the order stays the same the next time the console starts. A gun never
+takes a controller's place, so a gun and a controller can both be player 1.
+
+The top bar shows **G1** and **G2** for the guns plugged in, beside the
+controllers' **P1** and **P2**.
+
+**If your second gun does not aim at all,** plug the two into ports on
+different USB controllers, for example one on the front of the PC and one on
+the back. Some PCs' USB controllers refuse a second Sinden camera, because
+each camera asks for more USB room than it uses.
+
+**A gun that drops out** for a moment comes back by itself within a few
+seconds, as the same player, and the game carries on meanwhile. On some PCs,
+plugging in one gun knocks the other off for a moment in the same way.
+
+## The buttons
+
+| Button | In the menus | In a light-gun game |
+|---|---|---|
+| Trigger | Select | Shoot |
+| Pump (or front left) | Back | The second button |
+| Front right | Nothing | The third button |
+| Rear left | Start | Start. On player 1's gun, held a second: the game's [own settings](arcade.md), as Start held on a controller |
+| Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
+| D-pad | Move. Held left three seconds: [calibration](#calibrating) | The D-pad. Held left three seconds: calibration, with the game paused |
+
+- **The coin goes in as you let go** of the rear right button, so holding it
+  for the pause menu never spends a credit.
+- **To reload** in a game that reloads when you shoot off the screen, aim off
+  the game's picture and pull the trigger: off the TV, or at the dark bars
+  beside the picture.
+- **In any other game** the gun does nothing but open the pause menu with the
+  rear right button and, in most games, calibration with the D-pad held left.
+  The pause menu answers it as it does a pad: the D-pad moves, the trigger
+  selects, the pump goes back.
+- **In a PlayStation 3 gun game** started with a gun plugged in, each gun is
+  a PlayStation Move: the trigger is the Move's trigger, the pump its Move
+  button, the front right Cross, the rear left Start and a tap of the rear
+  right Select, and the D-pad is Triangle, Cross, Square and Circle. Gun 1
+  also presses player 1's controller's Start, Select and D-pad. Started with
+  pads only, the game plays with pads to its end.
+- **Each arcade board's own buttons**, Virtua Cop 3's pedal and Lindbergh's
+  pedals among them, are on [Arcade](arcade.md).
+
+## Calibrating
+
+Open Settings, Controllers, **Light gun calibration** (the row is there while
+a gun is plugged in), or hold a gun's **D-pad left for three seconds**: in the
+menus, or in a game, which pauses under the same screen. Nothing in a game
+says so; the hold is the way in. In a Model 2, Model 3, Chihiro, Lindbergh,
+Windows Arcade or PlayStation 3 game, which run in emulators of their own,
+the hold does nothing yet: calibrate from Settings before you start one.
+
+The screen shows a target in the middle and, for each gun plugged in, a
+crosshair in that gun's own colour where it points. It has two steps, one
+after the other.
+
+1. **Setting the camera for this room.** Keep aiming at the target. After a
+   second the console sets the gun's camera for the room, which takes a few
+   seconds: the target's outer ring fills in the gun's colour, then its middle
+   becomes a check, *Camera set for this room*. A gun lying idle is left
+   alone. *Couldn't see the screen* or *Couldn't set the camera* instead: pull
+   the trigger to try again.
+2. **Check your aim.** Look down the gun's sights at the target. If the
+   crosshair isn't on it, hold the D-pad left for three seconds (the target's
+   ring counts the seconds), then line up your sights on the target and pull
+   the trigger: *Aim set*. That re-aims the gun: it is Sinden's own
+   calibration, kept in the gun. **Pull the trigger to finish.**
+
+The hold in a game opens the screen at step 2, the gun already waiting for
+your sights and the trigger; its camera is kept right during play by itself.
+The pump leaves the screen, as **B** does on a pad.
+
+## The camera sets itself
+
+A gun aims by the white border its camera sees around the screen. The console
+keeps each gun's camera at a setting it sees the border at, remembered for
+each gun and TV, and finds another by itself when the gun keeps losing the
+border, as when the room gets brighter: in the games the console draws
+itself. In a game that runs in an emulator of its own the camera stays as it
+was set. A very bright room, with sunlight on
+the screen, can still trouble it.
+
+## Recoil
+
+Off to start: Settings, Controllers, **Light gun recoil**. On, it is the same
+in every game: a tap of the trigger kicks once, and holding it keeps kicking.
+Changing it starts Sinden's software again, so the guns aim again a few
+seconds later. Sinden advises against recoil for anyone under 18.
+
+## Which games take a gun
+
+The light-gun arcade games that FinalBurn Neo plays, such as Operation Wolf,
+and Model 2's, Model 3's, Chihiro's, Lindbergh's and Windows Arcade's, such
+as Virtua Cop, The Lost World, The House of the Dead III and 4, take a gun,
+each gun its player's. They start while a gun is plugged in; without one
+they are greyed, *Needs a light gun*. Gun games other emulators play stay
+greyed, with a gun or without, among them every Naomi and Atomiswave gun
+game. See [Arcade](arcade.md).
+
+PlayStation 3 gun games made for the PlayStation Move, such as Time Crisis:
+Razing Storm and Deadstorm Pirates, take one or two guns when one is plugged
+in as the game starts, and play with pads without one.
+
+## How the games look
+
+**A white border** goes around the screen in a light-gun game, for the guns
+to aim by, and the picture is drawn a little smaller inside it. In a Model 2,
+Model 3, Chihiro, Lindbergh or PlayStation 3 game, which run in emulators of
+their own, the border goes over the outer edge of the picture instead; a
+Windows Arcade game draws its own, with the picture inside it. It stays until
+you leave the game, even if every gun is unplugged, so the picture never jumps
+under the other player.
+
+**The picture is flat.** A [screen look](picture.md#screen-looks) that curves
+the picture, CRT geom or CRT lottes, is drawn flat in a light-gun game, its
+scanlines kept, so a shot lands where the gun points.
+
+**No crosshair.** The console adds none and every emulator's own is off, so
+each game looks as its cabinet did: a game that draws its own cursor, as
+Operation Wolf does, shows it, and one that does not shows none. The
+calibration screen is the one place with crosshairs.
+
+## When something is wrong
+
+- **A game says *Needs a light gun*.** Plug in a Sinden light gun. Only some
+  emulators' gun games start with one
+  ([Which games take a gun](#which-games-take-a-gun)).
+- **Shots land away from where you aim.** Hold the gun's D-pad left for three
+  seconds, then line up your sights on the target and pull the trigger
+  ([Calibrating](#calibrating)).
+- **The gun keeps losing its aim, or calibration says *Couldn't see the
+  screen*.** Keep sunlight off the screen, aim at the target, and pull the
+  trigger to try again.
+- **Calibration says *Couldn't set the camera* every time.** The console
+  could not reach the gun's camera. Unplug the gun, plug it back in, wait a
+  few seconds and try again.
+- **The second gun does not aim at all.** Move it to a port on another USB
+  controller ([Plugging in](#plugging-in)).
+- **A gun stops for a moment.** It comes back by itself within a few seconds
+  ([Plugging in](#plugging-in)).
+- **Recoil does not kick.** It is off to start ([Recoil](#recoil)).
+- **No light gun rows in Settings.** They are there only while a gun is
+  plugged in.
+
+Anything else: [make a diagnostic report](troubleshooting.md#reporting-a-problem).

@@ -1,6 +1,7 @@
 #include "screenparts.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "look.h"
 #include "text.h"
@@ -147,6 +148,39 @@ void applyArtworkFocus(ui::Rect& rect, float f, bool rim) {
         rect.border = f * design::kFocusRimWidth;
         rect.borderColor = ui::palette::kFocusRim;
     }
+}
+
+// A TICK: a white disc with a check stamped on it, or, off, an empty ring;
+// `size` its diameter, from its left edge `x`, centred on `cy`. Downloads'
+// rows (36) and the light guns' calibration screen's finish.
+void drawTick(Ctx& c, float x, float cy, float size, bool on, float a) {
+    ui::Rect ring{x, cy - size * 0.5f, size, size, size * 0.5f,
+                  ui::Color::white(on ? 0.95f * a : 0.0f)};
+    if (!on) {
+        ring.border = 3.0f;
+        ring.borderColor = ui::Color::white(0.55f * a);
+    }
+    c.r.draw(ring);
+    if (!on) return;
+    // THE CHECK, stamped from small dots along its two strokes: the UI font has
+    // no check mark, and a filled circle alone reads as a radio button. The
+    // dots and their spacing grow with the disc, from 4.2 and 1.2 at 36.
+    const float s = size, k = size / 36.0f;
+    const float ax = x + s * 0.27f, ay = cy + s * 0.02f;
+    const float bx = x + s * 0.43f, by = cy + s * 0.17f;
+    const float ex = x + s * 0.74f, ey = cy - s * 0.17f;
+    const float d = 4.2f * k;
+    auto stroke = [&](float x0, float y0, float x1, float y1) {
+        const float len = std::hypot(x1 - x0, y1 - y0);
+        const int n = std::max(2, static_cast<int>(len / (1.2f * k)));
+        for (int i = 0; i <= n; ++i) {
+            const float t = static_cast<float>(i) / n;
+            c.r.draw(ui::Rect{x0 + (x1 - x0) * t - d * 0.5f, y0 + (y1 - y0) * t - d * 0.5f, d, d,
+                              d * 0.5f, ui::Color::black(0.85f * a)});
+        }
+    };
+    stroke(ax, ay, bx, by);
+    stroke(bx, by, ex, ey);
 }
 
 // A cover drawn into a box: the coloured panel that shows while the art decodes
