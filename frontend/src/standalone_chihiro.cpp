@@ -336,7 +336,7 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         // aim from a pointer device it reads itself, which are the
         // console's virtual guns (vgun.h), not grabbed, since nothing else
         // reads them; no border of its own (the console's goes around the
-        // whole screen, App::watchStandalone, where the fork's would frame
+        // whole screen, App::drawOverGame, where the fork's would frame
         // only its picture) and no crosshair
         // (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md).
         // In any other game none of it.

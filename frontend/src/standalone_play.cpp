@@ -587,30 +587,12 @@ bool App::watchStandalone(float dt) {
         savePicture.tick(session, SDL_GetTicks());
     // HOME HELD ON A WII REMOTE, and a light gun's rear right button held,
     // open the menu here as in every game (followRemotesInGame,
-    // followGunsInGame). While the emulator has the screen the frame loop
-    // stops before its own calls, so they are asked here.
+    // followGunsInGame, which also raises a light-gun game's border). While
+    // the emulator has the screen the frame loop stops before its own calls,
+    // so they are asked here.
     if (standaloneRun.active() && !standalonePaused) {
         followRemotesInGame();
         followGunsInGame();
-        // THE LIGHT GUN'S BORDER (#575 rule 9) over a light-gun game handed
-        // the guns, once a gun has been plugged in, for the rest of the game
-        // (docs/decisions/2026-11-27-light-gun-border-stays-for-the-game.md),
-        // as over one of ours: the console's own, on this window, around the
-        // whole screen. It cannot shrink the program's picture, so it covers
-        // that picture's outermost rows, those inside 2% of the screen's
-        // height from its edge (in a 4:3 game on a wide screen, only at the
-        // top and the bottom); the gun aims at the whole screen and the
-        // program lays that onto its picture, so the aim is unchanged. A
-        // program that draws the border itself, the picture fitted inside it,
-        // gets none of the console's (Emulator::ownGunBorder;
-        // docs/decisions/2026-11-28-light-gun-border-over-a-program.md).
-        const cab::standalone::Emulator* program = standaloneRun.emulator();
-        if (session.gunProgram && !session.gunBorder && program && !program->ownGunBorder &&
-            lightgun::plugged()) {
-            session.gunBorder = true;
-            pointer.dirty = std::max(pointer.dirty, 3);
-            std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
-        }
         // Not once a hold above has paused it: the sticks were let go.
         if (session.gunProgram && !standalonePaused) gunsOnPads();
     }
@@ -1041,7 +1023,7 @@ void App::drawOverGame() {
     renderer.presentScene();
     // A LinkUp friend's bars and glow around the host's game, under the rest (#692).
     if (linkupPictureBehind()) linkupPlay.drawPlace(renderer);
-    // The light gun's border (watchStandalone), under the dots and the dim.
+    // The light gun's border (followGunsInGame), under the dots and the dim.
     if (session.gunBorder) drawGunBorder(gunBorderEdge(dh));
     for (int d = 0; pointer.on && d < 2; ++d) {
         if (d == 1 && !pointer.second) break;

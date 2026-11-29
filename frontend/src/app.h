@@ -2588,6 +2588,11 @@ struct App {
     // play.cpp
     void followRemotesInGame();
     void followGunsInGame();
+    // A LIGHT-GUN GAME HAS THE SCREEN (#575), paused or not: a core's, given
+    // a gun's device (GameSession::gunDevice), or an emulator of its own's,
+    // handed the guns (GameSession::gunProgram). The one test for what the
+    // guns do in their own games alone: the border raised, the cameras kept.
+    bool gunGameHasScreen() const;
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
     // The light gun's border (#575 rule 9): its width in canvas points on a

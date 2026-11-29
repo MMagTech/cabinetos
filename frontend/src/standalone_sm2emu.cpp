@@ -105,7 +105,7 @@ std::string padLines(int player, int players) {
 // takes those and orders them gun 1 first by their ID_PATH (evdev_gun.cpp).
 // The gun mode hides the pointer; nothing of its own is drawn: no crosshair
 // (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md), no border of
-// its own (the console's goes around the whole screen, App::watchStandalone,
+// its own (the console's goes around the whole screen, App::drawOverGame,
 // where sm2-emu's would frame its picture), no recoil (Recoil is the
 // console's, #575 rule 14), and the white flash these games show at a shot
 // stays, as on the cabinet. Each gun reports where it points on the whole
