@@ -43,10 +43,9 @@ public:
     // same label if it is still there. AN ANSWER THAT COMES OR GOES GLIDES,
     // as Settings' rows do (glide.h): what stayed slides to its new place, a
     // new one fades in at its own, one that went fades out where it was, and
-    // the panel grows or shrinks to fit with them, staying centred. A
-    // controller, a Wi-Fi network or a light gun coming or going while its
-    // panel is up. Not on a level of the pause menu, whose rows only change
-    // their words.
+    // the panel grows or shrinks to fit with them, staying centred: a
+    // controller or a Wi-Fi network coming or going while its panel is up.
+    // Not on a level of the pause menu, whose rows only change their words.
     void replace(std::vector<std::string> options, std::vector<std::string> values,
                  std::string detail);
     // STAYS UP WHEN AN ANSWER IS CHOSEN, for a window that acts on a choice
