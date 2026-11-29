@@ -72,9 +72,10 @@ after the other.
 1. **Setting the camera for this room.** Keep aiming at the target. After a
    second the console sets the gun's camera for the room, which takes a few
    seconds: the target's outer ring fills in the gun's colour, then its middle
-   becomes a check, *Camera set for this room*. A gun lying idle is left
-   alone. *Couldn't see the screen* or *Couldn't set the camera* instead: pull
-   the trigger to try again.
+   becomes a check, *Camera set for this room*. A gun that cannot see the
+   screen at all, as in a room too bright, has its camera set the same way
+   after three seconds. *Couldn't see the screen* or *Couldn't set the camera*
+   instead: pull the trigger to try again.
 2. **Check your aim.** Look down the gun's sights at the target. If the
    crosshair isn't on it, hold the D-pad left for three seconds (the target's
    ring counts the seconds), then line up your sights on the target and pull

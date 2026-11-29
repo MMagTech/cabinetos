@@ -310,7 +310,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     four seconds, the target's outer ring filling in the gun's colour, its
     crosshair kept, a little dimmed, where it was last seen meanwhile, and
     keeps the middle of those it saw the border at, for that gun and TV; a
-    gun never aimed is left alone. Then the target's middle becomes a check,
+    gun that has not seen the screen for three seconds has its camera tried
+    the same way. Then the target's middle becomes a check,
     "Camera set for this room", and step 2. Or "Couldn't see the screen", or
     "Couldn't set the camera" when the console could not reach the camera or
     it refused a setting, and "Pull the trigger to try again". Step 2 of 2,

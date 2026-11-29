@@ -400,6 +400,17 @@ float Sweep::progress(int64_t t) const {
     return (static_cast<float>(rung_) + inRung) / kRungs;
 }
 
+StepOne stepOne(int64_t waited, const lightgun::Sight& aimed, const lightgun::Sight& unseen) {
+    // A reading's time a frame or two short of the window is the gun's own
+    // pace of reporting, not a gap.
+    if (aimed.present && waited >= kAimedMs && aimed.offMs == 0 && aimed.onMs >= kAimedMs - 100)
+        return StepOne::Aimed;
+    if (unseen.present && waited >= kUnseenMs && unseen.onMs == 0 &&
+        unseen.offMs >= kUnseenMs - 100)
+        return StepOne::Unseen;
+    return StepOne::Wait;
+}
+
 Trouble trouble(const lightgun::Sight& s) {
     if (!s.present) return Trouble::None;
     if (s.flips >= 6) return Trouble::Flicker;
@@ -695,6 +706,35 @@ int test() {
                   trouble(down) == Trouble::None && trouble(gone) == Trouble::None,
               "seeing it all the while, a reload off the screen, a gun put down and no gun are "
               "not");
+
+        // CALIBRATION'S STEP 1: aimed at the screen a second, or a screen the
+        // camera has not seen for three seconds, as in the bright room of
+        // 2026-11-28 at 09:50 with the aim gone.
+        lightgun::Sight aimedSecond;
+        aimedSecond.present = true;
+        aimedSecond.onMs = 1000;
+        lightgun::Sight unseen3;
+        unseen3.present = true;
+        unseen3.offMs = 3000;
+        lightgun::Sight unseen2;
+        unseen2.present = true;
+        unseen2.offMs = 2000;
+        lightgun::Sight glimpse;
+        glimpse.present = true;
+        glimpse.onMs = 200;
+        glimpse.offMs = 2800;
+        check(stepOne(1000, aimedSecond, unseen3) == StepOne::Aimed &&
+                  stepOne(900, aimedSecond, aimedSecond) == StepOne::Wait,
+              "in calibration, a gun aimed at the screen a second has its camera set");
+        check(stepOne(3000, down, unseen3) == StepOne::Unseen,
+              "and one whose camera has not seen the screen for three seconds has it set too, "
+              "as if its trigger were pulled");
+        check(stepOne(2900, down, unseen3) == StepOne::Wait &&
+                  stepOne(3000, down, unseen2) == StepOne::Wait &&
+                  stepOne(3000, down, glimpse) == StepOne::Wait &&
+                  stepOne(5000, gone, gone) == StepOne::Wait,
+              "but not before three seconds, nor with less than three seconds of readings, nor "
+              "having seen the screen in them, nor with no gun");
     }
 
     // ---- The TV, by its EDID

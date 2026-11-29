@@ -15,8 +15,9 @@
 //
 //   1. "Setting the camera for this room": "Keep aiming at the target." The
 //      camera of a gun aimed at the screen for a second, or whose trigger is
-//      pulled while its camera cannot see the screen, is swept (guncamera.h);
-//      a gun lying idle is left alone. The target's outer ring fills in the
+//      pulled while its camera cannot see the screen, or that has not seen the
+//      screen for three seconds, as if its trigger were pulled, is swept
+//      (guncamera.h, stepOne). The target's outer ring fills in the
 //      gun's colour as it goes (the inner ring for a second gun at once), the
 //      crosshair kept, a little dimmed, where it was last seen while the
 //      exposures that cannot see the border lose the aim. Then the target's
@@ -72,9 +73,6 @@ namespace {
 
 static_assert(lightgun::kMaxGuns == 2, "App::GunCalibration holds two guns");
 
-// A gun aimed at the screen this long, its reading on it all the while, has
-// its camera set.
-constexpr int64_t kAimedMs = 1000;
 // The shot that sets Sinden's calibration can come in the same report as the
 // aim it lets go of: a shot this soon after the aim left the middle is still
 // Sinden's.
@@ -214,8 +212,8 @@ void App::followGunCalibration(float dt) {
                          n + 1);
         }
         // STEP 1, THE CAMERA: not judged while Sinden holds an aim, since the
-        // reading says nothing of it then; set for a gun aimed at the screen;
-        // one never aimed waits, with nothing said of it.
+        // reading says nothing of it then; set for a gun aimed at the screen,
+        // and for one that has not seen it for three seconds (stepOne).
         if (parked || gunCal.step != 1) {
             if (g.camera == Camera::Setting) {
                 guncamera::cancel(n);
@@ -223,10 +221,17 @@ void App::followGunCalibration(float dt) {
             }
             if (g.camera == Camera::Waiting) g.waitingSince = t;
         } else if (g.camera == Camera::Waiting) {
-            const lightgun::Sight s = lightgun::sight(n, t - kAimedMs);
-            if (t - g.waitingSince >= kAimedMs && s.offMs == 0 && s.onMs >= kAimedMs - 100) {
+            const guncamera::StepOne start =
+                guncamera::stepOne(t - g.waitingSince, lightgun::sight(n, t - guncamera::kAimedMs),
+                                   lightgun::sight(n, t - guncamera::kUnseenMs));
+            if (start == guncamera::StepOne::Aimed)
                 std::fprintf(stderr, "[guncal] gun %d aimed at the screen: setting its camera\n",
                              n + 1);
+            else if (start == guncamera::StepOne::Unseen)
+                std::fprintf(stderr, "[guncal] gun %d has not seen the screen for %lld ms: "
+                                     "setting its camera\n",
+                             n + 1, static_cast<long long>(guncamera::kUnseenMs));
+            if (start != guncamera::StepOne::Wait) {
                 g.camera = Camera::Setting;
                 guncamera::calibrate(n);
             }

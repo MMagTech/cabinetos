@@ -12,7 +12,8 @@
   target." A gun aimed at the screen for a second has its camera set, the
   target's outer ring filling in its colour (the inner ring for a second gun
   at once), its crosshair kept, a little dimmed, where it was last seen; a
-  gun never aimed is left alone; then the target's middle becomes a check,
+  gun that has not seen the screen for three seconds has its camera set as
+  if its trigger were pulled; then the target's middle becomes a check,
   "Camera set for this room". Step 2, "Check your aim": "Look down your
   sights at the target. If the crosshair isn't on it, hold the D-pad left
   for 3 seconds." The hold fills the target's ring in the gun's colour over
@@ -37,7 +38,11 @@
   crosshairs, which games never do (#575: each core's crosshair goes off,
   since the gun aims for real), and it explains the hold, on this screen
   only: rule 13's "nothing on the console explains it" still holds in a
-  game. Over any other game a gun does nothing but the pause menu's hold
+  game. A camera that cannot see the screen at all, as in the bright room of
+  2026-11-28 at 09:50, left the screen showing a target and no crosshair,
+  waiting on a trigger pull nothing asked for, so its search starts by
+  itself after three seconds; a gun put down is swept too, to no harm. Over
+  any other game a gun does nothing but the pause menu's hold
   (#575 rule 3), so the hold opens nothing there; and a hold the console
   could not take when it was made opened the screen later, out of nowhere,
   when Home appeared. The camera is not judged while Sinden holds an aim, since the
@@ -50,5 +55,6 @@
 - **Replaces:** this file's earlier forms of the same day: a shot at the
   middle, then the camera's sweep, then the gun's aim; then one screen of
   words with the camera set quietly as the player aimed. And the hold opening
-  the screen over any game and keeping a hold for later, until 2026-11-29
-  (the light guns' audit, finding 3).
+  the screen over any game and keeping a hold for later, and a gun never
+  aimed left alone, until 2026-11-29 (the light guns' audit, findings 3 and
+  6).
