@@ -171,8 +171,9 @@ std::optional<int> App::startDisplay() {
     wiiremote::start();
     // Light guns (#575): the thread that finds and reads them, and the rule
     // that an arcade light-gun game plays while a gun its emulator is handed
-    // is plugged in, and greys otherwise (rule 8): a core given a gun's
-    // device, or an emulator of its own handed the guns.
+    // is there to play with, and greys otherwise (rule 8): a core given a
+    // gun's device, or an emulator of its own handed the guns, and not while
+    // someone streams (lightgun::playable).
     lightgun::start();
     // Each gun's camera kept at the exposure it sees the border at (#575 rule
     // 12): the thread, which touches no camera until a gun game or the
@@ -183,9 +184,8 @@ std::optional<int> App::startDisplay() {
     // stops any copy a console before this one left running.
     gunaim::start();
     arcadematch::setGunReady([](const char* core) {
-        return lightgun::count() > 0 &&
-               (lightgun::takes(core, "", true, lightgun::Kind::Gun).device[0] != 0 ||
-                cab::standalone::takesGuns(core));
+        return lightgun::readyFor(core) ||
+               (lightgun::playable() && cab::standalone::takesGuns(core));
     });
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
@@ -671,8 +671,10 @@ std::optional<int> App::connectToServer(char** argv) {
             // cover IS the cover. Keeping the field filled rather than empty
             // means the drawing code never has to ask which library it is in.
             c.coverLarge = c.cover;
-            // On Recent, which shows the shelf and nothing else.
+            // On Recent, which shows the shelf and nothing else; a card
+            // with no game behind it always plays (showPlayable).
             shelf.push_back(static_cast<int>(cards.size()));
+            lib.recentAll.push_back(static_cast<int>(cards.size()));
             cards.push_back(std::move(c));
         }
     }

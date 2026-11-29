@@ -82,7 +82,9 @@ public:
     // went fades out where it was, so the rows above a change never move:
     // Shortcuts use as In-game shortcuts is switched, Dark hours as
     // Appearance is, a drive's row as the drive is plugged in or taken out,
-    // Light guns as a gun is.
+    // Light guns as a gun is. A ROW THAT GOES WITH FOCUS ON IT gives focus to
+    // the row that takes its place, or to the one above it when none follows;
+    // never to the top (the light guns' audit, finding 12).
     void setCategories(std::vector<SettingsCategory> cats);
 
     // Arriving is animated every time. Focus goes to the category list, on the
@@ -120,6 +122,9 @@ public:
 private:
     bool focusable(int cat, int row) const;
     int firstFocusable(int cat) const;
+    // The row at `row` or the nearest after it that can take focus, else the
+    // nearest before it; -1 when none can.
+    int nearestFocusable(int cat, int row) const;
     void retargetFocus();
     void stopGlide();
 

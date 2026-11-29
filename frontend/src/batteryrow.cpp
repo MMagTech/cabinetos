@@ -27,18 +27,20 @@ using namespace design;   // NOLINT: the design system's names (design.h, motion
 // no battery. A gun comes and goes as a pad does, in the same slots
 // (MMagTech, 2026-11-28): G1 then G2, left to right, numbered as the
 // pads are (lightgun.h), so a lone gun is G1 but in a game whose gun 1
-// has gone. While someone streams the Remotes and the guns leave the
-// row with the console's own pads.
+// has gone, a gun back within a drop's three seconds never away
+// (lightgun::seated), so a drop never blinks its mark. While someone
+// streams the Remotes and the guns leave the row with the console's
+// own pads.
 float App::settleBatteryRow(float sc, float dt) {
     std::vector<BatteryEntry> row;
     if (!players::streaming()) {
-        const unsigned guns = lightgun::plugged();
+        const unsigned guns = lightgun::seated();
         for (int n = 0; n < lightgun::kMaxGuns; ++n) {
             if (!((guns >> n) & 1u)) continue;
             // Kept by the gun, its USB port, as a pad's slot is by the pad,
             // so a swap slides the two to their places; by its number only
             // for a capture's made-up guns, which have no port.
-            const std::string port = lightgun::where(n).port;
+            const std::string port = lightgun::seatPort(n);
             row.push_back({"gun:" + (port.empty() ? std::to_string(n + 1) : port),
                            "G" + std::to_string(n + 1), {}});
         }

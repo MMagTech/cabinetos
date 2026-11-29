@@ -116,6 +116,29 @@ void start();
 int count();
 unsigned plugged();
 
+// WHETHER A GUN IS THERE TO PLAY WITH (#575 rule 8): which games play and
+// which say "Needs a light gun" (readyFor), and everything that shows them
+// follows it (App::followGunsOnScreen, App::followGunsOnDetail). A gun plugged
+// in is there, and so is one gone for less than a drop's three seconds, still
+// in its seat (lightgun.cpp, Numbering), so a gun dropping off USB for a
+// moment never takes a game off a list and puts it back. NONE WHILE SOMEONE
+// STREAMS (Remote Play, #286): the guns are by the TV and the person
+// streaming is not, as for a Wii Remote (catalog.cpp).
+bool playable();
+// THE GUNS IN THEIR SEATS: bit n for gun n + 1 plugged in, or gone for less
+// than a drop's three seconds, as plugged() but for the drop. Settings'
+// Light guns row and its panel count and list these, so a gun that drops off
+// USB for a moment moves nothing there (App::gunsPanelRows).
+unsigned seated();
+// GUN `n`'S USB PORT while it is in its seat (seated), a drop's three seconds
+// included, when where() has none; empty for a gun not seated, or a capture's
+// made-up one. The top bar keeps each gun's mark by it (batteryrow.cpp).
+std::string seatPort(int n);
+// Whether a light-gun game on `core` plays now: a gun is there (playable)
+// and the console puts one in for `core` (takes). arcadematch asks it of
+// every gun game, with an emulator of its own's (startup.cpp, setGunReady).
+bool readyFor(const char* core);
+
 // GUN 1 AND GUN 2 SWAP NUMBERS (#575 rule 11), as the Light guns panel asks:
 // each takes the other number, and it holds while both stay plugged in, as
 // a pad's swap does. Allowed while both guns are plugged in; refused in a
@@ -342,8 +365,20 @@ int64_t clockMs();
 // the calibration screen (gunaim.h).
 constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
-// gun, in the menus or in a game; `*n` is which.
+// gun where the hold opens the calibration screen (calibrateHere); `*n` is
+// which.
 bool takeCalibrateHold(int* n);
+// WHERE THE HOLD OPENS THE SCREEN (rules 3 and 13): in the menus and in a
+// light-gun game, never in any other game, where a gun does nothing but the
+// pause menu's hold. `inGame` is any game running, the pause menu over it
+// included; `gunGame`, a light-gun game having the screen, a core's or an
+// emulator of its own's (App::gunGameHasScreen).
+bool calibrateHere(bool inGame, bool gunGame);
+// Told once a frame (App::followGunsInGame), false until then. A hold made
+// while it is false, in another game or while first run or the server wait
+// has the screen, is dropped as it is made, and one not yet taken goes as it
+// turns false: never kept for later.
+void setCalibrateHere(bool here);
 // How long gun `n`'s D-pad has been held left now, 0 while it is not: the
 // calibration screen counts the hold up to kCalibrateHoldMs.
 int64_t leftHeldMs(int n);

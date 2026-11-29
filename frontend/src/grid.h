@@ -38,6 +38,13 @@ public:
     // from under the slot the person is focused on.
     void append(const std::vector<int>& more, const std::vector<design::Card>& all);
 
+    // THE SAME GAMES IN ANOTHER ORDER, as a game stops or starts being greyed
+    // under it (gridOrder; the light guns coming or going, App::followGunsOnScreen):
+    // focus stays on the game it was on, wherever that has gone, and the
+    // scroll follows it there as a press would move it. A game no longer in
+    // the list leaves focus on the place it had.
+    void reorder(std::vector<int> cards, const std::vector<design::Card>& all);
+
     // Whether more is still coming, so the heading can say so rather than
     // showing a count that is about to change.
     void setLoadingMore(bool on) { loadingMore_ = on; }
@@ -76,6 +83,8 @@ private:
     float coverWidth() const;
 
     int letterOf(int slot) const;
+    // The letter index, from cards_ (open, reorder).
+    void indexLetters(const std::vector<design::Card>& all);
     // The letter index, drawn on its own: it is not part of the heading and
     // must not go when the heading scrolls away (see drawGlass).
     void drawIndex(Ctx& c);

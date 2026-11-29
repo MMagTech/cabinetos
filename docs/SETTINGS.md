@@ -187,11 +187,18 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   move as it comes and goes, measured on 4K captures; the rows under it
   glide down one or back up, as every row that comes or goes does (above),
   and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
+  A gun back within 3 seconds, a USB drop, is still counted, so a drop moves
+  nothing; a gun unplugged takes the row away after them, and focus on it
+  passes to the row that takes its place, or to the one above it when none
+  follows, never to the top: a drop took the row from under the focus,
+  which stayed on the row that took its place as the gun came back (the
+  light guns' audit, finding 12, 2026-11-29). **Built; not judged on the TV.**
   - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
     "Player 2"**, gun 1 first, then Recoil and Calibrate
     (below): the rows showing a value on the right together, the one that
     opens a screen last (MMagTech on the TV, 2026-11-28). It follows the guns while it is open, focus staying on
-    its gun, and closes when the last one is unplugged, as its row goes.
+    its gun, a drop's 3 seconds changing nothing, and closes when the last
+    one is unplugged, as its row goes.
   - **The guns are numbered as the pads are**, by the same rules above
     (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the
     order they came, so a lone gun is player 1; during a game a gun that
@@ -257,7 +264,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     no battery. They come and go as the pads do (MMagTech, 2026-11-28): a
     gun plugged in fades in where it goes while the others slide aside,
     one unplugged fades out, then the rest close up, a gun's number closing
-    up with them as a pad's does. Offline and the
+    up with them as a pad's does. A gun back within 3 seconds, a USB drop,
+    was never away, so its mark stays through a drop (the light guns'
+    audit, 2026-11-29). Offline and the
     download ring, left of the row, move left past a gun as they do past a
     pad. While someone streams the guns leave the row, as the Wii Remotes
     do.
@@ -322,7 +331,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     four seconds, the target's outer ring filling in the gun's colour, its
     crosshair kept, a little dimmed, where it was last seen meanwhile, and
     keeps the middle of those it saw the border at, for that gun and TV; a
-    gun never aimed is left alone. Then the target's middle becomes a check,
+    gun that has not seen the screen for three seconds has its camera tried
+    the same way. Then the target's middle becomes a check,
     "Camera set for this room", and step 2. Or "Couldn't see the screen", or
     "Couldn't set the camera" when the console could not reach the camera or
     it refused a setting, and "Pull the trigger to try again". Step 2 of 2,
@@ -335,10 +345,11 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     for half a second, then the screen fades out as the pause menu does. The
     pump or B leaves. A gun's D-pad held left three seconds, Sinden's own
     calibration, opens the same screen at step 2 in the menus and over a
-    game, which it pauses, with no step 1 after it: the camera is kept and
-    followed in play. In a light-gun game, where Sinden's software runs, the
-    hold also puts it in calibration; anywhere else Sinden's software starts
-    as the screen opens, so the hold is made again there. In a game nothing
+    light-gun game, a core's or an emulator of its own's, which it pauses,
+    never over any other game, with no step 1 after it: the camera is kept
+    and followed in play. In a light-gun game, where Sinden's software runs,
+    the hold also puts it in calibration; in the menus Sinden's software
+    starts as the screen opens, so the hold is made again there. In a game nothing
     says so; this screen and the wiki do
     (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by

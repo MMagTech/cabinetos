@@ -74,6 +74,9 @@ struct Card {
     // nor a GameCube pad (wii::padDevice). Its line says "Needs a Wii Remote"
     // while no Remote is on.
     bool needsRemote = false;
+    // A LIGHT-GUN GAME (#575, catalog::Coverage::lightGun), playable now or
+    // not: never on the list a LinkUp friend is invited with.
+    bool lightGun = false;
     // RomM's platform id, and RomM's tags joined for the heading
     // (romm_types.h, `tagLabel`); empty for a game RomM read no tags for.
     int platformId = 0;

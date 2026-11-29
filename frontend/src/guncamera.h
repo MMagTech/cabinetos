@@ -112,6 +112,22 @@ private:
 enum class Trouble { None, Flicker, Blind };
 constexpr int64_t kTroubleMs = 2000;
 Trouble trouble(const lightgun::Sight& lastTwoSeconds);
+// CALIBRATION'S STEP 1 (guncalibration.cpp): when the sweep of a gun whose
+// camera waits there starts by itself, `waited` ms after it began waiting.
+//   Aimed: its reading on the screen all of the last kAimedMs, the player
+//     keeping it on the target.
+//   Unseen: its reading never on the screen all of the last kUnseenMs: the
+//     camera cannot see the border at all, as in a room too bright, and the
+//     sweep starts as if its trigger were pulled at a screen it cannot see,
+//     so "Couldn't see the screen" comes by itself if none of the exposures
+//     sees it. A gun put down reads at the edge too, and its sweep does no
+//     harm.
+enum class StepOne { Wait, Aimed, Unseen };
+constexpr int64_t kAimedMs = 1000;
+constexpr int64_t kUnseenMs = 3000;
+StepOne stepOne(int64_t waited, const lightgun::Sight& lastAimedMs,
+                const lightgun::Sight& lastUnseenMs);
+
 // After a sweep in a game, the next waits this long, whatever it found.
 constexpr int64_t kSweepAgainMs = 30000;
 // And none starts before the border has been up this long: time to pick the

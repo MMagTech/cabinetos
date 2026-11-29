@@ -99,7 +99,7 @@ void App::buildSettings() {
         std::vector<Row> rows;
         const std::vector<players::Pad> pads = players::connected();
         settingsPadsSeen = players::generation();
-        settingsGunsSeen = lightgun::plugged();
+        settingsGunsSeen = lightgun::seated();
         rows.push_back({K::Action, SetPads, "Controllers", "",
                         pads.empty() ? "None" : std::to_string(pads.size()) + " connected"});
         // REAL WII REMOTES (#200, PROJECT.md question 35): pair one once,
@@ -115,12 +115,16 @@ void App::buildSettings() {
         // LIGHT GUNS (#575 rules 2 and 11, MMagTech 2026-11-28): ONE ROW,
         // under Wii Remotes and working as it does, opening a panel of its
         // own: each gun plugged in with its player, Recoil
-        // and Calibrate (gunpanel.cpp). Only while a gun is plugged
-        // in, since nothing in it means anything without one; the count is
-        // the guns, the gun rows the panel lists. The rows above it never
-        // move as it comes and goes (frame.cpp rebuilds the rows then), and
-        // a row below it keeps focus as it moves down or up
-        // (SettingsScreen::setCategories).
+        // and Calibrate (gunpanel.cpp). Only while a gun is in its seat
+        // (lightgun::seated), since nothing in it means anything without
+        // one; the count is the guns, the gun rows the panel lists. A gun
+        // back within a drop's three seconds was never away, so a drop moves
+        // nothing here; a gun unplugged takes the row away after them. The
+        // rows above it never move as it comes and goes (frame.cpp rebuilds
+        // the rows then), a row below it keeps focus as it moves down or up,
+        // and focus on the row itself as it goes passes to the row that
+        // takes its place (SettingsScreen::setCategories), never to the top
+        // (the gun audit's finding 12).
         if (settingsGunsSeen != 0)
             rows.push_back({K::Action, SetLightGuns, "Light guns", "",
                             std::to_string(std::popcount(settingsGunsSeen)) + " connected"});

@@ -29,7 +29,8 @@ instead. A gun never takes a controller's place, so a gun and a controller can
 both be player 1.
 
 The top bar shows **G1** and **G2** for the guns plugged in, beside the
-controllers' **P1** and **P2**.
+controllers' **P1** and **P2**. A gun that drops out for a moment keeps its
+mark.
 
 **If your second gun does not aim at all,** plug the two into ports on
 different USB controllers, for example one on the front of the PC and one on
@@ -37,7 +38,12 @@ the back. Some PCs' USB controllers refuse a second Sinden camera, because
 each camera asks for more USB room than it uses.
 
 **A gun that drops out** for a moment comes back by itself within a few
-seconds, as the same player, and the game carries on meanwhile. On some PCs,
+seconds, as the same player, and the game carries on meanwhile.
+
+The gun games show up in Recent, Favorites, Search and their grid as soon as
+a gun is plugged in, on whatever screen you are, and grey out or leave Home
+again a few seconds after the last gun is unplugged. What you have selected
+stays selected. On some PCs,
 plugging in one gun knocks the other off for a moment in the same way.
 
 ## The buttons
@@ -57,8 +63,7 @@ plugging in one gun knocks the other off for a moment in the same way.
   the game's picture and pull the trigger: off the TV, or at the dark bars
   beside the picture.
 - **In any other game** the gun does nothing but open the pause menu with the
-  rear right button and, in most games, calibration with the D-pad held left,
-  as in the menus. The pause menu answers it as it does a pad: the D-pad
+  rear right button. The pause menu answers it as it does a pad: the D-pad
   moves, the trigger selects, the pump goes back.
 - **In an NES or Master System gun game** the gun is the Zapper or the Light
   Phaser, which have only a trigger, so the pump is player 1's controller's
@@ -110,11 +115,11 @@ plugging in one gun knocks the other off for a moment in the same way.
 ## Calibrating
 
 Open Settings, Controllers, **Light guns**, **Calibrate**, or hold a gun's
-**D-pad left for three seconds**: in the menus, or in any game, which pauses
+**D-pad left for three seconds**: in the menus, or in a light-gun game, which pauses
 under the same screen. Nothing in a game says so; the hold is the way in. In
 a light-gun game the hold also starts re-aiming the gun (step 2 below);
-anywhere else it only opens the screen, at step 2, so hold it again there to
-re-aim.
+in the menus it only opens the screen, at step 2, so hold it again there to
+re-aim. In any other game the hold does nothing.
 
 The screen shows a target in the middle and, a few seconds after it opens,
 a crosshair for each gun plugged in, in that gun's own colour, where it
@@ -123,9 +128,10 @@ points. It has two steps, one after the other.
 1. **Setting the camera for this room.** Keep aiming at the target. After a
    second the console sets the gun's camera for the room, which takes a few
    seconds: the target's outer ring fills in the gun's colour, then its middle
-   becomes a check, *Camera set for this room*. A gun lying idle is left
-   alone. *Couldn't see the screen* or *Couldn't set the camera* instead: pull
-   the trigger to try again.
+   becomes a check, *Camera set for this room*. A gun that cannot see the
+   screen at all, as in a room too bright, has its camera set the same way
+   after three seconds. *Couldn't see the screen* or *Couldn't set the camera*
+   instead: pull the trigger to try again.
 2. **Check your aim.** Look down the gun's sights at the target. If the
    crosshair isn't on it, hold the D-pad left for three seconds (the target's
    ring counts the seconds), then line up your sights on the target and pull
@@ -159,7 +165,9 @@ and Flycast (Naomi and Atomiswave) play, such as Operation Wolf, Point Blank
 and The House of the Dead 2, and Model 2's, Model 3's, Chihiro's, Lindbergh's
 and Windows Arcade's, such as Virtua Cop, The Lost World, The House of the
 Dead III and 4, take a gun, each gun its player's. They start while a gun is
-plugged in; without one they are greyed, *Needs a light gun*. Gun games
+plugged in; without one they are greyed, *Needs a light gun*, and so they are while a
+device streams with [Remote Play](remote-play.md), since the guns are by the
+TV. Gun games
 other arcade emulators play stay greyed, with a gun or without. See
 [Arcade](arcade.md).
 

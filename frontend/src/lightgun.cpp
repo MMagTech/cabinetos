@@ -5,6 +5,7 @@
 #include "libretro.h"
 #include "players.h"
 #include "prefs.h"
+#include "settings.h"
 #include "storage.h"
 
 #include <SDL3/SDL.h>
@@ -188,6 +189,32 @@ struct Numbering {
     }
 };
 
+// THE GUNS IN THEIR SEATS (seated, playable), as of `t`: bit n for gun n + 1
+// plugged in, or gone for less than a drop's kDropMs and still in its seat.
+// Called with gLock held.
+template <typename Devices>
+unsigned seatedBits(const Devices& devices, const Numbering& numbers, int64_t t) {
+    unsigned bits = 0;
+    for (const auto& d : devices)
+        if (d.slot >= 0 && d.slot < kMaxGuns && d.aimFd >= 0) bits |= 1u << d.slot;
+    for (const Numbering::Away& a : numbers.away)
+        if (const int p = numbers.seats.playerOf(a.id); t - a.since < kDropMs && p >= 0 && p < kMaxGuns)
+            bits |= 1u << p;
+    return bits;
+}
+
+// GUN `n`'S PORT IN ITS SEAT (seatPort), as of `t`: plugged in, or gone for
+// less than a drop's kDropMs and still seated; empty otherwise. Called with
+// gLock held.
+template <typename Devices>
+std::string seatPortOf(const Devices& devices, const Numbering& numbers, int n, int64_t t) {
+    for (const auto& d : devices)
+        if (d.slot == n && d.aimFd >= 0) return d.port;
+    for (const Numbering::Away& a : numbers.away)
+        if (t - a.since < kDropMs && numbers.seats.playerOf(a.id) == n) return a.port;
+    return {};
+}
+
 // IN THE MENUS a gun is a small controller (#575 rule 4 and rule 10): the
 // trigger selects, the pump goes back, the rear left button is Start and the
 // D-pad moves. The front right and rear right buttons do nothing there.
@@ -326,7 +353,9 @@ std::atomic<bool> gPauseHold{false};
 std::atomic<bool> gPressInGame{false};
 std::atomic<Follower> gFollower{nullptr};
 // The gun whose D-pad was held left long enough, not yet taken; -1 for none.
+// Kept only while the screen takes it (setCalibrateHere).
 std::atomic<int> gCalibrateHold{-1};
+std::atomic<bool> gCalibrateHere{false};
 // The guns a capture says are in (pretendForCapture); 0 for the real ones.
 std::atomic<unsigned> gPretend{0};
 std::once_flag gStarted;
@@ -586,6 +615,20 @@ bool heldLeft(Device& d, int64_t t) {
     return true;
 }
 
+// A hold on gun `slot`, kept for takeCalibrateHold where the screen takes it,
+// and dropped anywhere else.
+void tellCalibrateHold(int slot) {
+    if (gCalibrateHere) {
+        gCalibrateHold = slot;
+        std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d\n",
+                     static_cast<long long>(kCalibrateHoldMs), slot + 1);
+    } else {
+        std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d: dropped, no "
+                             "calibration here\n",
+                     static_cast<long long>(kCalibrateHoldMs), slot + 1);
+    }
+}
+
 // A node that dropped events (SYN_DROPPED) is read whole again.
 void resync(Device& d, int fd) {
     unsigned char keys[KEY_MAX / 8 + 1] = {};
@@ -716,11 +759,7 @@ void run() {
                 gPauseHold = true;
                 std::fprintf(stderr, "[lightgun] rear right held on gun %d\n", d.slot + 1);
             }
-            if (heldLeft(d, t)) {
-                gCalibrateHold = d.slot;
-                std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d\n",
-                             static_cast<long long>(kCalibrateHoldMs), d.slot + 1);
-            }
+            if (heldLeft(d, t)) tellCalibrateHold(d.slot);
             tellMenus(d);
         }
         follow(t);
@@ -815,6 +854,23 @@ int gunOf(uint32_t padId) {
     return padId >= kGunId && padId < kGunId + kMaxGuns ? static_cast<int>(padId - kGunId) : -1;
 }
 
+unsigned seated() {
+    if (const unsigned p = gPretend) return p;
+    std::lock_guard<std::mutex> lk(gLock);
+    return seatedBits(gDevices, gNumbers, nowMs());
+}
+
+bool playable() { return !players::streaming() && seated() != 0; }
+
+std::string seatPort(int n) {
+    std::lock_guard<std::mutex> lk(gLock);
+    return seatPortOf(gDevices, gNumbers, n, nowMs());
+}
+
+bool readyFor(const char* core) {
+    return core && playable() && takes(core, "", true, Kind::Gun).device[0] != 0;
+}
+
 void pretendForCapture(unsigned plugged) { gPretend = plugged & ((1u << kMaxGuns) - 1); }
 
 int64_t clockMs() { return nowMs(); }
@@ -835,6 +891,13 @@ bool takeCalibrateHold(int* n) {
     if (g < 0) return false;
     *n = g;
     return true;
+}
+
+bool calibrateHere(bool inGame, bool gunGame) { return !inGame || gunGame; }
+
+void setCalibrateHere(bool here) {
+    gCalibrateHere = here;
+    if (!here) gCalibrateHold = -1;
 }
 
 bool parked(int n) {
@@ -1209,6 +1272,34 @@ int test() {
         };
         auto gunOf = [](const Numbering& g, uint32_t id) { return g.seats.playerOf(id); };
         {
+            // THERE TO PLAY WITH through a drop, and gone after it.
+            struct Plugged {
+                int slot, aimFd;
+                std::string port;
+            };
+            Numbering g;
+            const uint32_t a = in(g, "A");
+            in(g, "B");
+            const std::vector<Plugged> both = {{0, 7, "A"}, {1, 9, "B"}}, two = {{1, 9, "B"}}, none;
+            const bool plugged = seatedBits(both, g, t0) == 3u;
+            g.gone(a, "A", t0);
+            const bool dropping = seatedBits(two, g, t0 + kDropMs - 1) == 3u;
+            const bool ports = seatPortOf(both, g, 0, t0) == "A" &&
+                               seatPortOf(two, g, 0, t0 + kDropMs - 1) == "A" &&
+                               seatPortOf(two, g, 1, t0 + kDropMs - 1) == "B" &&
+                               seatPortOf(two, g, 0, t0 + kDropMs).empty();
+            const bool after = seatedBits(two, g, t0 + kDropMs) == 2u;
+            const bool alone = seatedBits(none, g, t0 + kDropMs - 1) == 1u;
+            g.settle(t0 + kDropMs, false);
+            const bool settled = seatedBits(none, g, t0 + kDropMs) == 0u;
+            const bool aimless = seatedBits(std::vector<Plugged>{{0, -1, "A"}}, Numbering{}, t0) == 0u;
+            check(plugged && dropping && after && alone && settled && aimless,
+                  "a gun is in its seat, and there to play with, while plugged in and for a "
+                  "drop's three seconds after it goes, so a drop never takes a gun game off a "
+                  "list nor a gun off Settings; not after, nor with no aim");
+            check(ports, "and its port with it, so the top bar keeps its mark through a drop");
+        }
+        {
             Numbering g;
             const uint32_t a = in(g, "A"), b = in(g, "B");
             check(gunOf(g, a) == 0 && gunOf(g, b) == 1,
@@ -1413,6 +1504,28 @@ int test() {
         check(!early && on && !again && !tap && !after,
               "the D-pad held left three seconds is told once per hold, and a shorter press "
               "never");
+        check(calibrateHere(false, false) && calibrateHere(true, true) &&
+                  !calibrateHere(true, false),
+              "the hold opens calibration in the menus and in a light-gun game, never in any "
+              "other game");
+        int n = -1;
+        takeCalibrateHold(&n);
+        tellCalibrateHold(0);
+        const bool beforeTold = takeCalibrateHold(&n);
+        setCalibrateHere(true);
+        tellCalibrateHold(1);
+        const bool taken = takeCalibrateHold(&n) && n == 1;
+        const bool once = !takeCalibrateHold(&n);
+        tellCalibrateHold(0);
+        setCalibrateHere(false);
+        const bool kept = takeCalibrateHold(&n);
+        setCalibrateHere(true);
+        const bool stillGone = !takeCalibrateHold(&n);
+        setCalibrateHere(false);
+        check(!beforeTold && taken && once && !kept && stillGone,
+              "a hold made before the frame loop says where it opens (first run, the server "
+              "wait) or where it does not is dropped, never kept for later; one made where it "
+              "opens is taken once, and goes if not taken before it stops opening there");
         input_event pull{};
         pull.type = EV_KEY;
         pull.code = BTN_LEFT;
@@ -1738,6 +1851,39 @@ int test() {
         }
     }
 
+    // ---- Settings, Controllers' Light guns row going with focus on it (the
+    // light guns' audit, finding 12): focus to the row that takes its place,
+    // or the one above it when none follows; never to the top.
+    {
+        using Kind = screens::SettingsRow::Kind;
+        auto controllers = [](bool guns, bool after) {
+            screens::SettingsCategory c;
+            c.name = "Controllers";
+            c.rows = {{Kind::Action, 1, "Controllers", "", ""}, {Kind::Action, 2, "Wii Remotes", "", ""}};
+            if (guns) c.rows.push_back({Kind::Action, 3, "Light guns", "", "1 connected"});
+            if (after) c.rows.push_back({Kind::Action, 4, "Rumble", "", "On"});
+            return std::vector<screens::SettingsCategory>{c};
+        };
+        auto focused = [](screens::SettingsScreen& s) { return s.key(screens::Nav::Activate).value; };
+        screens::SettingsScreen s;
+        s.setCategories(controllers(true, true));
+        s.focusSetting(3, true);
+        const bool onRow = focused(s) == 3;
+        s.setCategories(controllers(false, true));
+        const bool toBelow = focused(s) == 4;
+        s.setCategories(controllers(true, true));
+        const bool stays = focused(s) == 4;
+        screens::SettingsScreen last;
+        last.setCategories(controllers(true, false));
+        last.focusSetting(3, true);
+        last.setCategories(controllers(false, false));
+        const bool toAbove = focused(last) == 2;
+        check(onRow && toBelow && stays && toAbove,
+              "Settings' Light guns row going with focus on it gives focus to the row that takes "
+              "its place, or the one above when none follows, never the top; and the row coming "
+              "back leaves focus where it is");
+    }
+
     // ---- Which emulators get a gun
     {
         const Kind G = Kind::Gun;
@@ -1903,6 +2049,27 @@ int test() {
 
     // ---- Which home games take a gun (lightgun_games.h)
     failures += gamesTest();
+    {
+        // The guns the tests above unplugged are not away for a drop's three
+        // seconds here.
+        {
+            std::lock_guard<std::mutex> lk(gLock);
+            gNumbers = Numbering{};
+        }
+        const bool none = !playable() && !readyFor("fbneo_libretro");
+        pretendForCapture(1);
+        const bool in = playable() && readyFor("fbneo_libretro") && !readyFor("mupen64plus_next") &&
+                        !readyFor(nullptr);
+        players::setStreaming(true);
+        const bool streamed = !playable() && !readyFor("fbneo_libretro");
+        players::setStreaming(false);
+        const bool back = playable() && readyFor("fbneo_libretro");
+        pretendForCapture(0);
+        check(none && in && streamed && back,
+              "a light-gun game plays while a gun is in, on an emulator handed one, and not "
+              "while someone streams (Remote Play), as a Wii Remote game: the guns are by the "
+              "TV");
+    }
     check(isGun(kGunId) && isGun(kGunId + 1) && !isGun(kGunId + 2) && !isGun(1) &&
               !isGun(0x57494900) && gunOf(kGunId) == 0 && gunOf(kGunId + 1) == 1 &&
               gunOf(kGunId + 2) == -1 && gunOf(1) == -1,

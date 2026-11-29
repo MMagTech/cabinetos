@@ -14,7 +14,7 @@ one you install, so you only ever install the newest.
   first gun plugged in player 1, with a white border around the screen for
   the gun to aim by and the picture flat, even in CRT geom or CRT lottes, so
   shots land where you aim. Without a gun they stay greyed, *Needs a light
-  gun*. Sinden's software is already on the console, running only in
+  gun*, as they do while a device streams with Remote Play. Sinden's software is already on the console, running only in
   light-gun games and on the calibration screen, and each gun sets its own
   camera for your room and TV, and again by itself as the light changes. The
   trigger shoots, the pump is the second button, the front right the third
@@ -22,8 +22,9 @@ one you install, so you only ever install the newest.
   game's own settings as Start held on a controller does; a tap of the rear
   right puts in a coin, and holding it a second opens the pause menu, in any
   game. Hold the D-pad left three seconds to calibrate a gun: in a light-gun
-  game the game pauses and the gun re-aims; anywhere else calibration opens,
-  where you hold it again. In the menus the D-pad moves, the trigger selects
+  game the game pauses and the gun re-aims; in the menus calibration opens,
+  where you hold it again; in any other game the hold does nothing. In the
+  menus the D-pad moves, the trigger selects
   and the pump goes back. While a gun is in, Settings, Controllers has a
   **Light guns** row: each gun with its player, where **Make player N**
   swaps the two, **Calibrate** and **Recoil**, off to start. The top bar

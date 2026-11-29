@@ -671,9 +671,9 @@ struct App {
     bool manualShown = false;
     std::string detailManualPath;
     std::string detailManualTitle;
-    // The light guns plugged in (lightgun::plugged) when the open page last
-    // asked whether its game plays (followGunsOnDetail).
-    unsigned detailGunsSeen = 0;
+    // Whether a light gun was there to play with (lightgun::playable) when the
+    // open page last asked whether its game plays (followGunsOnDetail).
+    bool detailGunsSeen = false;
     screens::SearchScreen searchScreen;
     screens::AccountScreen accountScreen;
     screens::QrLinkScreen addAccountScreen;
@@ -815,10 +815,17 @@ struct App {
         std::string query;
         std::vector<romm::Game> found;
         int total = 0;
+        // The drive's, offline: in title order, and counted as shown.
+        bool fromDrive = false;
     };
     cab::Job<SearchAnswer> searchJob;
     void runSearch(const std::string& q);
     void showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& err);
+    // THE ANSWER THE RESULTS SHOW, every game in it, those this console cannot
+    // start included, so the results can be shown again as what plays here
+    // changes (followGunsOnScreen): `again` keeps focus on its game.
+    SearchAnswer searchShown;
+    void showSearchResults(bool again);
 
     // THE TILE COVERS, FETCHED BEHIND HOME RATHER THAN BEFORE IT.
     //
@@ -1748,9 +1755,9 @@ struct App {
     // The paired Wii Remotes as the Wii Remotes panel last listed them.
     std::vector<wiiremote::Paired> wiiRowsShown;
     // The controllers the Controllers rows were built from, to rebuild them
-    // when one connects or goes (players::generation), and the light guns
-    // plugged in (lightgun::plugged): the Light guns row shows only while
-    // one is, and counts them.
+    // when one connects or goes (players::generation), and the light guns in
+    // their seats (lightgun::seated): the Light guns row shows only while
+    // one is, a drop's three seconds included, and counts them.
     int settingsPadsSeen = -1;
     unsigned settingsGunsSeen = 0;
     // The pad last pressed in Settings, whose row has the dot. Kept as the
@@ -2792,6 +2799,10 @@ struct App {
     void takeLibraryRead(LibraryRead read);
     void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
+    void followGunsOnScreen();
+    // Whether a light gun was there to play with (lightgun::playable) when
+    // Home's rows, the grid and Search last followed the guns.
+    bool listsGunsSeen = false;
     // notice.cpp
     void drawNotice(float sc);
     // idle.cpp

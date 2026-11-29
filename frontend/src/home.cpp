@@ -41,12 +41,10 @@ void App::playedJustNow(int romId, const playtime::Session& played) {
     if (it == lib.byRomId.end() || !catalog::playable(lib.games[it->second])) return;
     const int idx = it->second;
     lib.playedHere[romId] = {played.endMs / 1000, played.playedMs >= playtime::kShortestMs};
-    shelf.erase(std::remove(shelf.begin(), shelf.end(), idx), shelf.end());
-    shelf.insert(shelf.begin(), idx);
-    if (shelf.size() > kRecentGames) shelf.resize(kRecentGames);
+    std::erase(lib.recentAll, idx);
+    lib.recentAll.insert(lib.recentAll.begin(), idx);
+    showPlayable(lib);
     shelfGlide[RowRecent].stop();
-    heroIndex = idx;
-    heroPlatform = lib.games[idx].platformName;
 }
 
 // A HOME WITH NOTHING ON IT: a new account that has played nothing and
