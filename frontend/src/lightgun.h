@@ -211,8 +211,19 @@ int64_t clockMs();
 // gun's keys, so the screen opens whether or not Sinden's software saw it.
 constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
-// gun, in the menus or in a game; `*n` is which.
+// gun where the hold opens the calibration screen (calibrateHere); `*n` is
+// which.
 bool takeCalibrateHold(int* n);
+// WHERE THE HOLD OPENS THE SCREEN (rules 3 and 13): in the menus and in a
+// light-gun game, never in any other game, where a gun does nothing but the
+// pause menu's hold. `inGame` is any game running, the pause menu over it
+// included; `gunGame`, a light-gun game on a core that takes a gun.
+bool calibrateHere(bool inGame, bool gunGame);
+// Told once a frame (App::followGunsInGame), false until then. A hold made
+// while it is false, in another game or while first run or the server wait
+// has the screen, is dropped as it is made, and one not yet taken goes as it
+// turns false: never kept for later.
+void setCalibrateHere(bool here);
 // How long gun `n`'s D-pad has been held left now, 0 while it is not: the
 // calibration screen counts the hold up to kCalibrateHoldMs.
 int64_t leftHeldMs(int n);

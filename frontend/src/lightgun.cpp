@@ -318,7 +318,9 @@ std::atomic<bool> gInGame{false};
 std::atomic<bool> gPauseHold{false};
 std::atomic<bool> gPressInGame{false};
 // The gun whose D-pad was held left long enough, not yet taken; -1 for none.
+// Kept only while the screen takes it (setCalibrateHere).
 std::atomic<int> gCalibrateHold{-1};
+std::atomic<bool> gCalibrateHere{false};
 // The guns a capture says are in (pretendForCapture); 0 for the real ones.
 std::atomic<unsigned> gPretend{0};
 std::once_flag gStarted;
@@ -578,6 +580,20 @@ bool heldLeft(Device& d, int64_t t) {
     return true;
 }
 
+// A hold on gun `slot`, kept for takeCalibrateHold where the screen takes it,
+// and dropped anywhere else.
+void tellCalibrateHold(int slot) {
+    if (gCalibrateHere) {
+        gCalibrateHold = slot;
+        std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d\n",
+                     static_cast<long long>(kCalibrateHoldMs), slot + 1);
+    } else {
+        std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d: dropped, no "
+                             "calibration here\n",
+                     static_cast<long long>(kCalibrateHoldMs), slot + 1);
+    }
+}
+
 // A node that dropped events (SYN_DROPPED) is read whole again.
 void resync(Device& d, int fd) {
     unsigned char keys[KEY_MAX / 8 + 1] = {};
@@ -672,11 +688,7 @@ void run() {
                 gPauseHold = true;
                 std::fprintf(stderr, "[lightgun] rear right held on gun %d\n", d.slot + 1);
             }
-            if (heldLeft(d, t)) {
-                gCalibrateHold = d.slot;
-                std::fprintf(stderr, "[lightgun] D-pad held left %lld ms on gun %d\n",
-                             static_cast<long long>(kCalibrateHoldMs), d.slot + 1);
-            }
+            if (heldLeft(d, t)) tellCalibrateHold(d.slot);
             tellMenus(d);
         }
     }
@@ -806,6 +818,13 @@ bool takeCalibrateHold(int* n) {
     if (g < 0) return false;
     *n = g;
     return true;
+}
+
+bool calibrateHere(bool inGame, bool gunGame) { return !inGame || gunGame; }
+
+void setCalibrateHere(bool here) {
+    gCalibrateHere = here;
+    if (!here) gCalibrateHold = -1;
 }
 
 bool parked(int n) {
@@ -1126,6 +1145,28 @@ int test() {
         check(!early && on && !again && !tap && !after,
               "the D-pad held left three seconds is told once per hold, and a shorter press "
               "never");
+        check(calibrateHere(false, false) && calibrateHere(true, true) &&
+                  !calibrateHere(true, false),
+              "the hold opens calibration in the menus and in a light-gun game, never in any "
+              "other game");
+        int n = -1;
+        takeCalibrateHold(&n);
+        tellCalibrateHold(0);
+        const bool beforeTold = takeCalibrateHold(&n);
+        setCalibrateHere(true);
+        tellCalibrateHold(1);
+        const bool taken = takeCalibrateHold(&n) && n == 1;
+        const bool once = !takeCalibrateHold(&n);
+        tellCalibrateHold(0);
+        setCalibrateHere(false);
+        const bool kept = takeCalibrateHold(&n);
+        setCalibrateHere(true);
+        const bool stillGone = !takeCalibrateHold(&n);
+        setCalibrateHere(false);
+        check(!beforeTold && taken && once && !kept && stillGone,
+              "a hold made before the frame loop says where it opens (first run, the server "
+              "wait) or where it does not is dropped, never kept for later; one made where it "
+              "opens is taken once, and goes if not taken before it stops opening there");
         input_event pull{};
         pull.type = EV_KEY;
         pull.code = BTN_LEFT;

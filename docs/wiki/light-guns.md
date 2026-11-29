@@ -55,15 +55,14 @@ plugging in one gun knocks the other off for a moment in the same way.
   the game's picture and pull the trigger: off the TV, or at the dark bars
   beside the picture.
 - **In any other game** the gun does nothing but open the pause menu with the
-  rear right button and, in most games, calibration with the D-pad held left.
-  The pause menu answers it as it does a pad: the D-pad moves, the trigger
+  rear right button. The pause menu answers it as it does a pad: the D-pad moves, the trigger
   selects, the pump goes back.
 
 ## Calibrating
 
 Open Settings, Controllers, **Light guns**, **Calibrate**, or hold
 a gun's **D-pad left for three seconds**: in the
-menus, or in a game, which pauses under the same screen. Nothing in a game
+menus, or in a light-gun game, which pauses under the same screen. Nothing in a game
 says so; the hold is the way in.
 
 The screen shows a target in the middle and, for each gun plugged in, a

@@ -323,7 +323,8 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     for half a second, then the screen fades out as the pause menu does. The
     pump or B leaves. A gun's D-pad held left three seconds, Sinden's own
     calibration, opens the same screen at step 2 in the menus and over a
-    game, which it pauses, with no step 1 after it: the camera is kept and
+    light-gun game, which it pauses, never over any other game, with no
+    step 1 after it: the camera is kept and
     followed in play. In a game nothing says so; this screen and the wiki do
     (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by

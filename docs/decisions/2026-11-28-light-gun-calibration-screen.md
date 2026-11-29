@@ -1,8 +1,10 @@
 # The light guns' calibration screen: two steps, the camera then the aim
 
 - **Decided:** the Light guns panel's Calibrate row (Settings, Controllers, Light guns) and a gun's D-pad held
-  left three seconds open one screen (#575 rule 13), anywhere: in the menus,
-  and over a game, which it pauses. It shows a target at the middle and a
+  left three seconds open one screen (#575 rule 13): in the menus, and over a
+  light-gun game, which it pauses. Never over any other game: a hold made
+  there, or while first run or the server wait has the screen, is dropped,
+  not kept for later. It shows a target at the middle and a
   crosshair for each gun plugged in, in its own colour (gun 1 the console's
   cyan, gun 2 its amber), where the gun points, the whole time; and two
   steps, in order, never both at once, each named "Step 1 of 2" and "Step 2
@@ -35,7 +37,10 @@
   crosshairs, which games never do (#575: each core's crosshair goes off,
   since the gun aims for real), and it explains the hold, on this screen
   only: rule 13's "nothing on the console explains it" still holds in a
-  game. The camera is not judged while Sinden holds an aim, since the
+  game. Over any other game a gun does nothing but the pause menu's hold
+  (#575 rule 3), so the hold opens nothing there; and a hold the console
+  could not take when it was made opened the screen later, out of nowhere,
+  when Home appeared. The camera is not judged while Sinden holds an aim, since the
   reading says nothing of it then. Reading the hold on the console's own
   side works whether or not Sinden's software sees the D-pad while the
   console holds the gun's input devices; the screen's log says which. Not
@@ -44,4 +49,6 @@
   (waiting on the guns)".
 - **Replaces:** this file's earlier forms of the same day: a shot at the
   middle, then the camera's sweep, then the gun's aim; then one screen of
-  words with the camera set quietly as the player aimed.
+  words with the camera set quietly as the player aimed. And the hold opening
+  the screen over any game and keeping a hold for later, until 2026-11-29
+  (the light guns' audit, finding 3).

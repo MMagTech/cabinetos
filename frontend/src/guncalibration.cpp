@@ -1,6 +1,7 @@
 // The light guns' calibration screen (#575 rules 12 and 13): over everything,
 // a game paused under it, opened by the Light guns panel's Calibrate row or by
-// a gun's D-pad held left three seconds, in the menus or in any game.
+// a gun's D-pad held left three seconds, in the menus or in a light-gun game
+// (lightgun::calibrateHere).
 // docs/decisions/2026-11-28-light-gun-calibration-screen.md.
 //
 // THE BORDER around a black screen, a target at its middle, and a crosshair

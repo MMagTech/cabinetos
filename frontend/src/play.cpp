@@ -298,9 +298,11 @@ void App::drawGunBorder(float edge) {
 // does (rule 3). In a light-gun game a gun plugged in mid-game goes into its
 // player's port, and once a gun has been in, the border stays for the game.
 // A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
-// menus and over any game the console draws, which it pauses (rule 13;
-// guncalibration.cpp); not yet over an emulator of its own, none of which is
-// handed a gun. AND THE CAMERAS (guncamera.h) are kept while a light-gun game
+// menus and over a light-gun game, which it pauses (rule 13;
+// guncalibration.cpp); never over any other game, where a gun does nothing
+// but the pause menu's hold (rule 3), an emulator of its own included, none of
+// which is handed a gun. A hold made there is dropped (lightgun::calibrateHere).
+// AND THE CAMERAS (guncamera.h) are kept while a light-gun game
 // shows its border and is being played, and while the calibration screen is
 // open; at no other time are they touched.
 // The frame loop calls this, and watchStandalone does while an emulator of
@@ -310,14 +312,8 @@ void App::followGunsInGame() {
     lightgun::setInMenus(!inGame || overlayOpen || standalonePaused || stateHold ||
                          gunCal.open());
     lightgun::setInGame(inGame);
-    if (int n = -1; lightgun::takeCalibrateHold(&n)) {
-        if (standaloneRun.active() && !standalonePaused)
-            std::fprintf(stderr, "[guncal] gun %d's hold not taken: an emulator of its own has "
-                                 "the screen\n",
-                         n + 1);
-        else
-            openGunCalibration(n);
-    }
+    lightgun::setCalibrateHere(lightgun::calibrateHere(inGame, playing && session.gunDevice));
+    if (int n = -1; lightgun::takeCalibrateHold(&n)) openGunCalibration(n);
     guncamera::setWanted(playing && session.gunDevice && session.gunBorder && !overlayOpen &&
                              !stateHold && !stateHoldWaiting && !gunCal.open(),
                          gunCal.open());
