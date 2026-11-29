@@ -48,6 +48,11 @@ one you install, so you only ever install the newest.
   Scheduled, or **Shortcuts use** when you switch **In-game shortcuts**. The
   panels opened from Settings do the same when a controller or a Wi-Fi
   network comes or goes.
+- **Fixed:** with the CRT aperture look, a game drawn larger than the TV
+  shows it went black: Dreamcast, Naomi and Atomiswave games at Picture
+  **Quality** on a 1080p TV, and vertical Naomi games at **Quality** on a 4K
+  TV. They show now. Over those games the other CRT looks change very
+  slightly too.
 
 ## 2026.11.28 {#v2026-11-28}
 

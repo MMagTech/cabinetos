@@ -277,6 +277,10 @@ Chain& shared() {
     return c;
 }
 
+Size lookInput(int srcW, int srcH, int outW, int outH) {
+    return {std::min(srcW, outW), std::min(srcH, outH)};
+}
+
 void Chain::release() {
     for (Pass& p : passes_) {
         if (p.program) glDeleteProgram(p.program);
@@ -576,12 +580,15 @@ GLuint Chain::run(GLuint src, float u0, float v0, float u1, float v1, int srcW, 
     glDisable(GL_SCISSOR_TEST);
     glBindVertexArray(vao_);
 
-    // The picture, upright and exactly its own size: the "original".
+    // The picture, upright and its own size, or the output's on a side where
+    // it is larger (lookInput): the "original". The copy samples `src` with
+    // the texture's own filter, as the Plain look draws it.
+    const Size in = lookInput(srcW, srcH, outW, outH);
     historyHead_ = (historyHead_ + 1) % history_.size();
     Target& orig = history_[historyHead_];
-    allocate(orig, srcW, srcH, GL_RGBA8);
+    allocate(orig, in.w, in.h, GL_RGBA8);
     glBindFramebuffer(GL_FRAMEBUFFER, orig.fbo);
-    glViewport(0, 0, srcW, srcH);
+    glViewport(0, 0, in.w, in.h);
     glUseProgram(copyProgram_);
     glUniform4f(copyUV_, u0, v0, u1, v1);
     glActiveTexture(GL_TEXTURE0);
@@ -591,7 +598,7 @@ GLuint Chain::run(GLuint src, float u0, float v0, float u1, float v1, int srcW, 
         // Nothing older yet: start every slot as this frame, not as black.
         for (Target& t : history_) {
             if (&t == &orig) continue;
-            allocate(t, srcW, srcH, GL_RGBA8);
+            allocate(t, in.w, in.h, GL_RGBA8);
             glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, src);  // allocate bound the slot's own
@@ -601,7 +608,7 @@ GLuint Chain::run(GLuint src, float u0, float v0, float u1, float v1, int srcW, 
 
     static const bool floatOk = hasExtension("GL_EXT_color_buffer_float");
     GLuint input = orig.tex;
-    int inW = srcW, inH = srcH;
+    int inW = in.w, inH = in.h;
     const int last = static_cast<int>(passes_.size()) - 1;
     for (int i = 0; i <= last; ++i) {
         Pass& p = passes_[i];
@@ -664,6 +671,37 @@ GLuint Chain::run(GLuint src, float u0, float v0, float u1, float v1, int srcW, 
     if (blend) glEnable(GL_BLEND);
     if (scissor) glEnable(GL_SCISSOR_TEST);
     return input;
+}
+
+// ---- --look-input-test ---------------------------------------------------------
+
+int test() {
+    int failures = 0;
+    auto check = [&](int srcW, int srcH, int outW, int outH, int w, int h, const char* what) {
+        const Size s = lookInput(srcW, srcH, outW, outH);
+        const bool ok = s.w == w && s.h == h;
+        std::printf("  %s  %s: %dx%d into %dx%d is handed %dx%d\n", ok ? "ok  " : "FAIL", what,
+                    srcW, srcH, outW, outH, s.w, s.h);
+        if (!ok) ++failures;
+    };
+    check(256, 240, 2880, 2160, 256, 240, "a NES game on a 4K TV, enlarged, as it comes");
+    check(640, 480, 1440, 1080, 640, 480, "a 3DO game on a 1080p TV, enlarged, as it comes");
+    check(2880, 2160, 2880, 2160, 2880, 2160,
+          "a Dreamcast game at Quality on a 4K TV, at its own size, as it comes");
+    check(2880, 2160, 1440, 1080, 1440, 1080,
+          "the same on a 1080p TV, made the output's size first");
+    check(2880, 2160, 2764, 2074, 2764, 2074,
+          "the same on a 4K TV inside a light gun's border, made the output's size first");
+    check(2880, 2160, 2160, 1620, 2160, 1620,
+          "a turned Naomi board at Quality on a 4K TV, in its own unturned space");
+    check(1707, 1280, 1440, 1080, 1440, 1080,
+          "a MAME 2003-Plus vector game on a 1080p TV, made the output's size first");
+    check(1600, 240, 1440, 1080, 1440, 240,
+          "wider than the output only: the width made the output's, the lines kept");
+    check(320, 1280, 1440, 1080, 320, 1080,
+          "taller than the output only: the lines made the output's, the width kept");
+    std::printf("%s\n", failures ? "look input test: FAILED" : "look input test: passed");
+    return failures ? 1 : 0;
 }
 
 }  // namespace screenfx

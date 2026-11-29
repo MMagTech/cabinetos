@@ -70,6 +70,7 @@ TESTS=(
     --rows-glide-test
     --screen-view-test
     --screen-look-test
+    --look-input-test
     --controls-test
     --netblock-test
     --idle-test

@@ -31,6 +31,7 @@
 #include "looks.h"
 #include "netblock.h"
 #include "samenames.h"
+#include "screenfx.h"
 #include "screenview.h"
 #include "savepicture.h"
 #include "savepush.h"
@@ -355,6 +356,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return screenview::test();
         } else if (SDL_strcmp(argv[i], "--screen-look-test") == 0) {
             return screenfx::looksTest();
+        } else if (SDL_strcmp(argv[i], "--look-input-test") == 0) {
+            return screenfx::test();
         } else if (SDL_strcmp(argv[i], "--controls-test") == 0) {
             return controls::test();
         } else if (SDL_strcmp(argv[i], "--netblock-test") == 0) {
