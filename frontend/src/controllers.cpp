@@ -1,12 +1,11 @@
 // The controllers: Add a controller and its Bluetooth window, the
-// Controllers panel and the light guns in it, the four presses taken before
-// the event switch, and the low-battery notice (#65, #293, #575) (#398,
-// restructure batch e).
+// Controllers panel, the four presses taken before the event switch, and
+// the low-battery notice (#65, #293, #575) (#398, restructure batch e). The
+// light guns' panel is gunpanel.cpp.
 
 #include "app.h"
 
 #include <algorithm>
-#include <bit>
 #include <cstdio>
 #include <utility>
 
@@ -165,62 +164,18 @@ void App::padsPanelRows(std::vector<std::string>* names, std::vector<std::string
         values->push_back(std::string(p.id == settingsLastPad ? "\xE2\x80\xA2 " : "") +
                           "Player " + std::to_string(p.player + 1));
     }
-    // THE LIGHT GUNS (#575 rule 11), after the pads: "Light gun" and the
-    // player whose gun it is, gun 1 first, with the dot on the gun last
-    // pressed, which is how two guns are told apart. A gun is never a pad's
-    // seat (rule 3), so its player is the gun's own number.
-    gunsShown.clear();
-    padsPanelGuns = lightgun::plugged();
-    for (int n = 0; n < lightgun::kMaxGuns; ++n) {
-        if (!(padsPanelGuns & (1u << n))) continue;
-        gunsShown.push_back(n);
-        names->push_back("Light gun");
-        values->push_back(std::string(lightgun::padId(n) == settingsLastPad ? "\xE2\x80\xA2 " : "") +
-                          "Player " + std::to_string(n + 1));
-    }
     names->push_back("Add a controller");
     values->push_back("");
     padsPanelGen = players::generation();
     padsPanelHand = settingsLastPad;
 }
 
-// A GUN'S ROW PRESSED: "Make player N" swaps gun 1 and gun 2 (#575 rule
-// 11), offered while the other gun is in and to a gun 2 alone, whose gun 1
-// went while the console ran. A gun 1 alone has nothing to press, as a lone
-// wired pad has not. After a swap, back to the panel on the same gun, which
-// is now on the other number's row.
-void App::pressGunRow(int row) {
-    const int pads = static_cast<int>(padsShown.size());
-    const int n = gunsShown[static_cast<size_t>(row - pads)];
-    if (n == 0 && gunsShown.size() < 2) {
-        sound::play(sound::Cue::Edge);
-        return;
-    }
-    const int other = 1 - n;
-    sound::play(sound::Cue::Activate);
-    askChoice("Light gun", "Player " + std::to_string(n + 1),
-              {"Make player " + std::to_string(other + 1), "Cancel"}, 0, [&, row, other](int k) {
-        if (k != 0 || !lightgun::swap()) {
-            openPadsPanelAt(row);
-            return;
-        }
-        if (lightgun::isGun(settingsLastPad))
-            settingsLastPad = lightgun::padId(settingsLastPad == lightgun::padId(0) ? 1 : 0);
-        rebuildSettingsRows();
-        int at = static_cast<int>(players::connected().size());
-        const unsigned guns = lightgun::plugged();
-        for (int m = 0; m < other; ++m) at += (guns >> m) & 1u;
-        openPadsPanelAt(at);
-    });
-    choiceBack = [&, row]() { openPadsPanelAt(row); };
-}
-
 void App::openPadsPanelAt(int focus) {
     std::vector<std::string> names, values;
     padsPanelRows(&names, &values);
-    const int addAt = static_cast<int>(padsShown.size() + gunsShown.size());
+    const int addAt = static_cast<int>(padsShown.size());
     askChoice("Controllers", "", names, std::clamp(focus, 0, addAt), [&](int i) {
-        const int add = static_cast<int>(padsShown.size() + gunsShown.size());
+        const int add = static_cast<int>(padsShown.size());
         if (i == add) {
             choiceScreen.close();
             padsPanelSeenOpen = false;
@@ -229,10 +184,6 @@ void App::openPadsPanelAt(int focus) {
             return;
         }
         if (i < 0 || i >= add) return;
-        if (i >= static_cast<int>(padsShown.size())) {
-            pressGunRow(i);
-            return;
-        }
         const players::Pad pad = padsShown[static_cast<size_t>(i)];
         const int me = pad.player;
         std::vector<std::string> opts;
@@ -366,8 +317,9 @@ bool App::interceptControllers(const SDL_Event& e) {
         return true;
     }
     // WHICH PAD IS WHICH: the pad or light gun last pressed has a dot on
-    // its row in the Controllers panel (padsPanelRows). With shortcuts on,
-    // the Shortcut button row follows the pad too.
+    // its row, a pad's in the Controllers panel (padsPanelRows) and a gun's
+    // in the Light guns panel (gunsPanelRows). With shortcuts on, the
+    // Shortcut button row follows the pad too.
     if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && here() == Screen::Settings)
         if (players::playerOf(e.gbutton.which) >= 0 || lightgun::isGun(e.gbutton.which)) {
             const bool moved = settingsLastPad != e.gbutton.which;
@@ -426,13 +378,11 @@ void App::noticeLowBattery(float dt) {
 }
 
 // THE CONTROLLERS PANEL FOLLOWS THE PADS while it is open: one
-// connecting or going, a swap, a light gun plugged in or out, and the dot
-// on the pad last pressed.
+// connecting or going, a swap, and the dot on the pad last pressed.
 void App::followPads() {
     if (choiceScreen.isOpen() && choiceScreen.title() == "Controllers" && padsPanelSeenOpen &&
         here() == Screen::Settings &&
-        (players::generation() != padsPanelGen || settingsLastPad != padsPanelHand ||
-         lightgun::plugged() != padsPanelGuns)) {
+        (players::generation() != padsPanelGen || settingsLastPad != padsPanelHand)) {
         std::vector<std::string> names, values;
         padsPanelRows(&names, &values);
         choiceScreen.replace(names, values, "");
@@ -446,10 +396,9 @@ void App::pumpPadWindow() {
         if (!choiceScreen.isOpen() || here() != Screen::Settings) {
             choiceScreen.close();
             closePadWindow();
-            // Back on Add a controller, after the pads and the guns.
+            // Back on Add a controller, after the pads.
             if (padWindowFromPanel && here() == Screen::Settings)
-                openPadsPanelAt(static_cast<int>(players::connected().size()) +
-                                std::popcount(lightgun::plugged()));
+                openPadsPanelAt(static_cast<int>(players::connected().size()));
             padWindowFromPanel = false;
         } else {
             bool fresh = false, done = false, ok = false;

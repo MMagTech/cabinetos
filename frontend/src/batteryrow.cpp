@@ -18,29 +18,29 @@ using namespace design;   // NOLINT: the design system's names (design.h, motion
 // shape as you move along it; never in a game or on a game's page,
 // where the notice speaks instead. Whenever a pad is on, left of
 // the name, so a longer name pushes the row along and the name
-// never moves. P1-P4 in player order, then the Wii Remotes as
-// W1-W4, the light lit on each (out of a game their numbers are
-// their own, so a P would make two P1s). Each is its label and a
-// battery of four segments, a bolt while charging. A pad with no
-// reading, and every stream pad, is its label alone. While someone
-// streams the Remotes leave the row with the console's own pads.
-//
-// THE LIGHT GUNS (#575), outside the pads: G1 and G2, labels as the pads'
-// are, for each plugged in, gun 1 next to P1 and gun 2 outside it, so a gun
-// coming or going moves nothing already in the bar; while gun 2 is in
-// without gun 1, gun 1's place is kept, empty, so gun 2 stays where it was.
-// A gun has no battery. While someone streams they leave the row, as the
-// Remotes do.
+// never moves. The light guns (#575) as G1 and G2, for each plugged
+// in, then P1-P4 in player order, then the Wii Remotes as W1-W4,
+// the light lit on each (out of a game their numbers are their own,
+// so a P would make two P1s). Each is its label and a battery of
+// four segments, a bolt while charging. A pad with no reading, and
+// every stream pad, is its label alone, and so is a gun, which has
+// no battery. A gun comes and goes as a pad does, in the same slots
+// (MMagTech, 2026-11-28): G1 then G2, left to right, numbered as the
+// pads are (lightgun.h), so a lone gun is G1 but in a game whose gun 1
+// has gone. While someone streams the Remotes and the guns leave the
+// row with the console's own pads.
 float App::settleBatteryRow(float sc, float dt) {
     std::vector<BatteryEntry> row;
     if (!players::streaming()) {
         const unsigned guns = lightgun::plugged();
-        for (int n = lightgun::kMaxGuns - 1; n >= 0; --n) {
-            const bool in = (guns >> n) & 1u;
-            const bool kept = !in && (guns >> (n + 1)) != 0;
-            if (in || kept)
-                row.push_back({"gun:" + std::to_string(n + 1), "G" + std::to_string(n + 1), {},
-                               kept});
+        for (int n = 0; n < lightgun::kMaxGuns; ++n) {
+            if (!((guns >> n) & 1u)) continue;
+            // Kept by the gun, its USB port, as a pad's slot is by the pad,
+            // so a swap slides the two to their places; by its number only
+            // for a capture's made-up guns, which have no port.
+            const std::string port = lightgun::where(n).port;
+            row.push_back({"gun:" + (port.empty() ? std::to_string(n + 1) : port),
+                           "G" + std::to_string(n + 1), {}});
         }
     }
     for (const players::Held& h : players::held()) {
@@ -75,7 +75,7 @@ float App::settleBatteryRow(float sc, float dt) {
             for (const BatteryEntry& e : row) {
                 BatterySlot sl;
                 sl.e = e;
-                sl.alpha.settle(e.hidden ? 0.0f : 1.0f);
+                sl.alpha.settle(1.0f);
                 batterySlots.push_back(std::move(sl));
             }
         } else {
@@ -87,18 +87,13 @@ float App::settleBatteryRow(float sc, float dt) {
             for (BatterySlot& sl : batterySlots) {
                 if (const BatteryEntry* e = inRow(sl.e.id)) {
                     sl.e = *e;
-                    sl.leaving = false;   // back before it had gone
-                    // Fades in, or out to a kept place (a gun's).
-                    sl.alpha.retarget(e->hidden ? 0.0f : 1.0f, kFade);
+                    if (sl.leaving) {   // back before it had gone
+                        sl.leaving = false;
+                        sl.alpha.retarget(1.0f, kFade);
+                    }
                 } else if (!sl.leaving) {
                     sl.leaving = true;
-                    // A fade out from where it is, timed even for a kept
-                    // place already clear, so its room goes only when the gun
-                    // beside it has faded too.
-                    sl.alpha.from = sl.alpha.value();
-                    sl.alpha.to = 0.0f;
-                    sl.alpha.duration = kFade;
-                    sl.alpha.elapsed = 0.0f;
+                    sl.alpha.retarget(0.0f, kFade);
                 }
             }
             // New ones go right after the entry before them in the row.
@@ -114,7 +109,7 @@ float App::settleBatteryRow(float sc, float dt) {
                 sl.e = row[i];
                 sl.offset.settle(-1.0f);   // placed below, where it belongs
                 sl.alpha.settle(0.0f);
-                if (!row[i].hidden) sl.alpha.retarget(1.0f, kFade);
+                sl.alpha.retarget(1.0f, kFade);
                 batterySlots.insert(batterySlots.begin() + static_cast<long>(at), std::move(sl));
             }
             // Gone once faded; the rest close up after that.

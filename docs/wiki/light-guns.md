@@ -13,14 +13,18 @@ the buttons, calibrating, recoil and which games take a gun.
 ## Plugging in
 
 Plug in one or two guns, at any time. The first gun plugged in is player 1's,
-the second player 2's. They can stay plugged in while you play anything else.
-When the console starts with both in, each has the number it had last time.
+the second player 2's, as with controllers: a gun on its own is player 1, but
+in a game a gun that is unplugged keeps its number until it is back.
+They can stay plugged in while you play anything else. When the console starts
+with both in, the numbers go by the USB ports they are in.
 
-**To swap the two**, go to Settings, Controllers, **Controllers**. It lists
-each gun as **Light gun** with its player, after the controllers, and the gun
-you last pressed a button on has a dot. Press a gun and choose **Make player
-N**; the order stays the same the next time the console starts. A gun never
-takes a controller's place, so a gun and a controller can both be player 1.
+**To swap the two**, go to Settings, Controllers, **Light guns** (the row is
+there while a gun is plugged in). It lists each gun as **Light gun** with its
+player, and the gun you last pressed a button on has a dot. Press a gun and
+choose **Make player N**. The swap holds while both guns stay plugged in, as a
+controller's does; to keep it after a restart, swap the guns' USB plugs
+instead. A gun never takes a controller's place, so a gun and a controller can
+both be player 1.
 
 The top bar shows **G1** and **G2** for the guns plugged in, beside the
 controllers' **P1** and **P2**.
@@ -57,8 +61,8 @@ plugging in one gun knocks the other off for a moment in the same way.
 
 ## Calibrating
 
-Open Settings, Controllers, **Light gun calibration** (the row is there while
-a gun is plugged in), or hold a gun's **D-pad left for three seconds**: in the
+Open Settings, Controllers, **Light guns**, **Calibrate**, or hold
+a gun's **D-pad left for three seconds**: in the
 menus, or in a game, which pauses under the same screen. Nothing in a game
 says so; the hold is the way in.
 
@@ -92,7 +96,8 @@ the screen, can still trouble it.
 
 ## Recoil
 
-Off to start: Settings, Controllers, **Light gun recoil**. On, it is the same
+Off to start: Settings, Controllers, **Light guns**, **Recoil**. On,
+it is the same
 in every game: a tap of the trigger kicks once, and holding it keeps kicking.
 Changing it starts Sinden's software again, so the guns aim again a few
 seconds later. Sinden advises against recoil for anyone under 18.
@@ -141,7 +146,7 @@ calibration screen is the one place with crosshairs.
 - **A gun stops for a moment.** It comes back by itself within a few seconds
   ([Plugging in](#plugging-in)).
 - **Recoil does not kick.** It is off to start ([Recoil](#recoil)).
-- **No light gun rows in Settings.** They are there only while a gun is
-  plugged in.
+- **No Light guns row in Settings.** It is there only while a gun is plugged
+  in.
 
 Anything else: [make a diagnostic report](troubleshooting.md#reporting-a-problem).

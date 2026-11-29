@@ -18,10 +18,10 @@ one you install, so you only ever install the newest.
   settings as Start held on a controller does; a tap of the rear right puts
   in a coin, and holding it a second opens the pause menu, in any game. Hold
   the D-pad left three seconds to calibrate a gun. In the menus the D-pad
-  moves, the trigger selects and the pump goes back. Settings, Controllers
-  lists each gun as *Light gun*, where **Make player N** swaps the two, and
-  while a gun is in it has **Light gun calibration** and **Light gun
-  recoil**, off to start. The top bar shows G1 and G2 for the guns plugged
+  moves, the trigger selects and the pump goes back. While a gun is in,
+  Settings, Controllers has a **Light guns** row: each gun with its player,
+  where **Make player N** swaps the two, **Calibrate** and
+  **Recoil**, off to start. The top bar shows G1 and G2 for the guns plugged
   in, beside the controllers' P1 and P2. See
   [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))

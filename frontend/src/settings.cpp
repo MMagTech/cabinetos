@@ -46,9 +46,13 @@ float rowHeight(Ctx& c, const SettingsRow& row) {
 }  // namespace
 
 void SettingsScreen::setCategories(std::vector<SettingsCategory> cats) {
+    const int id = focusable(cat_, row_) ? cats_[cat_].rows[row_].id : 0;
     cats_ = std::move(cats);
     if (cats_.empty()) { cat_ = 0; row_ = -1; return; }
     cat_ = std::clamp(cat_, 0, static_cast<int>(cats_.size()) - 1);
+    if (id != 0)
+        for (int r = 0; r < static_cast<int>(cats_[cat_].rows.size()); ++r)
+            if (cats_[cat_].rows[r].id == id) row_ = r;
     if (row_ >= 0 && !focusable(cat_, row_)) row_ = firstFocusable(cat_);
 }
 
