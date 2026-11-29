@@ -178,8 +178,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   move as it comes and goes, measured on 4K captures; the rows under it move
   down one, and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
   - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
-    "Player 2"**, gun 1 first, then Calibrate and Recoil
-    (below). It follows the guns while it is open, focus staying on
+    "Player 2"**, gun 1 first, then Recoil and Calibrate
+    (below): the rows showing a value on the right together, the one that
+    opens a screen last (MMagTech on the TV, 2026-11-28). It follows the guns while it is open, focus staying on
     its gun, and closes when the last one is unplugged, as its row goes.
   - **The guns are numbered as the pads are**, by the same rules above
     (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the

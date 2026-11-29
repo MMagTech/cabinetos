@@ -1,7 +1,7 @@
 // The Light guns panel (#575 rules 2 and 11): opened by Settings,
 // Controllers' Light guns row, as Wii Remotes opens its own (wiipanel.cpp).
-// Each gun plugged in with its player and the swap, Calibrate
-// and Recoil, and the panel kept in step with the guns.
+// Each gun plugged in with its player and the swap, Recoil and
+// Calibrate, and the panel kept in step with the guns.
 
 #include "app.h"
 
@@ -12,9 +12,11 @@
 // THE ROWS: "Light gun" and the player whose gun it is, gun 1 first, with
 // the dot on the gun last pressed, which is how two guns are told apart. A
 // gun is never a pad's seat (rule 3), so its player is the gun's own number.
-// Then the two settings, which mean nothing without a gun: Calibration
-// (guncalibration.cpp) and Recoil, off to start
-// (docs/decisions/2026-11-02-sinden-software-in-the-image.md).
+// Then the two settings, which mean nothing without a gun: Recoil, off to
+// start (docs/decisions/2026-11-02-sinden-software-in-the-image.md), and
+// Calibrate (guncalibration.cpp) last, so the rows showing a value on the
+// right stand together and the one that opens a screen ends the list
+// (MMagTech on the TV, 2026-11-28).
 void App::gunsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values) {
     gunsShown.clear();
     gunsPanelGuns = lightgun::plugged();
@@ -25,10 +27,10 @@ void App::gunsPanelRows(std::vector<std::string>* names, std::vector<std::string
         values->push_back(std::string(lightgun::padId(n) == settingsLastPad ? "\xE2\x80\xA2 " : "") +
                           "Player " + std::to_string(n + 1));
     }
-    names->push_back("Calibrate");
-    values->push_back("");
     names->push_back("Recoil");
     values->push_back(lightgun::recoil() ? "On" : "Off");
+    names->push_back("Calibrate");
+    values->push_back("");
     gunsPanelHand = settingsLastPad;
 }
 
@@ -64,16 +66,16 @@ void App::openGunsPanelAt(int focus) {
     if (lightgun::plugged() == 0) return;   // its row has gone with the last gun
     std::vector<std::string> names, values;
     gunsPanelRows(&names, &values);
-    const int calibrationAt = static_cast<int>(gunsShown.size());
-    const int recoilAt = calibrationAt + 1;
-    askChoice("Light guns", "", names, std::clamp(focus, 0, recoilAt), [&](int i) {
+    const int recoilAt = static_cast<int>(gunsShown.size());
+    const int calibrationAt = recoilAt + 1;
+    askChoice("Light guns", "", names, std::clamp(focus, 0, calibrationAt), [&](int i) {
         const int guns = static_cast<int>(gunsShown.size());
         if (i >= 0 && i < guns) {
             pressGunRow(i);
-        } else if (i == guns) {
+        } else if (i == guns + 1) {
             // Over this panel, which is still here when the screen closes.
             openGunCalibration(-1);
-        } else if (i == guns + 1) {
+        } else if (i == guns) {
             // Flipped in place, as Wii Remotes' Sensor bar is; Sinden's
             // launcher starts each gun's copy again for it.
             lightgun::setRecoil(!lightgun::recoil());
