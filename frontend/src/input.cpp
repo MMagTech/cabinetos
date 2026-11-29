@@ -92,8 +92,10 @@ void App::handleEvent(const SDL_Event& e) {
     }
     // A PAD USED IN THIS GAME (players::usedInGame): its press, or its stick
     // or trigger past the dead zone, marked before anything can end the
-    // event, so a press a dark screen swallows still counts.
-    if (touched && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) players::used(e.gbutton.which);
+    // event, so a press a dark screen swallows still counts. Not its Home
+    // button, held to switch it off (players::countsAsUse).
+    if (touched && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && players::countsAsUse(e.gbutton.button))
+        players::used(e.gbutton.which);
     if (touched && e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) players::used(e.gaxis.which);
     // WHO PRESSED, for a press that starts a game (refuseStartWithoutController),
     // and for the calibration screen's words (guncalibration.cpp).

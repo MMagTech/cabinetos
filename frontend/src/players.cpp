@@ -361,6 +361,8 @@ bool swap(int a, int b) {
     return true;
 }
 
+bool countsAsUse(int button) { return button != SDL_GAMEPAD_BUTTON_GUIDE; }
+
 void used(SDL_JoystickID id) { active().use(id); }
 
 bool usedInGame(SDL_JoystickID id) { return active().used(id); }
@@ -561,7 +563,13 @@ int test() {
         s.setInGame(true);
         check(!s.swap(0, 1), "a swap during a game is refused");
     }
-    // A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (2026-11-28).
+    // A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (2026-11-28),
+    // and holding its Home button to switch it off is not using it.
+    check(!countsAsUse(SDL_GAMEPAD_BUTTON_GUIDE),
+          "the Home button held to switch a controller off is not using it");
+    check(countsAsUse(SDL_GAMEPAD_BUTTON_SOUTH) && countsAsUse(SDL_GAMEPAD_BUTTON_START) &&
+              countsAsUse(SDL_GAMEPAD_BUTTON_BACK),
+          "every other button is");
     {
         Seats s;
         s.add(10, "a");
