@@ -505,15 +505,39 @@ void ChoiceScreen::draw(Ctx& c) {
     // the panel has grown.
     auto inView = [&](float top) { return top + kButtonH >= -8.0f && top <= listH + 8.0f; };
     const bool clip = grows_ || glide_.going();
-    if (clip) c.r.setScissor(0, y - 8.0f, W, listH + 16.0f);
-    // What went fades out where it was, under what slides over it; under
-    // those, the answers coming in, which the others slide off.
+    const float clipTop = y - 8.0f, clipBottom = y + listH + 8.0f;
+    if (clip) c.r.setScissor(0, clipTop, W, clipBottom - clipTop);
+    // AN ANSWER IS WORDS ON THE PANEL, WITH NOTHING UNDER THEM TO HIDE WHAT
+    // THEY PASS, so one coming or going shows only where no answer that
+    // slides is: uncovered as they slide off its place, covered as they close
+    // over it, as a Settings row's glass or a tile hides what it slides over.
+    // Words drawn across words read as a fault.
+    auto drawUncovered = [&](float top, const auto& draw) {
+        float lo = top, hi = top + kButtonH;
+        for (int i = 0; i < n; ++i) {
+            const glide::Look m = glide_.look(static_cast<size_t>(i));
+            if (m.coming) continue;
+            const float s = at[static_cast<size_t>(i)].y + m.dy;
+            if (s <= top) lo = std::max(lo, s + kButtonH);
+            else hi = std::min(hi, s);
+        }
+        lo = std::max(y + lo, clipTop);
+        hi = std::min(y + hi, clipBottom);
+        if (hi <= lo) return;
+        c.r.setScissor(0, lo, W, hi - lo);
+        draw();
+        c.r.setScissor(0, clipTop, W, clipBottom - clipTop);
+    };
+    // What went fades out where it was; then the answers coming in; then the
+    // ones that stay, sliding.
     for (const int k : glide_.leaving()) {
         const size_t w = static_cast<size_t>(k);
         if (w < wasOptions_.size() && w < wasY_.size() && inView(wasY_[w]))
-            drawAnswer(wasOptions_[w], valueOf(wasValues_, w),
-                       w < wasDisabled_.size() && wasDisabled_[w], false, false, y + wasY_[w],
-                       glide_.leavingAlpha());
+            drawUncovered(wasY_[w], [&] {
+                drawAnswer(wasOptions_[w], valueOf(wasValues_, w),
+                           w < wasDisabled_.size() && wasDisabled_[w], false, false, y + wasY_[w],
+                           glide_.leavingAlpha());
+            });
     }
     drawnY_.assign(static_cast<size_t>(n), 0.0f);
     for (int pass = 0; pass < 2; ++pass)
@@ -523,8 +547,12 @@ void ChoiceScreen::draw(Ctx& c) {
             const float top = at[static_cast<size_t>(i)].y + moving.dy;
             drawnY_[static_cast<size_t>(i)] = top;
             if (!inView(top)) continue;
-            drawAnswer(options_[static_cast<size_t>(i)], valueOf(values_, static_cast<size_t>(i)),
-                       isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha);
+            auto draw = [&] {
+                drawAnswer(options_[static_cast<size_t>(i)], valueOf(values_, static_cast<size_t>(i)),
+                           isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha);
+            };
+            if (moving.coming) drawUncovered(top, draw);
+            else draw();
         }
     if (clip) c.r.clearScissor();
     c.r.setContentAlpha(1.0f);
