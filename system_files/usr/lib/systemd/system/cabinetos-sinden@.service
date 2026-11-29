@@ -14,10 +14,12 @@
 # The launcher puts Sinden's software in a world holding only this gun
 # (/usr/libexec/cabinetos-sinden; why: docs/decisions/2026-11-27-one-sinden-copy-per-gun.md).
 #
-# ITS OWN USER, made for each start: Sinden's software is a closed program and
-# reads nothing of the player's. dialout and video are the groups of the gun's
+# ITS OWN USER, cabinetos-sinden (sysusers.d/cabinetos-sinden.conf, which says
+# why it is a fixed user): Sinden's software is a closed program and reads
+# nothing of the player's. dialout and video are the groups of the gun's
 # serial port and camera nodes; the devices it may open at all are only those
-# two kinds.
+# two kinds. ProtectSystem= to RestrictSUIDSGID= are what DynamicUser= set
+# for it before, ProtectHome= now hiding /home altogether.
 #
 # NO START LIMIT: a gun has dropped off USB sixteen times in ten seconds on
 # the reference console as it settled (#575, the first day), each drop a new
@@ -63,8 +65,14 @@ RestartSec=1
 RestartPreventExitStatus=2
 TimeoutStopSec=5
 LimitCORE=0
-DynamicUser=yes
+User=cabinetos-sinden
+Group=cabinetos-sinden
 SupplementaryGroups=dialout video
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RemoveIPC=yes
+RestrictSUIDSGID=yes
 RuntimeDirectory=cabinetos-sinden/%i
 RuntimeDirectoryPreserve=restart
 DevicePolicy=closed

@@ -159,7 +159,8 @@ is in the file named for its feature, and
   it, keep theirs.
 - **A Sinden light gun is aimed by Sinden's software and read by the console**
   (#575). Each gun gets its own copy of Sinden's software, in a world
-  holding only that gun and its camera (`cabinetos-sinden`,
+  holding only that gun and its camera (`cabinetos-sinden`, run as its own
+  user, `sysusers.d/cabinetos-sinden.conf`,
   `docs/decisions/2026-11-27-one-sinden-copy-per-gun.md`), run only while a
   light-gun game plays or the calibration screen is open: the console starts
   and stops each copy's unit (`gunaim.cpp`,
