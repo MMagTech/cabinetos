@@ -304,6 +304,17 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
             {"fbneo-neogeo-mode", "MVS_EUR"},
             {"fbneo-lightgun-crosshair-emulation", "always hide"},
         };
+    // NO CROSSHAIR IN A LIGHT-GUN GAME either (#575, the same decision):
+    // Snes9x draws one into the picture for each gun it holds, by default
+    // its crosshair 2 for the Super Scope and the rifle and 4 for each
+    // Justifier; crosshair 0 is its blank one (crosshairs.cpp at our pin).
+    if (coreName == "snes9x")
+        return {
+            {"snes9x_superscope_crosshair", "0"},
+            {"snes9x_justifier1_crosshair", "0"},
+            {"snes9x_justifier2_crosshair", "0"},
+            {"snes9x_rifle_crosshair", "0"},
+        };
     if (coreName == "mgba") return {{"mgba_interframe_blending", "mix_smart"}};
     if (coreName == "stella2014") return {{"stella2014_mix_frames", "ghost_75"}};
     // NO CROSSHAIR ON THE NES EITHER (#575): FCEUmm's declared default draws

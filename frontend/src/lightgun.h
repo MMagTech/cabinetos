@@ -181,20 +181,43 @@ void pretendForCapture(unsigned plugged);
 bool onPicture(float x, float y, float picX, float picY, float picW, float picH, int16_t* outX,
                int16_t* outY);
 
+// WHICH GUN A GAME TAKES, by the list that names it a light-gun game: an
+// arcade list (arcadematch.h) says only that it is one, the home list
+// (lightgun_games.h) also which gun, where its system had more than one.
+enum class Kind : uint8_t {
+    None,       // not a light-gun game
+    Gun,        // its system's own gun: an arcade gun, the GunCon, the Super Scope
+    Justifier,  // Konami's Justifier, the "Konami gun" on PlayStation
+    MacsRifle,  // the SNES's M.A.C.S. rifle
+};
+
+// A LIGHT-GUN GAME AS ITS LIST NAMES IT: the gun, and on a Super Scope game
+// whose list says so, the Super Scope's fire and cursor buttons the other way
+// round (Batocera's reversedbuttons: Operation Thunderbolt and T2 fire the
+// gun with the cursor button, their manuals say).
+struct GunGame {
+    Kind kind = Kind::None;
+    bool reversed = false;
+};
+
 // HOW AN EMULATOR TAKES A GUN (#575), read from each core's source at our pin.
 // One of two ways, and nothing for a core the console hands no gun yet:
 struct Takes {
     // THE CONSOLE PUTS THE GUN IN: in a light-gun game a list names (the
-    // arcade lists, or the home list, lightgun_games.h), each gun plugged in
-    // goes into its player's port as this device, gun 1 in port 1 and gun 2
-    // in port 2 (Core::setGuns). libretro's light gun on FinalBurn Neo; the
-    // pad's own on both MAMEs, which read the gun beside the pad of the same
-    // port once an option says so (coreOptions); Genesis Plus GX on a Master
-    // System, whose Light Phaser the core never picks itself; and PCSX2, no
-    // libretro core, whose gun is the GunCon 2 in the gun's USB port (ps2.h),
-    // for which libretro's light gun stands only as "this emulator takes a
-    // gun".
-    unsigned device = 0;
+    // arcade lists, or the home list, lightgun_games.h), gun n plugged in
+    // goes into `port[n]` as `device[n]`, in place of a pad (Core::setGuns);
+    // a device of 0 is a gun that plays nothing in the game. Gun 1 in port 1
+    // and gun 2 in port 2: libretro's light gun on FinalBurn Neo; the pad's
+    // own on both MAMEs, which read the gun beside the pad of the same port
+    // once an option says so (coreOptions); the Light Phaser on Genesis Plus
+    // GX on a Master System, which the core never picks itself; PCSX ReARMed's
+    // GunCon or Konami gun, as the game's list says; and PCSX2, no libretro
+    // core, whose gun is the GunCon 2 in the gun's USB port (ps2.h), for
+    // which libretro's light gun stands only as "this emulator takes a gun".
+    // Snes9x's Super Scope or rifle in port 2, or its two Justifiers in
+    // ports 2 and 3.
+    unsigned device[kMaxGuns] = {0, 0};
+    unsigned port[kMaxGuns] = {0, 1};
     // THE CORE PUTS THE GUN IN, per game, from what it knows of the game:
     // these ports, one bit each, are left to it, told `autoDevice`, its own
     // "choose for this game", or nothing at all where it chose as the game
@@ -203,28 +226,40 @@ struct Takes {
     // Genesis or Sega CD.
     unsigned corePorts = 0;
     unsigned autoDevice = 0;
+    // THE GUN'S START IS ITS B TOO (AUX_B), on a device with no Start of its
+    // own whose B is what its games start and pause with (the GunCon: Time
+    // Crisis, Point Blank and Ghoul Panic's manuals).
+    bool startIsB = false;
     // THE PAD BESIDE GUN 1 (#575 rule 4): the port of the pad a gun game of
     // this system reads beside the gun, which gun 1 also presses
     // (padPresses), and player 1's own pad when it is not player 1's port.
     // A gun game the console puts the gun in for has a pad there always. -1
     // where gun 1 is in player 1's own port (FinalBurn Neo).
     int padPort = -1;
-    // A GUN WITH ONLY A TRIGGER (the Zapper, the Light Phaser): its second and
-    // third buttons are the pad's B and A, not the gun's.
+    // A GUN WITH ONLY A TRIGGER: its second and third buttons are the pad's,
+    // not the gun's: B and A on the Zapper and the Light Phaser (Operation
+    // Wolf's grenade is B), A and B on the M.A.C.S. rifle (`secondIsA`).
     bool triggerOnly = false;
+    bool secondIsA = false;
+    // GUN 2'S DEVICE HANGS FROM GUN 1'S (Snes9x's Justifier (2P), the second
+    // gun plugged into the first): gun 1's port is told its device first,
+    // whenever gun 2's is, and gun 2's again after it.
+    bool secondAfterFirst = false;
 };
 
 // `core` is the manifest's name (launchJob.coreName), `platformSlug` RomM's
 // slug, `gunPlugged` whether a gun is plugged in as the game starts: Genesis
 // Plus GX's own gun takes player 2's pad port, so on a Genesis or Sega CD the
-// console leaves that port to the core only then.
-Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged);
+// console leaves that port to the core only then. `kind` is the gun the
+// game's list names, which PCSX ReARMed and Snes9x need; they take no gun in
+// a game no list names.
+Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged, Kind kind);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the
-// D-pad; on a gun with only a trigger also the second button as B and the
-// third as A.
-uint32_t padPresses(uint16_t buttons, bool triggerOnly);
+// D-pad; on a gun with only a trigger also its second and third buttons, as B
+// and A, or as A and B where `secondIsA` (Takes::triggerOnly).
+uint32_t padPresses(uint16_t buttons, bool triggerOnly, bool secondIsA);
 
 // WHETHER A CORE TAKES A PLAYER'S START AND COIN ONLY FROM THE PAD IN THAT
 // PLAYER'S PORT, never from the gun there, so a gun's Start and coin are
@@ -236,10 +271,11 @@ bool startAndCoinOnPad(const std::string& core);
 // THE OPTIONS A CORE IS GIVEN IN A LIGHT-GUN GAME, on top of all the others
 // and only there, set once the launch knows the game is one, before it loads
 // (App::restoreBeforeLoad, Core::addOptionOverrides): what turns the core's
-// gun on and its crosshair off. Empty for a core that needs none: FinalBurn
-// Neo's gun is its device, and its crosshair is off in every game
-// (coreoptions.cpp).
-std::map<std::string, std::string> coreOptions(const std::string& core);
+// gun on and its crosshair off, and what the game's list says of its gun (the
+// Super Scope's buttons the other way round). Empty for a core that needs
+// none: FinalBurn Neo's gun is its device, and its crosshair is off in every
+// game (coreoptions.cpp).
+std::map<std::string, std::string> coreOptions(const std::string& core, const GunGame& game);
 
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.

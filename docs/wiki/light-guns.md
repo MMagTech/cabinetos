@@ -65,6 +65,18 @@ plugging in one gun knocks the other off for a moment in the same way.
   **B**, where Operation Wolf's grenade is, and the front right its **A**;
   the rear left, a tap of the rear right and the D-pad are that controller's
   Start, Select and D-pad. Player 1's controller keeps working beside the gun.
+- **In a PlayStation gun game** the gun is the one the game was made for.
+  On Namco's GunCon (Time Crisis, Point Blank) the pump is its A, and the
+  front right and the rear left are its B, which most of its games start and
+  pause with. On Konami's gun (Area 51, Lethal Enforcers) the pump is its
+  side button.
+- **In a SNES gun game** the gun is the Super Scope, two Justifiers in
+  Lethal Enforcers, or the M.A.C.S. rifle. On the Super Scope the pump is its
+  cursor button and the front right turns its turbo on and off; on the rifle
+  the pump and the front right are player 1's controller's **A** and **B**.
+  Gun 1's Start, a tap of the rear right and its D-pad press player 1's
+  controller too, which Yoshi's Safari and Metal Combat read for a second
+  player.
 - **In a Genesis or Sega CD gun game** the gun is the game's Menacer or
   Justifier: the trigger, the pump and the front right are its three buttons
   and the rear left its Start. Gun 1 also presses player 1's controller's
@@ -154,6 +166,10 @@ hold, so a renamed file still counts.
   game starts.
 - **Master System:** the Light Phaser's games, such as Operation Wolf and
   Wanted.
+- **PlayStation:** the GunCon's and Konami's gun's games, such as Time
+  Crisis, Point Blank and Area 51.
+- **SNES:** the Super Scope's, the Justifiers' and the M.A.C.S. rifle's
+  games, such as Super Scope 6, Yoshi's Safari and Lethal Enforcers.
 - **PlayStation 2:** the GunCon 2's games, such as Time Crisis II.
 - **PlayStation 3:** the games made for the PlayStation Move, such as Time
   Crisis: Razing Storm and Deadstorm Pirates, when a gun is plugged in as the

@@ -40,6 +40,7 @@
 #include "gunaim.h"
 #include "guncamera.h"
 #include "lightgun.h"
+#include "lightgun_games.h"
 #include "mamehome.h"
 #include "offline_sync.h"
 #include "overlaywin.h"
@@ -183,7 +184,8 @@ std::optional<int> App::startDisplay() {
     gunaim::start();
     arcadematch::setGunReady([](const char* core) {
         return lightgun::count() > 0 &&
-               (lightgun::takes(core, "", true).device != 0 || cab::standalone::takesGuns(core));
+               (lightgun::takes(core, "", true, lightgun::Kind::Gun).device[0] != 0 ||
+                cab::standalone::takesGuns(core));
     });
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
@@ -726,9 +728,10 @@ std::optional<int> App::startDeveloperLaunch() {
         // 0.289's crosshair off; any game on a core that puts its own gun in.
         // The core by the catalogue's name for the file --core names, as the
         // library has it (for MAME 2003-Plus not the file's stem), and the
-        // platform by the game file's ending: a Master System or Game Gear
-        // game by its own, any other Genesis Plus GX game taken as a Genesis
-        // one.
+        // platform by the core, or for Genesis Plus GX by the game file's
+        // ending: a Master System or Game Gear game by its own, any other
+        // taken as a Genesis one. The gun the home list names for it, by what
+        // the file holds.
         {
             std::string file = corePath;
             file.erase(0, file.find_last_of('/') + 1);
@@ -739,15 +742,23 @@ std::optional<int> App::startDeveloperLaunch() {
             zip.erase(0, zip.find_last_of('/') + 1);
             std::string ending = zip.substr(std::min(zip.size(), zip.find_last_of('.')));
             for (char& ch : ending) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-            const std::string slug = ending == ".sms" ? "sms" : ending == ".gg" ? "gamegear" : "genesis";
-            const lightgun::Takes guns = lightgun::takes(name, slug, lightgun::plugged() != 0);
-            const bool gunGame = guns.device && (arcadematch::byName(zip, false).gun ||
-                                                 lightgun::homeGame(slug, romPath, 0).listed());
+            const std::string slug = name == "snes9x"         ? "snes"
+                                     : name == "pcsx_rearmed" ? "psx"
+                                     : name == "fceumm"       ? "nes"
+                                     : ending == ".sms"       ? "sms"
+                                     : ending == ".gg"        ? "gamegear"
+                                                              : "genesis";
+            const lightgun::HomeGame home = lightgun::homeGame(slug, romPath, 0);
+            lightgun::GunGame game = home.gunGame();
+            if (!home.listed() && arcadematch::byName(zip, false).gun) game.kind = lightgun::Kind::Gun;
+            const lightgun::Takes guns =
+                lightgun::takes(name, slug, lightgun::plugged() != 0, game.kind);
+            const bool gunGame = guns.device[0] && game.kind != lightgun::Kind::None;
             core.setGuns(guns, gunGame, lightgun::plugged(), lightgun::startAndCoinOnPad(name));
-            session.gunDevice = gunGame ? guns.device : 0;
+            session.gunDevice = gunGame ? guns.device[0] : 0;
             session.gunsByCore = guns.corePorts != 0;
             if (gunGame) {
-                core.addOptionOverrides(lightgun::coreOptions(name));
+                core.addOptionOverrides(lightgun::coreOptions(name, game));
                 if (name == "mame_libretro")
                     mamehome::crosshairsOff(saveDir, zip.substr(0, zip.find_last_of('.')));
                 std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());

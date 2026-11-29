@@ -887,9 +887,10 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     if (launchJob.coreName == "pcsx_rearmed") c.core.setPadDevice(cab::Core::kPs1DualShock);
     // LIGHT GUNS (#575), as the game's core takes them (lightgun::takes). A
     // light-gun game the lists name, on a core the console puts the gun in
-    // for: each gun plugged in now goes into its player's port, gun 1 into
-    // port 1 and gun 2 into port 2, in place of a pad; one plugged in later
-    // goes in then (App::followGunsInGame). Any game on a core that puts its
+    // for: each gun plugged in now goes into the port its core takes it in,
+    // as the device the game's list names (the home list's gun word,
+    // HomeGame::gunGame), in place of a pad; one plugged in later goes in
+    // then (App::followGunsInGame). Any game on a core that puts its
     // own gun in: its ports are left to it, and the game is a gun game once
     // the core reads a gun. And the options that turn the core's gun on and
     // its crosshair off, which only a gun game gets: known only now, once the
@@ -901,13 +902,15 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     if (gunGame && !launchJob.lightGunGame)
         std::fprintf(stderr, "[ps2] %s is a GunCon 2 game in PCSX2's own list\n",
                      launchJob.titleId.c_str());
+    lightgun::GunGame game{gunGame ? lightgun::Kind::Gun : lightgun::Kind::None, false};
+    if (launchJob.homeGun.listed()) game = launchJob.homeGun.gunGame();
     const unsigned plugged = lightgun::plugged();
     const lightgun::Takes guns =
-        lightgun::takes(launchJob.coreName, launchJob.platformSlug, plugged != 0);
+        lightgun::takes(launchJob.coreName, launchJob.platformSlug, plugged != 0, game.kind);
     c.core.setGuns(guns, gunGame, plugged, lightgun::startAndCoinOnPad(launchJob.coreName));
-    c.gunDevice = gunGame ? guns.device : 0;
+    c.gunDevice = gunGame ? guns.device[0] : 0;
     c.gunsByCore = guns.corePorts != 0;
-    if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName));
+    if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName, game));
     // And MAME 0.289's own crosshair off, in the settings file of the set the
     // core is handed, which it reads as the machine is built (mamehome.h).
     if (c.gunDevice && launchJob.coreName == "mame_libretro") {

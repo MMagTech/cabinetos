@@ -47,6 +47,8 @@
 #include <string>
 #include <vector>
 
+#include "lightgun.h"
+
 namespace lightgun {
 
 // WHAT THE LIST SAYS OF A HOME GAME.
@@ -64,6 +66,11 @@ struct HomeGame {
     bool listed() const { return !gun.empty(); }
     // Whether `options` holds this key=value.
     bool option(const std::string& keyValue) const;
+    // The gun as the console's gun rules take it (lightgun.h, Takes):
+    // "justifier" Konami's Justifier, "macsrifle" the M.A.C.S. rifle, any
+    // other word the system's own gun, and "reversedbuttons=true" the Super
+    // Scope's buttons the other way round. None for a game not on the list.
+    GunGame gunGame() const;
 };
 
 // THE GAME A FILE IS, by the list for its platform (`platformSlug`, RomM's).

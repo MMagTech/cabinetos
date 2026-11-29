@@ -903,13 +903,13 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
     return true;
 }
 
-Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged) {
+Takes takes(const std::string& core, const std::string& platformSlug, bool gunPlugged, Kind kind) {
     Takes t;
     // FinalBurn Neo offers a "Lightgun" on every player port (its
     // SetControllerInfo at our pin), and with it reads the aim as libretro's
     // screen position and fire 1, fire 2, fire 3, fire 4, Start, coin and the
     // D-pad from the light gun (retro_input.cpp, GameInpSpecialOne).
-    if (core == "fbneo_libretro") t.device = RETRO_DEVICE_LIGHTGUN;
+    if (core == "fbneo_libretro") t.device[0] = t.device[1] = RETRO_DEVICE_LIGHTGUN;
     // MAME 2003-Plus offers only its pads on a port, and reads each player's
     // light gun beside the pad of that player's port once its X-Y device is
     // a light gun (coreOptions): osd_xy_device_read and osd_is_joy_pressed in
@@ -922,13 +922,60 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // that player's port (process_lightgun_state in src/osd/modules/input/
     // input_retro.cpp). The pad's device all the same, so the port is told
     // what it is told in every game.
-    if (core == "mame2003_plus" || core == "mame_libretro") t.device = RETRO_DEVICE_JOYPAD;
+    if (core == "mame2003_plus" || core == "mame_libretro")
+        t.device[0] = t.device[1] = RETRO_DEVICE_JOYPAD;
     // PCSX2 is no libretro core: its gun is the GunCon 2 in a USB port of the
     // PlayStation 2's (ps2.h, frontend/ps2/CabinetPS2Gun.cpp), gun 1 in port
     // 1 and gun 2 in port 2, told the same aim and buttons through
     // Core::setGun. Libretro's light gun stands for it here only as "this
     // emulator takes a gun".
-    if (core == "pcsx2") t.device = RETRO_DEVICE_LIGHTGUN;
+    if (core == "pcsx2") t.device[0] = t.device[1] = RETRO_DEVICE_LIGHTGUN;
+    // PCSX ReARMed offers the GunCon and the Konami gun on every port
+    // (frontend/libretro.c at our pin, `pads[]`), and plugs a pad unless told
+    // otherwise: which one a game takes is its list's. The GunCon is a
+    // trigger, A and B, read from the trigger, AUX_A and AUX_B, the
+    // PlayStation reading A as Start and B as Cross; the Konami gun a
+    // trigger, a side button and Start, from the trigger, AUX_A and Start
+    // (update_input_guncon, update_input_justifier). The pump is the second
+    // button, A or the side button: Time Crisis's cover, Crypt Killer's bomb.
+    // The GunCon has no Start; its games start and pause with B, so the rear
+    // left button is B too. Gun 1 in port 1 and gun 2 in port 2, as
+    // two-player games take them (Point Blank's and Ghoul Panic's manuals: a
+    // gun in each port).
+    if (core == "pcsx_rearmed" && kind != Kind::None) {
+        constexpr unsigned kGunCon = (1u << 8) | RETRO_DEVICE_LIGHTGUN;      // 260
+        constexpr unsigned kKonamiGun = (2u << 8) | RETRO_DEVICE_LIGHTGUN;   // 516
+        t.device[0] = t.device[1] = kind == Kind::Justifier ? kKonamiGun : kGunCon;
+        t.startIsB = kind != Kind::Justifier;
+    }
+    // Snes9x offers the Super Scope, the Justifier and the M.A.C.S. rifle on
+    // port 2 alone, and the Justifier (2P), the second gun plugged into the
+    // first, on port 3 alone (its retro_set_controller_info at our pin), and
+    // reads the second Justifier only while port 2 holds the first: told the
+    // 2P one, it makes port 2's Justifier two, and told port 2's again after
+    // that, one (retro_set_controller_port_device, report_buttons). Every
+    // game's manual puts its pad in port 1 (Yoshi's Safari and Metal Combat
+    // for their second player, Lethal Enforcers for its menus), which gun 1
+    // presses. The Super Scope is fire, cursor, turbo and pause, from the
+    // trigger, AUX_A, AUX_B and Start; the Justifier a trigger and Start; the
+    // rifle a trigger, its pump and front right the pad's A and B.
+    if (core == "snes9x" && kind != Kind::None) {
+        constexpr unsigned kSuperScope = (1u << 8) | RETRO_DEVICE_LIGHTGUN;   // 260
+        constexpr unsigned kJustifier = (2u << 8) | RETRO_DEVICE_LIGHTGUN;    // 516
+        constexpr unsigned kJustifier2 = (3u << 8) | RETRO_DEVICE_LIGHTGUN;   // 772
+        constexpr unsigned kMacsRifle = (4u << 8) | RETRO_DEVICE_LIGHTGUN;    // 1028
+        t.port[0] = 1;
+        t.port[1] = 2;
+        t.padPort = 0;
+        if (kind == Kind::Justifier) {
+            t.device[0] = kJustifier;
+            t.device[1] = kJustifier2;
+            t.secondAfterFirst = true;
+        } else {
+            t.device[0] = kind == Kind::MacsRifle ? kMacsRifle : kSuperScope;
+            t.triggerOnly = t.secondIsA = kind == Kind::MacsRifle;
+        }
+    }
     // FCEUmm puts the Zapper in itself, from its own list of games by CRC
     // (src/ines.c; Duck Hunt's in port 2), but only on a port it is told is
     // RETRO_DEVICE_JOYPAD, its "Auto", after the game loads: it loads every
@@ -958,14 +1005,14 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     // Start and their menus. The gun's own buttons are the Menacer's and
     // Justifier's: the trigger, B, C and Start.
     // On a MASTER SYSTEM the core picks no Light Phaser: the console's home
-    // list does (lightgun_games.h), and the Phaser goes in the gun's
-    // player's port, port 1 for gun 1, where every Phaser game reads it. A Phaser is a
+    // list does (lightgun_games.h), and the Phaser goes in the gun's player's
+    // port, port 1 for gun 1, where every Phaser game reads it. A Phaser is a
     // trigger only; Operation Wolf's grenades and Laser Ghost's special
     // weapon are a pad's buttons, the pad in port 2 (reviews of both games;
     // no manual of either was found).
     if (core == "genesis_plus_gx") {
         if (platformSlug == "sms") {
-            t.device = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
+            t.device[0] = t.device[1] = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
             t.padPort = 1;
             t.triggerOnly = true;
         } else if ((platformSlug == "genesis" || platformSlug == "segacd") && gunPlugged) {
@@ -976,7 +1023,7 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool gunPl
     return t;
 }
 
-uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
+uint32_t padPresses(uint16_t buttons, bool triggerOnly, bool secondIsA) {
     uint32_t pad = 0;
     auto press = [&](uint16_t b, unsigned id) {
         if (buttons & b) pad |= 1u << id;
@@ -988,8 +1035,8 @@ uint32_t padPresses(uint16_t buttons, bool triggerOnly) {
     press(kLeft, RETRO_DEVICE_ID_JOYPAD_LEFT);
     press(kRight, RETRO_DEVICE_ID_JOYPAD_RIGHT);
     if (triggerOnly) {
-        press(kSecond, RETRO_DEVICE_ID_JOYPAD_B);
-        press(kThird, RETRO_DEVICE_ID_JOYPAD_A);
+        press(kSecond, secondIsA ? RETRO_DEVICE_ID_JOYPAD_A : RETRO_DEVICE_ID_JOYPAD_B);
+        press(kThird, secondIsA ? RETRO_DEVICE_ID_JOYPAD_B : RETRO_DEVICE_ID_JOYPAD_A);
     }
     return pad;
 }
@@ -1015,13 +1062,19 @@ bool startAndCoinOnPad(const std::string& core) { return core == "mame_libretro"
 // aim in the bottom right corner, where a reload is shot. It has no option
 // for MAME's own crosshair: the game's settings file turns that off
 // (mamehome::crosshairsOff).
-std::map<std::string, std::string> coreOptions(const std::string& core) {
+//
+// SNES9X: snes9x_superscope_reverse_buttons, as Batocera sets it for the
+// games its list marks (batocera_launch_libretro's snes9x.py), read as the
+// game loads.
+std::map<std::string, std::string> coreOptions(const std::string& core, const GunGame& game) {
     if (core == "mame2003_plus")
         return {
             {"mame2003-plus_xy_device", "lightgun"},
             {"mame2003-plus_crosshair_enabled", "disabled"},
         };
     if (core == "mame_libretro") return {{"mame_lightgun_mode", "lightgun"}};
+    if (core == "snes9x" && game.kind == Kind::Gun && game.reversed)
+        return {{"snes9x_superscope_reverse_buttons", "enabled"}};
     return {};
 }
 
@@ -1580,46 +1633,87 @@ int test() {
 
     // ---- Which emulators get a gun
     {
-        const Takes fbneo = takes("fbneo_libretro", "arcade", true);
-        check(fbneo.device == RETRO_DEVICE_LIGHTGUN && fbneo.corePorts == 0 && fbneo.padPort < 0,
-              "FinalBurn Neo is given libretro's light gun in the gun's player's port");
-        const Takes nes = takes("fceumm", "nes", false);
-        check(nes.device == 0 && nes.corePorts == 0b11u && nes.autoDevice == RETRO_DEVICE_JOYPAD &&
-                  nes.padPort == 0 && nes.triggerOnly,
+        const Kind G = Kind::Gun;
+        const Takes fbneo = takes("fbneo_libretro", "arcade", true, G);
+        check(fbneo.device[0] == RETRO_DEVICE_LIGHTGUN && fbneo.device[1] == RETRO_DEVICE_LIGHTGUN &&
+                  fbneo.port[0] == 0 && fbneo.port[1] == 1 && fbneo.corePorts == 0 &&
+                  fbneo.padPort < 0 && !fbneo.triggerOnly,
+              "FinalBurn Neo is given libretro's light gun, gun 1 in port 1 and gun 2 in port 2");
+        const Takes nes = takes("fceumm", "nes", false, Kind::None);
+        check(nes.device[0] == 0 && nes.corePorts == 0b11u &&
+                  nes.autoDevice == RETRO_DEVICE_JOYPAD && nes.padPort == 0 && nes.triggerOnly &&
+                  !nes.secondIsA,
               "FCEUmm puts its Zapper in itself, in port 1 or 2 told Auto, beside player 1's "
               "pad, a gun with only a trigger, gun or no gun");
-        const Takes md = takes("genesis_plus_gx", "genesis", true);
-        const Takes cd = takes("genesis_plus_gx", "segacd", true);
-        check(md.device == 0 && md.corePorts == 0b10u && md.autoDevice == 0 && md.padPort == 0 &&
-                  !md.triggerOnly && cd.corePorts == 0b10u,
+        const Takes md = takes("genesis_plus_gx", "genesis", true, G);
+        const Takes cd = takes("genesis_plus_gx", "segacd", true, G);
+        check(md.device[0] == 0 && md.corePorts == 0b10u && md.autoDevice == 0 &&
+                  md.padPort == 0 && !md.triggerOnly && cd.corePorts == 0b10u,
               "Genesis Plus GX on a Genesis or Sega CD, with a gun plugged in, keeps its own gun "
               "in port 2, told nothing, beside player 1's pad, with the gun's own buttons");
-        check(takes("genesis_plus_gx", "genesis", false).corePorts == 0 &&
-                  takes("genesis_plus_gx", "segacd", false).corePorts == 0,
+        check(takes("genesis_plus_gx", "genesis", false, G).corePorts == 0 &&
+                  takes("genesis_plus_gx", "segacd", false, G).corePorts == 0,
               "and with none plugged in, player 2's port is told as before");
-        const Takes sms = takes("genesis_plus_gx", "sms", false);
-        check(sms.device == RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0) &&
-                  sms.corePorts == 0 && sms.padPort == 1 && sms.triggerOnly,
+        const Takes sms = takes("genesis_plus_gx", "sms", false, G);
+        check(sms.device[0] == RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0) &&
+                  sms.device[1] == sms.device[0] && sms.corePorts == 0 && sms.padPort == 1 &&
+                  sms.triggerOnly && !sms.secondIsA,
               "on a Master System it is given the Light Phaser in the gun's player's port, a "
               "trigger only, the pad in port 2");
-        const Takes ps2 = takes("pcsx2", "ps2", true);
-        check(ps2.device == RETRO_DEVICE_LIGHTGUN && ps2.corePorts == 0 && ps2.padPort < 0,
+        const Takes ps2 = takes("pcsx2", "ps2", true, G);
+        check(ps2.device[0] == RETRO_DEVICE_LIGHTGUN && ps2.corePorts == 0 && ps2.padPort < 0,
               "PCSX2 takes a gun, as its GunCon 2, in the gun's player's port");
-        check(takes("genesis_plus_gx", "gamegear", true).device == 0 &&
-                  takes("genesis_plus_gx", "gamegear", true).corePorts == 0,
+        check(takes("genesis_plus_gx", "gamegear", true, G).device[0] == 0 &&
+                  takes("genesis_plus_gx", "gamegear", true, G).corePorts == 0,
               "and nothing on a Game Gear");
-        const Takes none = takes("flycast", "dc", true);
-        check(none.device == 0 && none.corePorts == 0 && takes("", "", true).device == 0 &&
-                  coreOptions("fceumm").empty() && coreOptions("flycast").empty() &&
-                  !startAndCoinOnPad("fceumm"),
+        const Takes guncon = takes("pcsx_rearmed", "psx", true, G);
+        const Takes konami = takes("pcsx_rearmed", "psx", true, Kind::Justifier);
+        check(guncon.device[0] == 260 && guncon.device[1] == 260 && konami.device[0] == 516 &&
+                  konami.device[1] == 516 && guncon.port[1] == 1 && guncon.startIsB &&
+                  !konami.startIsB && guncon.padPort < 0 && !fbneo.startIsB,
+              "a PlayStation game is given the GunCon, or the Konami gun where its list says "
+              "Justifier, in both players' ports, and the GunCon's Start its B");
+        check(takes("pcsx_rearmed", "psx", true, Kind::None).device[0] == 0 &&
+                  takes("snes9x", "snes", true, Kind::None).device[0] == 0,
+              "a PlayStation or SNES game no list names is given no gun");
+        const Takes scope = takes("snes9x", "snes", true, G);
+        const Takes justifiers = takes("snes9x", "snes", true, Kind::Justifier);
+        const Takes rifle = takes("snes9x", "snes", true, Kind::MacsRifle);
+        check(scope.device[0] == 260 && scope.device[1] == 0 && scope.port[0] == 1 &&
+                  scope.padPort == 0 && !scope.triggerOnly && !scope.secondAfterFirst,
+              "a SNES game is given the Super Scope in port 2, beside player 1's pad, and gun 2 "
+              "nothing");
+        check(justifiers.device[0] == 516 && justifiers.device[1] == 772 &&
+                  justifiers.port[0] == 1 && justifiers.port[1] == 2 &&
+                  justifiers.secondAfterFirst,
+              "a Justifier game the Justifier in port 2 and the second in port 3, the first told "
+              "before the second");
+        check(rifle.device[0] == 1028 && rifle.device[1] == 0 && rifle.triggerOnly &&
+                  rifle.secondIsA,
+              "and the M.A.C.S. game the rifle, a gun with only a trigger whose pump is the "
+              "pad's A");
+        check(coreOptions("snes9x", {G, true}) ==
+                      std::map<std::string, std::string>{
+                          {"snes9x_superscope_reverse_buttons", "enabled"}} &&
+                  coreOptions("snes9x", {G, false}).empty() &&
+                  coreOptions("snes9x", {Kind::None, true}).empty() &&
+                  coreOptions("pcsx_rearmed", {G, true}).empty(),
+              "a Super Scope game its list marks reversed fires with the cursor button, and no "
+              "other");
+        const Takes none = takes("flycast", "dc", true, G);
+        check(none.device[0] == 0 && none.corePorts == 0 && takes("", "", true, G).device[0] == 0 &&
+                  coreOptions("fceumm", {G, false}).empty() &&
+                  coreOptions("flycast", {G, false}).empty() && !startAndCoinOnPad("fceumm"),
               "no other emulator is given a gun yet, nor an option for one");
     }
-    check(coreOptions("fbneo_libretro").empty(), "FinalBurn Neo is given no option for its gun");
+    check(coreOptions("fbneo_libretro", {Kind::Gun, false}).empty(),
+          "FinalBurn Neo is given no option for its gun");
     {
-        const std::map<std::string, std::string> o = coreOptions("mame2003_plus");
-        const Takes t = takes("mame2003_plus", "arcade", true);
-        check(t.device == RETRO_DEVICE_JOYPAD && t.corePorts == 0 && t.padPort < 0 &&
-                  o.size() == 2 && o.count("mame2003-plus_xy_device") &&
+        const std::map<std::string, std::string> o = coreOptions("mame2003_plus", {Kind::Gun, false});
+        const Takes t = takes("mame2003_plus", "arcade", true, Kind::Gun);
+        check(t.device[0] == RETRO_DEVICE_JOYPAD && t.device[1] == RETRO_DEVICE_JOYPAD &&
+                  t.corePorts == 0 && t.padPort < 0 && o.size() == 2 &&
+                  o.count("mame2003-plus_xy_device") &&
                   o.at("mame2003-plus_xy_device") == "lightgun" &&
                   o.count("mame2003-plus_crosshair_enabled") &&
                   o.at("mame2003-plus_crosshair_enabled") == "disabled",
@@ -1627,9 +1721,9 @@ int test() {
               "no crosshair");
     }
     {
-        const std::map<std::string, std::string> o = coreOptions("mame_libretro");
-        const Takes t = takes("mame_libretro", "arcade", true);
-        check(t.device == RETRO_DEVICE_JOYPAD && t.corePorts == 0 && t.padPort < 0 &&
+        const std::map<std::string, std::string> o = coreOptions("mame_libretro", {Kind::Gun, false});
+        const Takes t = takes("mame_libretro", "arcade", true, Kind::Gun);
+        check(t.device[0] == RETRO_DEVICE_JOYPAD && t.corePorts == 0 && t.padPort < 0 &&
                   o.size() == 1 && o.count("mame_lightgun_mode") &&
                   o.at("mame_lightgun_mode") == "lightgun" && startAndCoinOnPad("mame_libretro"),
               "MAME 0.289 keeps the pad in a gun's port, turns its light guns on, and takes a "
@@ -1643,17 +1737,22 @@ int test() {
                               b(RETRO_DEVICE_ID_JOYPAD_LEFT) | b(RETRO_DEVICE_ID_JOYPAD_RIGHT);
         const uint16_t all = kTrigger | kSecond | kThird | kStart | kCoin | kUp | kDown | kLeft |
                              kRight;
-        check(padPresses(all, false) ==
+        check(padPresses(all, false, false) ==
                   (b(RETRO_DEVICE_ID_JOYPAD_START) | b(RETRO_DEVICE_ID_JOYPAD_SELECT) | dpad),
               "gun 1 presses the pad beside it with Start, the coin as Select and the D-pad");
-        check(padPresses(all, true) == (padPresses(all, false) | b(RETRO_DEVICE_ID_JOYPAD_A) |
-                                        b(RETRO_DEVICE_ID_JOYPAD_B)) &&
-                  padPresses(kSecond, true) == b(RETRO_DEVICE_ID_JOYPAD_B) &&
-                  padPresses(kThird, true) == b(RETRO_DEVICE_ID_JOYPAD_A) &&
-                  padPresses(kSecond | kThird, false) == 0,
+        check(padPresses(all, true, false) ==
+                      (padPresses(all, false, false) | b(RETRO_DEVICE_ID_JOYPAD_A) |
+                       b(RETRO_DEVICE_ID_JOYPAD_B)) &&
+                  padPresses(kSecond, true, false) == b(RETRO_DEVICE_ID_JOYPAD_B) &&
+                  padPresses(kThird, true, false) == b(RETRO_DEVICE_ID_JOYPAD_A) &&
+                  padPresses(kSecond | kThird, false, false) == 0,
               "and a gun with only a trigger with its second button, the pump, as B, where "
               "Operation Wolf's grenade is, and its third as A");
-        check(padPresses(kTrigger, true) == 0, "never with its trigger");
+        check(padPresses(kSecond, true, true) == b(RETRO_DEVICE_ID_JOYPAD_A) &&
+                  padPresses(kThird, true, true) == b(RETRO_DEVICE_ID_JOYPAD_B),
+              "and on the M.A.C.S. rifle the pump as A and the third as B");
+        check(padPresses(kTrigger, true, false) == 0 && padPresses(kTrigger, true, true) == 0,
+              "never with its trigger");
     }
 
     // ---- Which home games take a gun (lightgun_games.h)
@@ -1663,7 +1762,6 @@ int test() {
               gunOf(kGunId + 2) == -1 && gunOf(1) == -1,
           "a gun's presses in the menus are told from a pad's and a Wii Remote's, and gun 1's "
           "from gun 2's");
-
 
     std::printf("%s\n", failures ? "light-gun test FAILED" : "light-gun test passed");
     return failures ? 1 : 0;

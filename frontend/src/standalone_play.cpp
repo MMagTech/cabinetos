@@ -972,7 +972,7 @@ void App::gunsOnPads() {
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, 0);
             standaloneGunAimed[n] = false;
         } else if (!stick && g.present) {
-            const uint32_t retro = lightgun::padPresses(g.buttons, false);
+            const uint32_t retro = lightgun::padPresses(g.buttons, false, false);
             for (const auto& k : kBeside)
                 if (retro & (1u << k.retro)) held |= 1u << k.pad;
         }

@@ -66,10 +66,14 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
     // each gun plugged in now, gun 1 in port 1 and gun 2 in port 2
     // (Core::setGuns); none in any other game, so a player with pads
     // only finds nothing changed. A gun that comes later is plugGun's.
-    const unsigned guns = gGunDevice ? gGunPorts & 3u : 0u;
+    unsigned guns = 0;
+    for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
+    for (int n = 0; n < 2; ++n)
+        if (gGunDevice[n] && (gGunsAtLoad >> n) & 1u && gGunPort[n] < 2) {
+            guns |= 1u << gGunPort[n];
+            gPortDevice[gGunPort[n]] = gGunDevice[n];
+        }
     ps2::setGuns(guns);
-    for (unsigned port = 0; port < 4; ++port)
-        gPortDevice[port] = (guns >> port) & 1u ? gGunDevice : RETRO_DEVICE_NONE;
     // SUCH A GAME'S FRAMES ARE COPIED BACK (App::loadLaunchedGame), and the
     // copy holds PCSX2 at 3x, as it held Quality until #226 (quality.cpp).
     float upscale = gPs2Upscale;

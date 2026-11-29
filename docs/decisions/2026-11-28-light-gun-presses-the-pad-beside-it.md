@@ -3,13 +3,16 @@
 - **Decided:** in a gun game whose gun sits in another port than the pad
   the game reads beside it (NES: the Zapper in port 2, the pad in port 1;
   Genesis and Sega CD: the Menacer or Justifier in port 2, the pad in port
-  1; Master System: the Light Phaser in port 1, the pad in port 2), gun 1
-  also presses that pad: its rear left button is Start, its rear right
-  button Select, its D-pad the D-pad. Where the real gun had only a
+  1; Master System: the Light Phaser in port 1, the pad in port 2; SNES:
+  the Super Scope, Justifier or M.A.C.S. rifle in port 2, the pad in port
+  1), gun 1 also presses that pad: its rear left button is Start, its rear
+  right button Select, its D-pad the D-pad. Where the real gun had only a
   trigger (the Zapper, the Light Phaser), its second button (the pump or
   front left) is the pad's B and its third (front right) the pad's A, and
-  those two are no longer the gun's own; the Menacer and Justifier keep
-  their own B, C and Start. Gun 2 presses no pad. A real pad in that port
+  those two are no longer the gun's own; on the M.A.C.S. rifle, a trigger
+  too, they are the pad's A and B. The Menacer and Justifier keep their own
+  B, C and Start, and the Super Scope its own buttons. Gun 2 presses no
+  pad. A real pad in that port
   keeps working, and where the pad is not in player 1's port (the Master
   System's), player 1's pad presses it too.
 - **Date:** 2026-11-28

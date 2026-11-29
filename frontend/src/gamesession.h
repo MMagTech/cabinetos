@@ -42,8 +42,8 @@ struct GameSession {
     // The core, for what only an arcade game gets (the fight stick's layout,
     // Controls, holding Start), or empty for any other game.
     std::string arcadeCore() const { return arcade ? core : std::string(); }
-    // THE DEVICE ITS CORE IS GIVEN FOR A LIGHT GUN (#575, lightgun::Takes):
-    // a light-gun game the lists name, on a core the console puts the gun in
+    // THE DEVICE ITS CORE IS GIVEN FOR GUN 1 (#575, lightgun::Takes): a
+    // light-gun game the lists name, on a core the console puts the gun in
     // for. 0 for every other game.
     unsigned gunDevice = 0;
     // ITS CORE PUTS ITS OWN GUN IN (lightgun::Takes::corePorts): the game is a

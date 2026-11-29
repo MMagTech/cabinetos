@@ -41,6 +41,13 @@ one you install, so you only ever install the newest.
   and the front right its **A**. A home game is known by what its file holds,
   so a renamed file still counts. With controllers only they play as before.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** PlayStation and SNES gun games take one or two Sinden light
+  guns, each the gun the game was made for: Namco's GunCon or Konami's gun on
+  the PlayStation (Time Crisis, Point Blank, Area 51), the Super Scope, two
+  Justifiers or the M.A.C.S. rifle on the SNES (Super Scope 6, Yoshi's
+  Safari, Lethal Enforcers). Reload by shooting off the screen. With
+  controllers only they play as before.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** PlayStation 2 GunCon 2 games, such as Time Crisis II, play with
   one or two Sinden light guns, each aiming on its own. When a game asks you
   to calibrate, aim at the cross in the middle, tap the rear right button,

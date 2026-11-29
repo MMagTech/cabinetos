@@ -188,7 +188,7 @@ int gunTest() {
     // ---- Gun 1 beside player 1's controller (rule 4)
     {
         using namespace lightgun;
-        const uint32_t p = padPresses(kStart | kCoin | kUp | kTrigger | kSecond | kThird, false);
+        const uint32_t p = padPresses(kStart | kCoin | kUp | kTrigger | kSecond | kThird, false, false);
         check(p == ((1u << RETRO_DEVICE_ID_JOYPAD_START) | (1u << RETRO_DEVICE_ID_JOYPAD_SELECT) |
                     (1u << RETRO_DEVICE_ID_JOYPAD_UP)),
               "gun 1 presses player 1's Start, Select for its coin and the D-pad, never a button a "

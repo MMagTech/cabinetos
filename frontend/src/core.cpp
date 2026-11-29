@@ -592,11 +592,12 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // of which nothing would ever sync and all of which would sit in the
     // system directory.
     //
-    // A LIGHT GUN IN THE PORT OF EACH PLAYER HOLDING ONE, in a light-gun game
-    // whose core the console puts the gun in for (#575, Core::setGuns), in
-    // place of a pad: gun 1 in port 1, gun 2 in port 2. A pad in such a port
-    // keeps its Start, Select and D-pad through the gun's answer
-    // (core_input.cpp). The pad that game reads beside the gun is plugged in
+    // A LIGHT GUN IN THE PORT ITS CORE TAKES IT IN, for each gun plugged in,
+    // in a light-gun game whose core the console puts the gun in for (#575,
+    // Core::setGuns), in place of a pad: in FinalBurn Neo, the MAMEs and on
+    // the PlayStation, gun 1 in port 1 and gun 2 in port 2; on the SNES, port
+    // 2 and port 3. A pad in a gun's own player's port keeps its Start, Select
+    // and D-pad through the gun's answer (core_input.cpp). The pad that game reads beside the gun is plugged in
     // whoever is playing (a Master System's, in port 2), as gun 1 presses it.
     //
     // AND A PORT LEFT TO A CORE THAT PUTS ITS OWN GUN IN
@@ -623,6 +624,7 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
             std::fprintf(stderr, "[input] %u pad port(s) holding device %u, %u real Wii Remote port(s)\n",
                          pads, gPadDevice, ports - pads);
         } else {
+            bool gunTold = false;
             for (unsigned p = 0; p < ports; ++p) {
                 if (p < 4 && (gGunCorePorts >> p) & 1u) {
                     if (gGunAutoDevice) tell(p, gGunAutoDevice);
@@ -630,17 +632,20 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
                                          "in a game that takes one\n", p + 1);
                     continue;
                 }
-                const bool gun = gunPortAtLoad(p);
-                const bool padBeside = gGunDevice && static_cast<int>(p) == gGunPadPort;
-                tell(p, gun                          ? gGunDevice
+                const unsigned gun = gunDeviceAtLoad(p);
+                const bool padBeside = consoleGuns() && static_cast<int>(p) == gGunPadPort;
+                tell(p, gun                          ? gun
                         : p < players || padBeside ? gPadDevice
                                                    : RETRO_DEVICE_NONE);
                 if (!gun && padBeside)
                     std::fprintf(stderr, "[input] port %u holds the pad beside the light gun\n",
                                  p + 1);
-                if (gun) std::fprintf(stderr, "[input] port %u holds a light gun\n", p + 1);
+                if (gun)
+                    std::fprintf(stderr, "[input] port %u holds a light gun, device %u\n", p + 1,
+                                 gun);
+                gunTold |= gun != 0;
             }
-            if (gGunDevice && gGunPorts && !gunPortAtLoad(0) && !gunPortAtLoad(1))
+            if (gunsAtLoad() && !gunTold)
                 std::fprintf(stderr, "[input] the core offers no light gun on the guns' ports\n");
             if (gPadDevice != RETRO_DEVICE_JOYPAD)
                 std::fprintf(stderr, "[input] each player's port holds device %u\n", gPadDevice);

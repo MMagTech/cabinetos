@@ -666,6 +666,14 @@ bool HomeGame::option(const std::string& keyValue) const {
     return false;
 }
 
+GunGame HomeGame::gunGame() const {
+    if (!listed()) return {};
+    const Kind kind = gun == "justifier"   ? Kind::Justifier
+                      : gun == "macsrifle" ? Kind::MacsRifle
+                                           : Kind::Gun;
+    return {kind, option("reversedbuttons=true")};
+}
+
 std::string serialKey(const std::string& platformSlug, const std::string& code) {
     std::string key;
     for (const char c : code)
@@ -817,6 +825,16 @@ int gamesTest() {
               "a named gun is read, and \"-\" is no options");
         check(l.trackBytes["segacd"].count(242677008) == 1 && l.trackBytes["psx"].empty(),
               "a system's data track lengths are known, to read no other track");
+        const GunGame scope = l.games.at("snes crc:3042b049").gunGame();
+        const GunGame konami = l.games.at("psx serial:SLUS00164").gunGame();
+        const GunGame zapper = l.games.at("nes crc:24598791").gunGame();
+        HomeGame rifle;
+        rifle.gun = "macsrifle";
+        check(scope.kind == Kind::Gun && scope.reversed && konami.kind == Kind::Justifier &&
+                  !konami.reversed && zapper.kind == Kind::Gun && !zapper.reversed &&
+                  rifle.gunGame().kind == Kind::MacsRifle && HomeGame{}.gunGame().kind == Kind::None,
+              "the list's gun words as the gun rules take them: the system's own gun, the "
+              "Justifier, the rifle, the Super Scope's reversed buttons, and none off the list");
     }
 
     // ---- Product codes
