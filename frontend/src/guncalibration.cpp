@@ -1,5 +1,5 @@
 // The light guns' calibration screen (#575 rules 12 and 13): over everything,
-// a game paused under it, opened by Settings' Light gun calibration row or by
+// a game paused under it, opened by the Light guns panel's Calibrate row or by
 // a gun's D-pad held left three seconds, in the menus or in any game.
 //
 // WHAT IT SHOWS, the whole time it is open: the border around a black screen,

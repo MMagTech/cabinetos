@@ -1,6 +1,6 @@
 # The light guns' calibration screen: crosshairs, the words, the camera set quietly
 
-- **Decided:** Settings' Light gun calibration row and a gun's D-pad held
+- **Decided:** the Light guns panel's Calibrate row (Settings, Controllers, Light guns) and a gun's D-pad held
   left three seconds open one screen (#575 rule 13), anywhere: in the menus,
   and over a game, which it pauses. From the moment it opens it shows a
   target at the middle and a crosshair for each gun plugged in, each gun in

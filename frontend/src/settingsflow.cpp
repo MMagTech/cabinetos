@@ -114,8 +114,8 @@ void App::buildSettings() {
         }
         // LIGHT GUNS (#575 rules 2 and 11, MMagTech 2026-11-28): ONE ROW,
         // under Wii Remotes and working as it does, opening a panel of its
-        // own: each gun plugged in with its player, Light gun calibration
-        // and Light gun recoil (gunpanel.cpp). Only while a gun is plugged
+        // own: each gun plugged in with its player, Calibrate
+        // and Recoil (gunpanel.cpp). Only while a gun is plugged
         // in, since nothing in it means anything without one; the count is
         // the guns, the gun rows the panel lists. The rows above it never
         // move as it comes and goes (frame.cpp rebuilds the rows then), and

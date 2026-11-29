@@ -1,7 +1,7 @@
 // The Light guns panel (#575 rules 2 and 11): opened by Settings,
 // Controllers' Light guns row, as Wii Remotes opens its own (wiipanel.cpp).
-// Each gun plugged in with its player and the swap, Light gun calibration
-// and Light gun recoil, and the panel kept in step with the guns.
+// Each gun plugged in with its player and the swap, Calibrate
+// and Recoil, and the panel kept in step with the guns.
 
 #include "app.h"
 
@@ -25,9 +25,9 @@ void App::gunsPanelRows(std::vector<std::string>* names, std::vector<std::string
         values->push_back(std::string(lightgun::padId(n) == settingsLastPad ? "\xE2\x80\xA2 " : "") +
                           "Player " + std::to_string(n + 1));
     }
-    names->push_back("Light gun calibration");
+    names->push_back("Calibrate");
     values->push_back("");
-    names->push_back("Light gun recoil");
+    names->push_back("Recoil");
     values->push_back(lightgun::recoil() ? "On" : "Off");
     gunsPanelHand = settingsLastPad;
 }

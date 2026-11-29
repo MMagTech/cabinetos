@@ -176,11 +176,10 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   a row per gun at the end of the Controllers panel, with the guns' two
   settings as the last two rows of this section.) The rows above it never
   move as it comes and goes, measured on 4K captures; the rows under it move
-  down one, and the row in focus keeps focus. **Built; not yet judged on the
-  TV.**
+  down one, and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
   - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
-    "Player 2"**, gun 1 first, then Light gun calibration and Light gun
-    recoil (below). It follows the guns while it is open, focus staying on
+    "Player 2"**, gun 1 first, then Calibrate and Recoil
+    (below). It follows the guns while it is open, focus staying on
     its gun, and closes when the last one is unplugged, as its row goes.
   - **The guns are numbered as the pads are**, by the same rules above
     (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the
@@ -295,10 +294,12 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   on listening; Select, Start, L3 and R3 are refused, and the row says why
   ("Games use Select"). **Built.**
 - **The light guns' two settings, in the Light guns panel after the guns**
-  (#575 rule 2), since with no gun neither does anything. Their names were
-  the build session's call (2026-11-28), for MMagTech to judge on the TV.
-  **Built; not yet judged on the TV.**
-  - **Light gun calibration** opens the calibration screen over the panel,
+  (#575 rule 2), since with no gun neither does anything. Named Calibrate
+  and Recoil on the TV (MMagTech, 2026-11-28): inside the Light guns panel,
+  "Light gun" again only repeated the panel's name. The gun rows keep "Light
+  gun", as the Wii Remotes panel's rows say "Wii Remote". **Built; judged on
+  the TV 2026-11-28.**
+  - **Calibrate** opens the calibration screen over the panel,
     which is still there when it closes: black, the
     border around it, a target at its middle, and a crosshair for each gun
     plugged in, in its own colour, where it points, from the start. "Aim at
@@ -326,7 +327,7 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     also keeps the camera at that exposure while a gun game plays, and tries
     again by itself when the gun keeps losing the border
     (docs/decisions/2026-11-28-light-gun-camera-sets-itself.md).
-  - **Light gun recoil: Off / On, off by default**, flipped in place by a
+  - **Recoil: Off / On, off by default**, flipped in place by a
     press (rule 14;
     docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
     same in every game: a tap kicks once and a hold keeps kicking. Sinden's

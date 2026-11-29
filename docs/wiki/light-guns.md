@@ -61,7 +61,7 @@ plugging in one gun knocks the other off for a moment in the same way.
 
 ## Calibrating
 
-Open Settings, Controllers, **Light guns**, **Light gun calibration**, or hold
+Open Settings, Controllers, **Light guns**, **Calibrate**, or hold
 a gun's **D-pad left for three seconds**: in the
 menus, or in a game, which pauses under the same screen. Nothing in a game
 says so; the hold is the way in.
@@ -93,7 +93,7 @@ the screen, can still trouble it.
 
 ## Recoil
 
-Off to start: Settings, Controllers, **Light guns**, **Light gun recoil**. On,
+Off to start: Settings, Controllers, **Light guns**, **Recoil**. On,
 it is the same
 in every game: a tap of the trigger kicks once, and holding it keeps kicking.
 Changing it starts Sinden's software again, so the guns aim again a few

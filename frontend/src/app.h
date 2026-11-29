@@ -1994,8 +1994,8 @@ struct App {
     //
     // A ROW PER GUN PLUGGED IN, "Light gun" and its player ("• Player 1" on
     // the gun last pressed, which is how two guns are told apart), gun 1
-    // first; then Light gun calibration, which opens the calibration screen
-    // over the panel, and Light gun recoil, Off or On, which a press flips in
+    // first; then Calibrate, which opens the calibration screen
+    // over the panel, and Recoil, Off or On, which a press flips in
     // place. A gun pressed swaps with the other gun (lightgun::swap), and
     // the question goes back to this panel on the same gun. It follows the
     // guns while open, and closes when the last one is unplugged, as its row
