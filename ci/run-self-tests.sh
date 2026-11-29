@@ -62,6 +62,7 @@ TESTS=(
     --light-gun-test
     --program-gun-test
     --gun-camera-test
+    --mame-home-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test

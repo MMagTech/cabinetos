@@ -62,6 +62,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 
 namespace lightgun {
@@ -178,8 +179,10 @@ bool onPicture(float x, float y, float picX, float picY, float picW, float picH,
 
 // THE DEVICE A CORE IS GIVEN FOR A GUN, on the port of the player holding it,
 // in a light-gun game (catalog's lists say which games those are); 0 for a
-// core the console does not hand a gun yet. FinalBurn Neo first; one core per
-// change after it (#575).
+// core the console does not hand a gun yet. libretro's light gun on FinalBurn
+// Neo; the pad's own on both MAMEs, which read the gun beside the pad of the
+// same port once an option says so (coreOptions). One core per change
+// (#575). `core` is the manifest's name (launchJob.coreName).
 unsigned deviceFor(const std::string& core);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
@@ -187,6 +190,21 @@ unsigned deviceFor(const std::string& core);
 // D-pad; on a gun with only a trigger also the second button as A and the
 // third as B.
 uint32_t padPresses(uint16_t buttons, bool triggerOnly);
+
+// WHETHER A CORE TAKES A PLAYER'S START AND COIN ONLY FROM THE PAD IN THAT
+// PLAYER'S PORT, never from the gun there, so a gun's Start and coin are
+// answered as that pad's Start and Select too (core_input.cpp): MAME 0.289,
+// whose gun's Start and Select are a home system's own buttons, which no
+// arcade game reads.
+bool startAndCoinOnPad(const std::string& core);
+
+// THE OPTIONS A CORE IS GIVEN IN A LIGHT-GUN GAME, on top of all the others
+// and only there, set once the launch knows the game is one, before it loads
+// (App::restoreBeforeLoad, Core::addOptionOverrides): what turns the core's
+// gun on and its crosshair off. Empty for a core that needs none: FinalBurn
+// Neo's gun is its device, and its crosshair is off in every game
+// (coreoptions.cpp).
+std::map<std::string, std::string> coreOptions(const std::string& core);
 
 // The share of the screen's height the border takes on each side (#575 rule
 // 9): white, 2%.

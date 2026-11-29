@@ -22,6 +22,7 @@
 #include "guitar.h"
 #include "guncamera.h"
 #include "lightgun.h"
+#include "mamehome.h"
 #include "files.h"
 #include "firstrun.h"
 #include "gonegames.h"
@@ -346,6 +347,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             // the top bar's guns on a machine with none.
             // lightgun.h, pretendForCapture.
             lightgun::pretendForCapture(static_cast<unsigned>(SDL_atoi(argv[++i])));
+        } else if (SDL_strcmp(argv[i], "--mame-home-test") == 0) {
+            return mamehome::test();
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

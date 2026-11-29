@@ -43,6 +43,8 @@ unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
 // Core::setGunDevice.
 unsigned gGunDevice = 0;
 unsigned gGunPorts = 0;
+// A gun's Start and coin on the pad of its port too. See Core::setGunDevice.
+bool gGunStartOnPad = false;
 GunState gGuns[kMaxPorts];
 // The first port given to real Wii Remotes, or -1 for none. See
 // Core::setRealRemotesFrom.
@@ -149,8 +151,18 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     if (port >= kMaxPorts) return 0;
     const PadState& pad = gPads[port];
     if (device == RETRO_DEVICE_JOYPAD) {
-        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return static_cast<int16_t>(pad.buttons);
-        return (pad.buttons >> id) & 1;
+        // A LIGHT GUN'S START AND COIN ON ITS PLAYER'S PAD, for a core that
+        // takes them from nowhere else (Core::setGunDevice, MAME 0.289): the
+        // rear left and rear right buttons, in a light-gun game only.
+        uint32_t buttons = pad.buttons;
+        if (gGunStartOnPad) {
+            if (gGuns[port].buttons & lightgun::kStart)
+                buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_START;
+            if (gGuns[port].buttons & lightgun::kCoin)
+                buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
+        }
+        if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return static_cast<int16_t>(buttons);
+        return (buttons >> id) & 1;
     }
     if (device == RETRO_DEVICE_ANALOG) {
         // HOW FAR A TRIGGER IS PRESSED. A third index, and it is NOT a stick:
@@ -213,9 +225,11 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
             case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y: return gun.onPicture ? gun.y : -0x8000;
             case RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN: return gun.onPicture ? 0 : 1;
             case RETRO_DEVICE_ID_LIGHTGUN_TRIGGER: return has(lightgun::kTrigger);
-            // The pump is the second button, and the reload a core may ask
-            // for by its own name.
-            case RETRO_DEVICE_ID_LIGHTGUN_RELOAD:
+            // The pump is the second button, and only that: never libretro's
+            // RELOAD, a shot off the screen, which both MAMEs make a trigger
+            // pull (docs/decisions/2026-11-28-light-gun-pump-is-the-second-
+            // button.md). A game reloads as on the cabinet, by the trigger
+            // aimed off the picture.
             case RETRO_DEVICE_ID_LIGHTGUN_AUX_A: return has(lightgun::kSecond);
             case RETRO_DEVICE_ID_LIGHTGUN_AUX_B: return has(lightgun::kThird);
             case RETRO_DEVICE_ID_LIGHTGUN_START:
@@ -230,9 +244,9 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
                 return has(lightgun::kLeft) | padHas(RETRO_DEVICE_ID_JOYPAD_LEFT);
             case RETRO_DEVICE_ID_LIGHTGUN_DPAD_RIGHT:
                 return has(lightgun::kRight) | padHas(RETRO_DEVICE_ID_JOYPAD_RIGHT);
-            // The fourth button (AUX_C) is none of the gun's, and the relative
-            // X and Y and Pause are libretro's old names, which no gun here
-            // answers.
+            // The fourth button (AUX_C) is none of the gun's, RELOAD is the
+            // pump's no longer (above), and the relative X and Y and Pause
+            // are libretro's old names, which no gun here answers.
             default: return 0;
         }
     }
@@ -421,9 +435,10 @@ void Core::setPadDevice(unsigned device) {
     gPadDevice = device ? device : RETRO_DEVICE_JOYPAD;
 }
 
-void Core::setGunDevice(unsigned device, unsigned portsWithGun) {
+void Core::setGunDevice(unsigned device, unsigned portsWithGun, bool startAndCoinOnPad) {
     gGunDevice = device;
     gGunPorts = device ? portsWithGun : 0;
+    gGunStartOnPad = device && startAndCoinOnPad;
 }
 
 void Core::plugGun(int port) {

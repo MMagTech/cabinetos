@@ -220,6 +220,11 @@ public:
     // core's own stated default. An override is for the cases where CabinetOS
     // wants something other than what the core ships with.
     void setOptionOverrides(const std::map<std::string, std::string>& overrides);
+    // MORE CHOICES ON TOP OF THOSE, known only once the launch has looked
+    // inside the game, after load() and before loadGame(): a light-gun game's
+    // (lightgun::coreOptions), for a core that reads its options as the game
+    // loads, as both MAMEs do. The command line still wins.
+    void addOptionOverrides(const std::map<std::string, std::string>& overrides);
 
     // One option from the command line (`--core-option key=value`,
     // repeatable), for finding out what a value does before it goes into
@@ -420,8 +425,11 @@ public:
     // (lightgun::deviceFor) and the ports that have a gun now, one bit each;
     // each of those ports is told the gun is plugged in, in place of a pad,
     // when the core offers that device there (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO).
-    // Cleared when the game unloads; 0, the default, for every other game.
-    void setGunDevice(unsigned device, unsigned portsWithGun);
+    // And whether the core takes a player's Start and coin only from the pad
+    // in that player's port (lightgun::startAndCoinOnPad): a gun's Start and
+    // coin are then that pad's Start and Select too. Cleared when the game
+    // unloads; 0, the default, for every other game.
+    void setGunDevice(unsigned device, unsigned portsWithGun, bool startAndCoinOnPad);
     // A gun that came mid-game: its port is told the gun is plugged in now,
     // as a pad's is (setPlayers). Never unplugged: a gun that went keeps its
     // port, answered as off the picture with nothing pressed, so a gun that
