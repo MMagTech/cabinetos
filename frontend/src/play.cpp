@@ -15,6 +15,7 @@
 #include "core.h"
 #include "discs.h"
 #include "fightstick.h"
+#include "gunaim.h"
 #include "guncamera.h"
 #include "lightgun.h"
 #include "ps2.h"
@@ -305,7 +306,10 @@ void App::drawGunBorder(float edge) {
 // go untaken. AND THE CAMERAS (guncamera.h) are kept while a light-gun game
 // the console draws shows its border and is being played, and while the
 // calibration screen is open; at no other time are they touched, a light-gun
-// game in an emulator of its own included.
+// game in an emulator of its own included. SINDEN'S SOFTWARE (gunaim.h) runs
+// while a light-gun game plays, paused or not, the console's or an emulator
+// of its own's handed the guns (session.gunProgram), and while the
+// calibration screen is open; at no other time.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
@@ -325,12 +329,14 @@ void App::followGunsInGame() {
                              session.gunBorder && !overlayOpen &&
                              !stateHold && !stateHoldWaiting && !gunCal.open(),
                          gunCal.open());
+    const bool gunGame =
+        session.gunDevice || (session.gunsByCore && cab::Core::shared().gunPortsRead());
+    gunaim::setWanted((playing && gunGame) || (standaloneRun.active() && session.gunProgram) ||
+                      gunCal.open());
     if (lightgun::takePressInGame()) {
         playClock.touch();
         idleWatch.input(clockSeconds());
     }
-    const bool gunGame =
-        session.gunDevice || (session.gunsByCore && cab::Core::shared().gunPortsRead());
     if (playing && gunGame) {
         const unsigned plugged = lightgun::plugged();
         for (int n = 0; n < lightgun::kMaxGuns; ++n)

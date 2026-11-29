@@ -20,7 +20,10 @@
 // THE AIM IS SINDEN'S SOFTWARE'S, written to the gun over its serial port;
 // this file only reads what the gun then reports, and it reports only on a
 // change: a gun held still sends almost nothing, so no rule here judges
-// "aiming" by how often it speaks.
+// "aiming" by how often it speaks. Sinden's software runs only while a
+// light-gun game plays or the calibration screen is open (gunaim.h), so at
+// other times a gun's aim is old, and is taken as none (setAimed). Its
+// buttons are the gun's own and need no Sinden software.
 //
 // KEPT FROM EVERYTHING ELSE: each node is grabbed (EVIOCGRAB) as it is opened,
 // so gamescope's libinput hears nothing of it while the console runs, and
@@ -272,7 +275,9 @@ int64_t clockMs();
 // Sinden's software in calibration: the gun's aim then stays at exactly the
 // middle of the screen until the trigger sets the calibration or the pump
 // cancels it (measured 2026-11-27). The console sees the hold itself, on the
-// gun's keys, so the screen opens whether or not Sinden's software saw it.
+// gun's keys, so the screen opens whether or not Sinden's software saw it;
+// Sinden's software sees it only where it runs, in a light-gun game and on
+// the calibration screen (gunaim.h).
 constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
 // gun, in the menus or in a game; `*n` is which.
@@ -295,6 +300,18 @@ struct Where {
     std::string usb, port, id;
 };
 Where where(int n);
+
+// WHETHER SINDEN'S SOFTWARE AIMS THE GUN whose USB device is `usb` (Where::usb)
+// now: its copy runs and streams from the gun's camera, as gunaim.h finds it.
+// The gun reports its aim only as Sinden's software writes it, so while
+// nothing does, what it last reported is old, from the last game or from
+// before the console started. A gun not aimed reads at the screen's edge
+// (Gun::seen false, and a game is given it off the picture), and its sight
+// counts nothing, its shots included, until it is aimed again; what it
+// reports meanwhile is Sinden's, starting, and is taken as its aim. A gun is
+// aimed until told otherwise, so a run that starts no copy (the self-tests,
+// a capture) reads its guns as they report.
+void setAimed(const std::string& usb, bool aimed);
 
 // THE RECOIL SWITCH (#575 rule 14), in Settings: saved as "lightgun_recoil" in
 // settings.json, "off" unless it says "on". The console does not kick the gun:

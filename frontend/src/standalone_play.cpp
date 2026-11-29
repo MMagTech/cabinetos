@@ -17,6 +17,7 @@
 #include "controls.h"
 #include "dirsave.h"
 #include "fightstick.h"
+#include "gunaim.h"
 #include "libretro.h"
 #include "lightgun.h"
 #include "overlaywin.h"
@@ -231,6 +232,10 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
         std::fprintf(stderr, "[lightgun] %s is a light-gun game, handed the guns %s\n",
                      launchJob.title.c_str(),
                      emu.guns == Guns::Virtual ? "as virtual guns" : "on its players' sticks");
+    // And Sinden's software starts for each gun now, as for a core's gun game
+    // (gunaim.h); while the program has the screen, followGunsInGame keeps it
+    // wanted, by session.gunProgram.
+    if (guns) gunaim::setWanted(true);
     // The pill when its save came from another device, drawn over the game
     // as any pill is.
     if (elsewhere) menuNotice.say(kContinuingElsewhere, Tone::Info);

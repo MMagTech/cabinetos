@@ -37,6 +37,7 @@
 #include "firstrun.h"
 #include "gonegames.h"
 #include "gpu.h"
+#include "gunaim.h"
 #include "guncamera.h"
 #include "lightgun.h"
 #include "mamehome.h"
@@ -176,6 +177,10 @@ std::optional<int> App::startDisplay() {
     // 12): the thread, which touches no camera until a gun game or the
     // calibration screen asks.
     guncamera::start();
+    // Sinden's software for each gun, run only while a light-gun game or the
+    // calibration screen wants a gun's aim (gunaim.h): the thread, which first
+    // stops any copy a console before this one left running.
+    gunaim::start();
     arcadematch::setGunReady([](const char* core) {
         return lightgun::count() > 0 &&
                (lightgun::takes(core, "", true).device != 0 || cab::standalone::takesGuns(core));

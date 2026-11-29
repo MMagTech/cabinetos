@@ -517,6 +517,35 @@ std::string cameraOf(const std::string& gunUsb) {
     return two ? std::string() : found;
 }
 
+int streams(const std::string& gunUsb) {
+    const std::string node = cameraOf(gunUsb);
+    if (node.empty()) return -1;
+    // The capture node's device is the camera's control interface; above it
+    // the camera, whose interfaces are its folders named "<camera>:<n>".
+    const std::string camera =
+        parentOf(realOf(gSysVideo + "/" + node.substr(gDevDir.size() + 1) + "/device"));
+    const size_t slash = camera.find_last_of('/');
+    if (camera.empty() || slash == std::string::npos) return -1;
+    const std::string prefix = camera.substr(slash + 1) + ":";
+    DIR* d = ::opendir(camera.c_str());
+    if (!d) return -1;
+    int answer = -1;
+    while (dirent* e = ::readdir(d)) {
+        const std::string name = e->d_name;
+        if (name.rfind(prefix, 0) != 0) continue;
+        const std::string iface = camera + "/" + name;
+        if (readText(iface + "/bInterfaceClass") != "0e" ||
+            readText(iface + "/bInterfaceSubClass") != "02")
+            continue;
+        // sysfs writes it as "%2d": " 3".
+        const std::string alt = readText(iface + "/bAlternateSetting");
+        const bool on = alt.find_first_not_of(" 0") != std::string::npos;
+        answer = std::max(answer, on ? 1 : 0);
+    }
+    ::closedir(d);
+    return answer;
+}
+
 void start() {
     std::call_once(gStarted, [] { std::thread(run).detach(); });
 }
@@ -803,6 +832,27 @@ int test() {
             check(notSinden.empty() && twoOnOne.empty() && cameraOf("").empty(),
                   "another camera on a hub is not a gun's, and with two on one hub none is "
                   "chosen");
+            // ---- Whether it streams: its video streaming interface (class
+            // 0e, subclass 02) at an alternate setting other than 0, written
+            // as sysfs writes it, " 3"; the control interface (subclass 01)
+            // stays at 0 either way.
+            auto iface = [&](const std::string& n, const std::string& sub, const std::string& alt) {
+                const std::string at = realOf(usb) + "/3-1.3/3-1.3.1/3-1.3.1:" + n;
+                cab::writeBytes(at + "/bInterfaceClass", "0e\n");
+                cab::writeBytes(at + "/bInterfaceSubClass", sub + "\n");
+                cab::writeBytes(at + "/bAlternateSetting", alt + "\n");
+            };
+            const int noStreamingInterface = streams(gun2);
+            iface("1.0", "01", " 0");
+            iface("1.1", "02", " 0");
+            const int idle = streams(gun2);
+            iface("1.1", "02", " 3");
+            const int streaming = streams(gun2);
+            check(noStreamingInterface == -1 && idle == 0 && streaming == 1 && streams(gun1) == -1 &&
+                      streams("") == -1,
+                  "a gun's camera streams while its streaming interface is at a setting other "
+                  "than 0; a gun with no camera found, or none with a streaming interface, "
+                  "cannot say");
             gSysVideo = "/sys/class/video4linux";
             std::filesystem::remove_all(root, ec);
         }

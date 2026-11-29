@@ -14,13 +14,15 @@ one you install, so you only ever install the newest.
   1, with a white border around the screen for the gun to aim by and the
   picture flat, even in CRT geom or CRT lottes, so shots land where you aim.
   Without a gun they stay greyed, *Needs a light gun*. Sinden's
-  software is already on the console, and each gun sets its own camera for
-  your room and TV, and again by itself as the light changes. The trigger
+  software is already on the console, running only in light-gun games and on
+  the calibration screen, and each gun sets its own camera for your room and
+  TV, and again by itself as the light changes. The trigger
   shoots, the pump is the second button, the front right the third and the
   rear left Start, which held a second on player 1's gun opens the game's own
   settings as Start held on a controller does; a tap of the rear right puts
   in a coin, and holding it a second opens the pause menu, in any game. Hold
-  the D-pad left three seconds to calibrate a gun. In the menus the D-pad
+  the D-pad left three seconds in a light-gun game to calibrate a gun; in the
+  menus the hold opens calibration. In the menus the D-pad
   moves, the trigger selects and the pump goes back. While a gun is in,
   Settings, Controllers has a **Light guns** row: each gun with its player,
   where **Make player N** swaps the two, **Calibrate** and

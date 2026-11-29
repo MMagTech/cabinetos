@@ -311,7 +311,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   - **Calibrate** opens the calibration screen over the panel,
     which is still there when it closes: black, the
     border around it, a target at its middle, and a crosshair for each gun
-    plugged in, in its own colour, where it points, the whole time. Two
+    plugged in, in its own colour, where it points, once Sinden's software
+    aims it: it runs only in a light-gun game and on this screen, so from
+    the menus about three seconds after the screen opens. Two
     steps, in order, each named. Step 1 of 2, "Setting the camera for this
     room": "Keep aiming at the target." Once a gun has been aimed at the
     screen a second the console tries its camera at eleven exposures, about
@@ -332,7 +334,10 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     pump or B leaves. A gun's D-pad held left three seconds, Sinden's own
     calibration, opens the same screen at step 2 in the menus and over a
     game, which it pauses, with no step 1 after it: the camera is kept and
-    followed in play. In a game nothing says so; this screen and the wiki do
+    followed in play. In a light-gun game, where Sinden's software runs, the
+    hold also puts it in calibration; anywhere else Sinden's software starts
+    as the screen opens, so the hold is made again there. In a game nothing
+    says so; this screen and the wiki do
     (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
     MMagTech in its words, 2026-11-28, after two earlier forms confused him
@@ -343,8 +348,9 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   - **Recoil: Off / On, off by default**, flipped in place by a
     press (rule 14;
     docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
-    same in every game: a tap kicks once and a hold keeps kicking. Sinden's
-    software starts again for it, so a gun aims again a few seconds after.
+    same in every game: a tap kicks once and a hold keeps kicking. It applies
+    from the next light-gun game, as Sinden's software reads it when it
+    starts there.
 
 ## Network
 

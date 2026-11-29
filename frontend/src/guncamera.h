@@ -139,6 +139,16 @@ void remember(const std::string& tv, const std::string& gun, int exposure);
 // none, or more than one.
 std::string cameraOf(const std::string& gunUsb);
 
+// WHETHER THE GUN'S CAMERA STREAMS: its video streaming interface (USB class
+// 0e, subclass 02) at an alternate setting other than 0, which the camera's
+// driver takes as streaming starts and gives back as it stops. Sinden's
+// software streams at 3, and 0 is read with no copy running (the reference
+// console, 2026-11-28). 1 while it streams, 0 while it does not, -1 when the
+// gun has no camera the console can find (cameraOf) or the camera no
+// streaming interface. Two short file reads and a folder's list; no USB
+// request.
+int streams(const std::string& gunUsb);
+
 // The worker that does all of the above.
 void start();
 // Told once a frame (App::followGunsInGame): `inPlay`, a light-gun game shows

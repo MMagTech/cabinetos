@@ -15,7 +15,9 @@ the buttons, calibrating, recoil and which games take a gun.
 Plug in one or two guns, at any time. The first gun plugged in is player 1's,
 the second player 2's, as with controllers: a gun on its own is player 1, but
 in a game a gun that is unplugged keeps its number until it is back.
-They can stay plugged in while you play anything else. When the console starts
+They can stay plugged in while you play anything else:
+Sinden's software, which aims them, runs only in light-gun games and on the
+calibration screen, so other games pay nothing for it. When the console starts
 with both in, the numbers go by the USB ports they are in.
 
 **To swap the two**, go to Settings, Controllers, **Light guns** (the row is
@@ -47,7 +49,7 @@ plugging in one gun knocks the other off for a moment in the same way.
 | Front right | Nothing | The third button |
 | Rear left | Start | Start. On player 1's gun, held a second: the game's [own settings](arcade.md), as Start held on a controller |
 | Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
-| D-pad | Move. Held left three seconds: [calibration](#calibrating) | The D-pad. Held left three seconds: calibration, with the game paused |
+| D-pad | Move. Held left three seconds: opens [calibration](#calibrating), where you hold it again | The D-pad. Held left three seconds: calibration, with the game paused |
 
 - **The coin goes in as you let go** of the rear right button, so holding it
   for the pause menu never spends a credit.
@@ -55,8 +57,8 @@ plugging in one gun knocks the other off for a moment in the same way.
   the game's picture and pull the trigger: off the TV, or at the dark bars
   beside the picture.
 - **In any other game** the gun does nothing but open the pause menu with the
-  rear right button and, in most games, calibration with the D-pad held left.
-  The pause menu answers it as it does a pad: the D-pad moves, the trigger
+  rear right button and, in most games, calibration with the D-pad held left,
+  as in the menus. The pause menu answers it as it does a pad: the D-pad moves, the trigger
   selects, the pump goes back.
 - **In a PlayStation 3 gun game** started with a gun plugged in, each gun is
   a PlayStation Move: the trigger is the Move's trigger, the pump its Move
@@ -78,13 +80,15 @@ plugging in one gun knocks the other off for a moment in the same way.
 Open Settings, Controllers, **Light guns**, **Calibrate**, or hold
 a gun's **D-pad left for three seconds**: in the
 menus, or in a game, which pauses under the same screen. Nothing in a game
-says so; the hold is the way in. In a Model 2, Model 3, Chihiro, Lindbergh,
+says so; the hold is the way in. In a light-gun game the hold also starts
+re-aiming the gun (step 2 below); anywhere else it only opens the screen, at
+step 2, so hold it again there to re-aim. In a Model 2, Model 3, Chihiro, Lindbergh,
 Windows Arcade or PlayStation 3 game, which run in emulators of their own,
 the hold does nothing yet: calibrate from Settings before you start one.
 
-The screen shows a target in the middle and, for each gun plugged in, a
-crosshair in that gun's own colour where it points. It has two steps, one
-after the other.
+The screen shows a target in the middle and, a few seconds after it opens,
+a crosshair for each gun plugged in, in that gun's own colour, where it
+points. It has two steps, one after the other.
 
 1. **Setting the camera for this room.** Keep aiming at the target. After a
    second the console sets the gun's camera for the room, which takes a few
@@ -117,8 +121,8 @@ the screen, can still trouble it.
 Off to start: Settings, Controllers, **Light guns**, **Recoil**. On,
 it is the same
 in every game: a tap of the trigger kicks once, and holding it keeps kicking.
-Changing it starts Sinden's software again, so the guns aim again a few
-seconds later. Sinden advises against recoil for anyone under 18.
+A change applies from the next light-gun game. Sinden advises against recoil
+for anyone under 18.
 
 ## Which games take a gun
 

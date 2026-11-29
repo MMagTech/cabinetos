@@ -1,11 +1,14 @@
 // The light guns' calibration screen (#575 rules 12 and 13): over everything,
 // a game paused under it, opened by the Light guns panel's Calibrate row or by
-// a gun's D-pad held left three seconds, in the menus or in any game.
-// docs/decisions/2026-11-28-light-gun-calibration-screen.md.
+// a gun's D-pad held left three seconds, in the menus or in any game. Sinden's
+// software runs while it is open (gunaim.h): opened anywhere but a light-gun
+// game, its copies start as it opens, so the guns aim about three seconds
+// later, and Sinden's software never saw the hold that opened it; step 2's
+// words ask for it again. docs/decisions/2026-11-28-light-gun-calibration-screen.md.
 //
 // THE BORDER around a black screen, a target at its middle, and a crosshair
-// for each gun plugged in, in that gun's own colour, where the gun points,
-// the whole time. This is the console's own setup screen, so it shows
+// for each gun plugged in that Sinden's software aims, in that gun's own
+// colour, where the gun points. This is the console's own setup screen, so it shows
 // crosshairs, which games never do (#575: the gun aims for real); and it says
 // how to re-aim a gun, which nothing else on the console does (rule 13: in a
 // game the hold works with nothing on screen about it).

@@ -4,7 +4,10 @@
   left three seconds open one screen (#575 rule 13), anywhere: in the menus,
   and over a game, which it pauses. It shows a target at the middle and a
   crosshair for each gun plugged in, in its own colour (gun 1 the console's
-  cyan, gun 2 its amber), where the gun points, the whole time; and two
+  cyan, gun 2 its amber), where the gun points, once Sinden's software aims
+  it (about three seconds after the screen opens where it was not running,
+  [sinden-runs-only-while-aimed](2026-11-28-sinden-runs-only-while-aimed.md));
+  and two
   steps, in order, never both at once, each named "Step 1 of 2" and "Step 2
   of 2". Step 1, "Setting the camera for this room": "Keep aiming at the
   target." A gun aimed at the screen for a second has its camera set, the
@@ -19,7 +22,10 @@
   sets it, "Aim set" with the check. "Pull the trigger to finish" (Press (A)
   to finish to a pad), then the check for half a second and the pause
   menu's own fade (`kOverlayFade`). The hold opens the screen at step 2,
-  with no step 1 after it. The pump or B leaves; while Sinden holds a gun's
+  with no step 1 after it. Sinden's software calibrates on the hold only
+  where it runs: in a light-gun game the hold that opens the screen also
+  puts it in calibration; anywhere else it opens step 2, and the hold made
+  again there re-aims the gun. The pump or B leaves; while Sinden holds a gun's
   aim, only that gun.
 - **Date:** 2026-11-28
 - **Why:** MMagTech tried two earlier forms at the TV that day. In the last,

@@ -636,12 +636,17 @@ steam
 
 # --- Sinden light guns (#575) ---------------------------------------------
 # One copy of Sinden's software for each gun (system_files/usr/libexec/
-# cabinetos-sinden). Mono is installed by build_files/install-sinden.sh, not
-# the base; the base gives the launcher udevadm and bwrap, the camera library
-# libjpeg-turbo, and Sinden's software the lsusb, udevadm and v4l2-ctl it
-# runs itself. The check passes on a console with no gun plugged in.
+# cabinetos-sinden), started by the console only while a light-gun game or
+# the calibration screen wants a gun's aim (frontend/src/gunaim.cpp), which
+# logs each change of that. Mono is installed by build_files/install-sinden.sh,
+# not the base; the base gives the launcher udevadm and bwrap, the camera
+# library libjpeg-turbo, and Sinden's software the lsusb, udevadm and v4l2-ctl
+# it runs itself. Both checks pass on a console where no gun game was played
+# this boot. That polkit let the console start each copy is the check under
+# "What the console may do as root".
 area: Sinden light guns
-log: Each Sinden gun plugged in has its own copy of Sinden's software running :: out=$(for t in /sys/class/tty/ttyACM*; do [ -e "$t" ] || continue; [ "$(cat "$t/device/../product" 2>/dev/null)" = SindenLightgun ] || continue; u="cabinetos-sinden@${t##*/}.service"; systemctl is-active -q "$u" || echo "$u: $(systemctl is-active "$u")"; done); [ -z "$out" ] || { echo "$out"; exit 1; }
+log: Sinden's software streamed from its gun's camera whenever the console started it this boot :: out=$(journalctl -b -q -t cabinetos-sinden -o cat --no-pager | grep -E 'has not streamed from its camera|; not starting'); [ -z "$out" ] || { echo "$out"; exit 1; }
+log: No copy of Sinden's software runs while no light-gun game or calibration wants one :: l=$(journalctl -b -o cat -t cabinetos-session | grep -E "^\[gunaim\] (a|no) gun's aim is wanted" | tail -n 1); case "$l" in "[gunaim] a gun"*) exit 0 ;; esac; out=$(systemctl list-units --plain --no-legend --state=active,activating 'cabinetos-sinden@*'); [ -z "$out" ] || { echo "$out"; exit 1; }
 usbutils
 v4l-utils
 libjpeg-turbo

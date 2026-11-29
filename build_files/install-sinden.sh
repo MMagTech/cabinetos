@@ -3,8 +3,10 @@
 # What Sinden's light-gun software needs from the image (#575), and a check
 # that all of it is here. Sinden's files come with system_files/, in
 # /usr/lib/cabinetos/sinden, with the launcher (/usr/libexec/cabinetos-sinden)
-# that starts one copy of them for each gun plugged in, its unit
-# (cabinetos-sinden@.service) and its udev rule (73-cabinetos-sinden.rules).
+# that runs one copy of them for a gun, its unit (cabinetos-sinden@.service),
+# which the console starts for each gun while a light-gun game or the
+# calibration screen wants its aim, and the polkit rule that lets it
+# (70-cabinetos-sinden.rules).
 #
 # WHY IT SHIPS: docs/decisions/2026-11-02-sinden-software-in-the-image.md.
 # Sinden's licence lets only Sinden distribute its software, and Sinden gave
@@ -109,8 +111,8 @@ for needed in mono bwrap lsusb udevadm v4l2-ctl grep bash realpath; do
     fi
 done
 
-# The rule has to start the unit that exists.
-if ! grep -q 'cabinetos-sinden@%k.service' /usr/lib/udev/rules.d/73-cabinetos-sinden.rules ||
+# The rule has to let the console start the unit that exists.
+if ! grep -q 'cabinetos-sinden@' /usr/share/polkit-1/rules.d/70-cabinetos-sinden.rules ||
    [[ ! -s /usr/lib/systemd/system/cabinetos-sinden@.service ]] ||
    [[ ! -x /usr/libexec/cabinetos-sinden ]]; then
     log "  ERROR: the Sinden rule, unit and launcher do not match up"
