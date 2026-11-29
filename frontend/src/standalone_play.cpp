@@ -379,8 +379,13 @@ bool App::pauseStandalone() {
     if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return false;
     standaloneRun.freeze();
     cab::vpad::releaseAll();
-    // The guns let go too: the reader's own let-go follows within 50 ms, and
-    // what a stick's player held is held no more.
+    // The guns let go too, and are the menus' from here, as the next frame
+    // says again (followGunsInGame): the reader tells the virtual guns no gun
+    // until the game goes on, and what a stick's player held is held no more.
+    // Left to the next frame, a D-pad held left for the calibration was
+    // written into the frozen program again in between, for it to read as it
+    // thawed.
+    lightgun::setInMenus(true);
     cab::vgun::releaseAll();
     standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
     // The pointer's fingers come off with everything else, and an L3 held
@@ -606,7 +611,8 @@ bool App::watchStandalone(float dt) {
             pointer.dirty = std::max(pointer.dirty, 3);
             std::fprintf(stderr, "[lightgun] the border is up for %s\n", session.title.c_str());
         }
-        if (session.gunProgram) gunsOnPads();
+        // Not once a hold above has paused it: the sticks were let go.
+        if (session.gunProgram && !standalonePaused) gunsOnPads();
     }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
