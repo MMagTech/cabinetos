@@ -16,8 +16,11 @@ Plug in one or two guns, at any time. The first gun plugged in is player 1's,
 the second player 2's, as with controllers: a gun on its own is player 1, but
 in a game a gun that is unplugged keeps its number until it is back.
 They can stay plugged in while you play anything else:
-Sinden's software, which aims them, runs only in light-gun games and on the
-calibration screen, so other games pay nothing for it. When the console starts
+Sinden's software, which aims them, runs only in light-gun games, on the
+calibration screen, and for a few seconds as a gun is plugged in, as the
+console starts, or as you change Recoil, to set the gun up; so other games
+pay nothing for it. A gun just plugged in takes a few seconds before its
+buttons work. When the console starts
 with both in, the numbers go by the USB ports they are in.
 
 **How you start a game decides who plays it.** To play a home console's gun
@@ -167,7 +170,7 @@ sunlight on the screen, can still trouble it.
 Off to start: Settings, Controllers, **Light guns**, **Recoil**. On, it is
 the same in every game: a tap of the trigger kicks once, and holding it keeps
 kicking.
-A change applies from the next light-gun game. Sinden advises against recoil
+A change reaches the guns a few seconds later. Sinden advises against recoil
 for anyone under 18.
 
 ## Which games take a gun

@@ -361,9 +361,10 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   - **Recoil: Off / On, off by default**, flipped in place by a
     press (rule 14;
     docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
-    same in every game: a tap kicks once and a hold keeps kicking. It applies
-    from the next light-gun game, as Sinden's software reads it when it
-    starts there.
+    same in every game: a tap kicks once and a hold keeps kicking. It reaches
+    the guns a few seconds later, in the menus too: Sinden's software reads it
+    only as it starts and the gun keeps what it was last given, so each gun's
+    copy runs again to load it.
 
 ## Network
 

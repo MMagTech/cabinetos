@@ -1,15 +1,19 @@
 # Sinden's software for the one Sinden light gun whose serial port is %I (#575).
 #
-# STARTED BY THE CONSOLE, only while a gun's aim is wanted: for each gun as a
-# light-gun game loads or the calibration screen opens, and stopped as the
-# game ends or the screen closes (frontend/src/gunaim.cpp; why:
+# STARTED BY THE CONSOLE, only while a gun's aim is wanted or what it loads
+# into the gun changes: for each gun as a light-gun game loads or the
+# calibration screen opens, and stopped as the game ends or the screen
+# closes; and for a gun that comes, and for every gun as the Recoil switch
+# changes, until it streams from its camera, since the gun keeps what Sinden's
+# software last loaded into it, and a gun that has lost power has none of it
+# (frontend/src/gunaim.cpp; why:
 # docs/decisions/2026-11-28-sinden-runs-only-while-aimed.md). The polkit rule
 # 70-cabinetos-sinden.rules lets the console's user start and stop it and do
 # nothing else. Stopped too when the gun's port goes: BindsTo= the port, so an
 # unplugged gun, or one that drops off USB by itself, stops its copy, and the
-# console starts a fresh one when the port comes back, if the aim is still
-# wanted. The port is a device unit by systemd's own rule for every tty
-# (99-systemd.rules). NO [Install]: nothing starts it but the console.
+# console starts a fresh one when the port comes back. The port is a device
+# unit by systemd's own rule for every tty (99-systemd.rules). NO [Install]:
+# nothing starts it but the console.
 #
 # The launcher puts Sinden's software in a world holding only this gun
 # (/usr/libexec/cabinetos-sinden; why: docs/decisions/2026-11-27-one-sinden-copy-per-gun.md).

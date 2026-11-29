@@ -1,6 +1,7 @@
 #include "lightgun.h"
 
 #include "fileio.h"
+#include "gunaim.h"
 #include "lightgun_games.h"
 #include "libretro.h"
 #include "players.h"
@@ -953,7 +954,11 @@ void setAimed(const std::string& usb, bool aimed) {
 
 bool recoil() { return prefs::get("lightgun_recoil", "off") == "on"; }
 
-void setRecoil(bool on) { prefs::set("lightgun_recoil", on ? "on" : "off"); }
+// Written down first: each gun's copy that starts for it reads the file.
+void setRecoil(bool on) {
+    prefs::set("lightgun_recoil", on ? "on" : "off");
+    gunaim::settingsChanged();
+}
 
 uint32_t padId(int n) { return kGunId + static_cast<SDL_JoystickID>(n); }
 

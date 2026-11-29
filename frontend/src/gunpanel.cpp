@@ -78,8 +78,9 @@ void App::openGunsPanelAt(int focus) {
             // Over this panel, which is still here when the screen closes.
             openGunCalibration(-1);
         } else if (i == guns) {
-            // Flipped in place, as Wii Remotes' Sensor bar is; Sinden's
-            // launcher starts each gun's copy again for it.
+            // Flipped in place, as Wii Remotes' Sensor bar is; each gun's
+            // copy of Sinden's software runs again to load it
+            // (lightgun::setRecoil).
             lightgun::setRecoil(!lightgun::recoil());
             sound::play(sound::Cue::Move);
             std::vector<std::string> same, now;

@@ -15,7 +15,8 @@ one you install, so you only ever install the newest.
   the gun to aim by and the picture flat, even in CRT geom or CRT lottes, so
   shots land where you aim. Without a gun they stay greyed, *Needs a light
   gun*, as they do while a device streams with Remote Play. Sinden's software is already on the console, running only in
-  light-gun games and on the calibration screen, and each gun sets its own
+  light-gun games, on the calibration screen and for a few seconds as a
+  gun is plugged in or a setting changes, and each gun sets its own
   camera for your room and TV, and again by itself as the light changes. The
   trigger shoots, the pump is the second button, the front right the third
   and the rear left Start, which held a second on player 1's gun opens the
