@@ -4,6 +4,13 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** with the CRT aperture look, a game whose picture is drawn larger
+  than the TV shows it went black: Dreamcast, Naomi and Atomiswave games at
+  Picture **Quality** on a 1080p TV. They show now. Every look is now given
+  such a picture at the size the TV shows it.
+
 ## 2026.11.28 {#v2026-11-28}
 
 - **New:** Windows Arcade, games from arcade boards that run Windows, played

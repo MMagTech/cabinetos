@@ -19,6 +19,16 @@
 // Rotation is NOT applied here. RetroArch runs the shaders in the game's own
 // space and turns the result, so a vertical board's scanlines run the way its
 // sideways monitor's did; the caller turns the finished texture.
+//
+// NEVER HANDED A PICTURE LARGER THAN IT DRAWS (2026-11-28, docs/decisions/
+// 2026-11-28-a-look-gets-the-picture-at-its-size.md). A side of the game's
+// picture longer than that side of the space the look draws into is made that
+// long first, by the plain scaling the Plain look draws with, and the passes
+// run on the result; a side drawn larger or at its own size is left as it
+// comes. RetroArch hands a look the core's picture whatever its size, and
+// crt-aperture draws black when it is larger (its scale, OutputSize over
+// InputSize floored, is 0): a Dreamcast game at Quality on a 1080p TV, or in
+// a light-gun game's border on a 4K one.
 
 #pragma once
 
@@ -33,6 +43,16 @@
 
 namespace screenfx {
 
+// The size the passes are handed, the rule above: each side of the picture,
+// srcW x srcH, made no longer than that side of the output, outW x outH.
+struct Size {
+    int w = 0, h = 0;
+};
+Size lookInput(int srcW, int srcH, int outW, int outH);
+
+// --look-input-test: the rule above on a table of pictures and screens.
+int test();
+
 class Chain {
 public:
     // Loads the preset at `path` if it is not the one loaded; "" unloads.
@@ -42,9 +62,10 @@ public:
     bool active() const { return !passes_.empty(); }
 
     // Runs every pass over the picture at `src` (its uv rectangle, which may
-    // be flipped, and its size in pixels) for an output of outW x outH real
-    // screen pixels, in the picture's own unrotated orientation. Returns the
-    // texture to draw, top row at v = 0. Restores the GL state it touches.
+    // be flipped, and its size in pixels), made no larger than the output
+    // first (lookInput), for an output of outW x outH real screen pixels, in
+    // the picture's own unrotated orientation. Returns the texture to draw,
+    // top row at v = 0. Restores the GL state it touches.
     GLuint run(GLuint src, float u0, float v0, float u1, float v1, int srcW, int srcH,
                int outW, int outH);
 
