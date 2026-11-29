@@ -62,26 +62,28 @@ Open Settings, Controllers, **Light gun calibration** (the row is there while
 a gun is plugged in), or hold a gun's **D-pad left for three seconds**: in the
 menus, or in a game, which pauses under the same screen. Nothing in a game
 says so; the hold is the way in. In a light-gun game the hold also starts
-re-aiming the gun (step 3 below); anywhere else it only opens the screen, so
-hold it again there to re-aim.
+re-aiming the gun (step 2 below); anywhere else it only opens the screen, at
+step 2, so hold it again there to re-aim.
 
 The screen shows a target in the middle and, a few seconds after it opens,
 a crosshair for each gun plugged in, in that gun's own colour, where it
-points.
+points. It has two steps, one after the other.
 
-1. **Aim at the target.** After a second the console starts setting the
-   gun's camera for the room, which takes a few seconds: the target's outer
-   ring fills in the gun's colour, over *Setting the camera for this room*.
-   Keep aiming.
-2. The target's middle becomes a check. **Pull the trigger to finish.** The
-   console says *Camera set for this room*, and the screen closes.
-3. **If the crosshair isn't on the target**, hold the D-pad left for three
-   seconds, then aim at the target and pull the trigger. That re-aims the gun:
-   it is Sinden's own calibration, kept in the gun.
+1. **Setting the camera for this room.** Keep aiming at the target. After a
+   second the console sets the gun's camera for the room, which takes a few
+   seconds: the target's outer ring fills in the gun's colour, then its middle
+   becomes a check, *Camera set for this room*. A gun lying idle is left
+   alone. *Couldn't see the screen* or *Couldn't set the camera* instead: pull
+   the trigger to try again.
+2. **Check your aim.** Look down the gun's sights at the target. If the
+   crosshair isn't on it, hold the D-pad left for three seconds (the target's
+   ring counts the seconds), then line up your sights on the target and pull
+   the trigger: *Aim set*. That re-aims the gun: it is Sinden's own
+   calibration, kept in the gun. **Pull the trigger to finish.**
 
-*Couldn't see the screen* or *Couldn't set the camera* instead of the check:
-pull the trigger to try again. The pump leaves the screen, as **B** does on a
-pad.
+The hold in a game opens the screen at step 2, the gun already waiting for
+your sights and the trigger; its camera is kept right during play by itself.
+The pump leaves the screen, as **B** does on a pad.
 
 ## The camera sets itself
 
@@ -129,7 +131,7 @@ calibration screen is the one place with crosshairs.
   games FinalBurn Neo plays start with one
   ([Which games take a gun](#which-games-take-a-gun)).
 - **Shots land away from where you aim.** Hold the gun's D-pad left for three
-  seconds, then aim at the target and pull the trigger
+  seconds, then line up your sights on the target and pull the trigger
   ([Calibrating](#calibrating)).
 - **The gun keeps losing its aim, or calibration says *Couldn't see the
   screen*.** Keep sunlight off the screen, aim at the target, and pull the

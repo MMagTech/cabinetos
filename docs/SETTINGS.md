@@ -287,30 +287,35 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     border around it, a target at its middle, and a crosshair for each gun
     plugged in, in its own colour, where it points, once Sinden's software
     aims it: it runs only in a light-gun game and on this screen, so from
-    the menus about three seconds after the screen opens. "Aim at
-    the target with the gun's sights. If the crosshair isn't on the target,
-    hold the D-pad left for 3 seconds, then aim at the target and pull the
-    trigger." Once a gun is aimed at the screen the console tries its camera
-    at eleven exposures, about four seconds, the target's outer ring filling
-    in the gun's colour over one small line, "Setting the camera for this
-    room", its crosshair kept, a little dimmed, where it was last seen
-    meanwhile, and keeps the middle of those it saw the border at, for that
-    gun and TV; a gun never aimed is left alone. Then the target's middle
-    becomes a check and "Pull the trigger to finish" (Press (A) to finish to
-    a pad): "Camera set for this room" for half a second, then the screen
-    fades out as the pause menu does. Or "Couldn't see the screen" and "Pull the trigger to
-    try again", or "Couldn't set the camera" and the same when the console
-    could not reach the camera or it refused a setting. The pump or B leaves. A gun's D-pad held left
-    three seconds, Sinden's own calibration, opens the same screen in the
-    menus and over a game, which it pauses. In a light-gun game, where
-    Sinden's software runs, its crosshair then sits at the middle until the
-    trigger sets Sinden's calibration, kept in the gun; anywhere else
-    Sinden's software starts as the screen opens, so the hold is made again
-    there. In a game nothing says so; this screen and the wiki do
+    the menus about three seconds after the screen opens. Two
+    steps, in order, each named. Step 1 of 2, "Setting the camera for this
+    room": "Keep aiming at the target." Once a gun has been aimed at the
+    screen a second the console tries its camera at eleven exposures, about
+    four seconds, the target's outer ring filling in the gun's colour, its
+    crosshair kept, a little dimmed, where it was last seen meanwhile, and
+    keeps the middle of those it saw the border at, for that gun and TV; a
+    gun never aimed is left alone. Then the target's middle becomes a check,
+    "Camera set for this room", and step 2. Or "Couldn't see the screen", or
+    "Couldn't set the camera" when the console could not reach the camera or
+    it refused a setting, and "Pull the trigger to try again". Step 2 of 2,
+    "Check your aim": "Look down your sights at the target. If the crosshair
+    isn't on it, hold the D-pad left for 3 seconds." The hold fills the
+    target's ring in the gun's colour over the three seconds; once Sinden's
+    software holds the gun's aim at the middle, "Line up your sights on the
+    target and pull the trigger."; when it sets it, "Aim set" with the check.
+    "Pull the trigger to finish" (Press (A) to finish to a pad): the check
+    for half a second, then the screen fades out as the pause menu does. The
+    pump or B leaves. A gun's D-pad held left three seconds, Sinden's own
+    calibration, opens the same screen at step 2 in the menus and over a
+    game, which it pauses, with no step 1 after it: the camera is kept and
+    followed in play. In a light-gun game, where Sinden's software runs, the
+    hold also puts it in calibration; anywhere else Sinden's software starts
+    as the screen opens, so the hold is made again there. In a game nothing
+    says so; this screen and the wiki do
     (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
-    MMagTech in its words, 2026-11-28, after the first form confused him at
-    the TV. The console
+    MMagTech in its words, 2026-11-28, after two earlier forms confused him
+    at the TV. The console
     also keeps the camera at that exposure while a gun game plays, and tries
     again by itself when the gun keeps losing the border
     (docs/decisions/2026-11-28-light-gun-camera-sets-itself.md).
