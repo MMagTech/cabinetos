@@ -38,7 +38,8 @@ A wired pad needs nothing: plug it in.
 Up to **four players**. Each controller takes the next free number as it
 connects. In a game, a controller that switches off keeps its place, and if
 it was used in that game, the game pauses until any pad resumes it. A
-controller nobody touched in the game can go to sleep without pausing it.
+controller nobody touched in the game can go to sleep, or be switched off
+with its Home button, without pausing it.
 
 Settings, Controllers, **Controllers** lists each controller with its player.
 Press one for:

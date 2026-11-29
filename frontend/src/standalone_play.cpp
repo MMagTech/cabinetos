@@ -372,7 +372,7 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
                 if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
                     idleWatch.input(clockSeconds());
                     menuNotice.pressed();
-                    players::used(e.gbutton.which);
+                    if (players::countsAsUse(e.gbutton.button)) players::used(e.gbutton.which);
                 }
                 const int p = players::playerOf(e.gbutton.which);
                 const auto b = static_cast<SDL_GamepadButton>(e.gbutton.button);

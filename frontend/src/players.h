@@ -112,7 +112,12 @@ bool swap(int a, int b);
 // game nobody had touched it in. `used` marks the pad as it presses a button
 // or moves a stick or trigger past the dead zone (input.cpp, and
 // standalone_play.cpp while an emulator of its own has the controllers);
-// `usedInGame` is asked as it goes off, before `removed`.
+// `usedInGame` is asked as it goes off, before `removed`. THE HOME BUTTON IS
+// NOT PLAY (2026-11-28): switching a controller off by hand is holding its
+// Home button (Xbox, PS, Switch alike), so counting that press made every
+// controller switched off by hand pause the game; `countsAsUse` says which
+// presses mark the pad, asked by both callers before `used`.
+bool countsAsUse(int button);
 void used(SDL_JoystickID id);
 bool usedInGame(SDL_JoystickID id);
 

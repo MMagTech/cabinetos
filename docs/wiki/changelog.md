@@ -26,8 +26,9 @@ one you install, so you only ever install the newest.
   [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **Changed:** a controller that switches off in a game pauses it only if
-  it was used in that game. One lying unused that goes to sleep no longer
-  pauses a game somebody else is playing.
+  it was used in that game. One lying unused that goes to sleep, or that
+  somebody switches off with its Home button, no longer pauses a game
+  somebody else is playing.
 
 ## 2026.11.28 {#v2026-11-28}
 
