@@ -439,8 +439,9 @@ public:
     //    (lightgun::Takes::corePorts), and a gun answers wherever the core
     //    reads one (gunPortsRead).
     // In a home game (`homeGame`) a gun's press on Play did not start, no gun
-    // is in as it loads, and each waits for its trigger (gunWaits,
-    // lightgun::gunsWaitForTrigger).
+    // is in as it loads, and each waits for its trigger; in any game, so does
+    // a gun whose port is the pad beside gun 1's, the Master System's gun 2
+    // (gunWaits, lightgun::gunsWaitForTrigger).
     // And whether the core takes a player's Start and coin only from the pad
     // in that player's port (lightgun::startAndCoinOnPad): in a light-gun game
     // a gun's Start and coin are then that pad's Start and Select too.
@@ -459,11 +460,12 @@ public:
     // WHOEVER STARTED A HOME GAME DECIDES (lightgun::gunsWaitForTrigger): in
     // one a gun did not start, gun `n` waits for its trigger, and is not in:
     // it has no port and answers the core nothing, as in a game that takes no
-    // gun. letGunIn, on its first trigger pull in the game, puts it in for
-    // the rest of the game, where plugGun then hands it its port; true when
-    // it was waiting. gunsIn: whether any gun is in, or none waits, which a
-    // light-gun game needs before it is drawn and played as one
-    // (App::gunGameHasScreen).
+    // gun. So does a gun whose port is the pad beside gun 1's, however the
+    // game started, that pad staying there meanwhile. letGunIn, on its first
+    // trigger pull in the game, puts it in for the rest of the game, where
+    // plugGun then hands it its port; true when it was waiting. gunsIn:
+    // whether any gun is in, or not every gun waits, which a light-gun game
+    // needs before it is drawn and played as one (App::gunGameHasScreen).
     bool gunWaits(int n) const;
     bool letGunIn(int n);
     bool gunsIn() const;

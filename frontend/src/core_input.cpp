@@ -50,15 +50,17 @@ unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
 // (MAME 0.289), and its Start its B (the GunCon); the ports left to the core,
 // which puts its guns in itself, and what they are told; the pad beside gun
 // 1; whether the gun has only a trigger, and then whether its second button
-// is the pad's A; whether gun 2's device hangs from gun 1's. And whether the
-// guns wait for their trigger, in a home game a gun did not start, and which
-// have pulled it since (Core::gunWaits).
+// is the pad's A; whether gun 2's device hangs from gun 1's. And which guns
+// wait for their trigger, one bit each: every gun in a home game a gun did
+// not start, and a gun whose port is the pad beside gun 1's (the Master
+// System's gun 2) however it started; and which have pulled it since
+// (Core::gunWaits, lightgun::gunsWaitForTrigger).
 unsigned gGunDevice[lightgun::kMaxGuns] = {};
 unsigned gGunPort[lightgun::kMaxGuns] = {0, 1};
 unsigned gGunsAtLoad = 0;
 bool gGunOrderByStarter = false;
 bool gGunStartedByGun = false;
-bool gGunsWait = false;
+unsigned gGunsWait = 0;
 unsigned gGunsLetIn = 0;
 int gPadFirstPort = 0;
 int gGunFirstPort = 0;
@@ -118,7 +120,7 @@ void forgetGuns() {
     gGunsAtLoad = 0;
     gGunOrderByStarter = false;
     gGunStartedByGun = false;
-    gGunsWait = false;
+    gGunsWait = 0;
     gGunsLetIn = 0;
     gPadFirstPort = 0;
     gGunFirstPort = 0;
@@ -179,8 +181,9 @@ bool gunsAtLoad() {
 }
 
 // Whether gun `n` waits for its trigger, in a home game a gun did not start
+// or in the port of the pad beside gun 1, and has not pulled it yet
 // (Core::gunWaits).
-bool gunWaiting(int n) { return gGunsWait && !((gGunsLetIn >> n) & 1u); }
+bool gunWaiting(int n) { return ((gGunsWait & ~gGunsLetIn) >> n) & 1u; }
 
 // THE PORT GUN `n` ANSWERS ON, or -1: where the console put the guns in, the
 // gun's own port (gunPortOf: on the 3DO where whoever started the game put
@@ -225,7 +228,9 @@ int playerAt(unsigned port) {
 // by its own player's; and where that pad is not in player 1's port (a
 // Master System's, in port 2), by player 1's own pad too, which has no port
 // of its own then, so a real pad keeps working. Gun 2 presses no pad, and a
-// pad port holding a gun is no pad. Nothing in a game whose core read no
+// pad port holding a gun is no pad: the Master System's port 2 is gun 2's
+// once its own trigger brings it in, and the pad's until then
+// (lightgun::gunsWaitForTrigger). Nothing in a game whose core read no
 // gun, nor while gun 1's port holds no gun: there a gun does nothing (rule
 // 3).
 uint32_t gunPresses(unsigned port) {
@@ -644,9 +649,10 @@ void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlug
             gGunPort[n] = takes.port[n];
         }
     const bool console = consoleGuns();
-    gGunsWait = (console || takes.corePorts) &&
-                lightgun::gunsWaitForTrigger(takes, homeGame, startedByGun);
-    gGunsAtLoad = console && !gGunsWait ? gunsPlugged : 0;
+    gGunsWait = (console || takes.corePorts)
+                    ? lightgun::gunsWaitForTrigger(takes, homeGame, startedByGun)
+                    : 0;
+    gGunsAtLoad = console ? gunsPlugged & ~gGunsWait : 0;
     gGunOrderByStarter = console && takes.orderByStarter;
     gGunStartedByGun = startedByGun;
     gGunStartOnPad = console && startAndCoinOnPad;
@@ -671,7 +677,10 @@ bool Core::letGunIn(int n) {
     return true;
 }
 
-bool Core::gunsIn() const { return !gGunsWait || gGunsLetIn != 0; }
+bool Core::gunsIn() const {
+    constexpr unsigned kEvery = (1u << lightgun::kMaxGuns) - 1;
+    return (gGunsWait & kEvery) != kEvery || gGunsLetIn != 0;
+}
 
 void Core::plugGun(int n) {
     if (!gameLoaded_ || n < 0 || n >= lightgun::kMaxGuns || !gGunDevice[n]) return;

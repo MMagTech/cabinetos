@@ -603,7 +603,8 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // own player's port keeps its Start, Select and D-pad through the gun's
     // answer (core_input.cpp). The pad that game reads beside the gun is
     // plugged in whoever is playing (a Master System's, in port 2), as gun 1
-    // presses it.
+    // presses it, and a gun whose port it is waits for its own trigger
+    // before it takes it (lightgun::gunsWaitForTrigger).
     //
     // AND A PORT LEFT TO A CORE THAT PUTS ITS OWN GUN IN
     // (lightgun::Takes::corePorts): told the core's own "choose for this

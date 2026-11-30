@@ -301,7 +301,9 @@ void App::drawGunBorder(float edge) {
 // border stays for the game. WHOEVER STARTED A HOME GAME DECIDES: in one a
 // gun's press on Play did not start, each gun comes in on its first trigger
 // pull in the game (Core::letGunIn, lightgun::gunsWaitForTrigger), and until
-// one has it is no light-gun game.
+// one has it is no light-gun game. A gun whose port is the pad beside gun 1's
+// (the Master System's gun 2) comes in on its own trigger the same way,
+// however the game started.
 // A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
 // in for, or any game whose core put its own gun in and reads it (Duck Hunt).
 // A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen over a

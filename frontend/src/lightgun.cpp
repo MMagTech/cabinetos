@@ -1125,12 +1125,16 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool start
     // pad stays in port 1, which those games read for Start and their menus.
     // The gun's own buttons are the Menacer's and Justifier's: the trigger, B,
     // C and Start.
-    // On a MASTER SYSTEM the core picks no Light Phaser: the console's home
-    // list does (lightgun_games.h), and the Phaser goes in the gun's player's
-    // port, port 1 for gun 1, where every Phaser game reads it. A Phaser is a
-    // trigger only; Operation Wolf's grenades and Laser Ghost's special
-    // weapon are a pad's buttons, the pad in port 2 (reviews of both games;
-    // no manual of either was found).
+    // On a MASTER SYSTEM the core puts the Light Phaser in port 1 itself as a
+    // game on its own list loads (sms_cart_init in core/cart_hw/sms_cart.c),
+    // and the word the console then gives every port (Core::loadGame)
+    // replaces that: the console's home list decides (lightgun_games.h), and
+    // the Phaser goes in the gun's player's port, port 1 for gun 1, where
+    // every Phaser game reads it. A Phaser is a trigger only; Operation
+    // Wolf's grenades and Laser Ghost's special weapon are a pad's buttons,
+    // the pad in port 2 (reviews of both games; no manual of either was
+    // found), which is gun 2's port: so gun 2 waits for its own trigger
+    // (gunsWaitForTrigger), and until then port 2 holds that pad.
     if (core == "genesis_plus_gx") {
         if (platformSlug == "sms") {
             t.device[0] = t.device[1] = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
@@ -1155,9 +1159,14 @@ Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPl
     return at;
 }
 
-bool gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun) {
+unsigned gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun) {
     const bool takesGun = t.device[0] || t.device[1] || t.corePorts;
-    return takesGun && homeGame && !startedByGun && !t.orderByStarter;
+    if (!takesGun || t.orderByStarter) return 0;
+    if (homeGame && !startedByGun) return (1u << kMaxGuns) - 1;
+    unsigned besidePad = 0;
+    for (int n = 0; n < kMaxGuns; ++n)
+        if (t.device[n] && static_cast<int>(t.port[n]) == t.padPort) besidePad |= 1u << n;
+    return besidePad;
 }
 
 uint32_t padPresses(uint16_t buttons, bool triggerOnly, bool secondIsA) {
