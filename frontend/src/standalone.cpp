@@ -577,6 +577,14 @@ int16_t stickOf(float u) {
 
 bool offPicture(float u, float v) { return u <= 0.01f || u >= 0.99f || v <= 0.01f || v >= 0.99f; }
 
+int controllersFor(const Emulator& e, bool guns, int seated) {
+    return std::max(guns && e.guns == Guns::Stick ? lightgun::kMaxGuns : 1, seated);
+}
+
+uint32_t gunPadPresses(const Emulator&, uint16_t buttons, bool) {
+    return lightgun::padPresses(buttons, false, false);
+}
+
 std::vector<const Emulator*> all() {
     std::vector<const Emulator*> out;
     for (const Emulator& e : kEmulators) out.push_back(&e);

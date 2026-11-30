@@ -332,6 +332,8 @@ constexpr const char* kRpcs3Settings =
     "  Show mouse and keyboard toggle hint: false\n"
     "  Show capture hints: false\n";
 
+}  // namespace
+
 // EACH PLAYER'S CONTROLS, on their virtual controller (vpad.h), found by its
 // NAME: RPCS3's evdev handler matches a device by the name it reports, so
 // there are no numbers to get wrong. The buttons are RPCS3's names for the
@@ -404,8 +406,6 @@ std::string rpcs3Controls(int players, const std::string& title) {
     }
     return out;
 }
-
-}  // namespace
 
 // --- Light guns (#575): RPCS3's Move as a gun ----------------------------------
 //

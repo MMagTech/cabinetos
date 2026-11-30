@@ -86,8 +86,7 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     using cab::standalone::Guns;
     const bool guns = launchJob.lightGunGame && emu.guns != Guns::None &&
                       (launchJob.arcade || (launchJob.startedByGun && lightgun::count() > 0));
-    const int pads = std::max(guns && emu.guns == Guns::Stick ? lightgun::kMaxGuns : 1,
-                              players::count());
+    const int pads = cab::standalone::controllersFor(emu, guns, players::count());
     if (!cab::vpad::open(pads, emu.motion, emu.dualsense, emu.onlyPlayerOneTilts, emu.guitars,
                          emu.dpadOnStick,
                          cab::standalone::turnsArcadePads(emu, launchJob.romPath))) {
@@ -937,7 +936,7 @@ void App::endPointer() {
 //
 // A PROGRAM HANDED THE VIRTUAL GUNS reads their buttons itself; GUN 1 ALSO
 // PRESSES PLAYER 1'S CONTROLLER (#575 rule 4), its Start, its coin as Select
-// and its D-pad (lightgun::padPresses), where a program takes one input for
+// and its D-pad (standalone::gunPadPresses), where a program takes one input for
 // a player's Start or coin, the pad's (xemu-chihiro), and where it takes both,
 // which it adds together. Gun 2 presses no controller.
 //
@@ -990,8 +989,9 @@ void App::gunsOnPads() {
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, 0);
             cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, 0);
             standaloneGunAimed[n] = false;
-        } else if (!stick && g.present) {
-            const uint32_t retro = lightgun::padPresses(g.buttons, false, false);
+        } else if (!stick && program && g.present) {
+            const uint32_t retro =
+                cab::standalone::gunPadPresses(*program, g.buttons, players::count() > 0);
             for (const auto& k : kBeside)
                 if (retro & (1u << k.retro)) held |= 1u << k.pad;
         }

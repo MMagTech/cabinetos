@@ -176,6 +176,46 @@ int gunTest() {
                                                 "/games/eboot"}),
               "any other game starts as before, with nothing hidden from it");
     }
+    {
+        // RPCS3's own boxes (save data, "press X") read a pad and never a
+        // Move, so a player with only guns answers them on player 1's virtual
+        // controller: its controls named in RPCS3's, its Cross the south
+        // button, which the RetroPad's B presses (App::gunsOnPads).
+        using namespace lightgun;
+        const Emulator& ps3 = *find("rpcs3");
+        auto player1 = [](const std::string& t) {
+            const size_t from = t.find("Player 1 Input:\n"), to = t.find("Player 2 Input:\n");
+            if (from == std::string::npos || to == std::string::npos) return std::string();
+            return t.substr(from, to - from);
+        };
+        const std::string alone = player1(rpcs3Controls(controllersFor(ps3, true, 0), "A Game"));
+        check(has(alone, "  Handler: Evdev") && has(alone, "  Device: \"CabinetOS player 1\"") &&
+                  has(alone, "    Cross: \"A\""),
+              "in a PS3 light-gun game with no pad on, player 1's controls are still their virtual "
+              "controller, its Cross the south button");
+        const uint32_t cross = 1u << RETRO_DEVICE_ID_JOYPAD_B;
+        const uint32_t start = 1u << RETRO_DEVICE_ID_JOYPAD_START;
+        check(gunPadPresses(ps3, kThird, false) == cross &&
+                  gunPadPresses(ps3, kStart | kThird, false) == (start | cross) &&
+                  gunPadPresses(ps3, kTrigger | kSecond, false) == 0,
+              "and gun 1's front right presses that Cross, beside its Start, Select and D-pad, its "
+              "trigger and pump nothing there");
+        const uint16_t pressed =
+            kTrigger | kSecond | kThird | kStart | kCoin | kUp | kDown | kLeft | kRight;
+        check(gunPadPresses(ps3, pressed, true) == padPresses(pressed, false, false) &&
+                  controllersFor(ps3, true, 1) == 1 && controllersFor(ps3, true, 3) == 3 &&
+                  controllersFor(ps3, false, 0) == 1,
+              "with a pad on, as before: gun 1 presses player 1's Start, Select and D-pad alone, "
+              "and every seated player has a controller");
+        for (const char* other : {"sm2emu", "xemu-chihiro", "windowsarcadeloader"})
+            check(gunPadPresses(*find(other), pressed, false) == padPresses(pressed, false, false),
+                  "and on every other program handed the virtual guns, with no pad on too");
+        check(controllersFor(*find("linuxloader"), true, 0) == kMaxGuns &&
+                  controllersFor(*find("linuxloader"), true, 3) == 3 &&
+                  controllersFor(*find("linuxloader"), false, 0) == 1,
+              "a program that takes each gun on a stick has a controller for each gun's player "
+              "in a light-gun game, and one at least in any other");
+    }
 
     // ---- Model 2: sm2-emu's gun mode
     const std::string off = sm2emuGunLines(false);
