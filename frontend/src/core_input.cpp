@@ -881,18 +881,54 @@ int Core::gunAnswersTest() {
     gun(0, lightgun::kSecond);
     check(joy(0) == b(RETRO_DEVICE_ID_JOYPAD_A), "and the pump alone is the pad's A");
 
-    // The Light Phaser in port 1, the pad in port 2 while gun 2 is not
-    // plugged in: the pump is that pad's B.
-    load("genesis_plus_gx", "sms", Kind::Gun);
-    gPortDevice[1] = RETRO_DEVICE_JOYPAD;
-    gun(0, lightgun::kTrigger | lightgun::kSecond);
-    pad(0, RETRO_DEVICE_ID_JOYPAD_A);
-    check(lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && !lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A) &&
-              joy(1) == (b(RETRO_DEVICE_ID_JOYPAD_B) | b(RETRO_DEVICE_ID_JOYPAD_A)),
-          "the Light Phaser: gun 1 in port 1, its pump the B of the pad in port 2, which "
-          "player 1's own pad presses too");
-    gPortDevice[1] = gGunDevice[1];
-    check(joy(1) == 0, "and with gun 2 in port 2, neither gun nor player 1 presses a pad there");
+    // THE LIGHT PHASER, a Master System game a gun started with both guns
+    // plugged in, Genesis Plus GX offering the Phaser on ports 1 and 2: gun 1
+    // in port 1, and port 2 the pad beside it until gun 2's own trigger
+    // (lightgun::gunsWaitForTrigger). Ports as loadGame lays them out, then
+    // plugGun each frame as followGunsInGame calls it, the core's
+    // retro_set_controller_port_device a stand-in noting each port it is told.
+    {
+        const lightgun::Takes t = lightgun::takes("genesis_plus_gx", "sms", true, Kind::Gun);
+        const unsigned corePortsBefore = gCorePorts;
+        gCorePorts = 2;
+        for (unsigned port = 0; port < 2; ++port)
+            gPortOffers[port] = {RETRO_DEVICE_JOYPAD, t.device[0]};
+        shared().setGuns(t, true, 0b11u, false, true, true);
+        const bool atLoad = gunDeviceAtLoad(0) == t.device[0] && gunDeviceAtLoad(1) == 0 &&
+                            padBesidePort() == 1;
+        for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
+        gPortDevice[0] = t.device[0];
+        gPortDevice[1] = RETRO_DEVICE_JOYPAD;   // the pad beside the light gun
+        for (PadState& p : gPads) p = {};
+        gun(0, lightgun::kTrigger | lightgun::kSecond);
+        gun(1, lightgun::kTrigger);
+        pad(0, RETRO_DEVICE_ID_JOYPAD_A);
+        static unsigned told;
+        told = 0;
+        g.set_controller_port_device = [](unsigned port, unsigned) { told |= 1u << port; };
+        shared().gameLoaded_ = true;
+        shared().plugGun(1);
+        check(atLoad && told == 0 && gPortDevice[1] == RETRO_DEVICE_JOYPAD &&
+                  shared().gunWaits(1) && !shared().gunWaits(0) && shared().gunsIn() &&
+                  lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  !lg(0, RETRO_DEVICE_ID_LIGHTGUN_AUX_A) &&
+                  !lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  joy(1) == (b(RETRO_DEVICE_ID_JOYPAD_B) | b(RETRO_DEVICE_ID_JOYPAD_A)),
+              "the Light Phaser, both guns plugged in: gun 1 in port 1, port 2 the pad beside "
+              "it, its pump that pad's B, which player 1's own pad presses too, and gun 2 "
+              "waiting for its own trigger, in no port and answering nothing");
+        const bool came = shared().letGunIn(1);
+        shared().plugGun(1);
+        check(came && told == 0b10u && gPortDevice[1] == t.device[1] &&
+                  lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) &&
+                  lg(0, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && joy(1) == 0,
+              "gun 2's trigger brings it into port 2 for the rest of the game, answering "
+              "there, and from then neither gun nor player 1 presses a pad there");
+        shared().gameLoaded_ = false;
+        g.set_controller_port_device = nullptr;
+        gCorePorts = corePortsBefore;
+        forgetPortOffers();
+    }
 
     // The Zapper, put in by FCEUmm itself: gun 1 answers where the core reads one.
     {

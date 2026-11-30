@@ -2006,15 +2006,41 @@ int test() {
                   !takes("genesis_plus_gx", "sms", true, G).orderByStarter &&
                   !scope.orderByStarter && saturnAt.firstPad == 0 && saturnAt.firstGun == 0,
               "every other emulator's gun goes into its own port, whoever started the game");
-        // Whoever starts a home game decides whether its guns are in.
-        bool padStartWaits = true;
-        for (const Takes& home : {guncon, scope, sms, saturn, fly, ps2, nes})
-            padStartWaits = padStartWaits && gunsWaitForTrigger(home, true, false) &&
-                            !gunsWaitForTrigger(home, true, true);
+        // Whoever starts a home game decides whether its guns are in, and a
+        // gun never takes the port of the pad beside gun 1 until its own
+        // trigger: which guns wait, one bit each.
+        bool padStartWaits = true, gunStartIn = true;
+        for (const Takes& home : {guncon, scope, sms, saturn, fly, ps2, nes}) {
+            const unsigned byPad = gunsWaitForTrigger(home, true, false);
+            padStartWaits = padStartWaits && byPad == 0b11u;
+        }
+        for (const Takes& home : {guncon, konami, scope, justifiers, rifle, saturn, fly, ps2, nes,
+                                  md, cd}) {
+            const unsigned byGun = gunsWaitForTrigger(home, true, true);
+            gunStartIn = gunStartIn && byGun == 0;
+        }
         check(padStartWaits,
-              "a home gun game started any other way than by a gun waits for a gun's trigger, "
-              "on the PlayStation, SNES, Master System, Saturn, Dreamcast, PS2 and NES alike, "
-              "and one a gun started has its guns in from the start");
+              "a home gun game started any other way than by a gun has both guns wait for "
+              "their trigger, on the PlayStation, SNES, Master System, Saturn, Dreamcast, PS2 "
+              "and NES alike");
+        check(gunStartIn,
+              "one a gun started has its guns in from the start on the PlayStation, SNES, "
+              "Saturn, Dreamcast, PS2, NES, Genesis and Sega CD, no gun there in the port of the "
+              "pad beside gun 1");
+        const unsigned smsByGun = gunsWaitForTrigger(sms, true, true);
+        check(smsByGun == 0b10u,
+              "on a Master System one a gun started has gun 1 in from the start and gun 2, whose "
+              "port 2 holds the pad beside gun 1, waiting for its own trigger");
+        bool arcadeIn = true;
+        for (const Takes& arcade :
+             {fbneo, takes("flycast", "arcade", true, G), takes("mame2003_plus", "arcade", true, G),
+              takes("mame_libretro", "arcade", true, G)}) {
+            const unsigned byAnyone = gunsWaitForTrigger(arcade, false, false);
+            arcadeIn = arcadeIn && byAnyone == 0;
+        }
+        check(arcadeIn,
+              "an arcade game has every gun in from the start, none in the port of a pad beside "
+              "gun 1");
         check(!gunsWaitForTrigger(fbneo, false, false) && !gunsWaitForTrigger(fly, false, false) &&
                   !gunsWaitForTrigger(opera, true, false) &&
                   !gunsWaitForTrigger(takes("genesis_plus_gx", "genesis", false, G), true, false) &&
