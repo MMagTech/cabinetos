@@ -116,6 +116,25 @@ rm -rf "${unpack}"
 install -m 0755 "${work}/winetricks" "${RUNNER}/bin/winetricks"
 install -m 0644 "${SRC}/windowsarcadeloader.catalogue" "${SRC}/windowsarcadeloader.files" "${CORES}/"
 
+# WINE'S WINDOWS FILES ARE LABELLED textrel_shlib_t (#772). Wine loads a
+# Windows file by mapping it and fixing its addresses in place, which SELinux
+# calls execmod. The image's /usr is composefs: a file there is checked a
+# second time, as its ostree object, with the credentials of the mount,
+# kernel_t, and the image's policy lets kernel_t do execmod on
+# textrel_shlib_t but not on lib_t, /usr/lib's own label. With lib_t no
+# 32-bit Windows file loaded and no Windows setup could be built from the
+# image's Wine. The rule names only the runner's Windows files, the folders
+# named i386-windows and x86_64-windows under its lib/wine (Wine's own, and
+# DXVK's and vkd3d-proton's); nothing else in the image is relabelled and no
+# permission is added: the policy's own rule is used as it is. A console's
+# files take their labels from this image's policy as the update is put in,
+# so the rule lives in the image, written here with the runner it is for.
+readonly WINE_PE_FILES="${RUNNER}/lib/wine(/.*)?/(i386|x86_64)-windows/.+"
+semanage fcontext --noreload -a -t textrel_shlib_t "${WINE_PE_FILES}"
+# What semanage leaves in /run, which `bootc container lint` warns about
+# (build.sh removes the OS layer's the same way).
+rm -rf /run/selinux-policy
+
 # READABLE BY EVERYONE: the console runs as `cabinet` (install-rpcs3.sh).
 chmod -R u+rwX,go+rX,go-w "${DEST}"
 chmod 0755 "${DEST}/dist/arcade-launcher"

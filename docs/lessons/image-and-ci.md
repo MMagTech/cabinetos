@@ -12,6 +12,18 @@ Read before touching `build_files/`, `system_files/`, `ci/`, the workflows, the 
   `system_files/usr/lib/tmpfiles.d/cabinetos.conf` rather than by a `mkdir`.
   **Everything the image installs goes in `/usr`.**
 
+- **A FILE IN `/usr` IS CHECKED BY SELINUX TWICE, THE SECOND TIME AS
+  `kernel_t`.** `/usr` is composefs: an overlay whose files are ostree
+  objects, and SELinux checks the object with the credentials of the mount.
+  A program that runs fine from the home folder can be refused from `/usr`,
+  in a denial whose `scontext` is `kernel_t` and whose `path` is an object
+  (`/f1/3e0a...file`). Wine was (#772): it loads Windows files with
+  execmod, which `kernel_t` has on `textrel_shlib_t` and not on `lib_t`. A
+  setup built before the image carried Wine hid it for days. Label the
+  files the program needs in the build (`semanage fcontext`; the update
+  labels a console's files from the image's own policy) and check the label
+  with `matchpathcon` there; never give `kernel_t` a permission on `lib_t`.
+
 - **INSTALLING A FLATPAK MOVES THE RUNTIMES UNDER IT.** `flatpak install`
   takes Flathub's newest app and brings its runtime to Flathub's newest, and
   `flatpak install` or `update` of anything also brings its related refs (the

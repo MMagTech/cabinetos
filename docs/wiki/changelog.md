@@ -105,6 +105,10 @@ one you install, so you only ever install the newest.
 - **Fixed:** a second player's controller now works in 3DO games, such as
   Samurai Shodown and Way of the Warrior.
 
+- **Fixed:** Windows Arcade games now start on a console that had never
+  played one. The first start sets Windows up on the console, and that
+  setup failed every time, so no Windows game would start.
+
 ## 2026.11.28 {#v2026-11-28}
 
 - **New:** Windows Arcade, games from arcade boards that run Windows, played
