@@ -71,6 +71,7 @@ TESTS=(
     --arcade-tile-test
     --library-refresh-test
     --rows-glide-test
+    --grid-moves-test
     --screen-view-test
     --screen-look-test
     --look-input-test

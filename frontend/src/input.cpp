@@ -675,7 +675,7 @@ void App::repeatHeld(float dt) {
     // held Right moved one cover and stopped. The keyboard holds for itself
     // above, while it has the input.
     if (navHold.held && inputOwner() == InputOwner::UI) {
-        if (navHold.due(dt)) navigate(heldNav);
+        if (navHold.due(dt)) navigate(heldNav, true);
     } else {
         navHold.stop();
     }

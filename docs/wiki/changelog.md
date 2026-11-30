@@ -104,6 +104,11 @@ one you install, so you only ever install the newest.
   slightly too.
 - **Fixed:** a second player's controller now works in 3DO games, such as
   Samurai Shodown and Way of the Warrior.
+- **Changed:** in a system's or a collection's games, Right on the last game
+  of a row goes on to the first game of the next row, and Left on the first
+  goes back to the last of the row above. Holding the D-pad still stops at
+  the end of a row, so a held press never runs through the whole list.
+  ([#765](https://github.com/MMagTech/cabinetos/issues/765))
 
 ## 2026.11.28 {#v2026-11-28}
 

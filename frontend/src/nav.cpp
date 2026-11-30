@@ -111,7 +111,7 @@ void App::switchDestination(int delta) {
     sound::play(want > at ? sound::Cue::Activate : sound::Cue::Back);
 }
 
-auto App::navigate(screens::Nav n) -> bool {
+auto App::navigate(screens::Nav n, bool held) -> bool {
     // THE PIN PAD BEFORE ANYTHING. It covers the screen, so nothing under
     // it may take a press.
     if (pinScreen.isOpen()) { pinOutcome(pinScreen.key(n)); return true; }
@@ -134,7 +134,7 @@ auto App::navigate(screens::Nav n) -> bool {
     switch (here()) {
         case Screen::Home: return homeKey(n);
         case Screen::Library: apply(libraryScreen.key(n)); return true;
-        case Screen::Grid: apply(gridScreen.key(n)); return true;
+        case Screen::Grid: apply(gridScreen.key(n, held)); return true;
         case Screen::Detail:
             // The manual over the page takes every press; B slides it back.
             if (manualShown) {

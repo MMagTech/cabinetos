@@ -73,7 +73,9 @@ public:
         return (slot_ >= 0 && slot_ < static_cast<int>(cards_.size())) ? cards_[slot_] : -1;
     }
     void tick(float dt, Ctx& c);
-    Result key(Nav n);
+    // `held`: the press is a held direction's repeat (App::repeatHeld), which
+    // stops at the end of a row rather than going on to the next (gridStep).
+    Result key(Nav n, bool held = false);
     void draw(Ctx& c);
     void drawGlass(Ctx& c);
 
@@ -112,5 +114,22 @@ private:
     // trigger reads as a swell rolling down the alphabet.
     design::Animated wave_;
 };
+
+// WHERE A DIRECTION TAKES FOCUS IN A GRID OF GAMES, `count` games `cols` to
+// a row, from `slot`; `slot` itself when it goes nowhere. Every grid of games
+// is a GridScreen (a platform, a collection, the Arcade tile), so this is
+// the one rule for all of them; Search's results are one row and need none.
+//
+// A GRID READS LIKE A PAGE (#765): Right on the last game of a row goes to
+// the first of the next, Left on the first to the last of the row above. Only
+// a fresh press: a held one (`held`) stops at the end of the row, so holding
+// the pad does not run through the whole platform. The very first and the
+// very last game go nowhere. Down from a column the ragged last row does not
+// have lands on its last game; Up from the top row and Down from the last go
+// nowhere here (Up there is the bar's, GridScreen::key).
+int gridStep(int slot, int count, int cols, Nav n, bool held);
+
+// `--grid-moves-test`: gridStep, with no screen. 0 when all pass.
+int gridMovesTest();
 
 }  // namespace screens

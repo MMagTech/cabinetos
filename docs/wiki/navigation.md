@@ -34,6 +34,11 @@ first game resumes it; **A** on any other opens its page.
 **Library.** **A** on **Platforms** or **Collections** switches tab; **A** on a
 tile opens it. In Collections, **L2** and **R2** jump between people.
 
+**A system's or a collection's games.** The grid reads like a page: Right on
+the last game of a row goes to the first of the next row, and Left on the
+first goes to the last of the row above. A held direction stops at the end of
+the row; press again to go on.
+
 **A game's page.** **A** on **Play** or **Download**. Up reaches the heart, then
 Right the trophy. Down reaches **Continue from**; Left and Right pick a state.
 **R1** opens the game's manual, when its cover shows a small book.
