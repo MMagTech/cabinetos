@@ -12,7 +12,8 @@
 # added when its gun plays the game, a whole stage or a mode of it; a gun used
 # only in a bonus game, a minigame or an easter egg is not enough, and neither
 # is a source that names the game without saying what the gun does. Checked
-# 2026-11-28 against the pages named, read that day.
+# 2026-11-28 against the pages named, read that day, unless a line gives its
+# own date.
 
 # NES
 + nes laserinvasion ; Wikipedia "Laser Invasion": its gun segments "can be played with the Zapper or the LaserScope" (Gun Sight, Batocera's gunsight, is its Japanese release)
@@ -59,4 +60,5 @@ x psx "Moorhuhn Kart (Germany)" ; a kart racing game, matched only by its name h
 
 # PlayStation 3
 + ps3 rambothevideogame ; Wikipedia "Rambo: The Video Game": "The PlayStation 3 version supports the PlayStation Move peripheral"
+- ps3 timecrisis4 ; Wikipedia "Time Crisis 4" (read 2026-11-29): the PS3 version, out in 2007, came with the GunCon 3, and the game took the PlayStation Move only in its 2010 re-release in Time Crisis: Razing Storm; Wikipedia "PlayStation Move": released from 15 September 2010. The console gives a PS3 game its guns as Moves only (the PS3 light gun decision of 2026-11-28)
 + ps3 toystorymania ; Wikipedia "List of light-gun games" and its category "PlayStation Move-compatible games"
