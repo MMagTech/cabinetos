@@ -166,6 +166,13 @@ bool alreadyUnpacked(const std::string& downloadedPath, const std::string& outDi
 // Whether `fileName`'s extension is one the core lists ("bin|cue|chd").
 bool accepts(const std::string& validExtensions, const std::string& fileName);
 
+// WHETHER A FILE OF THIS NAME WILL BE UNPACKED, read from the name alone, for
+// the room a route asks before the file is down (#767): a zip or 7z the core
+// does not open itself (`blockExtract`, or the archive's extension among the
+// core's own). Once it is down, unpackedSize reads the archive itself.
+bool unpacksByName(const std::string& fileName, const std::string& validExtensions,
+                   bool blockExtract);
+
 // Zstandard frames, decompressed through libarchive's raw reader (the console
 // already links libarchive, built with zstd, for game archives), up to about
 // `limit` bytes of output. What came out before an error is kept, so the

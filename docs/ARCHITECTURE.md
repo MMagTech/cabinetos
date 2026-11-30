@@ -188,6 +188,13 @@ is in the file named for its feature, and
   runs each gun's copy again when it changes (`gunaim.cpp`).
 - **Storage** (`storage.h`) decides where everything lives. Eviction only ever
   walks `cache/`; kept games (`roms/`) and save data are never evicted. The
+  cache is cleared only by a room check, the same one before every step
+  that writes a game (`cache::makeRoom`): what the step will peak at, and on
+  the console's own drive the save floor and the system reserve on top
+  (`cache::keptFree`, #766), so saves, states and the system update keep
+  their room; it says "Not enough space" only when the step itself does not
+  fit. A system update's download clears the cache down to that room first
+  (`updateflow.cpp`, `startUpdate`). The
   one other removal is a game RomM no longer has, kept or played, at a start
   with the server there, with its saves, states and screenshots, once the
   upload queue has tried what that start owed (`gonegames.h`).
@@ -336,9 +343,13 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    needs a Remote while none is on, then calls `launchById`, which calls
    `beginLaunch` (`launch.cpp`). On the frame
    thread and with no curtain, `beginLaunch` sets the core's options and
-   loads the core (not for an emulator run as a program), records the keep
-   for a Download, decides where the game goes, and starts the launch
-   worker.
+   loads the core (not for an emulator run as a program), refuses a
+   Download the console cannot keep ("Needs 3.2 GB more space",
+   `cache::mayKeep`) and records its keep, decides where the game goes
+   (`cache::keepLocation`), both by what the game takes at its peak, its
+   download and what that unpacks to (`keptBytes`, #769, by the members of
+   its archive the game's page read from RomM, `Facts::unpacked`), and
+   starts the launch worker.
 2. The worker (`launch_routes.cpp`) fetches the platform's firmware from RomM
    first, after asking room for the files not yet in `bios/` at RomM's size
    (`cache::roomForMissing`; "Not enough space" when there is none), then
@@ -356,7 +367,7 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    in it, `cache::holdsSavesInPlay`, or one a Windows game is mounted from,
    `standalone::gameFolderMounted`), then room is asked
    for the download and what it unpacks to, by the sizes RomM listed
-   for an archive's members, kept with the name (`roomToUnpack`), else the
+   for an archive's members, kept with the name (`cache::roomToUnpack`), else the
    download's own size again, and asked again by the archive's own index
    once it is down, after the name its
    files give, learned once from RomM's list of its files
@@ -381,7 +392,14 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    is begun before the worker runs and settled when it ends (`launch.cpp`),
    and a list left from an earlier boot deletes what it names at that
    game's next start, so it is downloaded, unpacked or installed again.
-   An archive the core does not open itself is unpacked beside it
+   A folder of files asks, before its first byte, for its files and what
+   the one it starts unpacks to when that is a zip or 7z the core does not
+   open itself (`romfile::unpacksByName`; RomM lists nothing inside an
+   archive in a folder, so its own size again), and again by the archive's
+   own index before it unpacks (#767). An installed game asks for its
+   files and what installing them writes; an Xbox full disc dump, once it
+   is down, for the game partition it is cut to (`standalone::installRoom`,
+   #768). An archive the core does not open itself is unpacked beside it
    (`romfile.cpp`, `prepareFile`), each file stamped with the archive's own
    time. A download (`fetchToFile`) or an unpacking whose write, flush or
    close the drive refuses for want of room (ENOSPC or EDQUOT, `cab::noRoom`,

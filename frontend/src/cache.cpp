@@ -341,6 +341,11 @@ int64_t roomForMissing(const std::vector<std::pair<int64_t, int64_t>>& wantHave)
     return missing + static_cast<int64_t>(static_cast<double>(missing) * kOverheadFraction);
 }
 
+int64_t roomToUnpack(int64_t downloadBytes, int64_t unpackedBytes) {
+    return downloadBytes + (unpackedBytes > 0 ? unpackedBytes : downloadBytes) +
+           static_cast<int64_t>(static_cast<double>(downloadBytes) * kOverheadFraction);
+}
+
 bool holdsSavesInPlay(const std::string& entryPath) {
     return ::access((entryPath + "/.cabinetos-playing").c_str(), F_OK) == 0;
 }
@@ -369,10 +374,23 @@ int64_t evictGame(int romId) {
     return freed;
 }
 
+int64_t keptFree(const std::string& location) {
+    return location == storage::root() ? saveFloorBytes(location) + kSystemReserveBytes : 0;
+}
+
+int64_t evictionTarget(const std::string& location, int64_t needBytes) {
+    return needBytes + static_cast<int64_t>(static_cast<double>(needBytes) * kMarginFraction) +
+           keptFree(location);
+}
+
+bool makeRoom(const std::string& location, int64_t needBytes, int protectRomId) {
+    evictUntilFree(location, needBytes, protectRomId);
+    return freeBytes(location) >= needBytes;
+}
+
 int64_t evictUntilFree(const std::string& location, int64_t needBytes,
                        int protectRomId) {
-    const int64_t target =
-        needBytes + static_cast<int64_t>(static_cast<double>(needBytes) * kMarginFraction);
+    const int64_t target = evictionTarget(location, needBytes);
     int64_t have = freeBytes(location);
     if (have >= target) return 0;
 

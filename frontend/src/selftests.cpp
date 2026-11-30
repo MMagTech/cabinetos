@@ -25,6 +25,7 @@
 #include "dirsave.h"
 #include "fileio.h"
 #include "firstrun.h"
+#include "launch.h"
 #include "library.h"
 #include "pending.h"
 #include "prefs.h"
@@ -34,6 +35,7 @@
 #include "savepick.h"
 #include "saves.h"
 #include "server.h"
+#include "standalone.h"
 #include "storage.h"
 #include "switchsave.h"
 #include "timewords.h"
@@ -736,6 +738,125 @@ int filesTest() {
     check(cache::roomForMissing({{pack, pack}, {bios, bios}}) == 0 &&
               cache::roomForMissing({}) == 0,
           "and firmware already here at the server's size asks none");
+
+    // 7d. THE ROOM THE CONSOLE'S OWN DRIVE KEEPS FOR SAVES AND THE SYSTEM
+    // (#766, cache::keptFree): every room check clears the cache down to it,
+    // on that drive only, and never refuses for it.
+    const std::string root7 = root;
+    const int64_t floors = cache::saveFloorBytes(root7) + cache::kSystemReserveBytes;
+    const std::string otherDrive = root7 + "/drives/stick/CabinetOS";
+    storage::makeDirs(otherDrive);
+    check(cache::keptFree(root7) == floors && floors > cache::kSystemReserveBytes,
+          "the console's own drive keeps the save floor and the system reserve free");
+    check(cache::keptFree(otherDrive) == 0, "a games drive keeps none");
+    const int64_t ask = 1000LL * 1000 * 1000;
+    check(cache::evictionTarget(root7, ask) ==
+                  ask + static_cast<int64_t>(static_cast<double>(ask) * cache::kMarginFraction) +
+                      floors &&
+              cache::evictionTarget(otherDrive, ask) ==
+                  ask + static_cast<int64_t>(static_cast<double>(ask) * cache::kMarginFraction),
+          "a download clears the cache down to what it asks, the margin and that room");
+    {
+        // On this drive as it is: a step that fits with room to spare, but not
+        // with that room on top, still clears the cache, and is not refused.
+        const std::string old7 = cache::entryPathFor(root7, "nes", 7101, "Old Game", false);
+        cab::writeBytes(old7, std::string(4096, 'o'));
+        // What fits with its margin and leaves `spare` free, under that room.
+        const int64_t free7 = cache::freeBytes(root7);
+        const int64_t spare = std::min<int64_t>(floors / 2, free7 / 2);
+        const int64_t fits = static_cast<int64_t>(static_cast<double>(free7 - spare) /
+                                                  (1.0 + cache::kMarginFraction));
+        check(fits > 0 && cache::makeRoom(root7, fits, 0) && !exists(old7),
+              "a step that fits but would eat that room clears the cache for it, and goes ahead");
+        const std::string old8 = cache::entryPathFor(root7, "nes", 7102, "Older Game", false);
+        cab::writeBytes(old8, std::string(4096, 'o'));
+        check(!cache::makeRoom(root7, cache::freeBytes(root7) * 4, 0) && !exists(old8),
+              "and one that cannot fit clears what it can and is refused");
+    }
+
+    // 7e. THE ROOM A GAME KEPT AS A FOLDER ASKS BEFORE ITS FIRST BYTE (#767):
+    // its files and what the one that starts unpacks to, a zip or 7z its core
+    // does not open itself, taken as its own size again when RomM lists
+    // nothing inside it.
+    check(romfile::unpacksByName("Game (USA).zip", "bin|cue|iso", false) &&
+              romfile::unpacksByName("Game.7Z", "bin|cue|iso", false),
+          "a zip or 7z a core does not open unpacks");
+    check(!romfile::unpacksByName("Game.zip", "bin|cue|zip", false) &&
+              !romfile::unpacksByName("sfiii3.zip", "zip", true) &&
+              !romfile::unpacksByName("Game.chd", "chd", false) &&
+              !romfile::unpacksByName("Game.cue", "bin|cue", false),
+          "one the core opens, a core that opens its own archives, a CHD and a sheet do not");
+    const int64_t folderFiles = 3000, folderZip = 2000;
+    check(cache::roomToUnpack(folderFiles, folderZip) ==
+              folderFiles + folderZip +
+                  static_cast<int64_t>(static_cast<double>(folderFiles) * cache::kOverheadFraction),
+          "a folder's files and its zip unpacked are asked at once");
+
+    // 7f. AN XBOX FULL DISC DUMP'S CUT (#768, standalone::installRoom): read
+    // off the dump once it is down, its game partition, which is copied out
+    // beside it; nothing for a game already cut (an XISO) or another system.
+    {
+        const std::string xbox = root7 + "/xbox-game";
+        storage::makeDirs(xbox);
+        const uint64_t redumpAt = 0x18300000ULL;
+        auto disc = [&](const std::string& name, uint64_t partition, uint64_t size) {
+            const std::string p = xbox + "/" + name;
+            const int fd = ::open(p.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+            const char magic[] = "MICROSOFT*XBOX*MEDIA";
+            const bool ok = fd >= 0 &&
+                            ::pwrite(fd, magic, 20, static_cast<off_t>(partition + 0x10000)) == 20 &&
+                            ::ftruncate(fd, static_cast<off_t>(size)) == 0;
+            if (fd >= 0) ::close(fd);
+            return ok;
+        };
+        const cab::standalone::Emulator* xemu = cab::standalone::find("xemu");
+        const cab::standalone::Emulator* rpcs3 = cab::standalone::find("rpcs3");
+        const uint64_t dumpSize = redumpAt + 7000ULL * 1000 * 1000;
+        check(xemu && rpcs3 && disc("Game (USA).iso", redumpAt, dumpSize),
+              "a full disc dump is made, its game partition 387 MiB in");
+        check(xemu && cab::standalone::installRoom(*xemu, xbox) ==
+                          static_cast<int64_t>(dumpSize - redumpAt),
+              "its install asks room for the game partition it copies out");
+        check(rpcs3 && cab::standalone::installRoom(*rpcs3, xbox) == 0,
+              "another system's install asks none for it");
+        storage::removeEntry(xbox + "/Game (USA).iso");
+        check(disc("Game (USA).iso", 0, 7000ULL * 1000 * 1000) && xemu &&
+                  cab::standalone::installRoom(*xemu, xbox) == 0,
+              "and an XISO, already its game, asks none");
+        storage::removeEntry(xbox);
+    }
+
+    // 7g. WHAT A DOWNLOAD TAKES AT ITS PEAK (#769, keptBytes): where it goes and
+    // whether it may be kept are by the zip and what it unpacks to, not the zip.
+    {
+        romm::Game z;
+        z.id = 7201;
+        z.fsName = "Big Game (USA).zip";
+        z.sizeBytes = 2500;
+        const int64_t guess = cache::roomToUnpack(2500, 0);
+        check(keptBytes(z, nullptr, "bin|cue", false) == guess && guess > 2 * 2500,
+              "a zip whose contents nobody has read counts its own size again");
+        romm::Client::Facts f;
+        f.unpacked = 6200;
+        f.unpackedOf = 2500;
+        rememberFacts(z.id, f);
+        check(keptBytes(z, nullptr, "bin|cue", false) == cache::roomToUnpack(2500, 6200),
+              "one whose members the game's page read counts the zip and all it unpacks to");
+        f.unpackedOf = 1999;
+        rememberFacts(z.id, f);
+        check(keptBytes(z, nullptr, "bin|cue", false) == guess,
+              "members read for another size of the zip are not taken");
+        check(keptBytes(z, nullptr, "bin|cue|zip", false) == 2500 &&
+                  keptBytes(z, nullptr, "zip", true) == 2500,
+              "a zip its core opens itself counts the zip alone");
+        romm::Game folder = z;
+        folder.multiFile = true;
+        romm::Game plain = z;
+        plain.fsName = "Big Game (USA).chd";
+        check(keptBytes(folder, nullptr, "bin|cue", false) == 2500 &&
+                  keptBytes(plain, nullptr, "chd", false) == 2500,
+              "a folder, and a file that is no archive, count their size");
+    }
 
     // 8. What a drive may not have yet (unsettled.h, #559). A list of this
     // boot is kept; one from an earlier boot deletes what it names, so the

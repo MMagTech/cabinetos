@@ -10,7 +10,6 @@
 #include <mutex>
 
 #include "arcadematch.h"
-#include "cache.h"
 #include "storage.h"
 
 namespace lindberghprograms {
@@ -184,11 +183,6 @@ int64_t unpackedKept(Kind kind, int romId, int64_t size) {
             : 0;
     json_object_put(o);
     return unpacked;
-}
-
-int64_t roomToUnpack(int64_t downloadBytes, int64_t unpackedBytes) {
-    return downloadBytes + (unpackedBytes > 0 ? unpackedBytes : downloadBytes) +
-           static_cast<int64_t>(static_cast<double>(downloadBytes) * cache::kOverheadFraction);
 }
 
 bool emptiesBeforeRoom(const std::string& entryPath, const std::string& cacheDir, bool whole,

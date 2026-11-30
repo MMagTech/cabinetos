@@ -57,7 +57,9 @@ at a time, or all at once. This removes them for every person on the console.
 
 ## When space runs out
 
-- A Download that does not fit says how much more space it needs.
+- A Download that does not fit says how much more space it needs, counting
+  what a zipped game unpacks to.
 - *Storage almost full* appears after a download when less than 10% is left.
 - The console keeps a reserve for itself and for saves that downloads cannot
-  use.
+  use. Games you only played are cleared to keep it free, before each game
+  comes down and before a system update.

@@ -223,6 +223,7 @@ bool prepareXemu(const Emulator& e, const std::string& entryPath, int players,
                  quality::Level level, bool* missing, std::string* err);
 bool installXbox(const std::string& entryPath, const std::atomic<bool>& cancel,
                  std::string* romPath, std::string* message);
+int64_t xboxInstallRoom(const std::string& entryPath);
 bool xemuBeforeStart(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
                      const std::string& note, std::string* err);
 bool xemuAfterEnd(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
