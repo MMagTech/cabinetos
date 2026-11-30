@@ -197,6 +197,11 @@ std::string loaderGuid(int player) {
     return g;
 }
 
+// Where the three files are written before every start.
+std::string runDir(const Emulator& e) { return home(e) + "/run"; }
+
+}  // namespace
+
 // The controls file, whole: the loader's own layout for each kind of game
 // (its `--create controls`: Driving, Flying, Digital, Shooting, Mahjong),
 // the same for every game, with four changes. Coin on Back, as every arcade
@@ -221,7 +226,7 @@ std::string loaderGuid(int player) {
 // (remapPerGame: Let's Go Jungle's axes the other way round). The [Shooting]
 // section is read by a light-gun game alone, and every one of those is
 // played with a gun.
-std::string controls(bool guns) {
+std::string lindberghControls(bool guns) {
     std::string t =
         "# Written by CabinetOS before every start (standalone_lindbergh.cpp).\n"
         "[Config]\n"
@@ -343,11 +348,6 @@ std::string controls(bool guns) {
     return t;
 }
 
-// Where the three files are written before every start.
-std::string runDir(const Emulator& e) { return home(e) + "/run"; }
-
-}  // namespace
-
 std::string lindberghSaves(const std::string& saveDir) { return saveDir + "/saves"; }
 
 // WHERE THE LOADER DRAWS A GAME OF ITS OWN SIZE `nw` by `nh`, as a share of a
@@ -426,7 +426,7 @@ bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players
         ini += std::string(l.key) + " = " + l.value + "\n";
     }
     if (!writeFile(run + "/gamecontrollerdb.txt", db) || !writeFile(run + "/linuxloader.ini", ini) ||
-        !writeFile(run + "/controls.ini", controls(guns))) {
+        !writeFile(run + "/controls.ini", lindberghControls(guns))) {
         *err = "could not write Linux Loader's settings in " + run;
         return false;
     }

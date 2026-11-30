@@ -318,6 +318,30 @@ int gunTest() {
               px(tall.h, 723.0f / 1024.0f, 1024),
           "and on a screen narrower than the game, as wide as the screen with bars above and below");
 
+    // ---- Lindbergh: each gun's Start its player's Action too
+    {
+        // A section of the controls file, its `key = value` lines.
+        auto section = [](const std::string& t, const std::string& name) {
+            const std::string head = "\n[" + name + "]\n";
+            const size_t at = t.find(head);
+            if (at == std::string::npos) return std::string();
+            const size_t from = at + head.size(), to = t.find("\n[", from);
+            return t.substr(from, to == std::string::npos ? std::string::npos : to + 1 - from);
+        };
+        const std::string with = lindberghControls(true), without = lindberghControls(false);
+        const std::string common = section(with, "Common"), shooting = section(with, "Shooting");
+        check(has(common, "P1_Start = KEY_1, JOY0_BUTTON_11, GC0_BUTTON_START") &&
+                  has(common, "P2_Start = KEY_2, GC1_BUTTON_START") &&
+                  has(shooting, "P1_ActionButton = KEY_R, GC0_BUTTON_START") &&
+                  has(shooting, "P2_ActionButton = GC1_BUTTON_START"),
+              "in a Lindbergh light-gun game each gun's Start, on its player's controller, is "
+              "that player's Start and Action both");
+        check(has(section(without, "Shooting"), "P1_ActionButton = KEY_R, GC0_BUTTON_START") &&
+                  without.find("P2_ActionButton") == std::string::npos,
+              "and in any other game player 1's Action as in a light-gun game and player 2 none, "
+              "as player 2's Start is not on their controller there");
+    }
+
     // ---- A gun on a stick
     check(stickOf(0.0f) == -32767 && stickOf(1.0f) == 32767 && stickOf(0.5f) == 0,
           "the picture's left edge is the stick full left, its right full right, its middle the "
