@@ -124,6 +124,7 @@ for expected in \
     /usr/lib/udev/rules.d/72-cabinetos-light-gun.rules \
     /usr/lib/systemd/system/cabinetos-sinden@.service \
     /usr/share/polkit-1/rules.d/70-cabinetos-sinden.rules \
+    /usr/lib/sysusers.d/cabinetos-sinden.conf \
     /usr/libexec/cabinetos-sinden \
     /usr/lib/cabinetos/sinden/LightgunMono.exe \
     /etc/ssh/sshd_config.d/30-cabinetos.conf \
