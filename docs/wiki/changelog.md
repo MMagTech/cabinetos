@@ -123,10 +123,15 @@ one you install, so you only ever install the newest.
   goes back to the last of the row above. Holding the D-pad still stops at
   the end of a row, so a held press never runs through the whole list.
   ([#765](https://github.com/MMagTech/cabinetos/issues/765))
-
 - **Fixed:** Windows Arcade games now start on a console that had never
   played one. The first start sets Windows up on the console, and that
   setup failed every time, so no Windows game would start.
+  ([#772](https://github.com/MMagTech/cabinetos/issues/772))
+- **Fixed:** Download no longer refuses a game for an extra games drive that
+  has room for it. Only the console's own storage keeps room for system
+  updates.
+- **Changed:** the console keeps 8 GB free for system updates, up from 5 GB,
+  since updates have grown.
 
 ## 2026.11.28 {#v2026-11-28}
 

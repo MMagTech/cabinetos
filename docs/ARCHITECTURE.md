@@ -190,9 +190,10 @@ is in the file named for its feature, and
   walks `cache/`; kept games (`roms/`) and save data are never evicted. The
   cache is cleared only by a room check, the same one before every step
   that writes a game (`cache::makeRoom`): what the step will peak at, and on
-  the console's own drive the save floor and the system reserve on top
-  (`cache::keptFree`, #766), so saves, states and the system update keep
-  their room; it says "Not enough space" only when the step itself does not
+  top the room the drive keeps for itself (`cache::keptFree`, #766): the save
+  floor on every drive (an Xbox game writes its saves into the drive image in
+  its own folder), and the system reserve on the console's own drive only, so
+  saves, states and the system update keep their room; it says "Not enough space" only when the step itself does not
   fit. A system update's download clears the cache down to that room first
   (`updateflow.cpp`, `startUpdate`). The
   one other removal is a game RomM no longer has, kept or played, at a start
@@ -345,7 +346,8 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    thread and with no curtain, `beginLaunch` sets the core's options and
    loads the core (not for an emulator run as a program), refuses a
    Download the console cannot keep ("Needs 3.2 GB more space",
-   `cache::mayKeep`) and records its keep, decides where the game goes
+   `cache::mayKeep`, against the same room the drive keeps for itself, so a
+   games drive needs no system reserve) and records its keep, decides where the game goes
    (`cache::keepLocation`), both by what the game takes at its peak, its
    download and what that unpacks to (`keptBytes`, #769, by the members of
    its archive the game's page read from RomM, `Facts::unpacked`), and

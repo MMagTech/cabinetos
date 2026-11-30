@@ -220,14 +220,18 @@ int64_t evictUntilFree(const std::string& location, int64_t needBytes,
 // it (kMarginFraction), and keptFree(location).
 int64_t evictionTarget(const std::string& location, int64_t needBytes);
 
-// THE ROOM A DRIVE KEEPS FREE FOR ITSELF (#766): on the console's own drive
-// (storage::root()), the save floor and the system reserve below, because
-// the saves, the save states, the covers and, on an installed console, the
-// system update's download all land on that one filesystem (`/var` and
-// `/sysroot` are one btrfs volume). Without it a download cleared only what
-// it asked for, so once cached games filled the drive a save, a state or an
-// update found none, and nothing ever cleared any for them. 0 on any other
-// drive, which holds games only.
+// THE ROOM A DRIVE KEEPS FREE FOR ITSELF (#766): the save floor below on
+// every drive, and on the console's own drive (storage::root()) the system
+// reserve too. The saves, the save states, the upload queue, the covers and,
+// on an installed console, the system update's download all land on the
+// console's own drive (`/var` and `/sysroot` are one btrfs volume); the one
+// save written elsewhere is an Xbox game's, into the drive image in its own
+// game folder while it plays (standalone_xemu.cpp), which can be on a games
+// drive, so that drive keeps the save floor and not the system reserve.
+// Without it a download cleared only what it asked for, so once cached
+// games filled the drive a save, a state or an update found none, and
+// nothing ever cleared any for them. A keep is refused against the same
+// room (mayKeep).
 int64_t keptFree(const std::string& location);
 
 // THE ONE ROOM CHECK BEFORE ANYTHING IS WRITTEN, on every route: clears the
@@ -298,18 +302,26 @@ void touch(const std::string& entryPath);
 //   the same games on a 4 TB drive as on a 32 GB one.
 //
 //   THE SYSTEM RESERVE protects the machine's ability to update itself, which
-//   needs room for a whole image. 5 GB, and the larger of the two.
+//   needs room for a whole image. 8 GB, and the larger of the two.
 //
-// The cache never holds either: every room check clears it down to both
-// (keptFree, makeRoom), so they are refused for only when KEEPING.
+// BOTH ON THE CONSOLE'S OWN DRIVE, AND ONLY THE SAVE FLOOR ON A GAMES DRIVE
+// (keptFree): the system and the upload queue are never on a games drive, so
+// a games drive with room for a game takes it. The cache never holds either:
+// every room check clears it down to them (makeRoom), so they are refused for
+// only when KEEPING.
 //
 // Neither floor can protect data from itself: somebody offline for a week fills
 // the disk with their own upload queue and no reserve helps. That is recorded
 // in docs/PROJECT.md as a conversation rather than a number.
 
 // Room for a whole system image. The reserve is a constant because an image is
-// a constant; it does not grow with the disk it sits on.
-inline constexpr int64_t kSystemReserveBytes = 5LL << 30;
+// a constant; it does not grow with the disk it sits on. 8 GiB since
+// 2026-11-30: the published image (`testing` and `latest`, read from GHCR's
+// manifests that day) was 146 layers, 6.25 GiB compressed, so a full
+// re-pull, which a change of base image makes, no longer fit in the 5 GiB
+// set on 2026-09-22 for a 5.0 GB image (docs/PROJECT.md). Today's image
+// with room to grow.
+inline constexpr int64_t kSystemReserveBytes = 8LL << 30;
 
 // 2 GB, or 5% of this filesystem, whichever is smaller.
 int64_t saveFloorBytes(const std::string& path);

@@ -748,13 +748,15 @@ int filesTest() {
     storage::makeDirs(otherDrive);
     check(cache::keptFree(root7) == floors && floors > cache::kSystemReserveBytes,
           "the console's own drive keeps the save floor and the system reserve free");
-    check(cache::keptFree(otherDrive) == 0, "a games drive keeps none");
+    check(cache::keptFree(otherDrive) == cache::saveFloorBytes(otherDrive),
+          "a games drive keeps the save floor only, for an Xbox game's saves");
     const int64_t ask = 1000LL * 1000 * 1000;
     check(cache::evictionTarget(root7, ask) ==
                   ask + static_cast<int64_t>(static_cast<double>(ask) * cache::kMarginFraction) +
                       floors &&
               cache::evictionTarget(otherDrive, ask) ==
-                  ask + static_cast<int64_t>(static_cast<double>(ask) * cache::kMarginFraction),
+                  ask + static_cast<int64_t>(static_cast<double>(ask) * cache::kMarginFraction) +
+                      cache::saveFloorBytes(otherDrive),
           "a download clears the cache down to what it asks, the margin and that room");
     {
         // On this drive as it is: a step that fits with room to spare, but not
@@ -772,6 +774,29 @@ int filesTest() {
         cab::writeBytes(old8, std::string(4096, 'o'));
         check(!cache::makeRoom(root7, cache::freeBytes(root7) * 4, 0) && !exists(old8),
               "and one that cannot fit clears what it can and is refused");
+    }
+
+    // 7d2. A DOWNLOAD TO A GAMES DRIVE IS KEPT BY THAT DRIVE'S ROOM (#766
+    // follow-up, cache::mayKeep): the system reserve and the upload queue are
+    // the console's own drive's, so a games drive with room for the game and
+    // its save floor takes it, while the console's own drive still keeps both.
+    {
+        const cache::KeepVerdict onMain = cache::mayKeep(root7, 7301, 1000);
+        const cache::KeepVerdict onDrive = cache::mayKeep(otherDrive, 7301, 1000);
+        check(onMain.floorBytes == floors, "a keep on the console's own drive keeps both");
+        check(onDrive.floorBytes == cache::saveFloorBytes(otherDrive),
+              "a keep on a games drive keeps its save floor, not the system reserve");
+        // A game that leaves the drive its save floor and 100 MB more, far
+        // under the system reserve.
+        const int64_t room = cache::freeBytes(otherDrive) - cache::saveFloorBytes(otherDrive) -
+                             100LL * 1000 * 1000;
+        if (room > 0)
+            check(cache::mayKeep(otherDrive, 7302, room).allowed,
+                  "so a games drive with room for the game and its save floor takes it");
+        else
+            std::printf("  skip  this drive has no room beyond its save floor to keep a game\n");
+        check(!cache::mayKeep(otherDrive, 7303, cache::freeBytes(otherDrive)).allowed,
+              "and one without is refused");
     }
 
     // 7e. THE ROOM A GAME KEPT AS A FOLDER ASKS BEFORE ITS FIRST BYTE (#767):

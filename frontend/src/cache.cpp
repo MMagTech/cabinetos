@@ -375,7 +375,7 @@ int64_t evictGame(int romId) {
 }
 
 int64_t keptFree(const std::string& location) {
-    return location == storage::root() ? saveFloorBytes(location) + kSystemReserveBytes : 0;
+    return saveFloorBytes(location) + (location == storage::root() ? kSystemReserveBytes : 0);
 }
 
 int64_t evictionTarget(const std::string& location, int64_t needBytes) {
@@ -484,7 +484,10 @@ std::vector<int> allKeptRoms() {
 
 KeepVerdict mayKeep(const std::string& location, int romId, int64_t gameBytes) {
     KeepVerdict v;
-    v.floorBytes = saveFloorBytes(location) + kSystemReserveBytes;
+    // The room this drive keeps for itself (keptFree), the same rule every
+    // room check clears the cache down to: the system reserve only on the
+    // console's own drive, which holds the system (#766 follow-up).
+    v.floorBytes = keptFree(location);
 
     // Everything the console could still delete if it had to, with this game
     // excluded — it is about to stop being evictable.
@@ -509,7 +512,8 @@ KeepVerdict mayKeep(const std::string& location, int romId, int64_t gameBytes) {
     // An upload that has not reached the server is the one thing here that
     // cannot be re-fetched, so its bytes are spoken for and are not reclaimable
     // by anybody.
-    reclaimable -= pendingBytes();
+    // The upload queue is under users/, on the console's own drive only.
+    if (location == storage::root()) reclaimable -= pendingBytes();
 
     v.reclaimableBytes = reclaimable;
     v.allowed = reclaimable >= v.floorBytes;
