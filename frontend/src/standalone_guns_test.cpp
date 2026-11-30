@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -90,6 +91,79 @@ int gunTest() {
             ::unlink((db + "/c13:85").c_str());
             rpcs3HiddenMice(sys, db, &guns);
             check(guns.empty(), "a virtual gun udev has not marked yet is not counted");
+            std::error_code ec;
+            std::filesystem::remove_all(root, ec);
+        }
+    }
+    {
+        // The reference console on 2026-11-29, where RPCS3 took gun 1 alone:
+        // each mouse udev marks has a mouse node beside its event node, and
+        // Sunshine's absolute mouse and each virtual gun a joystick node too.
+        // RPCS3 counts every one of those nodes toward its eight
+        // (evdev_gun_handler.cpp, max_devices), so only the guns' event nodes
+        // may be left marked in its world.
+        char tmpl[] = "/tmp/cabinetos-ps3-gun-nodes-XXXXXX";
+        const char* made = ::mkdtemp(tmpl);
+        check(made != nullptr, "a scratch folder");
+        if (made) {
+            const std::string root = made, sys = root + "/class/input", db = root + "/data";
+            const std::string mouse = "I:1\nE:ID_INPUT=1\nE:ID_INPUT_MOUSE=1\nG:seat\n";
+            auto node = [&](const char* name, const char* dev, const char* vendor,
+                            const char* product) {
+                const std::string at = sys + "/" + name;
+                cab::writeBytes(at + "/dev", std::string(dev) + "\n");
+                cab::writeBytes(at + "/device/id/vendor", std::string(vendor) + "\n");
+                cab::writeBytes(at + "/device/id/product", std::string(product) + "\n");
+                cab::writeBytes(db + "/c" + dev, mouse);
+            };
+            node("event4", "13:68", "16c0", "0f01");    // Sinden 1's own mouse
+            node("mouse0", "13:32", "16c0", "0f01");
+            node("event6", "13:70", "16c0", "0f02");    // Sinden 2's
+            node("mouse1", "13:33", "16c0", "0f02");
+            node("event14", "13:78", "1209", "0002");   // Sunshine's keyboard
+            node("event15", "13:79", "1209", "0003");   // Sunshine's mouse
+            node("mouse2", "13:34", "1209", "0003");
+            node("event16", "13:80", "1209", "0003");   // Sunshine's absolute mouse
+            node("js0", "13:0", "1209", "0003");
+            node("mouse3", "13:35", "1209", "0003");
+            node("event22", "13:86", "1209", "cab2");   // gun 1
+            node("js5", "13:5", "1209", "cab2");
+            node("mouse5", "13:37", "1209", "cab2");
+            node("event23", "13:87", "1209", "cab3");   // gun 2
+            node("js6", "13:6", "1209", "cab3");
+            node("mouse6", "13:38", "1209", "cab3");
+            // Gun 1's input device itself, which udev marks too, has no node.
+            cab::writeBytes(sys + "/input40/name", std::string("CabinetOS light gun 1\n"));
+            cab::writeBytes(db + "/+input:input40", mouse);
+            std::vector<std::string> guns;
+            const std::vector<std::string> hidden = rpcs3HiddenMice(sys, db, &guns);
+            // What RPCS3's udev then lists: every node whose entry marks it
+            // a mouse and is not the empty one in its world.
+            std::vector<std::string> listed;
+            for (const std::string& name : listDir(sys)) {
+                std::string dev = readFile(sys + "/" + name + "/dev");
+                while (!dev.empty() && dev.back() == '\n') dev.pop_back();
+                const std::string entry = db + "/c" + dev;
+                const bool marked = readFile(entry).find("E:ID_INPUT_MOUSE=1\n") != std::string::npos;
+                if (!dev.empty() && marked &&
+                    std::find(hidden.begin(), hidden.end(), entry) == hidden.end())
+                    listed.push_back(name);
+            }
+            std::sort(listed.begin(), listed.end());
+            check(listed == std::vector<std::string>({"event22", "event23"}),
+                  "RPCS3's world marks only the two virtual guns' event nodes a mouse: every "
+                  "other mouse's event, mouse and joystick nodes are hidden, and the guns' own "
+                  "mouse and joystick nodes, so gun 2 is inside its eight");
+            check(hidden.size() == 14 && guns == std::vector<std::string>({"event22", "event23"}),
+                  "fourteen nodes hidden, and gun 1 and gun 2 found by their event nodes' ids");
+            ::unlink((db + "/c13:6").c_str());
+            ::unlink((db + "/c13:38").c_str());
+            ::unlink((db + "/c13:87").c_str());
+            const std::vector<std::string> early = rpcs3HiddenMice(sys, db, &guns);
+            check(guns.empty() && early.size() == 12 &&
+                      std::find(early.begin(), early.end(), db + "/c13:87") == early.end(),
+                  "gun 2 udev has not marked yet: not counted, and its nodes, unmarked, are not "
+                  "hidden, which leaves six at most in RPCS3's list once udev marks them");
             std::error_code ec;
             std::filesystem::remove_all(root, ec);
         }

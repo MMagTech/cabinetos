@@ -418,19 +418,32 @@ std::string rpcs3Controls(int players, const std::string& title) {
 // A game made for the GunCon 3 alone does not see it and plays with pads
 // (docs/decisions/2026-11-28-ps3-guns-as-playstation-move.md).
 //
-// WHAT RPCS3 TAKES FOR A GUN (Emu/Io/evdev_gun_handler.cpp, init): every
-// input device udev marks ID_INPUT_MOUSE that has absolute X and Y and a key,
-// up to eight, in the order of their event nodes' numbers, gun 1 the lowest,
-// looked for once, that it can open. On the reference console udev marks
-// Sunshine's two mice and each Sinden's own mouse so (event11, event12,
-// event14, event16), all before any virtual gun; the console's user cannot
-// open Sunshine's, and can open the Sindens' (72-cabinetos-light-gun.rules),
-// so RPCS3 would make the two real guns Move 1 and Move 2, and they tell it
-// nothing, since the console holds them (lightgun.h). Read 2026-11-28 through
-// RPCS3's own libudev and libevdev. So in its world every other mouse's udev
-// entry reads empty (rpcs3HiddenMice), and it finds the two virtual guns
-// alone (vgun.h), gun 1 first: made first, gun 1's node has the lower
-// number.
+// WHAT RPCS3 TAKES FOR A GUN (Emu/Io/evdev_gun_handler.cpp, init), once in
+// each of a game's programs, as the game first asks for a Move (cellGemInit):
+// udev's list of the input nodes it marks ID_INPUT_MOUSE, event, mouse and
+// joystick nodes alike, CUT AT THE FIRST EIGHT in udev's order, which is by
+// their paths in /sys (max_devices); then those eight by their nodes' names,
+// every event node before any joystick or mouse node and the event nodes by
+// number, each it can open with absolute X and Y and a key a Move, gun 1 the
+// first. A node it cannot open, or that is no event node, still takes one of
+// the eight. On the reference console udev marks so Sunshine's virtual
+// keyboard and two mice, each Sinden's own mouse, and each virtual gun; all
+// but the keyboard have a mouse node beside the event node, and Sunshine's
+// absolute mouse and each virtual gun a joystick node too. With only the other
+// mice's event nodes hidden, the first eight on 2026-11-29 were the Sindens' and
+// Sunshine's mouse nodes, Sunshine's joystick node and gun 1's three, so
+// gun 2's were never reached and player 2 had no Move (RPCS3's log: eight
+// "Lightgun: found device" lines, "Adding device 0" for gun 1 alone). And
+// the Sindens' event nodes, which the console's user can open
+// (72-cabinetos-light-gun.rules), numbered before any virtual gun's, would
+// make the two real guns Move 1 and Move 2, and they tell it nothing, since
+// the console holds them (lightgun.h). So in its world every input node udev
+// marks a mouse but the virtual guns' event nodes has an empty udev entry
+// (rpcs3HiddenMice), and it finds the two virtual guns alone (vgun.h), gun 1
+// first: made first, gun 1's node has the lower number. A virtual gun's own
+// mouse and joystick nodes that udev has not marked yet as RPCS3 starts are
+// left in its list: with both guns' event nodes that is six at most, inside
+// the eight, and the event nodes come first.
 //
 // ITS SETTINGS (rpcs3GunLines): Move as a gun; the camera a fake PS Eye,
 // since a Move game looks for the camera a Move is seen by (Batocera's RPCS3
@@ -465,14 +478,15 @@ std::vector<std::string> rpcs3HiddenMice(const std::string& sysInput, const std:
     std::vector<std::string> hidden;
     std::string ours[kGunCount];
     for (const std::string& node : listDir(sysInput)) {
-        if (node.rfind("event", 0) != 0) continue;
+        // An input device itself (inputN) has no node, so it takes none of
+        // RPCS3's eight.
         const std::string dev = trim(readFile(sysInput + "/" + node + "/dev"));
         if (dev.empty()) continue;
         const std::string entry = udevData + "/c" + dev;
         if (("\n" + readFile(entry)).find("\nE:ID_INPUT_MOUSE=1\n") == std::string::npos) continue;
         const std::string id = sysInput + "/" + node + "/device/id/";
         int gun = -1;
-        if (trim(readFile(id + "vendor")) == vendor)
+        if (node.rfind("event", 0) == 0 && trim(readFile(id + "vendor")) == vendor)
             for (int n = 0; n < kGunCount; ++n)
                 if (trim(readFile(id + "product")) == ids[n]) gun = n;
         if (gun >= 0) ours[gun] = node;
@@ -505,7 +519,7 @@ void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::str
         auto number = [](const std::string& node) { return std::atoi(node.c_str() + 5); };
         if (nodes.size() == kGunCount && number(nodes[0]) < number(nodes[1]))
             std::fprintf(stderr, "[lightgun] RPCS3's Moves are the virtual guns alone, gun 1 on %s "
-                                 "and gun 2 on %s; %zu other mice hidden from it\n",
+                                 "and gun 2 on %s; %zu other mouse nodes hidden from it\n",
                          nodes[0].c_str(), nodes[1].c_str(), hidden.size());
         else if (nodes.size() == kGunCount)
             std::fprintf(stderr, "[lightgun] gun 2's node %s came before gun 1's %s: RPCS3 makes "
@@ -513,7 +527,7 @@ void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::str
         else
             std::fprintf(stderr, "[lightgun] the virtual guns had no udev entry yet as RPCS3 "
                                  "started; it looks for them when the game first asks for a "
-                                 "Move; %zu other mice hidden from it\n", hidden.size());
+                                 "Move; %zu other mouse nodes hidden from it\n", hidden.size());
     }
     full.insert(full.end(), {"--no-gui", "--fullscreen", romPath});
 }
