@@ -118,6 +118,9 @@ one you install, so you only ever install the newest.
 - **Fixed:** Download now counts what a zipped game unpacks to, not only its
   zip, so it goes to a drive with room for all of it and keeps room for your
   saves. ([#769](https://github.com/MMagTech/cabinetos/issues/769))
+- **Fixed:** Download no longer refuses a game for an extra games drive that
+  has room for it. Only the console's own storage keeps room for system
+  updates.
 
 ## 2026.11.28 {#v2026-11-28}
 
