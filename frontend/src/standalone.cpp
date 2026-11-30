@@ -2,6 +2,7 @@
 
 #include "arcadematch.h"
 #include "fileio.h"
+#include "libretro.h"
 #include "proc.h"
 #include "standalone_internal.h"
 #include "storage.h"
@@ -576,6 +577,19 @@ int16_t stickOf(float u) {
 }
 
 bool offPicture(float u, float v) { return u <= 0.01f || u >= 0.99f || v <= 0.01f || v >= 0.99f; }
+
+int controllersFor(const Emulator& e, bool guns, int seated) {
+    return std::max(guns && e.guns == Guns::Stick ? lightgun::kMaxGuns : 1, seated);
+}
+
+uint32_t gunPadPresses(const Emulator& e, uint16_t buttons, bool padOn) {
+    uint32_t retro = lightgun::padPresses(buttons, false, false);
+    // The RetroPad's B is the south button, which RPCS3's controls put on
+    // Cross (rpcs3Controls).
+    if (!padOn && std::strcmp(e.core, "rpcs3") == 0 && (buttons & lightgun::kThird))
+        retro |= 1u << RETRO_DEVICE_ID_JOYPAD_B;
+    return retro;
+}
 
 std::vector<const Emulator*> all() {
     std::vector<const Emulator*> out;

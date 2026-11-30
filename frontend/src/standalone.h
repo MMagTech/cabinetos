@@ -250,6 +250,22 @@ int16_t stickOf(float u);
 // past it (sdlInput.c, SDL_EVENT_MOUSE_MOTION).
 bool offPicture(float u, float v);
 
+// HOW MANY VIRTUAL CONTROLLERS (vpad.h) A GAME IS GIVEN, `seated` the players
+// seated now (players::count): one each, and at least one, or the game would
+// start with nothing to move it; with no pad on, that one is player 1's, which
+// gun 1 presses in a light-gun game (gunPadPresses). In a light-gun game
+// (`guns`) of a program that takes each gun on a stick, one for each gun's
+// player too (App::startStandalone).
+int controllersFor(const Emulator& e, bool guns, int seated);
+// WHICH OF GUN 1'S BUTTONS PRESS PLAYER 1'S VIRTUAL CONTROLLER in a light-gun
+// game of a program handed the virtual guns (App::gunsOnPads), as the
+// RetroPad's buttons, one bit per id: Start, the coin as Select and the D-pad
+// (lightgun::padPresses, #575 rule 4). And in RPCS3 with no pad on (`padOn`:
+// a pad is seated as a player), the front right as Cross too, so a player
+// with only guns can answer the PS3's own boxes, which read a pad and never a
+// Move (docs/decisions/2026-11-29-ps3-gun-answers-the-ps3s-boxes.md).
+uint32_t gunPadPresses(const Emulator& e, uint16_t buttons, bool padOn);
+
 // --program-gun-test: what each program's settings say of the guns, and the
 // sticks' arithmetic, with no gun and no program (standalone_guns_test.cpp).
 int gunTest();

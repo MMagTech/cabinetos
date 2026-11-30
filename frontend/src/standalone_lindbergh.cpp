@@ -197,6 +197,11 @@ std::string loaderGuid(int player) {
     return g;
 }
 
+// Where the three files are written before every start.
+std::string runDir(const Emulator& e) { return home(e) + "/run"; }
+
+}  // namespace
+
 // The controls file, whole: the loader's own layout for each kind of game
 // (its `--create controls`: Driving, Flying, Digital, Shooting, Mahjong),
 // the same for every game, with four changes. Coin on Back, as every arcade
@@ -221,7 +226,17 @@ std::string loaderGuid(int player) {
 // (remapPerGame: Let's Go Jungle's axes the other way round). The [Shooting]
 // section is read by a light-gun game alone, and every one of those is
 // played with a gun.
-std::string controls(bool guns) {
+//
+// EACH PLAYER'S START IS THEIR ACTION BUTTON TOO, the loader's ActionButton,
+// the board's push 4 in a shooting game (sdlInput.c, initJvsMappings), player
+// 2's in a light-gun game alone, as their Start is: Let's Go Jungle Special
+// gives each player one, and The House of the Dead 4 Special one on the ride,
+// read as player 1's, which a player mashes to break free. Start does nothing
+// while a player is alive in an arcade game, and a game asks for Action only
+// while one plays, so the two never clash. It is Sega's own design in Let's Go
+// Jungle, whose lit Start is each seat's action button, and RetroBat's default
+// (docs/decisions/2026-11-29-lindbergh-gun-start-is-action.md).
+std::string lindberghControls(bool guns) {
     std::string t =
         "# Written by CabinetOS before every start (standalone_lindbergh.cpp).\n"
         "[Config]\n"
@@ -308,14 +323,15 @@ std::string controls(bool guns) {
         "P1_Trigger = GC0_BUTTON_A, KEY_Q\n"
         "P1_Reload = GC0_BUTTON_B, KEY_W\n"
         "P1_GunButton = GC0_BUTTON_X, KEY_E\n"
-        "P1_ActionButton = KEY_R\n"
+        "P1_ActionButton = KEY_R, GC0_BUTTON_START\n"
         "P1_PedalLeft = GC0_BUTTON_DPLEFT, KEY_Left\n"
         "P1_PedalRight = GC0_BUTTON_DPRIGHT, KEY_Right\n"
         "P2_GunX = GC1_AXIS_RIGHTX\n"
         "P2_GunY = GC1_AXIS_RIGHTY\n"
         "P2_Trigger = GC1_BUTTON_A\n"
         "P2_Reload = GC1_BUTTON_B\n"
-        "P2_GunButton = GC1_BUTTON_X\n"
+        "P2_GunButton = GC1_BUTTON_X\n" +
+        std::string(guns ? "P2_ActionButton = GC1_BUTTON_START\n" : "") +
         "P2_PedalLeft = GC1_BUTTON_DPLEFT\n"
         "P2_PedalRight = GC1_BUTTON_DPRIGHT\n"
         "\n[Mahjong]\n"
@@ -342,11 +358,6 @@ std::string controls(bool guns) {
         "CardInsert = KEY_F7\n";
     return t;
 }
-
-// Where the three files are written before every start.
-std::string runDir(const Emulator& e) { return home(e) + "/run"; }
-
-}  // namespace
 
 std::string lindberghSaves(const std::string& saveDir) { return saveDir + "/saves"; }
 
@@ -426,7 +437,7 @@ bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players
         ini += std::string(l.key) + " = " + l.value + "\n";
     }
     if (!writeFile(run + "/gamecontrollerdb.txt", db) || !writeFile(run + "/linuxloader.ini", ini) ||
-        !writeFile(run + "/controls.ini", controls(guns))) {
+        !writeFile(run + "/controls.ini", lindberghControls(guns))) {
         *err = "could not write Linux Loader's settings in " + run;
         return false;
     }

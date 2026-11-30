@@ -80,6 +80,9 @@ std::string edenProfileFolder(const Emulator& e);
 bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
                   const std::string& player, const std::string& title, int players,
                   quality::Level level, bool guns, bool* missing, std::string* err);
+// Its controls, each of `players` on their virtual controller, the rest none;
+// `title` the game's name, by which a guitar's kind is picked.
+std::string rpcs3Controls(int players, const std::string& title);
 // Its settings' Input/Output lines, with the guns or without.
 std::string rpcs3GunLines(bool guns);
 // Run::start's arguments for RPCS3, as for xeniaArgs: with `guns`, before
@@ -181,6 +184,8 @@ bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players
 // `nw` by `nh` drawn at `lines` on a screen `sw` by `sh`.
 GunPicture lindberghGunPicture(const std::string& entryPath, quality::Level level);
 GunPicture lindberghGunPictureOf(int nw, int nh, int lines, int sw, int sh);
+// Its controls file, whole, with the guns or without.
+std::string lindberghControls(bool guns);
 // Run::start's arguments for Linux Loader, as for xeniaArgs: the sandbox's
 // own /var/tmp before bwrap's "--", the environment entries before the
 // program, then the folder holding the game's program (`romPath`) and its
