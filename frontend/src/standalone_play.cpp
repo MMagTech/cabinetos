@@ -936,9 +936,10 @@ void App::endPointer() {
 //
 // A PROGRAM HANDED THE VIRTUAL GUNS reads their buttons itself; GUN 1 ALSO
 // PRESSES PLAYER 1'S CONTROLLER (#575 rule 4), its Start, its coin as Select
-// and its D-pad (standalone::gunPadPresses), where a program takes one input for
-// a player's Start or coin, the pad's (xemu-chihiro), and where it takes both,
-// which it adds together. Gun 2 presses no controller.
+// and its D-pad, and on the PS3 with no pad seated its front right as Cross,
+// for the PS3's own boxes (standalone::gunPadPresses): where a program takes
+// one input for a player's Start or coin, the pad's (xemu-chihiro), and where
+// it takes both, which it adds together. Gun 2 presses no controller.
 //
 // Called every frame of the game, and woken by a gun that changed when its
 // program takes it on a stick (wakeForGuns).

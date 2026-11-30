@@ -260,7 +260,10 @@ int controllersFor(const Emulator& e, bool guns, int seated);
 // WHICH OF GUN 1'S BUTTONS PRESS PLAYER 1'S VIRTUAL CONTROLLER in a light-gun
 // game of a program handed the virtual guns (App::gunsOnPads), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the D-pad
-// (lightgun::padPresses, #575 rule 4). `padOn`: a pad is seated as a player.
+// (lightgun::padPresses, #575 rule 4). And in RPCS3 with no pad on (`padOn`:
+// a pad is seated as a player), the front right as Cross too, so a player
+// with only guns can answer the PS3's own boxes, which read a pad and never a
+// Move (docs/decisions/2026-11-29-ps3-gun-answers-the-ps3s-boxes.md).
 uint32_t gunPadPresses(const Emulator& e, uint16_t buttons, bool padOn);
 
 // --program-gun-test: what each program's settings say of the guns, and the

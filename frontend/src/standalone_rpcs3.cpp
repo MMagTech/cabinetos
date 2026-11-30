@@ -454,6 +454,14 @@ std::string rpcs3Controls(int players, const std::string& title) {
 // picture fills, and a gun at an edge of it is past the edge: RPCS3 turns
 // that into a Move aimed off the screen itself (pos_to_gem_state, "Time
 // Crisis 4 needs this"), which is a reload where a game takes one there.
+//
+// THE PS3'S OWN BOXES (save data, a message to press Cross) read a pad and
+// never a Move: RPCS3's own read its pad handlers' pads alone
+// (Emu/RSX/Overlays/overlays.cpp, run_input_loop). So with only guns and no
+// pad on, player 1 keeps their virtual controller in the controls
+// (controllersFor), and gun 1's front right presses its Cross as well as the
+// Move's, as gun 1's Start, Select and D-pad already press its own
+// (gunPadPresses, App::gunsOnPads). With a pad on, nothing of that.
 
 std::string rpcs3GunLines(bool guns) {
     if (!guns) return "";
