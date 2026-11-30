@@ -241,6 +241,29 @@ if [[ -n "${gamescope_bin}" ]]; then
     grep -q -a -F -e 'headless => use headless backend' "${gamescope_bin}" ||
         { log "ERROR: the image's gamescope has no headless backend"; fail=1; }
 fi
+# The labels a console's files will take, read from the image's own policy
+# (matchpathcon, which reads the file contexts the update's labelling reads):
+# the Windows files that load first textrel_shlib_t, and the runner's Linux
+# files, the launcher and the rest of /usr/lib still their own (#772).
+label() { matchpathcon -n "$1" 2>/dev/null | cut -d: -f3; }
+if ! type -P matchpathcon >/dev/null; then
+    log "ERROR: the image has no matchpathcon, to check Wine's labels with"; fail=1
+else
+    for f in lib/wine/i386-windows/ntdll.dll lib/wine/i386-windows/rundll32.exe \
+             lib/wine/i386-windows/start.exe lib/wine/i386-windows/wineboot.exe \
+             lib/wine/x86_64-windows/wow64cpu.dll lib/wine/x86_64-windows/ntdll.dll \
+             lib/wine/dxvk/i386-windows/d3d9.dll lib/wine/dxvk/x86_64-windows/dxgi.dll; do
+        [[ -e "${RUNNER}/${f}" ]] || { log "ERROR: the runner has no ${f}"; fail=1; continue; }
+        [[ "$(label "${RUNNER}/${f}")" == textrel_shlib_t ]] ||
+            { log "ERROR: ${f} would be labelled $(label "${RUNNER}/${f}"), not textrel_shlib_t: Wine cannot load it from /usr (#772)"; fail=1; }
+    done
+    for f in "${RUNNER}/bin/wine" "${RUNNER}/lib/wine/x86_64-unix/ntdll.so" \
+             "${RUNNER}/lib/x86_64-linux-gnu/libavcodec.so.62" "${launcher}" \
+             "${DEST}/dist/payloads/WAL.DirectInput.dll" /usr/lib64/libc.so.6; do
+        [[ "$(label "${f}")" != textrel_shlib_t ]] ||
+            { log "ERROR: ${f#"${DEST}"/} would be labelled textrel_shlib_t; the rule is meant for Wine's Windows files alone"; fail=1; }
+    done
+fi
 (( fail == 0 )) || exit 1
 # --- end of what the console leans on --------------------------------------
 
