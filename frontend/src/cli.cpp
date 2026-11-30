@@ -432,6 +432,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return libraryrefresh::test();
         } else if (SDL_strcmp(argv[i], "--rows-glide-test") == 0) {
             return screens::rowsGlideTest();
+        } else if (SDL_strcmp(argv[i], "--grid-moves-test") == 0) {
+            return screens::gridMovesTest();
         } else if (SDL_strcmp(argv[i], "--same-names") == 0) {
             sameNamesMode = true;
         } else if (SDL_strcmp(argv[i], "--romm-probe") == 0) {

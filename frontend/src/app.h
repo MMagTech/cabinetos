@@ -1666,7 +1666,10 @@ struct App {
     void releaseNav(screens::Nav n);
     void letGoOfHeld();
 
-    bool navigate(screens::Nav n);
+    // `held`: a held direction's repeat (repeatHeld) rather than a press. Only
+    // a grid of games tells them apart: a held one stops at the end of a row
+    // (screens::gridStep, #765).
+    bool navigate(screens::Nav n, bool held = false);
     // Home's own keys, as one function, so that everything — Home, the Library,
     // the grid — arrives through `navigate` and the bar can be offered the key
     // first in exactly one place. Assigned further down, once moveFocus and

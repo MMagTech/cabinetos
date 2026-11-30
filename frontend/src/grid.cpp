@@ -189,7 +189,28 @@ void GridScreen::tick(float dt, Ctx& c) {
     // took about 90 ms where design.h says 180 (#484, HOME-06).
 }
 
-Result GridScreen::key(Nav n) {
+int gridStep(int slot, int count, int cols, Nav n, bool held) {
+    if (count <= 0 || cols <= 0) return slot;
+    if (n == Nav::Left || n == Nav::Right) {
+        const int d = (n == Nav::Right) ? 1 : -1;
+        // A fresh press reads on across the rows, to the ends of the grid.
+        if (!held) return std::clamp(slot + d, 0, count - 1);
+        const int rowStart = (slot / cols) * cols;
+        const int rowEnd = std::min(rowStart + cols - 1, count - 1);
+        return std::clamp(slot + d, rowStart, rowEnd);
+    }
+    if (n == Nav::Up || n == Nav::Down) {
+        int next = slot + (n == Nav::Down ? cols : -cols);
+        // The last row is ragged. Stepping down from a column that row does not
+        // have should land on its last entry rather than refusing to move.
+        if (n == Nav::Down && next >= count && slot / cols < (count - 1) / cols)
+            next = count - 1;
+        return (next < 0 || next >= count) ? slot : next;
+    }
+    return slot;
+}
+
+Result GridScreen::key(Nav n, bool held) {
     const int count = static_cast<int>(cards_.size());
     if (n == Nav::Back) return {Action::Back, 0};
     if (count == 0) return {};
@@ -199,25 +220,50 @@ Result GridScreen::key(Nav n) {
     // Up out of the top row of covers is the bar, the same as it is on every
     // other screen the bar is drawn over.
     if (n == Nav::Up && slot_ < cols) return {Action::FocusBar, 0};
-    int next = slot_;
-    if (n == Nav::Left || n == Nav::Right) {
-        const int d = (n == Nav::Right) ? 1 : -1;
-        const int rowStart = (slot_ / cols) * cols;
-        const int rowEnd = std::min(rowStart + cols - 1, count - 1);
-        next = std::clamp(slot_ + d, rowStart, rowEnd);
-    } else {
-        const int d = (n == Nav::Down) ? 1 : -1;
-        next = slot_ + d * cols;
-        // The last row is ragged. Stepping down from a column that row does not
-        // have should land on its last entry rather than refusing to move.
-        if (d > 0 && next >= count && slot_ / cols < (count - 1) / cols)
-            next = count - 1;
-        if (next < 0 || next >= count) { sound::play(sound::Cue::Edge); return {}; }
-    }
+    const int next = gridStep(slot_, count, cols, n, held);
     if (next == slot_) sound::play(sound::Cue::Edge);
     else sound::play(sound::Cue::Move);
     slot_ = next;
     return {};
+}
+
+// ---- --grid-moves-test -----------------------------------------------------
+
+int gridMovesTest() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    // Seventeen games seven to a row: 0 to 6, 7 to 13, and 14 to 16.
+    const int n = 17, c = 7;
+    auto step = [&](int from, Nav d, bool held = false) { return gridStep(from, n, c, d, held); };
+
+    check(step(2, Nav::Right) == 3 && step(2, Nav::Right, true) == 3 &&
+              step(3, Nav::Left) == 2 && step(3, Nav::Left, true) == 2,
+          "inside a row, Right and Left move one game, pressed or held");
+    check(step(6, Nav::Right) == 7, "Right on the last game of a row goes to the first of the next");
+    check(step(13, Nav::Right) == 14, "and from the second row to the ragged last one");
+    check(step(7, Nav::Left) == 6, "Left on the first game of a row goes to the last of the row above");
+    check(step(14, Nav::Left) == 13, "and from the ragged last row to the full one above");
+    check(step(6, Nav::Right, true) == 6 && step(7, Nav::Left, true) == 7,
+          "a held press stops at the end of the row, either way");
+    check(step(16, Nav::Right) == 16 && step(16, Nav::Right, true) == 16,
+          "Right on the very last game goes nowhere");
+    check(step(0, Nav::Left) == 0 && step(0, Nav::Left, true) == 0,
+          "Left on the very first game goes nowhere");
+    check(step(3, Nav::Down) == 10 && step(10, Nav::Up) == 3,
+          "Down and Up move a row, the same column");
+    check(step(11, Nav::Down) == 16 && step(16, Nav::Down) == 16 && step(3, Nav::Up) == 3,
+          "Down onto the ragged last row lands on its last game; past either end goes nowhere");
+    check(gridStep(0, 1, 7, Nav::Right, false) == 0 && gridStep(0, 1, 7, Nav::Left, false) == 0,
+          "a grid of one game goes nowhere");
+    check(gridStep(0, 3, 1, Nav::Right, false) == 1 && gridStep(1, 3, 1, Nav::Left, false) == 0 &&
+              gridStep(0, 3, 1, Nav::Right, true) == 0,
+          "one game to a row: a fresh press still reads on, a held one stops");
+
+    std::printf("%s\n", failures ? "grid moves test: FAILED" : "grid moves test: passed");
+    return failures ? 1 : 0;
 }
 
 void GridScreen::draw(Ctx& c) {
