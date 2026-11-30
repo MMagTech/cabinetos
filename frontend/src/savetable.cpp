@@ -358,8 +358,9 @@ SaveForm saveForm(const char* core, const std::string& slug) {
     if (name == "rpcs3") f.profile = "00000001";
 
     // Chihiro's and Lindbergh's save folders: one file as it is, several as
-    // a zip with no folders (SaveForm::aloneAsItIs).
-    if (name == "xemu-chihiro" || name == "linuxloader") f.aloneAsItIs = true;
+    // a zip with no folders (SaveForm::aloneAsItIs); each is the board's own
+    // memory, written as the board runs (SaveForm::boardMemory).
+    if (name == "xemu-chihiro" || name == "linuxloader") f.aloneAsItIs = f.boardMemory = true;
 
     // A folder save's place in Sigil's answer (its restore targets) against
     // this console's root for the same folder.

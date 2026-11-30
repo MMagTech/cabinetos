@@ -37,6 +37,18 @@
 // them: Flycast also writes a board's memory whenever a state is made, which
 // is not the game saving.
 //
+// AN ARCADE BOARD WHOSE MEMORY IS A FILE THE EMULATOR WRITES AS THE BOARD RUNS
+// (Lindbergh in Linux Loader, Chihiro in xemu-chihiro;
+// catalog::SaveForm::boardMemory) is the other way round: the file changes
+// with nobody saving, as the board counts its coins and its clock. The House
+// of the Dead 4 writes it every 2.0 s in its attract mode, so two looks
+// agreed and a 4K picture was asked of gamescope every 2 s for as long as the
+// game ran, 7 MB written to the drive each time (measured on the reference
+// console, 2026-11-29). No change in play is a moment of saving there, so
+// the watch does not look while such a game plays, and its picture is the
+// one taken as the game is left, when the memory changed in the sitting
+// (docs/decisions/2026-11-29-an-arcade-boards-save-picture-as-it-is-left.md).
+//
 // THE PICTURE. The game's own frame, the menu never in it (Core::snapshot), in
 // the shape the TV shows it (#725), no wider than kMaxWidth: made small on the
 // graphics chip before it is read, so the game does not wait on a whole 4K
