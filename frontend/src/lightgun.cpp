@@ -1517,10 +1517,11 @@ int test() {
         check(!early && on && !again && !tap && !after,
               "the D-pad held left three seconds is told once per hold, and a shorter press "
               "never");
-        check(calibrateHere(false, false) && calibrateHere(true, true) &&
-                  !calibrateHere(true, false),
-              "the hold opens calibration in the menus and in a light-gun game, never in any "
-              "other game");
+        check(!calibrateHere(false, false) && calibrateHere(true, false) &&
+                  calibrateHere(false, true),
+              "the hold opens calibration only in a light-gun game, never in the menus nor in "
+              "any other game, and counts on the calibration screen opened from Settings, "
+              "whose step 2 asks for it");
         int n = -1;
         takeCalibrateHold(&n);
         tellCalibrateHold(0);
