@@ -124,6 +124,10 @@ one you install, so you only ever install the newest.
   the end of a row, so a held press never runs through the whole list.
   ([#765](https://github.com/MMagTech/cabinetos/issues/765))
 
+- **Fixed:** Windows Arcade games now start on a console that had never
+  played one. The first start sets Windows up on the console, and that
+  setup failed every time, so no Windows game would start.
+
 ## 2026.11.28 {#v2026-11-28}
 
 - **New:** Windows Arcade, games from arcade boards that run Windows, played
