@@ -20,6 +20,7 @@
 #include "discs.h"
 #include "fightstick.h"
 #include "guitar.h"
+#include "gunaim.h"
 #include "guncamera.h"
 #include "lightgun.h"
 #include "mamehome.h"
@@ -335,10 +336,13 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
         } else if (SDL_strcmp(argv[i], "--guitar-test") == 0) {
             return guitar::test();
         } else if (SDL_strcmp(argv[i], "--light-gun-test") == 0) {
-            // The guns' rules, which home games take one, and what a core is
-            // answered for them.
+            // The guns' rules, which home games take one, when each gun's
+            // copy of Sinden's software runs, and what a core is answered for
+            // them.
             const int guns = lightgun::test();
-            return cab::Core::gunAnswersTest() || guns;
+            const int aim = gunaim::test();
+            const int answers = cab::Core::gunAnswersTest();
+            return guns || aim || answers;
         } else if (SDL_strcmp(argv[i], "--virtual-gun-test") == 0) {
             return cab::vgun::test();
         } else if (SDL_strcmp(argv[i], "--program-gun-test") == 0) {

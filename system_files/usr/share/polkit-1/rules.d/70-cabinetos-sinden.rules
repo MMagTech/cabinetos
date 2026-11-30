@@ -4,7 +4,9 @@
 // One copy runs per gun, as cabinetos-sinden@<the gun's serial port>.service,
 // a system unit so that it can run as a user of its own made for it. The
 // console starts each gun's copy while a light-gun game plays or the
-// calibration screen is open, and stops it after (frontend/src/gunaim.cpp):
+// calibration screen is open, and whenever what it loads into the gun changes
+// (the gun coming, the Recoil switch) until it streams from its camera, and
+// stops it after (frontend/src/gunaim.cpp):
 // docs/decisions/2026-11-28-sinden-runs-only-while-aimed.md. The launcher
 // checks the port is a Sinden gun's before anything starts.
 //

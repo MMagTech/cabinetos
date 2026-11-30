@@ -20,10 +20,13 @@
 // THE AIM IS SINDEN'S SOFTWARE'S, written to the gun over its serial port;
 // this file only reads what the gun then reports, and it reports only on a
 // change: a gun held still sends almost nothing, so no rule here judges
-// "aiming" by how often it speaks. Sinden's software runs only while a
+// "aiming" by how often it speaks. Sinden's software aims a gun only while a
 // light-gun game plays or the calibration screen is open (gunaim.h), so at
-// other times a gun's aim is old, and is taken as none (setAimed). Its
-// buttons are the gun's own and need no Sinden software.
+// other times a gun's aim is old, and is taken as none (setAimed). ITS
+// BUTTONS ARE KEPT IN THE GUN while it has power, as Sinden's software last
+// gave them, its recoil with them; a gun that has lost power, turned off
+// with the console or just plugged in, has none until its copy has run, so
+// gunaim.h runs each gun's copy as it comes too, until its camera streams.
 //
 // KEPT FROM EVERYTHING ELSE: each node is grabbed (EVIOCGRAB) as it is opened,
 // so gamescope's libinput hears nothing of it while the console runs, and
@@ -32,8 +35,9 @@
 // trigger never clicks anything; in a gun game whose gun 1 sits beside a pad,
 // gun 1 presses that pad by its own answer (padPresses, rule 4).
 //
-// THE BUTTONS (#575 rule 10), as Sinden's own defaults set them, with or
-// without Sinden's software running:
+// THE BUTTONS (#575 rule 10), as Sinden's own defaults set them, kept in the
+// gun once its copy of Sinden's software has run (above), whether or not it
+// runs now:
 //
 //   Trigger                 BTN_LEFT    menus: Select   game: shoot
 //   Pump, or front left     BTN_RIGHT   menus: Back     game: second button
@@ -417,7 +421,9 @@ struct Where {
 Where where(int n);
 
 // WHETHER SINDEN'S SOFTWARE AIMS THE GUN whose USB device is `usb` (Where::usb)
-// now: its copy runs and streams from the gun's camera, as gunaim.h finds it.
+// now: a gun's aim is wanted and its copy streams from the gun's camera, as
+// gunaim.h finds it; never while no aim is wanted, a copy run to load the
+// gun's settings included.
 // The gun reports its aim only as Sinden's software writes it, so while
 // nothing does, what it last reported is old, from the last game or from
 // before the console started. A gun not aimed reads at the screen's edge
@@ -430,10 +436,13 @@ void setAimed(const std::string& usb, bool aimed);
 
 // THE RECOIL SWITCH (#575 rule 14), in Settings: saved as "lightgun_recoil" in
 // settings.json, "off" unless it says "on". The console does not kick the gun:
-// Sinden's software does, set at its start, and Sinden's launcher
-// (system_files/usr/libexec/cabinetos-sinden) reads this word for each gun's
-// copy and starts the copy again when it changes. On is the same in every
-// game: a tap kicks once and a hold keeps kicking.
+// the gun kicks itself as Sinden's software set it at its start, and keeps
+// that until its next copy starts or it loses power. Sinden's
+// launcher (system_files/usr/libexec/cabinetos-sinden) reads this word for
+// each gun's copy as it starts, and setRecoil has each gun's copy run again
+// to load it (gunaim::settingsChanged), so a change reaches the guns in a few
+// seconds, in the menus too. On is the same in every game: a tap kicks once
+// and a hold keeps kicking.
 bool recoil();
 void setRecoil(bool on);
 

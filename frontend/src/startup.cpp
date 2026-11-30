@@ -180,8 +180,10 @@ std::optional<int> App::startDisplay() {
     // calibration screen asks.
     guncamera::start();
     // Sinden's software for each gun, run only while a light-gun game or the
-    // calibration screen wants a gun's aim (gunaim.h): the thread, which first
-    // stops any copy a console before this one left running.
+    // calibration screen wants a gun's aim, and whenever what it loads into a
+    // gun changes, until it is loaded (gunaim.h): the thread, which first
+    // stops any copy a console before this one left running, then starts each
+    // gun's copy to load its settings.
     gunaim::start();
     arcadematch::setGunReady([](const char* core) {
         return lightgun::readyFor(core) ||

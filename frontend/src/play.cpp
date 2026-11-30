@@ -317,7 +317,9 @@ void App::drawGunBorder(float edge) {
 // picture, or the one an emulator of its own draws itself
 // (Emulator::ownGunBorder). SINDEN'S SOFTWARE (gunaim.h) runs while a
 // light-gun game has the screen, paused or not (gunGameHasScreen), and
-// while the calibration screen is open; at no other time.
+// while the calibration screen is open; at no other time but the seconds a
+// copy takes to load a gun's settings, as the gun comes or the Recoil switch
+// changes.
 // The frame loop calls this, and watchStandalone does while an emulator of
 // its own has the screen.
 void App::followGunsInGame() {
