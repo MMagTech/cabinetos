@@ -344,13 +344,13 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     "Pull the trigger to finish" (Press (A) to finish to a pad): the check
     for half a second, then the screen fades out as the pause menu does. The
     pump or B leaves. A gun's D-pad held left three seconds, Sinden's own
-    calibration, opens the same screen at step 2 in the menus and over a
-    light-gun game, a core's or an emulator of its own's, which it pauses,
-    never over any other game, with no step 1 after it: the camera is kept
-    and followed in play. In a light-gun game, where Sinden's software runs,
-    the hold also puts it in calibration; in the menus Sinden's software
-    starts as the screen opens, so the hold is made again there. In a game nothing
-    says so; this screen and the wiki do
+    calibration, opens the same screen at step 2 over a light-gun game, a
+    core's or an emulator of its own's, which it pauses, with no step 1
+    after it: the camera is kept and followed in play, and Sinden's
+    software, running there, calibrates on the same hold. Never in the
+    menus, where the D-pad only moves through them and this row opens the
+    screen, nor over any other game. In a game nothing says so; this screen
+    and the wiki do
     (docs/wiki/light-guns.md;
     docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
     MMagTech in its words, 2026-11-28, after two earlier forms confused him

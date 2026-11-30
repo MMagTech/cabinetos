@@ -424,9 +424,9 @@ void App::openStandaloneMenu() {
 }
 
 // THE LIGHT GUNS' CALIBRATION SCREEN OVER IT (#575 rule 13), opened by a
-// gun's D-pad held left three seconds, as over every game: the same pause as
-// its menu's, the screen alone over it, at step 2; the game goes on once the
-// screen has closed and faded out, as after its menu.
+// gun's D-pad held left three seconds, as over every light-gun game: the same
+// pause as its menu's, the screen alone over it, at step 2; the game goes on
+// once the screen has closed and faded out, as after its menu.
 void App::openStandaloneCalibration(int gun) {
     if (!pauseStandalone()) {
         std::fprintf(stderr, "[guncal] gun %d's hold not taken: the emulator is closing\n",

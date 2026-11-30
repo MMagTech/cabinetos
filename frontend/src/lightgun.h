@@ -387,19 +387,22 @@ int64_t clockMs();
 // the calibration screen (gunaim.h).
 constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
-// gun where the hold opens the calibration screen (calibrateHere); `*n` is
-// which.
+// gun where the hold counts (calibrateHere); `*n` is which.
 bool takeCalibrateHold(int* n);
-// WHERE THE HOLD OPENS THE SCREEN (rules 3 and 13): in the menus and in a
-// light-gun game, never in any other game, where a gun does nothing but the
-// pause menu's hold. `inGame` is any game running, the pause menu over it
-// included; `gunGame`, a light-gun game having the screen, a core's or an
-// emulator of its own's (App::gunGameHasScreen).
-bool calibrateHere(bool inGame, bool gunGame);
+// WHERE THE HOLD COUNTS (rules 3 and 13): in a light-gun game, a core's or an
+// emulator of its own's, the pause menu over it included (`gunGame`,
+// App::gunGameHasScreen), where it opens the calibration screen; and on that
+// screen while it is open (`screenOpen`), opened from Settings too, whose
+// step 2 asks for the hold, where it is noted for the log. Never anywhere
+// else: in the menus the D-pad only moves through them, as any D-pad does,
+// and the screen opens from Settings' Calibrate, at step 1; in any other game
+// a gun does nothing but the pause menu's hold
+// (docs/decisions/2026-11-28-light-gun-calibration-screen.md).
+bool calibrateHere(bool gunGame, bool screenOpen);
 // Told once a frame (App::followGunsInGame), false until then. A hold made
-// while it is false, in another game or while first run or the server wait
-// has the screen, is dropped as it is made, and one not yet taken goes as it
-// turns false: never kept for later.
+// while it is false, in the menus, in another game or while first run or the
+// server wait has the screen, is dropped as it is made, and one not yet taken
+// goes as it turns false: never kept for later.
 void setCalibrateHere(bool here);
 // How long gun `n`'s D-pad has been held left now, 0 while it is not: the
 // calibration screen counts the hold up to kCalibrateHoldMs.

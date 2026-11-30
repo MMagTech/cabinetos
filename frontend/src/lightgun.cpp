@@ -894,7 +894,7 @@ bool takeCalibrateHold(int* n) {
     return true;
 }
 
-bool calibrateHere(bool inGame, bool gunGame) { return !inGame || gunGame; }
+bool calibrateHere(bool gunGame, bool screenOpen) { return gunGame || screenOpen; }
 
 void setCalibrateHere(bool here) {
     gCalibrateHere = here;
