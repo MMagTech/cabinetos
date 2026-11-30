@@ -238,10 +238,11 @@ struct Takes {
     // and gun 2 in port 2: libretro's light gun on FinalBurn Neo; the pad's
     // own on both MAMEs, which read the gun beside the pad of the same port
     // once an option says so (coreOptions); the Light Phaser on Genesis Plus
-    // GX on a Master System, which the core never picks itself; PCSX ReARMed's
-    // GunCon or Konami gun, as the game's list says; and PCSX2, no libretro
-    // core, whose gun is the GunCon 2 in the gun's USB port (ps2.h), for
-    // which libretro's light gun stands only as "this emulator takes a gun".
+    // GX on a Master System, whose own pick the console's word on the port
+    // replaces (takes); PCSX ReARMed's GunCon or Konami gun, as the game's
+    // list says; and PCSX2, no libretro core, whose gun is the GunCon 2 in
+    // the gun's USB port (ps2.h), for which libretro's light gun stands only
+    // as "this emulator takes a gun".
     // Snes9x's Super Scope or rifle in port 2, or its two Justifiers in
     // ports 2 and 3.
     unsigned device[kMaxGuns] = {0, 0};
@@ -261,8 +262,10 @@ struct Takes {
     // THE PAD BESIDE GUN 1 (#575 rule 4): the port of the pad a gun game of
     // this system reads beside the gun, which gun 1 also presses
     // (padPresses), and player 1's own pad when it is not player 1's port.
-    // A gun game the console puts the gun in for has a pad there always. -1
-    // where gun 1 is in player 1's own port (FinalBurn Neo).
+    // A gun game the console puts the gun in for has a pad there until a gun
+    // whose port it is pulls its own trigger (gunsWaitForTrigger): the
+    // Master System's gun 2. -1 where gun 1 is in player 1's own port
+    // (FinalBurn Neo).
     int padPort = -1;
     // A GUN WITH ONLY A TRIGGER: its second and third buttons are the pad's,
     // not the gun's: B and A on the Zapper and the Light Phaser (Operation
@@ -309,22 +312,34 @@ struct Ports {
 };
 Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPlugged);
 
-// WHOEVER STARTS A HOME GAME DECIDES WHETHER ITS GUNS ARE IN (#575 rule 3;
-// docs/decisions/2026-11-29-home-guns-placed-by-who-starts.md). A home
-// light-gun game (`homeGame`: not an arcade board's) started any other way
-// than by a gun's press on Play loads with no gun in: every controller keeps
-// its port, and nothing of a gun game shows, no border, no flat picture, no
-// camera and no Sinden software. Each gun plugged in then waits for its own
-// first trigger pull in the game, which hands it its player's port as a gun
-// plugged in mid-game is handed it, and from then the game is a gun game
-// (App::followGunsInGame, Core::letGunIn). True for such a game on an
-// emulator that takes a gun mid-game, the console putting it in or the core
-// (FCEUmm's Zapper, which answers the core only once its gun is in). False
-// where the guns are in from the start: a gun's start, an arcade game, and
-// the 3DO's order (orderByStarter), the guns after the controllers; and for
-// a game that takes no gun, Genesis Plus GX's on a Genesis or Sega CD that a
-// gun did not start among them (takes).
-bool gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun);
+// WHICH GUNS WAIT FOR THEIR OWN TRIGGER, bit n for gun n + 1
+// (docs/decisions/2026-11-29-home-guns-placed-by-who-starts.md). A gun that
+// waits is in no port and answers the core nothing until its own first
+// trigger pull in the game, which hands it its port as a gun plugged in
+// mid-game is handed it, for the rest of the game (App::followGunsInGame,
+// Core::letGunIn). Two rules, one wait:
+//  - WHOEVER STARTS A HOME GAME DECIDES WHETHER ITS GUNS ARE IN (#575 rule
+//    3). A home light-gun game (`homeGame`: not an arcade board's) started
+//    any other way than by a gun's press on Play loads with no gun in: every
+//    controller keeps its port, and nothing of a gun game shows, no border,
+//    no flat picture, no camera and no Sinden software, until a gun comes
+//    in; from then the game is a gun game. Every gun waits in such a game on
+//    an emulator that takes a gun mid-game, the console putting it in or the
+//    core (FCEUmm's Zapper, which answers the core only once its gun is in).
+//  - A GUN NEVER TAKES THE PORT OF THE PAD BESIDE GUN 1 until its own
+//    trigger (#575 rule 4): a gun whose port is that pad's (Takes::padPort)
+//    waits however the game started, so the pad gun 1 presses stays there
+//    until the other gun is used. Today only the Master System's gun 2,
+//    whose Light Phaser goes in port 2, where its games read the pad
+//    (Operation Wolf's grenade); no other system has a gun's port where the
+//    pad beside gun 1 is.
+// None waits where the guns are in from the start and none takes that pad's
+// port: an arcade game, and a gun's start elsewhere; never on the 3DO
+// (orderByStarter), whose guns go after the controllers or before them and
+// never in a controller's port; nor in a game that takes no gun, Genesis
+// Plus GX's on a Genesis or Sega CD that a gun did not start among them
+// (takes).
+unsigned gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun);
 
 // WHICH OF GUN 1'S BUTTONS PRESS THE PAD BESIDE IT (#575 rule 4), as the
 // RetroPad's buttons, one bit per id: Start, the coin as Select and the
@@ -387,19 +402,22 @@ int64_t clockMs();
 // the calibration screen (gunaim.h).
 constexpr int64_t kCalibrateHoldMs = 3000;
 // True once per hold, as the D-pad has been held left kCalibrateHoldMs on a
-// gun where the hold opens the calibration screen (calibrateHere); `*n` is
-// which.
+// gun where the hold counts (calibrateHere); `*n` is which.
 bool takeCalibrateHold(int* n);
-// WHERE THE HOLD OPENS THE SCREEN (rules 3 and 13): in the menus and in a
-// light-gun game, never in any other game, where a gun does nothing but the
-// pause menu's hold. `inGame` is any game running, the pause menu over it
-// included; `gunGame`, a light-gun game having the screen, a core's or an
-// emulator of its own's (App::gunGameHasScreen).
-bool calibrateHere(bool inGame, bool gunGame);
+// WHERE THE HOLD COUNTS (rules 3 and 13): in a light-gun game, a core's or an
+// emulator of its own's, the pause menu over it included (`gunGame`,
+// App::gunGameHasScreen), where it opens the calibration screen; and on that
+// screen while it is open (`screenOpen`), opened from Settings too, whose
+// step 2 asks for the hold, where it is noted for the log. Never anywhere
+// else: in the menus the D-pad only moves through them, as any D-pad does,
+// and the screen opens from Settings' Calibrate, at step 1; in any other game
+// a gun does nothing but the pause menu's hold
+// (docs/decisions/2026-11-28-light-gun-calibration-screen.md).
+bool calibrateHere(bool gunGame, bool screenOpen);
 // Told once a frame (App::followGunsInGame), false until then. A hold made
-// while it is false, in another game or while first run or the server wait
-// has the screen, is dropped as it is made, and one not yet taken goes as it
-// turns false: never kept for later.
+// while it is false, in the menus, in another game or while first run or the
+// server wait has the screen, is dropped as it is made, and one not yet taken
+// goes as it turns false: never kept for later.
 void setCalibrateHere(bool here);
 // How long gun `n`'s D-pad has been held left now, 0 while it is not: the
 // calibration screen counts the hold up to kCalibrateHoldMs.

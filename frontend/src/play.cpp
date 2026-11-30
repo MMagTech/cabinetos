@@ -301,18 +301,22 @@ void App::drawGunBorder(float edge) {
 // border stays for the game. WHOEVER STARTED A HOME GAME DECIDES: in one a
 // gun's press on Play did not start, each gun comes in on its first trigger
 // pull in the game (Core::letGunIn, lightgun::gunsWaitForTrigger), and until
-// one has it is no light-gun game.
+// one has it is no light-gun game. A gun whose port is the pad beside gun 1's
+// (the Master System's gun 2) comes in on its own trigger the same way,
+// however the game started.
 // A LIGHT-GUN GAME is one the lists name on a core the console puts the gun
 // in for, or any game whose core put its own gun in and reads it (Duck Hunt).
-// A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen, in the
-// menus and over a light-gun game, a core's or an emulator of its own's
-// (gunGameHasScreen), which it pauses (rule 13; guncalibration.cpp): an
-// emulator of its own is paused as its pause menu pauses it
-// (openStandaloneCalibration). Never over any other game, where a gun does
-// nothing but the pause menu's hold (rule 3); a hold made there is dropped as
-// it is made (lightgun::calibrateHere). AND THE CAMERAS (guncamera.h) are kept
-// while a light-gun game shows its border and is being played, and while the
-// calibration screen is open, and at no other time. The border is the
+// A GUN'S D-PAD HELD LEFT three seconds opens the calibration screen over a
+// light-gun game, a core's or an emulator of its own's (gunGameHasScreen),
+// which it pauses (rule 13; guncalibration.cpp): an emulator of its own is
+// paused as its pause menu pauses it (openStandaloneCalibration). Never in
+// the menus, where the D-pad only moves through them and Settings' Calibrate
+// opens the screen, nor over any other game, where a gun does nothing but the
+// pause menu's hold (rule 3); a hold made there is dropped as it is made, and
+// one made on the open screen is noted there (lightgun::calibrateHere). AND
+// THE CAMERAS (guncamera.h) are kept while a light-gun game shows its border
+// and is being played, and while the calibration screen is open, and at no
+// other time. The border is the
 // console's own, over a game of ours or over an emulator of its own's
 // picture, or the one an emulator of its own draws itself
 // (Emulator::ownGunBorder). SINDEN'S SOFTWARE (gunaim.h) runs while a
@@ -327,7 +331,7 @@ void App::followGunsInGame() {
     lightgun::setInMenus(!inGame || overlayOpen || standalonePaused || stateHold ||
                          gunCal.open());
     lightgun::setInGame(inGame);
-    lightgun::setCalibrateHere(lightgun::calibrateHere(inGame, gunGameHasScreen()));
+    lightgun::setCalibrateHere(lightgun::calibrateHere(gunGameHasScreen(), gunCal.open()));
     if (int n = -1; lightgun::takeCalibrateHold(&n)) {
         if (standaloneRun.active() && !standalonePaused) openStandaloneCalibration(n);
         else openGunCalibration(n);

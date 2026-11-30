@@ -1,10 +1,11 @@
 // The light guns' calibration screen (#575 rules 12 and 13): over everything,
 // a game paused under it, opened by the Light guns panel's Calibrate row or by
-// a gun's D-pad held left three seconds, in the menus or in a light-gun game
-// (lightgun::calibrateHere). Sinden's software runs while it is open
-// (gunaim.h): opened in the menus, its copies start as it opens, so the guns
-// aim about three seconds later, and Sinden's software never saw the hold
-// that opened it; step 2's words ask for it again.
+// a gun's D-pad held left three seconds in a light-gun game, never in the
+// menus, where the D-pad only moves through them (lightgun::calibrateHere).
+// Sinden's software runs while it is open (gunaim.h): opened from Settings,
+// its copies start as it opens, so the guns aim about three seconds later;
+// in a light-gun game it runs already, and calibrates on the same hold that
+// opens the screen.
 // docs/decisions/2026-11-28-light-gun-calibration-screen.md.
 //
 // THE BORDER around a black screen, a target at its middle, and a crosshair
@@ -38,10 +39,10 @@
 //      holds an aim, when the trigger is Sinden's.
 //
 // A HOLD OPENS IT AT STEP 2, Sinden already calibrating, and no step 1 follows:
-// in a game the camera is kept and followed already (guncamera.h), and the
-// player came to re-aim. From Settings, Sinden calibrating during step 1 (the
-// D-pad held there) moves it to step 2's words at once, since the camera
-// cannot be judged meanwhile, and step 1 follows the set.
+// in a light-gun game the camera is kept and followed already (guncamera.h),
+// and the player came to re-aim. From Settings, at step 1, Sinden calibrating
+// during step 1 (the D-pad held there) moves it to step 2's words at once,
+// since the camera cannot be judged meanwhile, and step 1 follows the set.
 //
 // THE FINISH: the target's middle becomes the check for half a second, then
 // the screen closes with the pause menu's own fade (design::kOverlayFade),
@@ -135,7 +136,7 @@ void App::openGunCalibration(int gun) {
         gunCal.cameraAfterAim = false;
         gunCal.finishUntil = -1;
         gunCal.gunInUse = gun >= 0 || lastPressFromGun;
-        // A direction held in the menus as the D-pad was held left stops
+        // A direction held in the pause menu as the D-pad was held left stops
         // repeating behind the screen; every press is the screen's now.
         letGoOfHeld();
         // The pause menu's own fade, in and out.

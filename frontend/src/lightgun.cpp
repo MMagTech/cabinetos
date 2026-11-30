@@ -894,7 +894,7 @@ bool takeCalibrateHold(int* n) {
     return true;
 }
 
-bool calibrateHere(bool inGame, bool gunGame) { return !inGame || gunGame; }
+bool calibrateHere(bool gunGame, bool screenOpen) { return gunGame || screenOpen; }
 
 void setCalibrateHere(bool here) {
     gCalibrateHere = here;
@@ -1125,12 +1125,16 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool start
     // pad stays in port 1, which those games read for Start and their menus.
     // The gun's own buttons are the Menacer's and Justifier's: the trigger, B,
     // C and Start.
-    // On a MASTER SYSTEM the core picks no Light Phaser: the console's home
-    // list does (lightgun_games.h), and the Phaser goes in the gun's player's
-    // port, port 1 for gun 1, where every Phaser game reads it. A Phaser is a
-    // trigger only; Operation Wolf's grenades and Laser Ghost's special
-    // weapon are a pad's buttons, the pad in port 2 (reviews of both games;
-    // no manual of either was found).
+    // On a MASTER SYSTEM the core puts the Light Phaser in port 1 itself as a
+    // game on its own list loads (sms_cart_init in core/cart_hw/sms_cart.c),
+    // and the word the console then gives every port (Core::loadGame)
+    // replaces that: the console's home list decides (lightgun_games.h), and
+    // the Phaser goes in the gun's player's port, port 1 for gun 1, where
+    // every Phaser game reads it. A Phaser is a trigger only; Operation
+    // Wolf's grenades and Laser Ghost's special weapon are a pad's buttons,
+    // the pad in port 2 (reviews of both games; no manual of either was
+    // found), which is gun 2's port: so gun 2 waits for its own trigger
+    // (gunsWaitForTrigger), and until then port 2 holds that pad.
     if (core == "genesis_plus_gx") {
         if (platformSlug == "sms") {
             t.device[0] = t.device[1] = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);
@@ -1155,9 +1159,14 @@ Ports portsFor(bool orderByStarter, bool startedByGun, int pads, unsigned gunsPl
     return at;
 }
 
-bool gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun) {
+unsigned gunsWaitForTrigger(const Takes& t, bool homeGame, bool startedByGun) {
     const bool takesGun = t.device[0] || t.device[1] || t.corePorts;
-    return takesGun && homeGame && !startedByGun && !t.orderByStarter;
+    if (!takesGun || t.orderByStarter) return 0;
+    if (homeGame && !startedByGun) return (1u << kMaxGuns) - 1;
+    unsigned besidePad = 0;
+    for (int n = 0; n < kMaxGuns; ++n)
+        if (t.device[n] && static_cast<int>(t.port[n]) == t.padPort) besidePad |= 1u << n;
+    return besidePad;
 }
 
 uint32_t padPresses(uint16_t buttons, bool triggerOnly, bool secondIsA) {
@@ -1517,10 +1526,11 @@ int test() {
         check(!early && on && !again && !tap && !after,
               "the D-pad held left three seconds is told once per hold, and a shorter press "
               "never");
-        check(calibrateHere(false, false) && calibrateHere(true, true) &&
-                  !calibrateHere(true, false),
-              "the hold opens calibration in the menus and in a light-gun game, never in any "
-              "other game");
+        check(!calibrateHere(false, false) && calibrateHere(true, false) &&
+                  calibrateHere(false, true),
+              "the hold opens calibration only in a light-gun game, never in the menus nor in "
+              "any other game, and counts on the calibration screen opened from Settings, "
+              "whose step 2 asks for it");
         int n = -1;
         takeCalibrateHold(&n);
         tellCalibrateHold(0);
@@ -2005,15 +2015,41 @@ int test() {
                   !takes("genesis_plus_gx", "sms", true, G).orderByStarter &&
                   !scope.orderByStarter && saturnAt.firstPad == 0 && saturnAt.firstGun == 0,
               "every other emulator's gun goes into its own port, whoever started the game");
-        // Whoever starts a home game decides whether its guns are in.
-        bool padStartWaits = true;
-        for (const Takes& home : {guncon, scope, sms, saturn, fly, ps2, nes})
-            padStartWaits = padStartWaits && gunsWaitForTrigger(home, true, false) &&
-                            !gunsWaitForTrigger(home, true, true);
+        // Whoever starts a home game decides whether its guns are in, and a
+        // gun never takes the port of the pad beside gun 1 until its own
+        // trigger: which guns wait, one bit each.
+        bool padStartWaits = true, gunStartIn = true;
+        for (const Takes& home : {guncon, scope, sms, saturn, fly, ps2, nes}) {
+            const unsigned byPad = gunsWaitForTrigger(home, true, false);
+            padStartWaits = padStartWaits && byPad == 0b11u;
+        }
+        for (const Takes& home : {guncon, konami, scope, justifiers, rifle, saturn, fly, ps2, nes,
+                                  md, cd}) {
+            const unsigned byGun = gunsWaitForTrigger(home, true, true);
+            gunStartIn = gunStartIn && byGun == 0;
+        }
         check(padStartWaits,
-              "a home gun game started any other way than by a gun waits for a gun's trigger, "
-              "on the PlayStation, SNES, Master System, Saturn, Dreamcast, PS2 and NES alike, "
-              "and one a gun started has its guns in from the start");
+              "a home gun game started any other way than by a gun has both guns wait for "
+              "their trigger, on the PlayStation, SNES, Master System, Saturn, Dreamcast, PS2 "
+              "and NES alike");
+        check(gunStartIn,
+              "one a gun started has its guns in from the start on the PlayStation, SNES, "
+              "Saturn, Dreamcast, PS2, NES, Genesis and Sega CD, no gun there in the port of the "
+              "pad beside gun 1");
+        const unsigned smsByGun = gunsWaitForTrigger(sms, true, true);
+        check(smsByGun == 0b10u,
+              "on a Master System one a gun started has gun 1 in from the start and gun 2, whose "
+              "port 2 holds the pad beside gun 1, waiting for its own trigger");
+        bool arcadeIn = true;
+        for (const Takes& arcade :
+             {fbneo, takes("flycast", "arcade", true, G), takes("mame2003_plus", "arcade", true, G),
+              takes("mame_libretro", "arcade", true, G)}) {
+            const unsigned byAnyone = gunsWaitForTrigger(arcade, false, false);
+            arcadeIn = arcadeIn && byAnyone == 0;
+        }
+        check(arcadeIn,
+              "an arcade game has every gun in from the start, none in the port of a pad beside "
+              "gun 1");
         check(!gunsWaitForTrigger(fbneo, false, false) && !gunsWaitForTrigger(fly, false, false) &&
                   !gunsWaitForTrigger(opera, true, false) &&
                   !gunsWaitForTrigger(takes("genesis_plus_gx", "genesis", false, G), true, false) &&
