@@ -446,6 +446,15 @@ struct SaveForm {
     // folder holds only the emulator's own files, no folder in it (saves.cpp,
     // aloneInFolder). Other folder saves always travel as a zip.
     bool aloneAsItIs = false;
+    // AN ARCADE BOARD'S OWN MEMORY, WHICH THE EMULATOR WRITES AS THE BOARD
+    // RUNS, nobody saving: the board keeps its counts and its clock there. The
+    // House of the Dead 4 writes Lindbergh's `sram.bin` every 2.0 s, new
+    // bytes each time, in its attract mode with no player (measured on the
+    // reference console, 2026-11-29), and xemu-chihiro writes the board's
+    // backup every 5 s while the board changes it (standalone_chihiro.cpp).
+    // So a change in play is no moment of saving, and the save's picture is
+    // taken as the game is left (savepicture.h).
+    bool boardMemory = false;
 };
 
 // Sigil's name for a machine's own memory in a zip of its save (its
