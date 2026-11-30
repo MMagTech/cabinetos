@@ -11,6 +11,9 @@ operating system, not an app. To try it first without installing:
   Other AMD machines may work; reports are welcome, with the machine named.
   On a PC with two graphics chips, such as a gaming laptop, the console draws
   on the one the screen is plugged into.
+- **A drive of 128 GB or more** for CabinetOS, or 256 GB or more to install
+  [Steam](steam.md). The system and the room it keeps for updates and saves
+  take about 40 GB; the rest is for games.
 - **A USB stick** of 8 GB or more, for the installer.
 - **A USB keyboard** for the installer and for first run. After that a
   controller does everything.
