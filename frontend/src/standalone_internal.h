@@ -88,9 +88,10 @@ std::string rpcs3GunLines(bool guns);
 void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::string& romPath,
                bool guns);
 // The udev database entries (`udevData`/c<major>:<minor>) of every input
-// device under `sysInput` (/sys/class/input) that udev marks a mouse, but the
-// virtual guns; and in `guns` the event nodes of the virtual guns, gun 1's
-// first, where both are there.
+// node under `sysInput` (/sys/class/input), event, mouse and joystick nodes
+// alike, that udev marks a mouse, but the virtual guns' event nodes; and in
+// `guns` the event nodes of the virtual guns, gun 1's first, where both are
+// there.
 std::vector<std::string> rpcs3HiddenMice(const std::string& sysInput, const std::string& udevData,
                                          std::vector<std::string>* guns);
 bool installRpcs3(const Emulator& e, const std::string& entryPath,
