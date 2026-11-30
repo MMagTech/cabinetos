@@ -23,8 +23,8 @@ one you install, so you only ever install the newest.
   game's own settings as Start held on a controller does; a tap of the rear
   right puts in a coin, and holding it a second opens the pause menu, in any
   game. Hold the D-pad left three seconds to calibrate a gun: in a light-gun
-  game the game pauses and the gun re-aims; in the menus calibration opens,
-  where you hold it again; in any other game the hold does nothing. In the
+  game the game pauses and the gun re-aims; in the menus and in any other
+  game the hold does nothing. In the
   menus the D-pad moves, the trigger selects
   and the pump goes back. While a gun is in, Settings, Controllers has a
   **Light guns** row: each gun with its player, where **Make player N**
@@ -71,7 +71,8 @@ one you install, so you only ever install the newest.
   gun is plugged in; the coin and Start are on the gun.
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
 - **New:** in a home console's gun game, how you start it decides who plays.
-  Press Play with a gun's trigger and the guns are in from the start. Press
+  Press Play with a gun's trigger and the guns are in from the start (on a
+  Master System, gun 2 on its own trigger). Press
   Play with a controller and the controllers play it, as if no gun were
   plugged in, with no border; pull a gun's trigger in the game and that gun
   comes in as its player for the rest of the game. On a Genesis, Sega CD or

@@ -28,7 +28,8 @@ game with the gun, press Play with the gun's trigger: the guns are in from
 the start, with the white border. Press Play with a controller and the
 controllers play it, as if no gun were plugged in. Pull a gun's trigger in
 the game and that gun comes in as its player, border and all, for the rest of
-the game. On a Genesis, Sega CD or PlayStation 3 a gun can come in only at
+the game. On a Master System, gun 2 comes in only on its own trigger, even
+in a game started with a gun. On a Genesis, Sega CD or PlayStation 3 a gun can come in only at
 the start, so press Play with the gun there. A 3DO game puts the guns
 before or after your controllers as you start it ([The buttons](#the-buttons)).
 Arcade gun games always start with the guns.
@@ -51,13 +52,13 @@ the back. Some PCs' USB controllers refuse a second Sinden camera, because
 each camera asks for more USB room than it uses.
 
 **A gun that drops out** for a moment comes back by itself within a few
-seconds, as the same player, and the game carries on meanwhile.
+seconds, as the same player, and the game carries on meanwhile. On some PCs,
+plugging in one gun knocks the other off for a moment in the same way.
 
 The gun games show up in Recent, Favorites, Search and their grid as soon as
 a gun is plugged in, on whatever screen you are, and grey out or leave Home
 again a few seconds after the last gun is unplugged. What you have selected
-stays selected. On some PCs,
-plugging in one gun knocks the other off for a moment in the same way.
+stays selected.
 
 ## The buttons
 
@@ -67,8 +68,8 @@ plugging in one gun knocks the other off for a moment in the same way.
 | Pump (or front left) | Back | The second button |
 | Front right | Nothing | The third button |
 | Rear left | Start | Start. On player 1's gun, held a second: the game's [own settings](arcade.md), as Start held on a controller |
-| Rear right | Nothing | A tap: a coin. Held a second: the [pause menu](pause-menu.md), and held again it closes |
-| D-pad | Move. Held left three seconds: opens [calibration](#calibrating), where you hold it again | The D-pad. Held left three seconds: calibration, with the game paused |
+| Rear right | Nothing | A tap: a coin in an arcade game, Select on a home console. Held a second: the [pause menu](pause-menu.md), and held again it closes |
+| D-pad | Move | The D-pad. Held left three seconds: [calibration](#calibrating), with the game paused |
 
 - **The coin goes in as you let go** of the rear right button, so holding it
   for the pause menu never spends a credit.
@@ -83,6 +84,9 @@ plugging in one gun knocks the other off for a moment in the same way.
   **B**, where Operation Wolf's grenade is, and the front right its **A**;
   the rear left, a tap of the rear right and the D-pad are that controller's
   Start, Select and D-pad. Player 1's controller keeps working beside the gun.
+  On a Master System, once gun 2's trigger brings it in, it takes the place
+  of the controller that gun 1's pump and front right press, until the game
+  ends, so in a one-player game leave gun 2's trigger alone.
 - **In a Saturn or Dreamcast gun game** the first gun takes player 1's
   place and the second player 2's, and a controller there keeps its Start.
 - **In a 3DO gun game** how you start the game decides. Press Play with a
@@ -116,7 +120,9 @@ plugging in one gun knocks the other off for a moment in the same way.
   a PlayStation Move: the trigger is the Move's trigger, the pump its Move
   button, the front right Cross, the rear left Start and a tap of the rear
   right Select, and the D-pad is Triangle, Cross, Square and Circle. Gun 1
-  also presses player 1's controller's Start, Select and D-pad. Started with
+  also presses player 1's controller's Start, Select and D-pad, and with no
+  controller on, its front right presses the controller's Cross too, which
+  answers the PS3's own boxes, such as the one about save data. Started with
   a controller, the game plays with controllers to its end.
 - **In a PlayStation 2 gun game** the gun is the game's GunCon 2: the pump
   is its A button, the front right its B, and a tap of the rear right is the
@@ -129,12 +135,13 @@ plugging in one gun knocks the other off for a moment in the same way.
 
 ## Calibrating
 
-Open Settings, Controllers, **Light guns**, **Calibrate**, or hold a gun's
-**D-pad left for three seconds**: in the menus, or in a light-gun game, which pauses
-under the same screen. Nothing in a game says so; the hold is the way in. In
-a light-gun game the hold also starts re-aiming the gun (step 2 below);
-in the menus it only opens the screen, at step 2, so hold it again there to
-re-aim. In any other game the hold does nothing.
+Open Settings, Controllers, **Light guns**, **Calibrate**, or, in a
+light-gun game, hold a gun's **D-pad left for three seconds**: the game
+pauses under the same screen, and the hold also starts re-aiming the gun
+(step 2 below). Nothing in a game says so; the hold is the way in. In the
+menus the hold only moves, and in any other game it does nothing. In a
+light-gun game that moves with the gun's D-pad, keeping left held three
+seconds opens calibration too.
 
 The screen shows a target in the middle and, a few seconds after it opens,
 a crosshair for each gun plugged in, in that gun's own colour, where it
@@ -172,6 +179,12 @@ the same in every game: a tap of the trigger kicks once, and holding it keeps
 kicking.
 A change reaches the guns a few seconds later. Sinden advises against recoil
 for anyone under 18.
+
+**Sinden's own shortcut turns recoil on.** Holding a gun's D-pad up for five
+seconds in a light-gun game turns that gun's recoil on, even with Recoil off
+in Settings. The shortcut is Sinden's, and the console leaves it be. It stays
+on until the next light-gun game starts, which loads Recoil as Settings has
+it.
 
 ## Which games take a gun
 
