@@ -4,7 +4,8 @@
 // standalone_xenia.cpp, standalone_cemu.cpp, standalone_xemu.cpp,
 // standalone_vita3k.cpp, standalone_sm2emu.cpp, standalone_supermodel.cpp,
 // standalone_chihiro.cpp, standalone_lindbergh.cpp and standalone_windows.cpp
-// include it.
+// include it, and the self-tests that read what those write,
+// standalone_guns_test.cpp and standalone_settings_test.cpp.
 // Moved out of standalone.cpp's anonymous namespace in the restructure (#398).
 
 #pragma once
@@ -13,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "arcadematch.h"
 #include "lightgun.h"
 #include "standalone.h"
 
@@ -155,6 +157,11 @@ std::string chihiroSaves(const std::string& saveDir);
 std::string chihiroAloneSave(const Emulator& e, const std::string& romPath);
 bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
                     quality::Level level, bool guns, bool* missing, std::string* err);
+// Its settings, xemu.toml, whole, as prepareChihiro writes them in `saveDir`
+// before every start, with the guns or without: each table once and each key
+// once in it, which the fork holds to (--program-settings-test).
+std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quality::Level level,
+                            bool guns);
 // A gun's button as its settings number it, and the pointer it names player
 // `n`'s gun by (the virtual gun's ids).
 std::string gunButton(lightgun::Button b);
@@ -187,6 +194,10 @@ bool prepareWindows(const Emulator& e, const std::string& romPath, const std::st
 // under `env:`, for a screen `w` by `h`.
 std::string windowsGunInput(bool guns);
 std::string windowsGunEnv(bool guns, int w, int h);
+// The console's settings layer for `game`, whole, as prepareWindows writes it
+// before every start, at `level` and with the guns or without.
+std::string windowsLayer(const Emulator& e, const arcadematch::WindowsGame& game,
+                         quality::Level level, bool guns);
 // The game's folder mounted under this person's layer, once their save is in
 // place, and let go of once the game has gone.
 bool windowsBeforeStart(const Emulator& e, const std::string& entryPath,

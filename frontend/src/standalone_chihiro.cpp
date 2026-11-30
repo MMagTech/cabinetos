@@ -223,56 +223,15 @@ struct Setting {
 
 }  // namespace
 
-bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
-                    quality::Level level, bool guns, bool* missing, std::string* err) {
+std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quality::Level level,
+                            bool guns) {
     const std::string dir = home(e);
     const std::string bios = dir + "/bios";
-    storage::makeDirs(bios);
-    // THE BOARD'S FILES AND THE NETWORK BOARD'S FIRMWARE, for every game, or
-    // it is refused with "No <folder> BIOS on the server" (the row's `needs`):
-    // without the first the board does not start, and without the second
-    // OutRun 2 Special Tours stops on the board's "Error 14: Network firmware
-    // version does not fulfill the game spec" (seen on the A9, 2026-11-25),
-    // as Gundam would. Only the firmware's version is read, at start-up;
-    // nothing goes online (net and chihiro.link below).
-    const std::string board = zipHolding(kBoard[0].name);
-    const std::string netZip = zipHolding(kNetFirmware.name);
-    std::string why;
-    if (board.empty() || netZip.empty() ||
-        !takeOut(board, std::vector<BoardFile>(std::begin(kBoard), std::end(kBoard)), bios,
-                 &why) ||
-        !takeOut(netZip, {kNetFirmware}, bios, &why)) {
-        if (board.empty()) why = "no zip in bios/ holds chihiro_xbox_bios.bin";
-        else if (netZip.empty()) why = "no zip in bios/ holds ver1305.bin";
-        std::fprintf(stderr, "[chihiro] the board's files are not here: %s\n", why.c_str());
-        *missing = true;
-        return false;
-    }
     const std::string net = bios + "/" + kNetFirmware.name;
-
-    // ITS DATA FOLDER, this person's for the game: the save folder, cards in
-    // it, and the shared shader caches linked in.
     const std::string data = chihiroData(saveDir);
     const std::string saves = chihiroSaves(saveDir);
-    const std::string shaders = dir + "/shaders";
-    storage::makeDirs(saves);
-    storage::makeDirs(shaders + "/vk_shader_cache");
-    storage::makeDirs(shaders + "/shader_seeds");
-    if (!placeLink("saves", data + "/cards") ||
-        !placeLink(shaders + "/vk_shader_cache", data + "/vk_shader_cache") ||
-        !placeLink(shaders + "/shader_seeds", data + "/shader_seeds")) {
-        *err = "could not link xemu-chihiro's cards and shader caches in " + data;
-        return false;
-    }
-    // EACH PLAYER'S CONTROLLER, BY NAME, and nothing else, as for xemu.
-    std::string db;
-    for (int p = 0; p < cab::vpad::kMaxPlayers; ++p) db += cab::vpad::sdlMapping(p) + "\n";
-    if (!writeFile(dir + "/gamecontrollerdb.txt", db)) {
-        *err = "could not write xemu-chihiro's controller list";
-        return false;
-    }
-
     const std::string off = "0";
+    auto player2 = [&](lightgun::Button b) { return guns ? gunButton(b) : off; };
     const std::string gpu = cab::gpu::vulkan().deviceName;
     // THE CONSOLE'S SETTINGS, written whole before every start, so nothing
     // the fork kept can differ; a key left out is its own default. Names from
@@ -376,8 +335,7 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         // right button), Virtua Cop 3's pedal and Ghost Squad's change on the
         // front right; no reload key, since these games reload when the gun
         // is aimed off the screen, which the fork tells them as the cabinet
-        // did. Player 2's Start and Coin on gun 2's rear buttons: a pad's
-        // number there reads player 1's pad.
+        // did.
         {"chihiro.jvs.hotd3", "trigger", gunButton(lightgun::kTrigger)},
         {"chihiro.jvs.hotd3", "body_button", gunButton(lightgun::kSecond)},
         {"chihiro.jvs.vc3", "trigger", gunButton(lightgun::kTrigger)},
@@ -388,19 +346,25 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         {"chihiro.jvs.gs", "body_button", gunButton(lightgun::kSecond)},
         {"chihiro.jvs.gs", "change", gunButton(lightgun::kThird)},
         {"chihiro.jvs.gs", "reload", off},
+        // PLAYER 2, in a light-gun game: their aim from gun 2 and its buttons
+        // as gun 1's are player 1's, and Start and Coin on its rear buttons,
+        // since a pad's number there reads player 1's pad; no Card In. In any
+        // other game nothing. Each key once: the fork refuses a file that
+        // names one twice ("cannot redefine existing string").
         {"chihiro.jvs_p2", "pointer_device", guns ? gunIdentity(1) : std::string("\"\"")},
         {"chihiro.jvs_p2", "crosshair_path", "\"\""},
-        {"chihiro.jvs_p2", "start", gunButton(lightgun::kStart)},
-        {"chihiro.jvs_p2", "coin", gunButton(lightgun::kCoin)},
-        {"chihiro.jvs_p2", "hotd3_trigger", gunButton(lightgun::kTrigger)},
-        {"chihiro.jvs_p2", "hotd3_body_button", gunButton(lightgun::kSecond)},
-        {"chihiro.jvs_p2", "vc3_trigger", gunButton(lightgun::kTrigger)},
-        {"chihiro.jvs_p2", "vc3_body_button", gunButton(lightgun::kSecond)},
-        {"chihiro.jvs_p2", "vc3_pedal", gunButton(lightgun::kThird)},
+        {"chihiro.jvs_p2", "start", player2(lightgun::kStart)},
+        {"chihiro.jvs_p2", "coin", player2(lightgun::kCoin)},
+        {"chihiro.jvs_p2", "card_in", off},
+        {"chihiro.jvs_p2", "hotd3_trigger", player2(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "hotd3_body_button", player2(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "vc3_trigger", player2(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "vc3_body_button", player2(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "vc3_pedal", player2(lightgun::kThird)},
         {"chihiro.jvs_p2", "vc3_reload", off},
-        {"chihiro.jvs_p2", "gs_trigger", gunButton(lightgun::kTrigger)},
-        {"chihiro.jvs_p2", "gs_body_button", gunButton(lightgun::kSecond)},
-        {"chihiro.jvs_p2", "gs_change", gunButton(lightgun::kThird)},
+        {"chihiro.jvs_p2", "gs_trigger", player2(lightgun::kTrigger)},
+        {"chihiro.jvs_p2", "gs_body_button", player2(lightgun::kSecond)},
+        {"chihiro.jvs_p2", "gs_change", player2(lightgun::kThird)},
         {"chihiro.jvs_p2", "gs_reload", off},
         // Crazy Taxi High Roller: Drive and Reverse on the shoulders, Jump on A.
         {"chihiro.jvs.ctx", "drive_gear", padButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)},
@@ -441,21 +405,6 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         {"chihiro.jvs.gundam", "r_trigger", padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, true)},
         {"chihiro.jvs.gundam", "r_button", padButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)},
         {"chihiro.jvs.gundam", "pedal", padButton(SDL_GAMEPAD_BUTTON_SOUTH)},
-        // Player 2's controls, all for the light-gun games: nothing.
-        {"chihiro.jvs_p2", "pointer_device", "\"\""},
-        {"chihiro.jvs_p2", "start", off},
-        {"chihiro.jvs_p2", "coin", off},
-        {"chihiro.jvs_p2", "card_in", off},
-        {"chihiro.jvs_p2", "hotd3_trigger", off},
-        {"chihiro.jvs_p2", "hotd3_body_button", off},
-        {"chihiro.jvs_p2", "vc3_trigger", off},
-        {"chihiro.jvs_p2", "vc3_body_button", off},
-        {"chihiro.jvs_p2", "vc3_pedal", off},
-        {"chihiro.jvs_p2", "vc3_reload", off},
-        {"chihiro.jvs_p2", "gs_trigger", off},
-        {"chihiro.jvs_p2", "gs_body_button", off},
-        {"chihiro.jvs_p2", "gs_change", off},
-        {"chihiro.jvs_p2", "gs_reload", off},
         {"chihiro.card_reader", "enable", "true"},
     };
     for (const CardSlot& c : kCardSlots)
@@ -473,7 +422,57 @@ bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
         for (const Setting& x : s)
             if (table == x.table) t += std::string(x.key) + " = " + x.value + "\n";
     }
-    if (!writeFile(saveDir + "/xemu.toml", t)) {
+    return t;
+}
+
+bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
+                    quality::Level level, bool guns, bool* missing, std::string* err) {
+    const std::string dir = home(e);
+    const std::string bios = dir + "/bios";
+    storage::makeDirs(bios);
+    // THE BOARD'S FILES AND THE NETWORK BOARD'S FIRMWARE, for every game, or
+    // it is refused with "No <folder> BIOS on the server" (the row's `needs`):
+    // without the first the board does not start, and without the second
+    // OutRun 2 Special Tours stops on the board's "Error 14: Network firmware
+    // version does not fulfill the game spec" (seen on the A9, 2026-11-25),
+    // as Gundam would. Only the firmware's version is read, at start-up;
+    // nothing goes online (net and chihiro.link in chihiroSettings).
+    const std::string board = zipHolding(kBoard[0].name);
+    const std::string netZip = zipHolding(kNetFirmware.name);
+    std::string why;
+    if (board.empty() || netZip.empty() ||
+        !takeOut(board, std::vector<BoardFile>(std::begin(kBoard), std::end(kBoard)), bios,
+                 &why) ||
+        !takeOut(netZip, {kNetFirmware}, bios, &why)) {
+        if (board.empty()) why = "no zip in bios/ holds chihiro_xbox_bios.bin";
+        else if (netZip.empty()) why = "no zip in bios/ holds ver1305.bin";
+        std::fprintf(stderr, "[chihiro] the board's files are not here: %s\n", why.c_str());
+        *missing = true;
+        return false;
+    }
+
+    // ITS DATA FOLDER, this person's for the game: the save folder, cards in
+    // it, and the shared shader caches linked in.
+    const std::string data = chihiroData(saveDir);
+    const std::string saves = chihiroSaves(saveDir);
+    const std::string shaders = dir + "/shaders";
+    storage::makeDirs(saves);
+    storage::makeDirs(shaders + "/vk_shader_cache");
+    storage::makeDirs(shaders + "/shader_seeds");
+    if (!placeLink("saves", data + "/cards") ||
+        !placeLink(shaders + "/vk_shader_cache", data + "/vk_shader_cache") ||
+        !placeLink(shaders + "/shader_seeds", data + "/shader_seeds")) {
+        *err = "could not link xemu-chihiro's cards and shader caches in " + data;
+        return false;
+    }
+    // EACH PLAYER'S CONTROLLER, BY NAME, and nothing else, as for xemu.
+    std::string db;
+    for (int p = 0; p < cab::vpad::kMaxPlayers; ++p) db += cab::vpad::sdlMapping(p) + "\n";
+    if (!writeFile(dir + "/gamecontrollerdb.txt", db)) {
+        *err = "could not write xemu-chihiro's controller list";
+        return false;
+    }
+    if (!writeFile(saveDir + "/xemu.toml", chihiroSettings(e, saveDir, level, guns))) {
         *err = "could not write xemu-chihiro's settings in " + saveDir;
         return false;
     }

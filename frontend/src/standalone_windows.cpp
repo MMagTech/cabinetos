@@ -275,8 +275,6 @@ std::string windowsGunEnv(bool guns, int w, int h) {
     return t;
 }
 
-namespace {
-
 // THE CONSOLE'S LAYER, whole. The loader's own defaults stand but for these:
 //   - GE-Proton's own FFmpeg ahead of the image's. The loader puts the
 //     system's first, and Wine's movie code was built with the runner's: with
@@ -295,8 +293,8 @@ namespace {
 //   - Coins, as every arcade game here.
 //   - The light guns in a light-gun game, and in any other none
 //     (windowsGunInput, windowsGunEnv).
-std::string layer(const Emulator& e, const arcadematch::WindowsGame& game,
-                  quality::Level level, bool guns) {
+std::string windowsLayer(const Emulator& e, const arcadematch::WindowsGame& game,
+                         quality::Level level, bool guns) {
     const std::string ffmpeg =
         rootDir(e) + "/wine-runners/" + game.runner + "/lib/x86_64-linux-gnu";
     std::string t =
@@ -321,6 +319,8 @@ std::string layer(const Emulator& e, const arcadematch::WindowsGame& game,
         t += "  " + o.key + ": " + yamlQuote(optionAt(o, level)) + "\n";
     return t;
 }
+
+namespace {
 
 // THE SETUP'S LAYER EMPTIED OF EVERYTHING THAT IS NO SAVE, before a start:
 // what Wine and the loader wrote into it last time (the registry, links, the
@@ -485,7 +485,7 @@ bool prepareWindows(const Emulator& e, const std::string& romPath, const std::st
     removeWork(saveDir + "/layers/prefix");
     for (const char* part : {"/layers/game", "/layers/prefix"}) storage::makeDirs(saveDir + part);
     storage::makeDirs(gameMount(e));
-    if (!writeFile(layerFile(e), layer(e, game, level, guns))) {
+    if (!writeFile(layerFile(e), windowsLayer(e, game, level, guns))) {
         *err = "could not write " + layerFile(e);
         return false;
     }

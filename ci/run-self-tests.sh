@@ -61,6 +61,7 @@ TESTS=(
     --guitar-test
     --light-gun-test
     --program-gun-test
+    --program-settings-test
     --gun-camera-test
     --mame-home-test
     --ps2-widescreen-test
