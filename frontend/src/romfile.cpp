@@ -436,6 +436,13 @@ bool accepts(const std::string& validExtensions, const std::string& fileName) {
     return coreAccepts(validExtensions, extensionOf(fileName));
 }
 
+bool unpacksByName(const std::string& fileName, const std::string& validExtensions,
+                   bool blockExtract) {
+    const std::string ext = extensionOf(fileName);
+    return !blockExtract && (ext == kindName(Kind::Zip) || ext == kindName(Kind::SevenZip)) &&
+           !coreAccepts(validExtensions, ext);
+}
+
 bool prepare(const std::vector<uint8_t>& downloaded, const std::string& validExtensions,
              bool blockExtract, Prepared* out, std::string* err) {
     out->members.clear();

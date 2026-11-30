@@ -104,6 +104,20 @@ one you install, so you only ever install the newest.
   slightly too.
 - **Fixed:** a second player's controller now works in 3DO games, such as
   Samurai Shodown and Way of the Warrior.
+- **Fixed:** once played games filled the console's storage, a save or a
+  save state could fail to write and a system update said *Not enough
+  space*. Games you only played are now cleared to keep room for saves,
+  states and updates, and a system update clears them before it downloads.
+  ([#766](https://github.com/MMagTech/cabinetos/issues/766))
+- **Fixed:** on full storage, a game kept as a zip inside a folder, or an
+  original Xbox game kept as a full disc dump, said *Couldn't open this
+  game's file* at every try. It now clears room for what it unpacks to, and
+  says *Not enough space* only when there is none.
+  ([#767](https://github.com/MMagTech/cabinetos/issues/767),
+  [#768](https://github.com/MMagTech/cabinetos/issues/768))
+- **Fixed:** Download now counts what a zipped game unpacks to, not only its
+  zip, so it goes to a drive with room for all of it and keeps room for your
+  saves. ([#769](https://github.com/MMagTech/cabinetos/issues/769))
 
 ## 2026.11.28 {#v2026-11-28}
 

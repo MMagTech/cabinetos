@@ -1461,10 +1461,10 @@ int test() {
                   lindberghprograms::unpackedIn({loose}) == 0,
               "not known for one RomM listed nothing inside, a folder, or a file that is no "
               "archive");
-        check(lindberghprograms::roomToUnpack(2500, 6200) ==
+        check(cache::roomToUnpack(2500, 6200) ==
                   2500 + 6200 + static_cast<int64_t>(2500 * cache::kOverheadFraction),
               "a zip whose unpacked size is known asks room for the zip and all it unpacks to");
-        check(lindberghprograms::roomToUnpack(2500, 0) ==
+        check(cache::roomToUnpack(2500, 0) ==
                   2 * 2500 + static_cast<int64_t>(2500 * cache::kOverheadFraction),
               "one whose unpacked size is not known asks for the download twice, as a folder");
         const std::string cacheDir = "/d/cache";

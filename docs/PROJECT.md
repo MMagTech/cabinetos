@@ -5692,10 +5692,7 @@ are the one thing this policy refuses to delete: keep enough of them and an
 update becomes impossible, permanently, with nothing the console is allowed to
 do about it.
 
-**So the system reserve is enforced in exactly one place — at the moment of
-keeping.** Keeping is already the one action the console may refuse, for the
-save floor; this is the second and larger reason. The cache itself needs no
-protecting from the system, because it is the system's to take.
+Where the system reserve is enforced moved to [docs/decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md](decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md).
 
 ##### Partitioning was considered and rejected
 
@@ -6096,7 +6093,7 @@ happens.
 |---|---|---|
 | Ignore candidates below | **nothing — deferred**, then 1% of the space being freed if it is ever needed | oldest-first is what ships; the refinement waits for evidence |
 | Free beyond what is needed | **10%** of the budget | so eviction is an occasional event rather than every launch |
-| System reserve | **room for a full image**, past 5 GB — checked when KEEPING a game, never against the cache | the cache is the system's to take; kept games are what can make an update impossible |
+| System reserve | **room for a full image**, past 5 GB; where it is enforced moved to [docs/decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md](decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md) | kept games are what can make an update impossible |
 | Save floor | **2 GB, or 5% of the disk, whichever is smaller** | it protects the upload queue and room for one more write, not the state history — those are on RomM |
 | Unpacking headroom | **the archive + what its index declares**, transient | read from the archive, never estimated; not needed at all for `.chd`, `.rvz` or an arcade set |
 
@@ -14313,8 +14310,8 @@ games is a console that cannot update itself.
 
 Offline mode needs kept games. Keeping is what consumes the system reserve. The
 reserve is what leaves room for an image. **So the offline feature and the
-update feature contend for the same disk**, and the rule for that is already
-decided — the reserve is checked when KEEPING a game, never against the cache.
+update feature contend for the same disk**, and the rule for that moved to
+[docs/decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md](decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md).
 Building offline without honouring it produces a console that plays everything
 with no network and can never be updated again.
 

@@ -15,6 +15,7 @@
 #include "favorites.h"
 #include "library.h"
 #include "lightgun.h"
+#include "lindberghprograms.h"
 #include "manual.h"
 #include "savepush.h"
 #include "saves.h"
@@ -48,7 +49,12 @@ void App::startDetailStates() {
             std::string ferr;
             // Offline (#88): as last seen, kept beside the game's record.
             const bool fresh = !romm::serverAway() && liveClient.fetchFacts(romId, &f, &ferr);
-            if (fresh) rememberFacts(romId, f);
+            if (fresh) {
+                // What the game unpacks to, for Download (#769).
+                f.unpacked = lindberghprograms::unpackedIn(f.files);
+                f.unpackedOf = f.unpacked > 0 ? f.files[0].sizeBytes : 0;
+                rememberFacts(romId, f);
+            }
             if (romm::ChannelFiles now = romm::channelFilesOf(f.files);
                 fresh && !now.files.empty()) {
                 channelFiles = std::move(now);

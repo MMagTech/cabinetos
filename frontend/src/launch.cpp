@@ -21,14 +21,17 @@
 #include "library.h"
 #include "lightgun.h"
 #include "lightgun_games.h"
+#include "lindberghprograms.h"
 #include "mamehome.h"
 #include "ps2.h"
 #include "quality.h"
+#include "romfile.h"
 #include "romm.h"
 #include "saves.h"
 #include "standalone.h"
 #include "storage.h"
 #include "sysopts.h"
+#include "timewords.h"
 #include "unsettled.h"
 #include "update.h"
 #include "vectrexsheets.h"
@@ -155,6 +158,27 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
     return true;
 }
 
+// What a downloaded game takes at its peak (launch.h).
+int64_t keptBytes(const romm::Game& game, const cab::standalone::Emulator* emu,
+                  const std::string& validExts, bool blockExtract) {
+    if (emu && (std::strcmp(emu->core, "linuxloader") == 0 ||
+                std::strcmp(emu->core, "windowsarcadeloader") == 0)) {
+        const lindberghprograms::Kind kind = std::strcmp(emu->core, "linuxloader") == 0
+                                                 ? lindberghprograms::Kind::Lindbergh
+                                                 : lindberghprograms::Kind::Windows;
+        return cache::roomToUnpack(game.sizeBytes, lindberghprograms::unpackedKept(
+                                                       kind, game.id, game.sizeBytes));
+    }
+    if (game.multiFile || (emu && emu->installs) ||
+        !romfile::unpacksByName(game.fsName, validExts, blockExtract))
+        return game.sizeBytes;
+    romm::Client::Facts f;
+    const int64_t unpacked = knownFacts(game.id, &f) && f.unpackedOf == game.sizeBytes
+                                 ? f.unpacked
+                                 : 0;
+    return cache::roomToUnpack(game.sizeBytes, unpacked);
+}
+
 bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
                  const std::string& coreDir, std::string* err,
                  bool playWhenReady, bool keepWhenReady) {
@@ -249,6 +273,36 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
         blockExtract = core.blockExtract();
     }
 
+    // A DOWNLOAD IS REFUSED BEFORE A BYTE MOVES when keeping the game would
+    // leave the console short of the room it keeps for saves and the system
+    // (cache::mayKeep), against the drive the game will occupy and at what
+    // it will take there at its peak (keptBytes, #769): the download and what
+    // it unpacks to, not its zip alone. Here rather than at the press, since
+    // whether it unpacks is the core's to say. A kept game going on the games
+    // drive cannot threaten the internal disk's floors at all, which is the
+    // quiet second benefit of the split (open question 14).
+    const int64_t gameBytes = keepWhenReady ? keptBytes(game, emu, validExts, blockExtract)
+                                            : game.sizeBytes;
+    if (keepWhenReady) {
+        const cache::Placement where = cache::find(game.id);
+        const std::string keepOn =
+            where.present ? where.location : cache::keepLocation(gameBytes);
+        const cache::KeepVerdict v = cache::mayKeep(keepOn, game.id, gameBytes);
+        if (!v.allowed) {
+            // The one failure the person ever sees, and the number is what
+            // makes it actionable: without it "the disk is full" is a dead
+            // end. THE CONSTRAINT AND THE NUMBER, NOT WHAT TO DO (#110,
+            // MMagTech, 2026-10-06).
+            *err = "Needs " + App::gigabytes(v.shortfallBytes) + " more space";
+            std::fprintf(stderr, "[keep] refused %s: %lld reclaimable against a %lld floor, "
+                                 "%lld bytes at its peak\n",
+                         game.name.c_str(), static_cast<long long>(v.reclaimableBytes),
+                         static_cast<long long>(v.floorBytes), static_cast<long long>(gameBytes));
+            job.stage = LaunchJob::Stage::Idle;
+            return false;
+        }
+    }
+
     // THE KEEP IS RECORDED BEFORE THE FIRST BYTE MOVES, for two reasons that
     // both matter. It makes the in-flight download safe from the eviction its
     // own size may trigger — a game in `roms/` is not a candidate, because
@@ -294,7 +348,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     const bool kept = placed.present ? placed.kept : keepWhenReady;
     const std::string location = placed.present
                                      ? placed.location
-                                     : (keepWhenReady ? cache::keepLocation(game.sizeBytes)
+                                     : (keepWhenReady ? cache::keepLocation(gameBytes)
                                                       : storage::primaryLocation());
     job.entryPath = placed.present
                         ? placed.entryPath
