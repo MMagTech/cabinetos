@@ -5,9 +5,11 @@
 #include "app.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdio>
 #include <utility>
 
+#include "lightgun.h"
 #include "prefs.h"
 #include "quality.h"
 #include "rumble.h"
@@ -91,11 +93,13 @@ void App::buildSettings() {
     // each, filled the page and a fourth would push Rumble and the
     // shortcuts off it; one screen per section, as for the Remotes). The
     // panel has a row per pad, its player as the value, and Add a
-    // controller. openPadsPanelAt. players.h, issue #64.
+    // controller; the count is the pads, the rows the panel lists.
+    // openPadsPanelAt. players.h, issue #64.
     {
         std::vector<Row> rows;
         const std::vector<players::Pad> pads = players::connected();
         settingsPadsSeen = players::generation();
+        settingsGunsSeen = lightgun::seated();
         rows.push_back({K::Action, SetPads, "Controllers", "",
                         pads.empty() ? "None" : std::to_string(pads.size()) + " connected"});
         // REAL WII REMOTES (#200, PROJECT.md question 35): pair one once,
@@ -108,6 +112,22 @@ void App::buildSettings() {
             rows.push_back({K::Action, SetWiiRemotes, "Wii Remotes", "",
                             n == 0 ? "None" : std::to_string(n) + " paired"});
         }
+        // LIGHT GUNS (#575 rules 2 and 11, MMagTech 2026-11-28): ONE ROW,
+        // under Wii Remotes and working as it does, opening a panel of its
+        // own: each gun plugged in with its player, Recoil
+        // and Calibrate (gunpanel.cpp). Only while a gun is in its seat
+        // (lightgun::seated), since nothing in it means anything without
+        // one; the count is the guns, the gun rows the panel lists. A gun
+        // back within a drop's three seconds was never away, so a drop moves
+        // nothing here; a gun unplugged takes the row away after them. The
+        // rows above it never move as it comes and goes (frame.cpp rebuilds
+        // the rows then), a row below it keeps focus as it moves down or up,
+        // and focus on the row itself as it goes passes to the row that
+        // takes its place (SettingsScreen::setCategories), never to the top
+        // (the gun audit's finding 12).
+        if (settingsGunsSeen != 0)
+            rows.push_back({K::Action, SetLightGuns, "Light guns", "",
+                            std::to_string(std::popcount(settingsGunsSeen)) + " connected"});
         // RUMBLE, on by default, for every pad and every system with
         // motors: one switch, as Cabinet had it (rumble.h, #149). Above
         // the shortcuts so their button row stays under its own switch.
@@ -538,6 +558,9 @@ void App::applySetting(const screens::Result& res) {
     } else if (res.value == SetWiiRemotes) {
         sound::play(sound::Cue::Activate);
         openWiiPanel();
+    } else if (res.value == SetLightGuns) {
+        sound::play(sound::Cue::Activate);
+        openGunsPanelAt(0);
     } else if (res.value == SetShortcutButton) {
         // The pad that pressed A, which the row already names.
         const std::vector<players::Pad> pads = players::connected();
@@ -615,7 +638,7 @@ void App::applySettingChoice(const screens::Result& res) {
     if (res.value == SetShortcuts) {
         shortcuts::setEnabled(settingsScreen.choiceOf(SetShortcuts) == 1);
         sound::play(sound::Cue::Move);
-        buildSettings();   // the Shortcut button row comes and goes
+        buildSettings();   // Shortcuts use comes and goes, gliding (SettingsScreen::setCategories)
     }
     if (res.value == SetAppearance) {
         const int i = settingsScreen.choiceOf(SetAppearance);
@@ -625,7 +648,7 @@ void App::applySettingChoice(const screens::Result& res) {
             look::setDark(wantDark());
         }
         sound::play(sound::Cue::Move);
-        buildSettings();   // the From and Until rows come and go
+        buildSettings();   // Dark hours comes and goes, gliding (SettingsScreen::setCategories)
     }
     if (res.value == SetColour) {
         const int i = settingsScreen.choiceOf(SetColour);

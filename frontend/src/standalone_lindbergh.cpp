@@ -4,6 +4,7 @@
 
 #include "standalone_internal.h"
 
+#include "arcadematch.h"
 #include "quality.h"
 #include "storage.h"
 #include "vpad.h"
@@ -25,8 +26,8 @@ namespace cab::standalone::detail {
 // patched, and run with no network like every emulator (Run::start's sandbox),
 // none of its network settings on besides. No save states, as for every
 // program of its own. No free play, Test and Service off, region Export, as
-// every arcade game here. The light-gun games are greyed until #575
-// (arcadematch.h), so nothing here aims.
+// every arcade game here. Its light-gun games play while a gun is plugged in
+// (arcadematch.h), each gun on its player's virtual controller (below).
 //
 // HOW IT RUNS A GAME. The loader is given the folder holding the game's
 // program (`-g`), finds the program there by its own list of names, and
@@ -196,6 +197,11 @@ std::string loaderGuid(int player) {
     return g;
 }
 
+// Where the three files are written before every start.
+std::string runDir(const Emulator& e) { return home(e) + "/run"; }
+
+}  // namespace
+
 // The controls file, whole: the loader's own layout for each kind of game
 // (its `--create controls`: Driving, Flying, Digital, Shooting, Mahjong),
 // the same for every game, with four changes. Coin on Back, as every arcade
@@ -205,7 +211,32 @@ std::string loaderGuid(int player) {
 // a player's Guide never reaches. Each player is a virtual controller, by its
 // GUID, so the loader asks nothing of the real pads and writes no controls
 // file of its own into the game's folder.
-std::string controls() {
+//
+// A LIGHT-GUN GAME'S GUNS (#575) are on each player's virtual controller, as
+// the loader reads no gun of its own and one mouse (sdlInput.c): the aim on
+// the right stick, where the console lays it onto the picture
+// (App::gunsOnPads, lindberghGunPicture), read as a place, the middle of the
+// stick the middle of the picture, with no dead zone (the loader's 8000 would
+// hold an aim near the middle on the middle); the trigger on the south face
+// button, the pump on the east, Reload, which the console also holds while
+// the gun is aimed off the picture, as the loader does for its own mouse; the
+// front right the gun's own button; the D-pad the pedals. Player 2's coin and
+// Start on their controller too, in a light-gun game alone, as gun 2 presses
+// them there. The loader puts each action on the game's own board inputs
+// (remapPerGame: Let's Go Jungle's axes the other way round). The [Shooting]
+// section is read by a light-gun game alone, and every one of those is
+// played with a gun.
+//
+// EACH PLAYER'S START IS THEIR ACTION BUTTON TOO, the loader's ActionButton,
+// the board's push 4 in a shooting game (sdlInput.c, initJvsMappings), player
+// 2's in a light-gun game alone, as their Start is: Let's Go Jungle Special
+// gives each player one, and The House of the Dead 4 Special one on the ride,
+// read as player 1's, which a player mashes to break free. Start does nothing
+// while a player is alive in an arcade game, and a game asks for Action only
+// while one plays, so the two never clash. It is Sega's own design in Let's Go
+// Jungle, whose lit Start is each seat's action button, and RetroBat's default
+// (docs/decisions/2026-11-29-lindbergh-gun-start-is-action.md).
+std::string lindberghControls(bool guns) {
     std::string t =
         "# Written by CabinetOS before every start (standalone_lindbergh.cpp).\n"
         "[Config]\n"
@@ -215,8 +246,10 @@ std::string controls() {
         "FLYING_X_DeadZone = 500\n"
         "FLYING_Y_DeadZone = 500\n"
         "Throttle_DeadZone = 500\n"
-        "GunX_Centering = 0\n"
-        "GunY_Centering = 0\n"
+        "GunX_Centering = 1\n"
+        "GunY_Centering = 1\n"
+        "GunX_DeadZone = 0\n"
+        "GunY_DeadZone = 0\n"
         "ShakeIncreaseRate = 1.0\n"
         "ShakeDecayRate = 0.95\n"
         "ShakeMinScreenFraction = 0.15\n"
@@ -231,9 +264,9 @@ std::string controls() {
         "Test =\n"
         "ExitGame = GC0_BUTTON_GUIDE\n"
         "P1_Coin = KEY_5, GC0_BUTTON_BACK\n"
-        "P2_Coin = KEY_6\n"
+        "P2_Coin = KEY_6" + std::string(guns ? ", GC1_BUTTON_BACK" : "") + "\n"
         "P1_Start = KEY_1, JOY0_BUTTON_11, GC0_BUTTON_START\n"
-        "P2_Start = KEY_2\n"
+        "P2_Start = KEY_2" + std::string(guns ? ", GC1_BUTTON_START" : "") + "\n"
         "P1_Service =\n"
         "\n[Digital]\n"
         "P1_Up = KEY_Up, GC0_BUTTON_DPUP, GC0_AXIS_LEFTY_NEGATIVE, JOY0_HAT0_UP, JOY0_AXIS_1_NEGATIVE\n"
@@ -282,17 +315,25 @@ std::string controls() {
         "Throttle = GC0_AXIS_RIGHTY_INVERTED, GC0_AXIS_RIGHTTRIGGER_POSITIVE_HALF, "
         "GC0_AXIS_LEFTTRIGGER_NEGATIVE_HALF, JOY0_AXIS_4_INVERTED, JOY0_AXIS_5_POSITIVE_HALF, "
         "JOY0_AXIS_4_NEGATIVE_HALF\n"
-        // The light-gun games' and the mahjong panels' own, greyed until
-        // #575 and not supported (arcadematch.h), as the loader writes them.
+        // The light-gun games' guns (above); the mahjong panels' own, not
+        // supported (arcadematch.h), as the loader writes them.
         "\n[Shooting]\n"
-        "P1_GunX = MOUSE_AXIS_X\n"
-        "P1_GunY = MOUSE_AXIS_Y\n"
-        "P1_Trigger = MOUSE_LEFT_BUTTON, KEY_Q\n"
-        "P1_Reload = MOUSE_RIGHT_BUTTON, KEY_W\n"
-        "P1_GunButton = MOUSE_MIDDLE_BUTTON, KEY_E\n"
-        "P1_ActionButton = KEY_R\n"
-        "P1_PedalLeft = KEY_Left\n"
-        "P1_PedalRight = KEY_Right\n"
+        "P1_GunX = GC0_AXIS_RIGHTX\n"
+        "P1_GunY = GC0_AXIS_RIGHTY\n"
+        "P1_Trigger = GC0_BUTTON_A, KEY_Q\n"
+        "P1_Reload = GC0_BUTTON_B, KEY_W\n"
+        "P1_GunButton = GC0_BUTTON_X, KEY_E\n"
+        "P1_ActionButton = KEY_R, GC0_BUTTON_START\n"
+        "P1_PedalLeft = GC0_BUTTON_DPLEFT, KEY_Left\n"
+        "P1_PedalRight = GC0_BUTTON_DPRIGHT, KEY_Right\n"
+        "P2_GunX = GC1_AXIS_RIGHTX\n"
+        "P2_GunY = GC1_AXIS_RIGHTY\n"
+        "P2_Trigger = GC1_BUTTON_A\n"
+        "P2_Reload = GC1_BUTTON_B\n"
+        "P2_GunButton = GC1_BUTTON_X\n" +
+        std::string(guns ? "P2_ActionButton = GC1_BUTTON_START\n" : "") +
+        "P2_PedalLeft = GC1_BUTTON_DPLEFT\n"
+        "P2_PedalRight = GC1_BUTTON_DPRIGHT\n"
         "\n[Mahjong]\n"
         "ButtonA = KEY_Y\n"
         "ButtonB = KEY_U\n"
@@ -318,15 +359,64 @@ std::string controls() {
     return t;
 }
 
-// Where the three files are written before every start.
-std::string runDir(const Emulator& e) { return home(e) + "/run"; }
-
-}  // namespace
-
 std::string lindberghSaves(const std::string& saveDir) { return saveDir + "/saves"; }
 
+// WHERE THE LOADER DRAWS A GAME OF ITS OWN SIZE `nw` by `nh`, as a share of a
+// screen `sw` by `sh`, for a gun on a stick (#575): the game drawn at `lines`
+// (its own size at 0), its width worked out from its own shape as the loader
+// works it (config.c, applyIniConfig: even, rounded up), full screen, its
+// shape kept and centred (graphics/blitStretching.c). It reloads its mouse
+// aimed off that picture, so a gun aimed off it holds Reload too.
+GunPicture lindberghGunPictureOf(int nw, int nh, int lines, int sw, int sh) {
+    GunPicture g;
+    g.reloadsOff = true;
+    if (nw <= 0 || nh <= 0 || sw <= 0 || sh <= 0) return g;
+    const int h = lines > 0 ? lines : nh;
+    const int w = lines > 0 ? ((lines * nw / nh) + 1) & ~1 : nw;
+    const float game = static_cast<float>(w) / static_cast<float>(h);
+    const float screen = static_cast<float>(sw) / static_cast<float>(sh);
+    int dx = 0, dy = 0, dw = sw, dh = sh;
+    if (screen > game) {
+        dw = static_cast<int>(static_cast<float>(sh) * game);
+        dx = (sw - dw) / 2;
+    } else if (screen < game) {
+        dh = static_cast<int>(static_cast<float>(sw) / game);
+        dy = (sh - dh) / 2;
+    }
+    g.x = static_cast<float>(dx) / static_cast<float>(sw);
+    g.y = static_cast<float>(dy) / static_cast<float>(sh);
+    g.w = static_cast<float>(dw) / static_cast<float>(sw);
+    g.h = static_cast<float>(dh) / static_cast<float>(sh);
+    return g;
+}
+
+// The same for the game in `entryPath`, by its program's fingerprint and the
+// size the loader's table gives that version (arcadematch.h), on this screen.
+// A version with no size, which the catalogue never has, is taken as filling
+// the screen.
+GunPicture lindberghGunPicture(const std::string& entryPath, quality::Level level) {
+    int nw = 0, nh = 0;
+    uint32_t crc = 0;
+    const std::string program = arcadematch::lindberghProgram(entryPath);
+    if (program.empty() || !arcadematch::lindberghFingerprint(program, &crc) ||
+        !arcadematch::lindberghSize(crc, &nw, &nh))
+        std::fprintf(stderr, "[lindbergh] no size for %s; the gun aims at the whole screen\n",
+                     program.c_str());
+    int sw = 3840, sh = 2160;
+    if (const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
+        dm && dm->w > 0 && dm->h > 0) {
+        sw = dm->w;
+        sh = dm->h;
+    }
+    if (nw <= 0 || nh <= 0) {
+        nw = sw;
+        nh = sh;
+    }
+    return lindberghGunPictureOf(nw, nh, quality::lindberghLines(level), sw, sh);
+}
+
 bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players,
-                      quality::Level level, std::string* err) {
+                      quality::Level level, bool guns, std::string* err) {
     storage::makeDirs(lindberghSaves(saveDir));
     const std::string run = runDir(e);
     storage::makeDirs(run);
@@ -347,7 +437,7 @@ bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players
         ini += std::string(l.key) + " = " + l.value + "\n";
     }
     if (!writeFile(run + "/gamecontrollerdb.txt", db) || !writeFile(run + "/linuxloader.ini", ini) ||
-        !writeFile(run + "/controls.ini", controls())) {
+        !writeFile(run + "/controls.ini", lindberghControls(guns))) {
         *err = "could not write Linux Loader's settings in " + run;
         return false;
     }

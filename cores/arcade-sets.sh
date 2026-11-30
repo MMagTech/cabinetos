@@ -84,7 +84,8 @@
 #
 # THE FILE, <core file stem>.catalogue, one set a line (Linux Loader's: one
 # program a line, by its name in lower case, then one game version a line,
-# by its fingerprint as eight hex digits, each with only its marks, and a
+# by its fingerprint as eight hex digits, each with only its marks and the
+# version's own picture size, s<width>x<height> (gameData.c), and a
 # `!programs` line of the program names in the loader's order, as spelt):
 #   <set> <w|n> <-|g|x> [b<buttons>] <crc>:<size> ... @<disc>:<sha1> ... [=<id>:<name>]
 # w works and n does not, by the emulator's own word (FBNeo "preliminary",
@@ -364,7 +365,7 @@ def mame_flag(m):
 printed = set()
 
 
-def line(name, works, flag, files, discs, buttons=0, image=None):
+def line(name, works, flag, files, discs, buttons=0, image=None, size=None):
     # A name listed twice is the first one: the emulator finds a set by name
     # and takes the first it lists (Flycast's shors2k2).
     if name.lower() in printed:
@@ -379,6 +380,8 @@ def line(name, works, flag, files, discs, buttons=0, image=None):
     parts += ["@%s:%s" % (d.replace("%", "%25").replace(" ", "%20"), s) for d, s in discs]
     if image:
         parts.append("=%s:%s" % image)
+    if size:
+        parts.append("s%dx%d" % size)
     print(" ".join(parts))
 
 
@@ -838,12 +841,12 @@ elif core == "linuxloader":
                  % (sorted(programs), sorted(PROGRAM_GAMES)))
     crcs = {n: int(v, 16) for n, v in re.findall(r"#define (\w+) (0x[0-9a-fA-F]+)", header)}
     rows = re.findall(r"\{(\w+), \"([^\"]*)\", \"([^\"]*)\", \"([^\"]*)\", [^{}]*?\b(WORKING|NOT_WORKING), "
-                      r"\w+, (\w+), \d+, \d+, (-1|\w+),", data)
+                      r"\w+, (\w+), (\d+), (\d+), (-1|\w+),", data)
     if len(rows) < 80:
         sys.exit("linuxloader: only %d rows in gameData.c" % len(rows))
     print("!programs " + " ".join(programs))
     owner, kind_of = {}, {}
-    for name, _title, _short, dvp, status, kind, group in rows:
+    for name, _title, _short, dvp, status, kind, width, height, group in rows:
         if name not in crcs:
             sys.exit("linuxloader: %s is in gameData.c and not in config.h" % name)
         if kind not in KINDS:
@@ -858,7 +861,10 @@ elif core == "linuxloader":
         for p in mine:
             owner.setdefault(p, set()).add(dvp)
             kind_of.setdefault(p, set()).add(KINDS[kind])
-        line("%08x" % crcs[name], status == "WORKING", KINDS[kind], [], [])
+        if int(width) <= 0 or int(height) <= 0:
+            sys.exit("linuxloader: %s has no size of its own in gameData.c" % name)
+        line("%08x" % crcs[name], status == "WORKING", KINDS[kind], [], [],
+             size=(int(width), int(height)))
     # The loader's own list of original programs names each one's version:
     # every one of those its table of games also names must be that
     # program's here.
@@ -1266,6 +1272,9 @@ count=$(grep -vc '^[#!]' "${file}")
 (( count >= LEAST )) ||
     { echo "${CORE}: only ${count} sets read, fewer than ${LEAST}" >&2; exit 1; }
 FORM='^[a-z0-9_.]+ [wn] [-gx]( b[0-9]+)?( [0-9a-f]{8}:[0-9]+)*( @[^ :]+:[0-9a-f]*)*( =[A-Z0-9]{4}:[a-z0-9_]+)?$'
+# Linux Loader's game versions: each with its picture size.
+[[ "${CORE}" == linuxloader ]] &&
+    FORM='^[a-z0-9_.]+ [wn] [-gx]( s[1-9][0-9]*x[1-9][0-9]*)?$'
 # windowsarcadeloader's: a game id (dashes in it), then its Windows setup.
 [[ "${CORE}" == windowsarcadeloader ]] &&
     FORM='^[a-z0-9][a-z0-9-]* [wn] [-gx]( pad)? ~[a-z0-9][a-z0-9_-]*:[a-z0-9_]+(,[a-z0-9_]+)*( %[A-Z0-9_]+=[A-Za-z0-9.]+:([A-Za-z0-9.]+(\|[A-Za-z0-9.]+)*|-?[0-9]+--?[0-9]+))*$'

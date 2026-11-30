@@ -1,6 +1,7 @@
 // The controllers: Add a controller and its Bluetooth window, the
 // Controllers panel, the four presses taken before the event switch, and
-// the low-battery notice (#65, #293) (#398, restructure batch e).
+// the low-battery notice (#65, #293, #575) (#398, restructure batch e). The
+// light guns' panel is gunpanel.cpp.
 
 #include "app.h"
 
@@ -8,6 +9,7 @@
 #include <cstdio>
 #include <utility>
 
+#include "lightgun.h"
 #include "shortcuts.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -249,8 +251,10 @@ bool App::interceptControllers(const SDL_Event& e) {
     if (interceptControls(e)) return true;
     // THE NEW PAD SAYING IT WORKS: any button on a pad that was not
     // here when Add a controller opened closes it, and the press goes
-    // no further.
+    // no further. Not a light gun's, which moves through the window as
+    // a pad already here does.
     if (padWindowOpen && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
+        !lightgun::isGun(e.gbutton.which) &&
         std::find(padWindowBefore.begin(), padWindowBefore.end(), e.gbutton.which) ==
             padWindowBefore.end()) {
         choiceScreen.close();
@@ -312,14 +316,16 @@ bool App::interceptControllers(const SDL_Event& e) {
         shortcutTakenAt = 0;
         return true;
     }
-    // WHICH PAD IS WHICH: the pad last pressed has a dot on its row
-    // in the Controllers panel (padsPanelRows). With shortcuts on, the
-    // Shortcut button row follows it too.
+    // WHICH PAD IS WHICH: the pad or light gun last pressed has a dot on
+    // its row, a pad's in the Controllers panel (padsPanelRows) and a gun's
+    // in the Light guns panel (gunsPanelRows). With shortcuts on, the
+    // Shortcut button row follows the pad too.
     if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && here() == Screen::Settings)
-        if (players::playerOf(e.gbutton.which) >= 0) {
+        if (players::playerOf(e.gbutton.which) >= 0 || lightgun::isGun(e.gbutton.which)) {
             const bool moved = settingsLastPad != e.gbutton.which;
             settingsLastPad = e.gbutton.which;
-            if (moved && shortcuts::enabled()) buildSettings();
+            if (moved && shortcuts::enabled() && !lightgun::isGun(e.gbutton.which))
+                buildSettings();
         }
     return false;
 }
@@ -390,6 +396,7 @@ void App::pumpPadWindow() {
         if (!choiceScreen.isOpen() || here() != Screen::Settings) {
             choiceScreen.close();
             closePadWindow();
+            // Back on Add a controller, after the pads.
             if (padWindowFromPanel && here() == Screen::Settings)
                 openPadsPanelAt(static_cast<int>(players::connected().size()));
             padWindowFromPanel = false;

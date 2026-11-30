@@ -148,6 +148,20 @@ need() {   # file, fixed string, what it means
 # 3001 plus the axis times two plus 1 for positive, 0 nothing
 # (standalone_chihiro.cpp, padButton and padAxis).
 need ui/xemu-input.h '#define CHIHIRO_GAMEPAD_BUTTON_BASE 2001' "a pad button's number moved"
+# A light gun (#575): a pointer's buttons are 1001 plus their bit, BTN_LEFT,
+# BTN_MIDDLE, BTN_RIGHT first and BTN_1 to BTN_8 from the sixth; a pointer is
+# named by its ids before its place; a player 2 pointer's buttons are its own
+# (standalone_chihiro.cpp, gunButton and chihiroGunIdentity).
+need ui/xemu-input.h '#define CHIHIRO_MOUSE_BUTTON_BASE 1001' "a pointer button's number moved"
+need ui/xemu-pointer-evdev.c 'snprintf(identity, sizeof(identity), "vidpid:%04x:%04x", id.vendor,' \
+    "a pointer is no longer named by its ids"
+need ui/xemu-pointer-evdev.c '} else if (id.vendor && id.product) {' "a pointer's ids no longer come before its place"
+need ui/xemu-input.c 'uint32_t p2_btn = hud_mouse ? 0 : chihiro_pointer_buttons(1, gun, sdlBtn);' \
+    "player 2's gun buttons are no longer gun 2's"
+need ui/xemu-pointer-evdev.c 'case BTN_LEFT:   return 0;' "a pointer's left button is another bit"
+need ui/xemu-pointer-evdev.c 'case BTN_MIDDLE: return 1;' "a pointer's middle button is another bit"
+need ui/xemu-pointer-evdev.c 'case BTN_RIGHT:  return 2;' "a pointer's right button is another bit"
+need ui/xemu-pointer-evdev.c 'return 5 + (code - BTN_1);' "a pointer's BTN_1 to BTN_8 are other bits"
 need ui/xemu-input.h '#define CHIHIRO_GAMEPAD_AXIS_BASE 3001' "a pad axis's number moved"
 need ui/xemu-input.h '(CHIHIRO_GAMEPAD_AXIS_BASE + (axis) * 2 + ((positive) ? 1 : 0))' \
     "a pad axis's direction is numbered another way"

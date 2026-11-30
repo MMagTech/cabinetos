@@ -150,8 +150,8 @@ int ps3InstallTest() {
         bool missing = false;
         for (const char* who : {"/saves/one", "/saves/two"}) {
             const std::string save = root + who;
-            check(prepare(ps3, d, rom, save, "Player", "Trial", 1, quality::Level{}, &missing,
-                          &why) &&
+            check(prepare(ps3, d, rom, save, "Player", "Trial", 1, quality::Level{}, false,
+                          &missing, &why) &&
                       text(save + "/hdd0/home/00000001/exdata" + edat) == "the key\n" &&
                       text(save + "/hdd0/home/00000001/exdata/"
                                   "UP0001-NPUB00001_00-KEY0000000000001.rap") == "licence",
@@ -160,6 +160,19 @@ int ps3InstallTest() {
             check(!exists(saveRoot(ps3, save) + edat),
                   "and the key is not among the saves sent to RomM");
         }
+        // A light-gun game's settings (#575), and then any other game's.
+        const std::string config = home(ps3) + "/rpcs3/config.yml";
+        const bool gunGame = prepare(ps3, d, rom, root + "/saves/one", "Player", "Trial", 1,
+                                     quality::Level{}, true, &missing, &why) &&
+                             text(config).find("\nInput/Output:\n  Move: Gun\n  Camera: Fake\n"
+                                               "  Camera type: PS Eye\n  Show move cursor: false\n") !=
+                                 std::string::npos;
+        check(gunGame && prepare(ps3, d, rom, root + "/saves/one", "Player", "Trial", 1,
+                                 quality::Level{}, false, &missing, &why) &&
+                  text(config).find("Input/Output:") == std::string::npos &&
+                  text(config).find("VSync Mode: Full") != std::string::npos,
+              "a light-gun game's settings make its Move the guns, a fake PS Eye its camera and "
+              "no cursor, and the next game's say nothing of them");
     }
 
     std::printf("a trial installed before keys were kept\n");

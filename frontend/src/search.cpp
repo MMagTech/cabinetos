@@ -26,6 +26,12 @@ void App::showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& er
         if (a.query == searchTyped) searchScreen.setFailed(err);
         return;
     }
+    searchShown = a;
+    showSearchResults(false);
+}
+
+void App::showSearchResults(bool again) {
+    const SearchAnswer& a = searchShown;
     std::vector<int> idx;
     idx.reserve(a.found.size());
     for (const auto& g : a.found) {
@@ -35,8 +41,15 @@ void App::showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& er
         if (!catalog::playable(g)) continue;
         idx.push_back(appendGame(lib, g));
     }
-    std::fprintf(stderr, "[search] %s: %zu of %d\n", a.query.c_str(), idx.size(), a.total);
-    searchScreen.setResults(a.query, std::move(idx), a.total);
+    const int total = a.fromDrive ? static_cast<int>(idx.size()) : a.total;
+    if (a.fromDrive)
+        std::fprintf(stderr, "[search] %s: %d on the drive (offline)%s\n", a.query.c_str(), total,
+                     again ? ", again" : "");
+    else
+        std::fprintf(stderr, "[search] %s: %zu of %d%s\n", a.query.c_str(), idx.size(), total,
+                     again ? ", again" : "");
+    if (again) searchScreen.replaceResults(std::move(idx), total);
+    else searchScreen.setResults(a.query, std::move(idx), total);
 }
 
 // Asks the drive at once when offline, and the server otherwise: on a worker
@@ -55,10 +68,11 @@ void App::runSearch(const std::string& q) {
             return x;
         };
         const std::string want = lower(q);
-        std::vector<int> idx;
         // THE DRIVE'S GAMES ARE READ ONCE, NOT PER SEARCH: a file per game,
         // which on a drive of a thousand would be a stutter per keystroke.
-        // Read again at most every half minute (a drive plugged in).
+        // Read again at most every half minute (a drive plugged in). Every
+        // one with a record: which of them play is asked as they are shown
+        // (showSearchResults), and again as that changes.
         static std::vector<romm::Game> onDrive;
         static Uint64 readAt = 0;
         if (onDrive.empty() || SDL_GetTicks() - readAt > 30000) {
@@ -67,21 +81,19 @@ void App::runSearch(const std::string& q) {
             for (const cache::OnDrive& d : cache::onDrive()) {
                 romm::Game g;
                 if (d.record.empty() || !romm::gameFromJson(d.record, &g)) continue;
-                if (catalog::playable(g)) onDrive.push_back(std::move(g));
+                onDrive.push_back(std::move(g));
             }
         }
-        for (const romm::Game& g : onDrive) {
-            const std::string name = lower(g.name.empty() ? g.fsName : g.name);
-            if (name.find(want) == std::string::npos) continue;
-            idx.push_back(appendGame(lib, g));
-        }
-        std::sort(idx.begin(), idx.end(), [&](int a, int b) {
-            return lower(cards[static_cast<size_t>(a)].title) <
-                   lower(cards[static_cast<size_t>(b)].title);
-        });
-        const int n = static_cast<int>(idx.size());
-        std::fprintf(stderr, "[search] %s: %d on the drive (offline)\n", q.c_str(), n);
-        searchScreen.setResults(q, std::move(idx), n);
+        SearchAnswer a;
+        a.query = q;
+        a.fromDrive = true;
+        auto title = [&](const romm::Game& g) { return lower(g.name.empty() ? g.fsName : g.name); };
+        for (const romm::Game& g : onDrive)
+            if (title(g).find(want) != std::string::npos) a.found.push_back(g);
+        std::sort(a.found.begin(), a.found.end(),
+                  [&](const romm::Game& x, const romm::Game& y) { return title(x) < title(y); });
+        searchShown = std::move(a);
+        showSearchResults(false);
         return;
     }
     SearchAnswer a;

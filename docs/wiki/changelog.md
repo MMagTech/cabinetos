@@ -4,6 +4,107 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** Sinden light guns. Plug in one or two and the light-gun arcade
+  games FinalBurn Neo, MAME 2003-Plus and MAME 0.289 play start, Model 2's
+  Virtua Cop, Virtua Cop 2 and The House of the Dead, Model 3's The Lost
+  World, Chihiro's The House of the Dead III, Virtua Cop 3 and Ghost Squad,
+  and Lindbergh's and Windows Arcade's gun games, each gun its player's, the
+  first gun plugged in player 1, with a white border around the screen for
+  the gun to aim by and the picture flat, even in CRT geom or CRT lottes, so
+  shots land where you aim. Without a gun they stay greyed, *Needs a light
+  gun*, as they do while a device streams with Remote Play. Sinden's software is already on the console, running only in
+  light-gun games, on the calibration screen and for a few seconds as a
+  gun is plugged in or a setting changes, and each gun sets its own
+  camera for your room and TV, and again by itself as the light changes. The
+  trigger shoots, the pump is the second button, the front right the third
+  and the rear left Start, which held a second on player 1's gun opens the
+  game's own settings as Start held on a controller does; a tap of the rear
+  right puts in a coin, and holding it a second opens the pause menu, in any
+  game. Hold the D-pad left three seconds to calibrate a gun: in a light-gun
+  game the game pauses and the gun re-aims; in the menus and in any other
+  game the hold does nothing. In the
+  menus the D-pad moves, the trigger selects
+  and the pump goes back. While a gun is in, Settings, Controllers has a
+  **Light guns** row: each gun with its player, where **Make player N**
+  swaps the two, **Calibrate** and **Recoil**, off to start. The top bar
+  shows G1 and G2 for the guns plugged in, beside the controllers' P1 and
+  P2. See [Sinden light guns](light-guns.md).
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** NES, Genesis, Sega CD and Master System gun games take one or two
+  Sinden light guns: the Zapper's games, such as Duck Hunt, the Menacer's and
+  the Justifier's, such as T2: The Arcade Game and Lethal Enforcers, when a
+  gun's trigger starts the game, and the Light Phaser's, such as Operation
+  Wolf. On a Zapper or a Light Phaser the pump is player 1's **B**
+  and the front right its **A**. A home game is known by what its file holds,
+  so a renamed file still counts. With controllers only they play as before.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** PlayStation and SNES gun games take one or two Sinden light
+  guns, each the gun the game was made for: Namco's GunCon or Konami's gun on
+  the PlayStation (Time Crisis, Point Blank, Area 51), the Super Scope, two
+  Justifiers or the M.A.C.S. rifle on the SNES (Super Scope 6, Yoshi's
+  Safari, Lethal Enforcers). Reload by shooting off the screen. With
+  controllers only they play as before.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** PlayStation 2 GunCon 2 games, such as Time Crisis II, play with
+  one or two Sinden light guns, each aiming on its own. When a game asks you
+  to calibrate, aim at the cross in the middle, tap the rear right button,
+  then press the pump. They always play without the widescreen patch, so
+  shots land right to the edges of the screen. With pads only they play
+  as before.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** PlayStation 3 gun games made for the PlayStation Move, such as
+  Time Crisis: Razing Storm with Time Crisis 4's arcade version and
+  Deadstorm Pirates on its disc, take one or two Sinden light guns, each a
+  Move, when a gun's trigger starts the game. Started with a controller they
+  play as before. Time Crisis 4 on its own disc takes only its GunCon 3, and plays
+  with pads.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in Sega Saturn gun games, such as Virtua Cop 1
+  and 2 and The House of the Dead. The first gun takes player 1's place, a
+  second gun player 2's.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in Naomi and Atomiswave gun games, such as The
+  House of the Dead 2, Confidential Mission and Ranger Mission, and in
+  Dreamcast ones, such as Confidential Mission. The arcade ones play while a
+  gun is plugged in; the coin and Start are on the gun.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** in a home console's gun game, how you start it decides who plays.
+  Press Play with a gun's trigger and the guns are in from the start (on a
+  Master System, gun 2 on its own trigger). Press
+  Play with a controller and the controllers play it, as if no gun were
+  plugged in, with no border; pull a gun's trigger in the game and that gun
+  comes in as its player for the rest of the game. On a Genesis, Sega CD or
+  PlayStation 3, press Play with the gun to play with it. So guns can stay
+  plugged in while someone plays Die Hard Trilogy, Virtua Cop or Body Count
+  on a controller. See [Sinden light guns](light-guns.md#plugging-in).
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **New:** Sinden light guns in 3DO gun games, such as Crime Patrol, Space
+  Pirates and Demolition Man. Start the game with a gun's trigger and the
+  guns are players 1 and 2; start it with a controller and your controllers
+  keep their places, with the guns after them, so a game that also wants a
+  pad finds yours. Use Calibrate in the game's menu once: until then the
+  shots land a little to the left.
+  ([#575](https://github.com/MMagTech/cabinetos/issues/575))
+- **Changed:** a controller that switches off in a game pauses it only if
+  it was used in that game. One lying unused that goes to sleep, or that
+  somebody switches off with its Home button, no longer pauses a game
+  somebody else is playing.
+- **Changed:** in Settings, a row that appears or goes while you look now
+  fades in or out, and the rows below it slide to make room or close up,
+  instead of popping: **Dark hours** when you set **Appearance** to
+  Scheduled, or **Shortcuts use** when you switch **In-game shortcuts**. The
+  panels opened from Settings do the same when a controller, a light gun or a
+  Wi-Fi network comes or goes.
+- **Fixed:** with the CRT aperture look, a game drawn larger than the TV
+  shows it went black: Dreamcast, Naomi and Atomiswave games at Picture
+  **Quality** on a 1080p TV, and vertical Naomi games at **Quality** on a 4K
+  TV. They show now. Over those games the other CRT looks change very
+  slightly too.
+- **Fixed:** a second player's controller now works in 3DO games, such as
+  Samurai Shodown and Way of the Warrior.
+
 ## 2026.11.28 {#v2026-11-28}
 
 - **New:** Windows Arcade, games from arcade boards that run Windows, played

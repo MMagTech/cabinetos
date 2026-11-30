@@ -21,6 +21,7 @@
 
 #include "CabinetPS2Host.h"
 #include "CabinetPS2Bios.h"
+#include "CabinetPS2Gun.h"
 #include "CabinetPS2Pad.h"
 
 #include <atomic>
@@ -273,7 +274,16 @@ std::optional<WindowInfo> Host::AcquireRenderWindow(bool recreate_window)
 	// picture every frame and BeginPresentFrame below reads it back for the
 	// frontend to draw in its own window; "surfaceless" means only that there
 	// is nowhere for PCSX2 to present it to.
+	//
+	// WITH A SIZE, though nothing is shown at it: PCSX2 places its picture in
+	// a window of this size by its own rule (CalculateDrawDstRect, every
+	// frame), and a light gun's aim is a place in that picture
+	// (CabinetPS2Gun.cpp). At 0 by 0 there is no picture, and every shot is
+	// off it. Nothing else reads it here: the readback asks for the GS's own
+	// size, and every message PCSX2 would draw at it is off.
 	wi.type = WindowInfo::Type::Surfaceless;
+	wi.surface_width = 640;
+	wi.surface_height = 480;
 	return wi;
 }
 
@@ -416,6 +426,7 @@ void Host::PumpMessagesOnCPUThread()
 	// frames. The frame limit is enforced here rather than by counting from
 	// outside, because this is the only point at which stopping is safe.
 	CabinetPS2::ApplyPads();
+	CabinetPS2::ApplyGuns();
 	if (s_config.stop_after != 0 && s_frames.load() >= s_config.stop_after)
 		s_stop_requested.store(true);
 
@@ -767,6 +778,10 @@ static bool RunOnCPUThread(const CabinetPS2::Config& config, std::string* error)
 		s_settings.SetBoolValue(section.c_str(), "AnalogLight", true);
 		s_settings.SetBoolValue(section.c_str(), "AnalogAuto", true);
 	}
+
+	// A GUNCON 2 IN EACH USB PORT WITH A GUN (CabinetPS2Gun.cpp), and none in
+	// any other: SetDefaultSettings above left both ports empty.
+	CabinetPS2::PutGunsInPorts(s_settings, config.gun);
 
 	s_settings.SetBoolValue("EmuCore", "EnableFastBoot", config.fast_boot);
 

@@ -13,6 +13,7 @@
 #include <dirent.h>
 
 #include <algorithm>
+#include <cctype>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
@@ -24,6 +25,7 @@
 #include <thread>
 #include <utility>
 
+#include "arcadematch.h"
 #include "capture.h"
 #include "catalog.h"
 #include "core.h"
@@ -35,6 +37,11 @@
 #include "firstrun.h"
 #include "gonegames.h"
 #include "gpu.h"
+#include "gunaim.h"
+#include "guncamera.h"
+#include "lightgun.h"
+#include "lightgun_games.h"
+#include "mamehome.h"
 #include "offline_sync.h"
 #include "overlaywin.h"
 #include "prefs.h"
@@ -162,6 +169,26 @@ std::optional<int> App::startDisplay() {
     // Real Wii Remotes (#200): whether one is paired, before the library is
     // drawn, and the thread that sets each up as it connects.
     wiiremote::start();
+    // Light guns (#575): the thread that finds and reads them, and the rule
+    // that an arcade light-gun game plays while a gun its emulator is handed
+    // is there to play with, and greys otherwise (rule 8): a core given a
+    // gun's device, or an emulator of its own handed the guns, and not while
+    // someone streams (lightgun::playable).
+    lightgun::start();
+    // Each gun's camera kept at the exposure it sees the border at (#575 rule
+    // 12): the thread, which touches no camera until a gun game or the
+    // calibration screen asks.
+    guncamera::start();
+    // Sinden's software for each gun, run only while a light-gun game or the
+    // calibration screen wants a gun's aim, and whenever what it loads into a
+    // gun changes, until it is loaded (gunaim.h): the thread, which first
+    // stops any copy a console before this one left running, then starts each
+    // gun's copy to load its settings.
+    gunaim::start();
+    arcadematch::setGunReady([](const char* core) {
+        return lightgun::readyFor(core) ||
+               (lightgun::playable() && cab::standalone::takesGuns(core));
+    });
     // Each controller's battery, from the kernel, for Home's row (#293).
     battery::start();
 
@@ -646,8 +673,10 @@ std::optional<int> App::connectToServer(char** argv) {
             // cover IS the cover. Keeping the field filled rather than empty
             // means the drawing code never has to ask which library it is in.
             c.coverLarge = c.cover;
-            // On Recent, which shows the shelf and nothing else.
+            // On Recent, which shows the shelf and nothing else; a card
+            // with no game behind it always plays (showPlayable).
             shelf.push_back(static_cast<int>(cards.size()));
+            lib.recentAll.push_back(static_cast<int>(cards.size()));
             cards.push_back(std::move(c));
         }
     }
@@ -697,6 +726,52 @@ std::optional<int> App::startDeveloperLaunch() {
             return 1;
         }
         core.setPlayers(players::count());
+        // THE GUNS AS FROM THE LIBRARY (#575): an arcade light-gun game by its
+        // zip's name, or a home one by the console's own list, on a core the
+        // console puts the gun in for, with that core's gun options and MAME
+        // 0.289's crosshair off; any game on a core that puts its own gun in.
+        // The core by the catalogue's name for the file --core names, as the
+        // library has it (for MAME 2003-Plus not the file's stem), and the
+        // platform by the core, or for Genesis Plus GX by the game file's
+        // ending: a Master System or Game Gear game by its own, any other
+        // taken as a Genesis one. The gun the home list names for it, by what
+        // the file holds. Started as no gun starts it, so a home game's guns
+        // come in on their trigger (lightgun::gunsWaitForTrigger).
+        {
+            std::string file = corePath;
+            file.erase(0, file.find_last_of('/') + 1);
+            std::string name;
+            for (const auto& served : catalog::libretroCores())
+                if (catalog::coreFileName(served.first) == file) name = served.first;
+            std::string zip = romPath;
+            zip.erase(0, zip.find_last_of('/') + 1);
+            std::string ending = zip.substr(std::min(zip.size(), zip.find_last_of('.')));
+            for (char& ch : ending) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            const std::string slug = name == "snes9x"          ? "snes"
+                                     : name == "pcsx_rearmed"  ? "psx"
+                                     : name == "fceumm"        ? "nes"
+                                     : name == "beetle_saturn" ? "saturn"
+                                     : name == "opera"         ? "3do"
+                                     : name == "flycast"       ? "dc"
+                                     : ending == ".sms"        ? "sms"
+                                     : ending == ".gg"         ? "gamegear"
+                                                               : "genesis";
+            const lightgun::HomeGame home = lightgun::homeGame(slug, romPath, 0);
+            lightgun::GunGame game = home.gunGame();
+            if (!home.listed() && arcadematch::byName(zip, false).gun) game.kind = lightgun::Kind::Gun;
+            const lightgun::Takes guns = lightgun::takes(name, slug, /*startedByGun=*/false, game.kind);
+            const bool gunGame = guns.device[0] && game.kind != lightgun::Kind::None;
+            core.setGuns(guns, gunGame, lightgun::plugged(), lightgun::startAndCoinOnPad(name),
+                         /*startedByGun=*/false, /*homeGame=*/home.listed());
+            session.gunDevice = gunGame ? guns.device[0] : 0;
+            session.gunsByCore = guns.corePorts != 0;
+            if (gunGame) {
+                core.addOptionOverrides(lightgun::coreOptions(name, game));
+                if (name == "mame_libretro")
+                    mamehome::crosshairsOff(saveDir, zip.substr(0, zip.find_last_of('.')));
+                std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
+            }
+        }
         if (!core.loadGame(romPath, storage::biosDir(), saveDir)) {
             std::fprintf(stderr, "[frontend] %s\n", core.error().c_str());
             return 1;

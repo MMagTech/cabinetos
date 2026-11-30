@@ -84,6 +84,14 @@ log: The console can read every key device, for the volume keys :: out=$(for e i
 # two for real through /dev/uinput and opens them as RPCS3 does. Never while a
 # PS3 game runs: RPCS3 finds them by name.
 log: RPCS3 can read a PS3 player's motion device :: d=$(mktemp -d); HOME="$d" CABINETOS_DRIVES="$d" cabinetos-frontend --storage-root "$d" --motion-device-test > "$d/out" 2>&1; r=$?; grep -a FAIL "$d/out"; rm -rf "$d"; exit "$r"
+# The virtual light guns (#575, frontend/src/vgun.h) lean on the same seat
+# rules: 72-cabinetos-light-gun.rules marks each a gun, keeps it from
+# libinput and tags it for the seat, so the arcade boards' emulators, which
+# run as the console's user, can open it; without it an arcade light-gun
+# game in one of them plays with no gun at all. The self-test makes both
+# for real and reads back what is written into them. Never while a light-gun
+# game runs in one of those emulators: they find them by their ids.
+log: The arcade boards' emulators and RPCS3 can read the virtual light guns :: d=$(mktemp -d); HOME="$d" CABINETOS_DRIVES="$d" cabinetos-frontend --storage-root "$d" --virtual-gun-test > "$d/out" 2>&1; r=$?; grep -a 'FAIL\|not readable' "$d/out" && r=1; rm -rf "$d"; exit "$r"
 # The stand-in DualSense (#669, frontend/src/vdualsense.cpp) leans on the
 # kernel's PlayStation driver, hid-playstation, taking a /dev/uhid device with
 # the DualSense Edge's id, asking it the three feature reports, applying the
@@ -290,6 +298,12 @@ log: gamescope draws with the GPU's Vulkan driver, not software :: journalctl -b
 # screenshot of a game run as a program (states.cpp). ci/check-gamescope-flags.sh
 # checks the command line; this checks the names.
 log: gamescope still knows every setting and name the console uses :: command -v strings >/dev/null || { echo "no strings (binutils) to read gamescope with"; exit 1; }; s=$(strings -a "$(command -v gamescope)"); c=$(strings -a "$(command -v gamescopectl)"); out=$(for n in drm_sleep_external_screen touch_click_mode composite_force GAMESCOPE_PATCHED_EDID_FILE GAMESCOPE_MODE_SAVE_FILE; do grep -qxF "$n" <<<"$s" || echo "gamescope has no $n"; done; grep -qxF take_screenshot <<<"$c" || echo "gamescopectl has no take_screenshot"; command -v gamescopereaper >/dev/null || echo "no gamescopereaper"); [ -z "$out" ] || { echo "$out"; exit 1; }
+# gamescope's copy of the TV's EDID (GAMESCOPE_PATCHED_EDID_FILE) is also
+# which TV a light gun's camera is kept for while no TV answers (#575,
+# guncamera.cpp, tvNow): its maker, product code and serial number, bytes 8 to
+# 15, must be the TV's own. Passes with no TV answering. Seen to fail on the
+# reference console with a byte changed in a copy, and with no copy.
+log: gamescope's copy of the TV's EDID names the TV as the TV does :: c=""; for d in /sys/class/drm/card*-*; do [ "$(cat "$d/status" 2>/dev/null)" = connected ] && [ -n "$(od -An -N8 "$d/edid" 2>/dev/null)" ] && { c=$d/edid; break; }; done; [ -n "$c" ] || exit 0; g=$HOME/.local/state/cabinetos/gamescope/edid.bin; t=$(od -An -tx1 -j8 -N8 "$c"); k=$(od -An -tx1 -j8 -N8 "$g" 2>/dev/null); [ "$t" = "$k" ] || { echo "the TV says$t, gamescope's copy${k:- nothing}"; exit 1; }
 tv: Picture: after the restart Home comes up on the TV, sharp
 tv: One heavy game: a PS2 or GameCube game plays smoothly for a minute, with sound
 tv: The pause menu over a PS2 game: L3 + R3 opens it, the pad moves in it, and after Resume the game has the pad
@@ -348,6 +362,12 @@ log: The Wii Remote's rule still comes after every rule that opens controller no
 tv: A Bluetooth pad: turn on a paired pad; it connects and moves around Home
 tv: Rumble: a game that rumbles still rumbles on that pad
 tv: A Wii Remote: it connects, and a Wii game takes it
+# A Sinden light gun is the console's alone (#575): its mouse and keyboard
+# carry LIBINPUT_IGNORE_DEVICE by 72-cabinetos-light-gun.rules, found by the
+# USB product string up the device's tree, or gamescope makes its aim a
+# pointer and its D-pad player 1's in every game. Passes with no gun in.
+log: A plugged-in light gun is kept from gamescope :: out=$(for e in /sys/class/input/event*; do d=$(readlink -f "$e"); p=""; while [ "$d" != / ]; do d=$(dirname "$d"); [ -f "$d/idVendor" ] && { p=$(cat "$d/product" 2>/dev/null); break; }; done; [ "$p" = SindenLightgun ] || continue; udevadm info -q property -n "/dev/input/${e##*/}" | grep -qx 'LIBINPUT_IGNORE_DEVICE=1' || echo "${e##*/} is not kept from libinput"; done); [ -z "$out" ] || { echo "$out"; exit 1; }
+tv: A Sinden light gun: plugged in, its D-pad walks Home and its trigger selects; in a game its D-pad moves no player
 # Xbox's wireless dongle, and the GameCube adapter.
 kmod-xone
 kmod-gcadapter_oc
@@ -613,6 +633,27 @@ area: Steam
 log: Steam and its session are in the image :: command -v steam >/dev/null && [ -e /usr/share/gamescope-session-plus/sessions.d/steam ]
 tv: Steam: its tile opens Big Picture, a game starts, and leaving Steam returns to Home
 steam
+
+# --- Sinden light guns (#575) ---------------------------------------------
+# One copy of Sinden's software for each gun (system_files/usr/libexec/
+# cabinetos-sinden), started by the console only while a light-gun game or
+# the calibration screen wants a gun's aim (frontend/src/gunaim.cpp), which
+# logs each change of that, and for at most 30 s whenever what it loads into
+# a gun changes (the gun coming, the Recoil switch): so a copy that started
+# less than 35 s ago may run with no aim wanted. Mono is installed by build_files/install-sinden.sh,
+# not the base; the base gives the launcher udevadm and bwrap, the camera
+# library libjpeg-turbo, and Sinden's software the lsusb, udevadm and v4l2-ctl
+# it runs itself. Both checks pass on a console where no gun game was played
+# this boot. That polkit let the console start each copy is the check under
+# "What the console may do as root".
+area: Sinden light guns
+log: Sinden's software streamed from its gun's camera whenever the console started it this boot :: out=$(journalctl -b -q -t cabinetos-sinden -o cat --no-pager | grep -E 'has not streamed from its camera|; not starting'); [ -z "$out" ] || { echo "$out"; exit 1; }
+log: No copy of Sinden's software runs while no light-gun game or calibration wants one, past the 30 s it may take to load a gun's settings :: l=$(journalctl -b -o cat -t cabinetos-session | grep -E "^\[gunaim\] (a|no) gun's aim is wanted" | tail -n 1); case "$l" in "[gunaim] a gun"*) exit 0 ;; esac; now=$(date +%s); out=""; for u in $(systemctl list-units --plain --no-legend --state=active,activating 'cabinetos-sinden@*' | cut -d' ' -f1); do t=$(systemctl show -P InactiveExitTimestamp --timestamp=unix "$u"); t=${t#@}; [ -n "$t" ] && [ $((now - t)) -le 35 ] || out="$out $u"; done; [ -z "$out" ] || { echo "running past 35 s:$out"; exit 1; }
+usbutils
+v4l-utils
+libjpeg-turbo
+bubblewrap
+systemd-udev
 
 # --- Things CabinetOS removes ----------------------------------------------
 # Listed so that a base bump which renames, splits or drops a removal target

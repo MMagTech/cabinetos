@@ -110,6 +110,19 @@ public:
         if (slot_ >= static_cast<int>(rows_.size())) slot_ = rows_.empty() ? 0 : static_cast<int>(rows_.size()) - 1;
     }
 
+    // PLAY COMES AND GOES WITH WHAT THE GAME NEEDS (#575 rule 8: an arcade
+    // light-gun game's page as its guns are plugged in and out). The rows
+    // are rebuilt, Play and Download or the reason where they were. Focus on
+    // a row or a state is put where a page opened that way has it: on Play,
+    // or on nothing; on the heart or the cup it stays.
+    void setPlayable(bool playable, std::string reason) {
+        game_.playable = playable;
+        game_.reason = std::move(reason);
+        rebuildRows();
+        inStates_ = false;
+        slot_ = 0;
+    }
+
     // THE PAGE SLIDING ASIDE FOR THE MANUAL (#364), in design points, 0 at
     // rest and minus the canvas's width with the manual over it. Everything
     // on the page moves; the game's art behind it stays, as the ground does

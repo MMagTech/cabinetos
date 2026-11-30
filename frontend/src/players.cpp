@@ -51,12 +51,12 @@ int Seats::add(uint32_t id, const std::string& key) {
                 seats_[i].id = id;
                 return static_cast<int>(i);
             }
-    if (seats_.size() < static_cast<size_t>(kMax)) {
+    if (seats_.size() < static_cast<size_t>(max_)) {
         seats_.push_back({id, key});
         return static_cast<int>(seats_.size()) - 1;
     }
-    // Four seats and one held for a pad that has not come back: a fifth pad
-    // takes it rather than being left out of the game.
+    // Every seat taken and one held for a pad that has not come back: a
+    // fifth pad takes it rather than being left out of the game.
     for (size_t i = 0; i < seats_.size(); ++i)
         if (seats_[i].id == 0) {
             seats_[i] = {id, key};
@@ -85,8 +85,19 @@ void Seats::closeUp() {
 }
 
 void Seats::setInGame(bool on) {
+    if (on && !inGame_)
+        for (Seat& s : seats_) s.used = false;
     inGame_ = on;
     if (!on) closeUp();
+}
+
+void Seats::use(uint32_t id) {
+    if (const int s = seatOf(id); s >= 0) seats_[s].used = true;
+}
+
+bool Seats::used(uint32_t id) const {
+    const int s = seatOf(id);
+    return s >= 0 && seats_[s].used;
 }
 
 bool Seats::swap(int a, int b) {
@@ -205,6 +216,14 @@ bool isConsoleStandIn(const std::string& deviceName) {
     return deviceName.rfind("CabinetOS player", 0) == 0;
 }
 
+// A SINDEN LIGHT GUN IS NEVER A PLAYER'S PAD (#575 rule 3): the console reads
+// the guns itself (lightgun.h). Its own joystick mode makes it a joystick to
+// SDL, which 72-cabinetos-light-gun.rules keeps from SDL by udev; told here by
+// the name its devices carry ("Unknown SindenLightgun ..."), whatever its id.
+bool isLightGun(const std::string& deviceName) {
+    return deviceName.find("SindenLightgun") != std::string::npos;
+}
+
 // A PAD THAT CAME THROUGH A STREAM: Sunshine's virtual controller, whose
 // device is named "Sunshine (libvirtualhid) X-Box Series Controller" (read on
 // the A9, 2026-10-07). SDL names it "Xbox Series X Controller", like a real
@@ -272,6 +291,11 @@ void added(SDL_JoystickID id) {
                      static_cast<unsigned>(id), deviceNameAt(path).c_str(), path);
         return;
     }
+    if (const char* path = SDL_GetGamepadPathForID(id); path && isLightGun(deviceNameAt(path))) {
+        std::fprintf(stderr, "[players] pad %u is a light gun, \"%s\" at %s: not seated\n",
+                     static_cast<unsigned>(id), deviceNameAt(path).c_str(), path);
+        return;
+    }
     SDL_Gamepad* gp = SDL_OpenGamepad(id);
     if (!gp) {
         std::fprintf(stderr, "[players] could not open pad %u: %s\n",
@@ -336,6 +360,12 @@ bool swap(int a, int b) {
     changed("swapped", 0);
     return true;
 }
+
+bool countsAsUse(int button) { return button != SDL_GAMEPAD_BUTTON_GUIDE; }
+
+void used(SDL_JoystickID id) { active().use(id); }
+
+bool usedInGame(SDL_JoystickID id) { return active().used(id); }
 
 void setStreaming(bool on) {
     if (gStreaming == on) return;
@@ -532,6 +562,42 @@ int test() {
         check(!s.swap(0, 5), "a number with no pad is refused");
         s.setInGame(true);
         check(!s.swap(0, 1), "a swap during a game is refused");
+    }
+    // A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (2026-11-28),
+    // and holding its Home button to switch it off is not using it.
+    check(!countsAsUse(SDL_GAMEPAD_BUTTON_GUIDE),
+          "the Home button held to switch a controller off is not using it");
+    check(countsAsUse(SDL_GAMEPAD_BUTTON_SOUTH) && countsAsUse(SDL_GAMEPAD_BUTTON_START) &&
+              countsAsUse(SDL_GAMEPAD_BUTTON_BACK),
+          "every other button is");
+    {
+        Seats s;
+        s.add(10, "a");
+        s.add(11, "b");
+        s.use(10);   // pressed in the menus, before the game
+        s.setInGame(true);
+        check(!s.used(10) && !s.used(11), "a game starts with no pad used in it");
+        s.use(11);
+        check(s.used(11) && !s.used(10), "a pad that pressed or moved in the game is used");
+        s.remove(11);
+        check(s.add(21, "b") == 1 && s.used(21),
+              "and it keeps that when it comes back to its seat under a new id");
+        s.add(12, "c");
+        check(!s.used(12), "a pad that came during the game and did nothing is not");
+        s.use(99);
+        check(!s.used(99), "a pad with no seat is never used");
+        s.setInGame(false);
+        s.setInGame(true);
+        check(!s.used(21), "and the next game starts with none used again");
+    }
+    {
+        Seats s;
+        for (uint32_t i = 1; i <= 4; ++i) s.add(i, "k" + std::to_string(i));
+        s.setInGame(true);
+        s.use(2);
+        s.remove(2);
+        check(s.add(5, "k5") == 1 && !s.used(5),
+              "a fifth pad taking a used pad's held seat is not used");
     }
 
     std::printf("\n%s\n", failures ? "FAILED" : "all passed");

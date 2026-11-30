@@ -4,7 +4,8 @@
 // standalone_xenia.cpp, standalone_cemu.cpp, standalone_xemu.cpp,
 // standalone_vita3k.cpp, standalone_sm2emu.cpp, standalone_supermodel.cpp,
 // standalone_chihiro.cpp, standalone_lindbergh.cpp and standalone_windows.cpp
-// include it.
+// include it, and the self-tests that read what those write,
+// standalone_guns_test.cpp and standalone_settings_test.cpp.
 // Moved out of standalone.cpp's anonymous namespace in the restructure (#398).
 
 #pragma once
@@ -13,6 +14,8 @@
 #include <string>
 #include <vector>
 
+#include "arcadematch.h"
+#include "lightgun.h"
 #include "standalone.h"
 
 namespace cab::standalone::detail {
@@ -72,10 +75,28 @@ bool prepareEden(const Emulator& e, const std::string& saveDir, const std::strin
 std::string edenSaveRoot(const Emulator& e, const std::string& saveDir);
 std::string edenProfileFolder(const Emulator& e);
 
-// PlayStation 3 (standalone_rpcs3.cpp).
+// PlayStation 3 (standalone_rpcs3.cpp). With `guns`, its Move reads the
+// virtual guns (vgun.h).
 bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
                   const std::string& player, const std::string& title, int players,
-                  quality::Level level, bool* missing, std::string* err);
+                  quality::Level level, bool guns, bool* missing, std::string* err);
+// Its controls, each of `players` on their virtual controller, the rest none;
+// `title` the game's name, by which a guitar's kind is picked.
+std::string rpcs3Controls(int players, const std::string& title);
+// Its settings' Input/Output lines, with the guns or without.
+std::string rpcs3GunLines(bool guns);
+// Run::start's arguments for RPCS3, as for xeniaArgs: with `guns`, before
+// bwrap's "--", every input device it would take for a gun but the virtual
+// guns made no mouse in its world (rpcs3HiddenMice); then the game.
+void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::string& romPath,
+               bool guns);
+// The udev database entries (`udevData`/c<major>:<minor>) of every input
+// node under `sysInput` (/sys/class/input), event, mouse and joystick nodes
+// alike, that udev marks a mouse, but the virtual guns' event nodes; and in
+// `guns` the event nodes of the virtual guns, gun 1's first, where both are
+// there.
+std::vector<std::string> rpcs3HiddenMice(const std::string& sysInput, const std::string& udevData,
+                                         std::vector<std::string>* guns);
 bool installRpcs3(const Emulator& e, const std::string& entryPath,
                   const std::atomic<bool>& cancel, std::string* romPath, std::string* message);
 
@@ -108,19 +129,27 @@ bool installVita3k(const Emulator& e, const std::string& entryPath,
 void vita3kArgs(std::vector<std::string>& full, const Emulator& e, const std::string& dir,
                 const std::string& romPath);
 
-// Sega Model 2 (standalone_sm2emu.cpp).
+// Sega Model 2 (standalone_sm2emu.cpp). With `guns`, its two guns are the
+// virtual ones (vgun.h).
 std::string sm2emuNvram(const std::string& saveDir);
 bool prepareSm2emu(const Emulator& e, const std::string& saveDir, int players,
-                   quality::Level level, std::string* err);
+                   quality::Level level, bool guns, std::string* err);
+// Its [lightgun] section's lines, with the guns or without.
+std::string sm2emuGunLines(bool guns);
 // Run::start's arguments for sm2-emu, as for xeniaArgs: the environment
 // entries before the program, then its folders, the set and the game's zip.
 void sm2emuArgs(std::vector<std::string>& full, const std::string& dir,
                 const std::string& saveDir, const std::string& romPath);
 
-// Sega Model 3 (standalone_supermodel.cpp).
+// Sega Model 3 (standalone_supermodel.cpp). With `guns`, each player's gun
+// on their virtual controller's right stick (Guns::Stick), and where it draws
+// the game for that (supermodelGunPicture).
 std::string supermodelNvram(const std::string& saveDir);
 bool prepareSupermodel(const Emulator& e, const std::string& romPath, const std::string& saveDir,
-                       int players, quality::Level level, std::string* err);
+                       int players, quality::Level level, bool guns, std::string* err);
+GunPicture supermodelGunPicture(quality::Level level);
+// The same in a window `w` by `h` pixels, in the screen's shape.
+GunPicture supermodelGunPictureIn(int w, int h);
 // Run::start's arguments for Supermodel, as for sm2emuArgs, and before them
 // its working folder, bwrap's --chdir after "bwrap".
 void supermodelArgs(std::vector<std::string>& full, const Emulator& e, const std::string& dir,
@@ -131,7 +160,16 @@ std::string chihiroData(const std::string& saveDir);
 std::string chihiroSaves(const std::string& saveDir);
 std::string chihiroAloneSave(const Emulator& e, const std::string& romPath);
 bool prepareChihiro(const Emulator& e, const std::string& saveDir, int players,
-                    quality::Level level, bool* missing, std::string* err);
+                    quality::Level level, bool guns, bool* missing, std::string* err);
+// Its settings, xemu.toml, whole, as prepareChihiro writes them in `saveDir`
+// before every start, with the guns or without: each table once and each key
+// once in it, which the fork holds to (--program-settings-test).
+std::string chihiroSettings(const Emulator& e, const std::string& saveDir, quality::Level level,
+                            bool guns);
+// A gun's button as its settings number it, and the pointer it names player
+// `n`'s gun by (the virtual gun's ids).
+std::string gunButton(lightgun::Button b);
+std::string chihiroGunIdentity(int n);
 // Run::start's arguments for xemu-chihiro, as for xeniaArgs: the environment
 // entries before the program, then its settings and the game.
 void chihiroArgs(std::vector<std::string>& full, const std::string& saveDir,
@@ -140,7 +178,14 @@ void chihiroArgs(std::vector<std::string>& full, const std::string& saveDir,
 // Sega Lindbergh (standalone_lindbergh.cpp).
 std::string lindberghSaves(const std::string& saveDir);
 bool prepareLindbergh(const Emulator& e, const std::string& saveDir, int players,
-                      quality::Level level, std::string* err);
+                      quality::Level level, bool guns, std::string* err);
+// With the guns, each on its player's stick (Guns::Stick): where the loader
+// draws the game in `entryPath`, and the same for a game of its own size
+// `nw` by `nh` drawn at `lines` on a screen `sw` by `sh`.
+GunPicture lindberghGunPicture(const std::string& entryPath, quality::Level level);
+GunPicture lindberghGunPictureOf(int nw, int nh, int lines, int sw, int sh);
+// Its controls file, whole, with the guns or without.
+std::string lindberghControls(bool guns);
 // Run::start's arguments for Linux Loader, as for xeniaArgs: the sandbox's
 // own /var/tmp before bwrap's "--", the environment entries before the
 // program, then the folder holding the game's program (`romPath`) and its
@@ -150,7 +195,15 @@ void lindberghArgs(std::vector<std::string>& full, const Emulator& e, const std:
 // Windows arcade boards (standalone_windows.cpp).
 std::string windowsSaves(const std::string& saveDir);
 bool prepareWindows(const Emulator& e, const std::string& romPath, const std::string& saveDir,
-                    int players, quality::Level level, std::string* err);
+                    int players, quality::Level level, bool guns, std::string* err);
+// The layer's lines for the light guns (`guns`) or none, under `input:` and
+// under `env:`, for a screen `w` by `h`.
+std::string windowsGunInput(bool guns);
+std::string windowsGunEnv(bool guns, int w, int h);
+// The console's settings layer for `game`, whole, as prepareWindows writes it
+// before every start, at `level` and with the guns or without.
+std::string windowsLayer(const Emulator& e, const arcadematch::WindowsGame& game,
+                         quality::Level level, bool guns);
 // The game's folder mounted under this person's layer, once their save is in
 // place, and let go of once the game has gone.
 bool windowsBeforeStart(const Emulator& e, const std::string& entryPath,

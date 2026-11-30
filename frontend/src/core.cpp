@@ -1,6 +1,7 @@
 #include "core.h"
 #include "core_state.h"
 #include "cpus.h"
+#include "lightgun.h"
 #include "netblock.h"
 #include "ps2.h"
 
@@ -289,6 +290,9 @@ bool Core::load(const std::string& soPath) {
     // restoreBeforeLoad sets a Wii game's after that.
     gPadDevice = RETRO_DEVICE_JOYPAD;
     gRealRemotesFrom = -1;
+    forgetGuns();
+    // And the devices each port offers are the new core's to say.
+    forgetPortOffers();
 
     // The emulator is recognised by its filename, the same way every core is.
     // catalog::coreFileName produces this for the `ps2` platform.
@@ -588,23 +592,97 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     // Flycast create four memory cards for a console with one player, three
     // of which nothing would ever sync and all of which would sit in the
     // system directory.
-    gPortsPlugged = 0;
+    //
+    // A LIGHT GUN IN THE PORT ITS CORE TAKES IT IN, for each gun plugged in,
+    // in a light-gun game whose core the console puts the gun in for (#575,
+    // Core::setGuns), in place of a pad: in FinalBurn Neo, the MAMEs and on
+    // the PlayStation, gun 1 in port 1 and gun 2 in port 2; on the SNES, port
+    // 2 and port 3. A port past the ones the core names takes no word, so a
+    // gun there is in it told nothing: MAME 0.289 names one port and reads
+    // player 2's gun on port 2 all the same (unnamedPort). A pad in a gun's
+    // own player's port keeps its Start, Select and D-pad through the gun's
+    // answer (core_input.cpp). The pad that game reads beside the gun is
+    // plugged in whoever is playing (a Master System's, in port 2), as gun 1
+    // presses it, and a gun whose port it is waits for its own trigger
+    // before it takes it (lightgun::gunsWaitForTrigger).
+    //
+    // AND A PORT LEFT TO A CORE THAT PUTS ITS OWN GUN IN
+    // (lightgun::Takes::corePorts): told the core's own "choose for this
+    // game", whoever is playing, so the gun is there in a gun game and the
+    // pad the core picks in any other. FCEUmm's Duck Hunt has its Zapper in
+    // port 2 only so: a port 2 told nothing for an absent player 2 had none.
+    // A core that chose as the game loaded is told nothing at all, since
+    // any word would replace its choice (Genesis Plus GX's Menacer).
+    //
+    // WHOEVER STARTED THE GAME DECIDES. In a home game a gun's press on Play
+    // did not start, no gun is in as it loads (lightgun::gunsWaitForTrigger),
+    // so every port is told what it is told in any game. On the 3DO
+    // (lightgun::portsFor): started by a gun, gun 1 in port 1, gun 2 in port
+    // 2 and the controllers after them; started any other way, every
+    // controller in its own port and the guns after them.
+    for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
+    gGunsRead = 0;
     if (g.set_controller_port_device) {
         const unsigned ports = std::max(gCorePorts, 1u);
         const unsigned players = std::clamp<unsigned>(static_cast<unsigned>(gPlayers), 1u, ports);
+        auto tell = [&](unsigned p, unsigned device) {
+            g.set_controller_port_device(p, device);
+            if (p < 4) gPortDevice[p] = device;
+        };
         if (gRealRemotesFrom >= 0) {
             // Pads first, in the console's order, then a real Remote in every
             // port left: a Remote that connects mid-game takes the next one.
             const unsigned pads = std::min(players, static_cast<unsigned>(gRealRemotesFrom));
-            for (unsigned p = 0; p < ports; ++p)
-                g.set_controller_port_device(p, p < pads ? gPadDevice : kRealWiiRemote);
-            gPortsPlugged = ports;
+            for (unsigned p = 0; p < ports; ++p) tell(p, p < pads ? gPadDevice : kRealWiiRemote);
             std::fprintf(stderr, "[input] %u pad port(s) holding device %u, %u real Wii Remote port(s)\n",
                          pads, gPadDevice, ports - pads);
         } else {
-            for (unsigned p = 0; p < ports; ++p)
-                g.set_controller_port_device(p, p < players ? gPadDevice : RETRO_DEVICE_NONE);
-            gPortsPlugged = players;
+            const lightgun::Ports at = lightgun::portsFor(gGunOrderByStarter, gGunStartedByGun,
+                                                          static_cast<int>(players), gGunsAtLoad);
+            gPadFirstPort = at.firstPad;
+            gGunFirstPort = at.firstGun;
+            if (gGunOrderByStarter && gGunsAtLoad)
+                std::fprintf(stderr,
+                             "[input] %s: the controllers from port %d, the guns from port %d\n",
+                             gGunStartedByGun ? "started by a light gun"
+                                              : "not started by a light gun",
+                             gPadFirstPort + 1, gGunFirstPort + 1);
+            bool gunTold = false;
+            for (unsigned p = 0; p < ports; ++p) {
+                if (p < 4 && (gGunCorePorts >> p) & 1u) {
+                    if (gGunAutoDevice) tell(p, gGunAutoDevice);
+                    std::fprintf(stderr, "[input] port %u is the core's to fill, a light gun "
+                                         "in a game that takes one\n", p + 1);
+                    continue;
+                }
+                const unsigned gun = gunDeviceAtLoad(p);
+                const int player = static_cast<int>(p) - gPadFirstPort;
+                const bool own = player >= 0 && player < static_cast<int>(players);
+                const bool padBeside = consoleGuns() && static_cast<int>(p) == padBesidePort();
+                tell(p, gun                  ? gun
+                        : own || padBeside ? gPadDevice
+                                           : RETRO_DEVICE_NONE);
+                if (!gun && padBeside && !own)
+                    std::fprintf(stderr, "[input] port %u holds the pad beside the light gun\n",
+                                 p + 1);
+                if (gun)
+                    std::fprintf(stderr, "[input] port %u holds a light gun, device %u\n", p + 1,
+                                 gun);
+                gunTold |= gun != 0;
+            }
+            // A gun's port past the ones the core names is told nothing, and
+            // the gun is in it all the same (unnamedPort, core_input.cpp).
+            for (unsigned p = ports; p < 4; ++p)
+                if (const unsigned gun = gunDeviceAtLoad(p)) {
+                    gPortDevice[p] = gun;
+                    std::fprintf(stderr,
+                                 "[input] port %u holds a light gun, device %u, told nothing: "
+                                 "the core names %u port(s)\n",
+                                 p + 1, gun, gCorePorts);
+                    gunTold = true;
+                }
+            if (gunsAtLoad() && !gunTold)
+                std::fprintf(stderr, "[input] the core offers no light gun on the guns' ports\n");
             if (gPadDevice != RETRO_DEVICE_JOYPAD)
                 std::fprintf(stderr, "[input] each player's port holds device %u\n", gPadDevice);
         }
@@ -716,6 +794,8 @@ void Core::unloadGame() {
     gameLoaded_ = false;
     gPadDevice = RETRO_DEVICE_JOYPAD;   // the next game says its own
     gRealRemotesFrom = -1;
+    forgetGuns();
+    for (GunState& gun : gGuns) gun = {};
     gHWFrame = false;
     destroyHWTarget();
     closeDesktopContext();

@@ -58,6 +58,8 @@ and **A** steps through it.
 | **L3 + R3** (both sticks pressed) | The [pause menu](pause-menu.md), in every game |
 | Power button | The Power menu, with **Resume** first |
 | Hold **HOME** (Wii Remote) | The pause menu, in every game |
+| Hold the **rear right** button (Sinden light gun) | The pause menu, in every game. A tap is a coin in an arcade light-gun game, the GunCon 2's calibration shot in a PlayStation 2 one and Select in any other home one |
+| Hold the **D-pad left** three seconds (Sinden light gun) | In a light-gun game, the game pauses for [calibration](light-guns.md#calibrating); in the menus and in any other game nothing |
 | Hold **Select** (Remote Play device) | The pause menu |
 | Tap **Home** ([8BitDo Arcade Stick](controllers.md#fight-sticks)) | The pause menu, in every game |
 
@@ -140,3 +142,7 @@ field.
 | In a game: Z, X, Return, Right Shift | The bottom and right face buttons, Start and Select (built-in emulators except PS2) |
 
 A mouse works too: point and click.
+
+## A Sinden light gun
+
+Every button, in the menus and in a game: [Sinden light guns](light-guns.md#the-buttons).

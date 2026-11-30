@@ -20,14 +20,21 @@
 #include "discs.h"
 #include "fightstick.h"
 #include "guitar.h"
+#include "gunaim.h"
+#include "guncamera.h"
+#include "lightgun.h"
+#include "mamehome.h"
+#include "ps2.h"
 #include "files.h"
 #include "firstrun.h"
 #include "gonegames.h"
 #include "idle.h"
 #include "launch.h"
 #include "linkup_pad.h"
+#include "looks.h"
 #include "netblock.h"
 #include "samenames.h"
+#include "screenfx.h"
 #include "screenview.h"
 #include "savepicture.h"
 #include "savepush.h"
@@ -38,6 +45,7 @@
 #include "tokenrevoke.h"
 #include "update.h"
 #include "vdualsense.h"
+#include "vgun.h"
 #include "xboxhdd.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -327,6 +335,32 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return fightstick::test();
         } else if (SDL_strcmp(argv[i], "--guitar-test") == 0) {
             return guitar::test();
+        } else if (SDL_strcmp(argv[i], "--light-gun-test") == 0) {
+            // The guns' rules, which home games take one, when each gun's
+            // copy of Sinden's software runs, and what a core is answered for
+            // them.
+            const int guns = lightgun::test();
+            const int aim = gunaim::test();
+            const int answers = cab::Core::gunAnswersTest();
+            return guns || aim || answers;
+        } else if (SDL_strcmp(argv[i], "--virtual-gun-test") == 0) {
+            return cab::vgun::test();
+        } else if (SDL_strcmp(argv[i], "--program-gun-test") == 0) {
+            return cab::standalone::gunTest();
+        } else if (SDL_strcmp(argv[i], "--program-settings-test") == 0) {
+            return cab::standalone::settingsTest();
+        } else if (SDL_strcmp(argv[i], "--gun-camera-test") == 0) {
+            return guncamera::test();
+        } else if (SDL_strcmp(argv[i], "--light-guns-for-capture") == 0 && i + 1 < argc) {
+            // As if these guns were plugged in (1 gun 1, 2 gun 2, 3 both),
+            // for a capture of Settings' Light guns row, its panel's and
+            // the top bar's guns on a machine with none.
+            // lightgun.h, pretendForCapture.
+            lightgun::pretendForCapture(static_cast<unsigned>(SDL_atoi(argv[++i])));
+        } else if (SDL_strcmp(argv[i], "--mame-home-test") == 0) {
+            return mamehome::test();
+        } else if (SDL_strcmp(argv[i], "--ps2-widescreen-test") == 0) {
+            return ps2::widescreenTest();
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {
@@ -335,6 +369,10 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return arcadematch::changes(argv[i + 1], argv[i + 2]);
         } else if (SDL_strcmp(argv[i], "--screen-view-test") == 0) {
             return screenview::test();
+        } else if (SDL_strcmp(argv[i], "--screen-look-test") == 0) {
+            return screenfx::looksTest();
+        } else if (SDL_strcmp(argv[i], "--look-input-test") == 0) {
+            return screenfx::test();
         } else if (SDL_strcmp(argv[i], "--controls-test") == 0) {
             return controls::test();
         } else if (SDL_strcmp(argv[i], "--netblock-test") == 0) {
@@ -392,6 +430,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return arcadeTileTest();
         } else if (SDL_strcmp(argv[i], "--library-refresh-test") == 0) {
             return libraryrefresh::test();
+        } else if (SDL_strcmp(argv[i], "--rows-glide-test") == 0) {
+            return screens::rowsGlideTest();
         } else if (SDL_strcmp(argv[i], "--same-names") == 0) {
             sameNamesMode = true;
         } else if (SDL_strcmp(argv[i], "--romm-probe") == 0) {

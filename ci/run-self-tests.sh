@@ -20,11 +20,12 @@
 #                     real one.
 #   --evict-test, --state-test, --speed-test, --sync-test, --overlay-test
 #                     need a screen, a core and a game, or a server.
-#   --motion-device-test
-#                     makes real devices through /dev/uinput and opens them
-#                     as RPCS3 does, which needs the image's udev rule; the
-#                     container has neither. It runs on a console
-#                     (ci/base-watch.txt, Kernel and startup).
+#   --motion-device-test, --virtual-gun-test
+#                     make real devices through /dev/uinput and open them
+#                     as RPCS3 and the arcade boards' emulators do, which
+#                     needs the image's udev rules; the container has
+#                     neither. They run on a console (ci/base-watch.txt,
+#                     Kernel and startup).
 #
 # RUN HERE BUT PASSING FOR WANT OF A DEVICE: --dualsense-test makes its
 # stand-ins through /dev/uhid, which the container has no more than it has
@@ -58,12 +59,21 @@ TESTS=(
     --tilt-test
     --fightstick-test
     --guitar-test
+    --light-gun-test
+    --program-gun-test
+    --program-settings-test
+    --gun-camera-test
+    --mame-home-test
+    --ps2-widescreen-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test
     --arcade-tile-test
     --library-refresh-test
+    --rows-glide-test
     --screen-view-test
+    --screen-look-test
+    --look-input-test
     --controls-test
     --netblock-test
     --idle-test

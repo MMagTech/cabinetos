@@ -14,6 +14,7 @@
 #include "catalog.h"
 #include "favorites.h"
 #include "library.h"
+#include "lightgun.h"
 #include "manual.h"
 #include "savepush.h"
 #include "saves.h"
@@ -320,8 +321,17 @@ void App::forgetManual() {
     ::unlink(kManualTemp.c_str());
 }
 
+// Where Play would be on a game's page, what it says instead when the game
+// does not play here.
+static std::string whyNotPlayable(const catalog::Coverage& cov) {
+    return cov.reason ? cov.reason : "Not playable on this console";
+}
+
 void App::openDetail(int cardIndex) {
     if (cardIndex < 0 || cardIndex >= static_cast<int>(cards.size())) return;
+    // Before the game is asked whether it plays, so a gun that comes or goes
+    // after is followed (followGunsOnDetail).
+    detailGunsSeen = lightgun::playable();
     screens::GameDetail d;
     d.cardIndex = cardIndex;
     d.romId = cards[cardIndex].id;
@@ -340,7 +350,7 @@ void App::openDetail(int cardIndex) {
         const catalog::Coverage cov = catalog::coverageFor(g);
         raReadable = !cov.core || ra::coreReadable(cov.core, cov.arcade);
         d.playable = cov.support == catalog::Support::Playable;
-        d.reason = cov.reason ? cov.reason : "Not playable on this console";
+        d.reason = whyNotPlayable(cov);
         detailManualPath = pdfManual(g.manualPath) ? g.manualPath : std::string();
         detailManualTitle = g.name.empty() ? g.fsName : g.name;
         break;
@@ -396,6 +406,36 @@ void App::openDetail(int cardIndex) {
     }
 }
 
+// AN ARCADE LIGHT-GUN GAME'S PAGE FOLLOWS THE GUNS (#575 rule 8): Play while
+// a gun its emulator is handed is there to play with (lightgun::playable:
+// plugged in, and nobody streaming), "Needs a light gun" otherwise, the page
+// asking again (catalog::coverageFor) each time that changes while it is
+// open. Asked only as it opened, it kept Play after its only gun
+// was unplugged, and Play then refused with a sound and no word; a gun
+// plugged in left "Needs a light gun" until the page was opened again. Not
+// while this game is downloading or starting: its progress, and the Stop on
+// it, are on the rows; asked again once that is over.
+void App::followGunsOnDetail() {
+    const int romId = detailScreen.game().romId;
+    if ((launchJob.busy() || launchJob.waiting()) && launchJob.romId == romId) return;
+    detailGunsSeen = lightgun::playable();
+    for (const auto& g : games) {
+        if (g.id != romId) continue;
+        const catalog::Coverage cov = catalog::coverageFor(g);
+        const bool playable = cov.support == catalog::Support::Playable;
+        const std::string reason = whyNotPlayable(cov);
+        const screens::GameDetail& shown = detailScreen.game();
+        if (playable == shown.playable && (playable || reason == shown.reason)) return;
+        std::fprintf(stderr, "[detail] %s: %s, the light guns having changed\n",
+                     shown.title.c_str(), playable ? "Play" : reason.c_str());
+        detailScreen.setPlayable(playable, reason);
+        // Its states and its save, asked for only where there is an
+        // emulator to have written them (loadDetailStates).
+        if (playable) loadDetailStates(romId);
+        return;
+    }
+}
+
 void App::openDetailSoon(int cardIndex) {
     if (shotMode) openDetail(cardIndex);
     else pendingDetail = cardIndex;
@@ -446,6 +486,7 @@ void App::showDetailProgress() {
 
 void App::tickDetail(float dt) {
     detailScreen.tick(dt);
+    if (here() == Screen::Detail && lightgun::playable() != detailGunsSeen) followGunsOnDetail();
     // THE MANUAL (#364): gone with its page, or when a game starts;
     // otherwise it slides, and its file arrives.
     if (manualView.isOpen() &&

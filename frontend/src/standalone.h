@@ -60,8 +60,17 @@
 #include <vector>
 
 #include "quality.h"
+#include "vgun.h"
 
 namespace cab::standalone {
+
+// HOW AN EMULATOR OF ITS OWN IS HANDED THE LIGHT GUNS in a light-gun game
+// (#575), when it is: one virtual gun per player that it finds and reads
+// itself, laying the aim onto its picture (vgun.h); or each gun's aim on its
+// player's virtual controller's right stick, laid onto the program's picture
+// by the console, with its buttons pressed on that controller (a program that
+// reads no gun of its own, only a stick).
+enum class Guns : uint8_t { None, Virtual, Stick };
 
 struct Emulator {
     // The name the catalog uses for it, the way a libretro row names its core.
@@ -201,7 +210,69 @@ struct Emulator {
     // be started (a `.windowsloader` file that names the wrong program opens
     // and closes), after it the game crashed (windowsarcadeloader, #762).
     bool neverQuits;
+    // HOW ITS LIGHT-GUN GAMES ARE HANDED THE GUNS (Guns, above): sm2-emu,
+    // xemu-chihiro and windowsarcadeloader read the virtual guns; Supermodel
+    // and Linux Loader take each gun on a stick. None for
+    // every other, whose games no list marks a light-gun game, or which no
+    // gun reaches yet. Its light-gun games play only while a gun is plugged
+    // in (arcadematch.h).
+    Guns guns;
+    // IT DRAWS THE GUN'S BORDER ITSELF, the game's picture fitted inside it
+    // and each gun's aim laid onto that (#575 rule 9): windowsarcadeloader,
+    // which its gun games are made and tested with. For every other the
+    // console draws it on its own window over the game (App::followGunsInGame
+    // raises it, App::drawOverGame draws it).
+    bool ownGunBorder;
 };
+
+// Whether a light-gun game of the catalog core `core` is handed the guns by
+// one of these (Emulator::guns).
+bool takesGuns(const std::string& core);
+
+// The codes its virtual guns send their buttons on (vgun.h): RPCS3's Move's
+// for RPCS3, Batocera's layout for every other.
+vgun::Layout gunLayout(const Emulator& e);
+
+// WHERE A PROGRAM THAT TAKES EACH GUN ON A STICK (Guns::Stick) DRAWS THE
+// GAME, as a share of the screen, worked out as the program works it out from
+// the settings prepare wrote; and whether it reloads a gun aimed off that
+// picture, which the console then does by holding the gun's second button,
+// as the program does for its own mouse (App::gunsOnPads).
+struct GunPicture {
+    float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f;
+    bool reloadsOff = false;
+};
+GunPicture gunPicture(const Emulator& e, const std::string& entryPath, quality::Level level);
+// A share `u` of the picture's width (or height) as a stick's value: 0 full
+// left (up), 1 full right (down), past either end held there.
+int16_t stickOf(float u);
+// Off the picture, as Linux Loader takes its mouse: within 1% of an edge or
+// past it (sdlInput.c, SDL_EVENT_MOUSE_MOTION).
+bool offPicture(float u, float v);
+
+// HOW MANY VIRTUAL CONTROLLERS (vpad.h) A GAME IS GIVEN, `seated` the players
+// seated now (players::count): one each, and at least one, or the game would
+// start with nothing to move it; with no pad on, that one is player 1's, which
+// gun 1 presses in a light-gun game (gunPadPresses). In a light-gun game
+// (`guns`) of a program that takes each gun on a stick, one for each gun's
+// player too (App::startStandalone).
+int controllersFor(const Emulator& e, bool guns, int seated);
+// WHICH OF GUN 1'S BUTTONS PRESS PLAYER 1'S VIRTUAL CONTROLLER in a light-gun
+// game of a program handed the virtual guns (App::gunsOnPads), as the
+// RetroPad's buttons, one bit per id: Start, the coin as Select and the D-pad
+// (lightgun::padPresses, #575 rule 4). And in RPCS3 with no pad on (`padOn`:
+// a pad is seated as a player), the front right as Cross too, so a player
+// with only guns can answer the PS3's own boxes, which read a pad and never a
+// Move (docs/decisions/2026-11-29-ps3-gun-answers-the-ps3s-boxes.md).
+uint32_t gunPadPresses(const Emulator& e, uint16_t buttons, bool padOn);
+
+// --program-gun-test: what each program's settings say of the guns, and the
+// sticks' arithmetic, with no gun and no program (standalone_guns_test.cpp).
+int gunTest();
+// --program-settings-test: each settings file written for a program holds
+// each table once and each key once in it, in every case it is written in
+// (standalone_settings_test.cpp).
+int settingsTest();
 
 // The emulator for a catalog core name, or nullptr for an ordinary core.
 const Emulator* find(const std::string& core);
@@ -260,9 +331,12 @@ bool installGame(const Emulator& e, const std::string& entryPath,
 //
 // `level` is the picture quality this game runs at (quality.h), written into
 // the emulator's settings with everything else.
+//
+// `guns`: a light-gun game the emulator is handed the guns in (takesGuns);
+// its settings then take them, and in every other game no gun of theirs.
 bool prepare(const Emulator& e, const std::string& entryPath, const std::string& romPath,
              const std::string& saveDir, const std::string& player, const std::string& title,
-             int players, quality::Level level, bool* missingKeys, std::string* err);
+             int players, quality::Level level, bool guns, bool* missingKeys, std::string* err);
 
 // Where, inside `saveDir`, the game's own save folders are: the root of what
 // travels to RomM as a zip, whose top-level folders are one per game. For
@@ -403,8 +477,10 @@ public:
     // Starts `romPath` in `e`, able to write `saveDir`. `entryPath` is the
     // game's own file or folder. False with a reason when it could not start.
     // `level` as for prepare: Xenia takes its settings on the command line.
+    // `guns`: a light-gun game it is handed the guns in, as for prepare; RPCS3
+    // then sees no mouse but the virtual guns (rpcs3Args).
     bool start(const Emulator& e, const std::string& romPath, const std::string& entryPath,
-               const std::string& saveDir, quality::Level level, std::string* err);
+               const std::string& saveDir, quality::Level level, bool guns, std::string* err);
     // Once a frame. True while the game is still going; false once it has
     // ended, after which `ended()` says how.
     bool poll();

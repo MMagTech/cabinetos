@@ -12,6 +12,7 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -50,6 +51,8 @@ struct Entry {
     std::vector<WindowsOption> options;
     // Whether its profile gives a pad a layout of its own (pad).
     bool ownPadLayout = false;
+    // A Lindbergh game version's own picture size (s<width>x<height>).
+    int width = 0, height = 0;
 };
 
 struct Catalogue {
@@ -149,6 +152,10 @@ Catalogue parse(const std::string& text) {
                     e.ownPadLayout = true;
                 else if (w.size() > 1 && w[0] == 'b')
                     e.buttons = std::atoi(w.c_str() + 1);
+                else if (w.size() > 3 && w[0] == 's' && w.find('x') != std::string::npos) {
+                    e.width = std::atoi(w.c_str() + 1);
+                    e.height = std::atoi(w.c_str() + w.find('x') + 1);
+                }
                 continue;
             }
             if (w[0] == '%') {
@@ -326,21 +333,42 @@ bool marked(const std::vector<Candidate>& c, char flag) {
 }
 bool noController(const std::vector<Candidate>& c) { return marked(c, 'x'); }
 bool needsGun(const std::vector<Candidate>& c) { return marked(c, 'g'); }
-Answer gunAnswer(const Candidate& c) { return {Verdict::NeedsGun, c.core, "Needs a light gun"}; }
+Answer gunAnswer(const char* core) { return {Verdict::NeedsGun, core, "Needs a light gun", true}; }
+
+std::atomic<GunReady> gGunReady{nullptr};
+
+bool gunReady(const char* core) {
+    const GunReady ready = gGunReady.load();
+    return ready && core && ready(core);
+}
+
+// A LIGHT-GUN GAME PLAYS ONLY WHERE A GUN CAN PLAY IT NOW: the emulators
+// without a gun to hand are left out of `c`. False when that leaves none,
+// which is "Needs a light gun", named for the first emulator that had the
+// game; `c` is empty then, so its caller takes that name first.
+bool keepGunReady(std::vector<Candidate>& c) {
+    c.erase(std::remove_if(c.begin(), c.end(), [](const Candidate& k) { return !gunReady(k.core); }),
+            c.end());
+    return !c.empty();
+}
 
 Answer byNameIn(const Catalogue* cats, const std::string& fileName, bool dreamcast) {
-    const std::vector<Candidate> c = candidates(cats, fileName, dreamcast);
+    std::vector<Candidate> c = candidates(cats, fileName, dreamcast);
     if (c.empty() || noController(c)) return notSupported();
-    if (needsGun(c)) return gunAnswer(c.front());
-    return {Verdict::Plays, c.front().core, {}};
+    const bool gun = needsGun(c);
+    const char* firstCore = c.front().core;
+    if (gun && !keepGunReady(c)) return gunAnswer(firstCore);
+    return {Verdict::Plays, c.front().core, {}, gun};
 }
 
 Answer byFilesIn(const Catalogue* cats, const std::string& fileName,
                  const std::vector<Member>& members, const std::vector<Disc>& discs,
                  bool dreamcast) {
-    const std::vector<Candidate> c = candidates(cats, fileName, dreamcast);
+    std::vector<Candidate> c = candidates(cats, fileName, dreamcast);
     if (c.empty() || noController(c)) return notSupported();
-    if (needsGun(c)) return gunAnswer(c.front());
+    const bool gun = needsGun(c);
+    const char* firstCore = c.front().core;
+    if (gun && !keepGunReady(c)) return gunAnswer(firstCore);
     std::set<std::pair<uint32_t, int64_t>> have;
     std::set<uint32_t> crcs;
     for (const Member& m : members) {
@@ -381,20 +409,22 @@ Answer byFilesIn(const Catalogue* cats, const std::string& fileName,
             fail({Verdict::DiscDiffers, k.core, "Its disc image doesn't match its set"});
             continue;
         }
-        return {Verdict::Plays, k.core, {}};
+        return {Verdict::Plays, k.core, {}, gun};
     }
+    first.gun = gun;
     return first;
 }
 
 // A game by its key in one emulator's catalogue, the whole answer its line
 // gives: one not there, not marked working or made for anything but a
-// controller is not supported, a gun game needs a light gun.
+// controller is not supported, a gun game needs a light gun that plays in it.
 Answer byKey(const Catalogue* cats, const char* core, const std::string& key) {
     const Catalogue& c = cats[indexOf(core)];
     const auto it = c.sets.find(key);
     if (it == c.sets.end() || !it->second.works || it->second.flag == 'x') return notSupported();
-    if (it->second.flag == 'g') return {Verdict::NeedsGun, core, "Needs a light gun"};
-    return {Verdict::Plays, core, {}};
+    const bool gun = it->second.flag == 'g';
+    if (gun && !gunReady(core)) return {Verdict::NeedsGun, core, "Needs a light gun", true};
+    return {Verdict::Plays, core, {}, gun};
 }
 
 // A Lindbergh game by a key of Linux Loader's catalogue: a program's name in
@@ -493,15 +523,17 @@ std::vector<std::string> loaderFilesIn(const std::string& dir) {
 }
 
 Answer byImageIn(const Catalogue* cats, const std::string& fileName, const std::string& id) {
-    const std::vector<Candidate> c = candidates(cats, fileName, false);
+    std::vector<Candidate> c = candidates(cats, fileName, false);
     if (c.empty() || noController(c)) return notSupported();
-    if (needsGun(c)) return gunAnswer(c.front());
+    const bool gun = needsGun(c);
+    const char* firstCore = c.front().core;
+    if (gun && !keepGunReady(c)) return gunAnswer(firstCore);
     std::string base = fileName;
     if (const size_t slash = base.find_last_of('/'); slash != std::string::npos)
         base.erase(0, slash + 1);
     for (const Candidate& k : c)
-        if (!id.empty() && k.entry->id == id) return {Verdict::Plays, k.core, {}};
-    return {Verdict::FilesDiffer, c.front().core, base + " doesn't match its set"};
+        if (!id.empty() && k.entry->id == id) return {Verdict::Plays, k.core, {}, gun};
+    return {Verdict::FilesDiffer, c.front().core, base + " doesn't match its set", gun};
 }
 
 uint32_t le32(const unsigned char* p) {
@@ -640,6 +672,8 @@ bool asksDreamcast(const std::string& fileName) { return isArchive(fileName); }
 
 void setDirectory(const std::string& dir) { gDir = dir; }
 
+void setGunReady(GunReady ready) { gGunReady = ready; }
+
 Answer byName(const std::string& fileName, bool dreamcast) {
     load();
     return byNameIn(gCat, fileName, dreamcast);
@@ -664,6 +698,16 @@ Answer byProgram(const std::string& programName) {
 Answer byFingerprint(uint32_t crc) {
     load();
     return byLoaderKey(gCat, fingerprintKey(crc));
+}
+
+bool lindberghSize(uint32_t crc, int* width, int* height) {
+    load();
+    const Catalogue& c = gCat[indexOf(kFolders)];
+    const auto it = c.sets.find(fingerprintKey(crc));
+    if (it == c.sets.end() || it->second.width <= 0 || it->second.height <= 0) return false;
+    *width = it->second.width;
+    *height = it->second.height;
+    return true;
 }
 
 std::string lindberghProgram(const std::string& folder) {
@@ -973,8 +1017,8 @@ int test() {
               "hummer_master.elf w -\n"
               "mj4 w x\n"
               "vsg w g\n"
-              "7129c32b w -\n"
-              "e213414d w g\n"
+              "7129c32b w - s640x480\n"
+              "e213414d w g s1280x768\n"
               "057813a7 w x\n"
               "00000abc n -\n"),
         parse("# windowsarcadeloader\n!runner GE-Proton11-14-x86_64\n"
@@ -1020,8 +1064,9 @@ int test() {
     check(name("saturn.zip").verdict == Verdict::NotSupported,
           "an entry with nothing to check never fits");
     check(name("opwolf.zip").verdict == Verdict::NeedsGun &&
-              name("opwolf.zip").why == "Needs a light gun",
-          "a light-gun game needs a light gun");
+              name("opwolf.zip").why == "Needs a light gun" &&
+              core(name("opwolf.zip")) == "fbneo_libretro",
+          "a light-gun game needs a light gun, named for the first emulator that has it");
     check(name("tduno2.zip").verdict == Verdict::NotSupported &&
               name("tduno2.zip").why == "Not supported",
           "a game played on its screen is not supported: no controller plays it");
@@ -1070,8 +1115,11 @@ int test() {
           "opens only the converted image");
     check(name("sf2.bin").verdict == Verdict::NotSupported,
           "a .bin is never another emulator's, though its name is one of their sets");
-    check(name("vcop3.bin").verdict == Verdict::NeedsGun,
-          "a Chihiro light-gun game needs a light gun");
+    check(name("vcop3.bin").verdict == Verdict::NeedsGun &&
+              byImageIn(cats, "vcop3.bin", "SBFZ").verdict == Verdict::NeedsGun &&
+              core(byImageIn(cats, "vcop3.bin", "SBFZ")) == "xemu-chihiro",
+          "a Chihiro light-gun game needs a light gun, by its name and by its image, named for "
+          "xemu-chihiro");
     check(name("mj2.bin").verdict == Verdict::NotSupported &&
               name("questofd.bin").verdict == Verdict::NotSupported,
           "a Chihiro game the fork has no controls for is not supported, nor one it does not know");
@@ -1156,10 +1204,44 @@ int test() {
           "by files, a Model 2 zip with the files both lists give plays in sm2-emu");
     check(core(files("vf3.zip", {{"v", 0x202, 10}})) == "supermodel",
           "by files, a Model 3 zip with the files its list gives plays in Supermodel");
-    check(files("hotd2.zip", {{"r", 0xb23d1a0c, 1}}).verdict == Verdict::NeedsGun,
-          "by files too, a light-gun game needs a light gun");
+    const Answer gunByFiles = files("hotd2.zip", {{"r", 0xb23d1a0c, 1}});
+    check(gunByFiles.verdict == Verdict::NeedsGun && core(gunByFiles) == "flycast",
+          "by files too, a light-gun game needs a light gun, named for its emulator");
     check(files("vliner.zip", {{"v", 0x40, 10}}).verdict == Verdict::NotSupported,
           "and a game no controller plays is not supported, whatever its files");
+
+    // A GUN PLUGGED IN (#575 rule 8): a light-gun game plays on an emulator
+    // the console hands the gun to, and only there; unplugged it greys again.
+    setGunReady([](const char* c) {
+        return std::strcmp(c, "fbneo_libretro") == 0 || std::strcmp(c, "flycast") == 0;
+    });
+    check(name("opwolf.zip").verdict == Verdict::Plays &&
+              core(name("opwolf.zip")) == "fbneo_libretro" && name("opwolf.zip").gun,
+          "with a gun plugged in that FinalBurn Neo is handed, its light-gun game plays there, as "
+          "a gun game");
+    check(name("zombraid.zip").verdict == Verdict::Plays &&
+              core(name("zombraid.zip")) == "fbneo_libretro" && name("zombraid.zip").gun,
+          "and a game one list marks a gun game plays as one, though another list does not");
+    check(name("borntofi.zip").verdict == Verdict::NeedsGun && name("borntofi.zip").gun,
+          "a gun game only emulators with no gun to hand have working still needs a light gun");
+    check(name("sf2.zip").verdict == Verdict::Plays && !name("sf2.zip").gun,
+          "a game that is no gun game plays as before, and not as a gun game");
+    const Answer fits = files("opwolf.zip", {{"o", 0xa, 10}});
+    check(fits.verdict == Verdict::Plays && fits.gun,
+          "by files too, a light-gun game plays with a gun plugged in");
+    const Answer differs = files("opwolf.zip", {{"o", 0xb, 10}});
+    check(differs.verdict == Verdict::FilesDiffer && differs.gun,
+          "and one whose files do not fit its set says so");
+    const Answer naomi = files("hotd2.zip", {{"r", 0xb23d1a0c, 1}});
+    check(naomi.verdict == Verdict::Plays && core(naomi) == "flycast" && naomi.gun,
+          "a Naomi gun game plays in Flycast, as a gun game, with a gun plugged in that Flycast "
+          "is handed");
+    check(byLoaderKey(cats, "hod4m.elf").verdict == Verdict::NeedsGun &&
+              byLoaderKey(cats, "hod4m.elf").gun,
+          "and a Lindbergh gun game, while Linux Loader is handed none, still needs one");
+    setGunReady(nullptr);
+    check(name("opwolf.zip").verdict == Verdict::NeedsGun && name("opwolf.zip").gun,
+          "with the gun unplugged, a light-gun game needs a light gun again");
     check(cats[0].bios.count("naomi") && cats[0].bios.count("awbios"),
           "Flycast's BIOS zips are read from its !bios line");
     check(isArcadeSlug("arcade") && isArcadeSlug("cps2") && isArcadeSlug("neogeomvs"),
@@ -1191,6 +1273,12 @@ int test() {
           "and a program the loader does not list is not supported");
     check(print(0x7129c32b).verdict == Verdict::Plays && core(print(0x7129c32b)) == "linuxloader",
           "at Play, by the loader's fingerprint: Hummer Extreme plays");
+    {
+        const Entry& hod4 = cats[indexOf(kFolders)].sets.at("e213414d");
+        const Entry& abc = cats[indexOf(kFolders)].sets.at("00000abc");
+        check(hod4.width == 1280 && hod4.height == 768 && abc.width == 0,
+              "each version has its own picture size from the loader's table, or none");
+    }
     check(print(0xe213414d).verdict == Verdict::NeedsGun && print(0x057813a7).verdict ==
               Verdict::NotSupported,
           "a light-gun game's fingerprint needs a light gun, a mahjong panel's is not supported");

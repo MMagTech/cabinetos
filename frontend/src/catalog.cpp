@@ -273,6 +273,20 @@ Coverage answer(const Entry* e) {
     return c;
 }
 
+// A LIGHT-GUN GAME WITH NO GUN TO PLAY IT (#575 rule 8): greyed, "Needs a
+// light gun", naming the emulator that plays it once a gun is in, as
+// arcadematch's answer does, so its save is fetched for offline
+// (offline_sync.cpp) and its page asks for its states and save, as a Wii
+// game's that needs a Remote does. It named none, and a gun game offline
+// started from an older save than RomM held.
+Coverage needsGun(const char* core) {
+    const Entry* e = core ? arcadeRow(core) : nullptr;
+    Coverage c{Support::NeedsController, e ? e->core : nullptr, "Needs a light gun"};
+    c.arcade = true;
+    c.lightGun = true;
+    return c;
+}
+
 // AN ARCADE GAME, by its zip's name (arcadematch.h): the emulator the
 // first catalogue that has the set working names, a light-gun game for the
 // light gun it needs, or not supported here, which is also a game made for
@@ -303,10 +317,10 @@ Coverage arcadeGame(const romm::Game& g, bool dreamcast) {
         if (l.verdict == arcadematch::Verdict::Plays) {
             Coverage c = answer(arcadeRow(l.core));
             c.arcade = true;
+            c.lightGun = l.gun;
             return c;
         }
-        if (l.verdict == arcadematch::Verdict::NeedsGun)
-            return {Support::NeedsController, nullptr, "Needs a light gun"};
+        if (l.verdict == arcadematch::Verdict::NeedsGun) return needsGun(l.core);
         return {Support::UnsupportedGame, nullptr, "Not supported"};
     }
     arcadematch::Answer a = arcadematch::byName(g.fsName, dreamcast);
@@ -319,10 +333,10 @@ Coverage arcadeGame(const romm::Game& g, bool dreamcast) {
         case arcadematch::Verdict::Plays: {
             Coverage c = answer(arcadeRow(a.core));
             c.arcade = true;
+            c.lightGun = a.gun;
             return c;
         }
-        case arcadematch::Verdict::NeedsGun:
-            return {Support::NeedsController, nullptr, "Needs a light gun"};
+        case arcadematch::Verdict::NeedsGun: return needsGun(a.core);
         default:
             return {Support::UnsupportedGame, nullptr, "Not supported"};
     }

@@ -44,7 +44,8 @@ namespace detail {
 // for every program of its own. Coins, as every arcade game here: Coin on
 // Back, and the cabinet's Service and Test switches on the stick clicks, the
 // loader's own layout, which is how a game's own operator settings are
-// reached. The light-gun games are greyed until #575 (arcadematch.h).
+// reached. Its light-gun games play while a gun is plugged in (arcadematch.h),
+// with the console's virtual guns (windowsGunInput, below).
 //
 // HOW IT RUNS A GAME. The loader is given the game's `<gameid>.windowsloader`
 // file, whose name is the game and whose first line is its program
@@ -235,6 +236,45 @@ std::string optionAt(const arcadematch::WindowsOption& o, quality::Level level) 
     return best;
 }
 
+}  // namespace
+
+// THE LIGHT GUNS (#575), in a light-gun game: the loader's own gun reader on
+// (the game's own profile turns it on too), which takes the devices udev
+// marks a gun, the console's virtual guns (vgun.h), in the order of their
+// event nodes, gun 1 made first; not grabbed, since nothing else reads them;
+// and no mouse made a gun. Their buttons are the loader's own defaults for
+// a Sinden, which the virtual gun's layout is, so a game's profile that moves
+// a gun's button finds it where it expects. In any other game, no gun.
+std::string windowsGunInput(bool guns) {
+    return std::string("  guns_enabled: ") + (guns ? "true" : "false") +
+           "\n"
+           "  guns_grab: false\n"
+           "  guns_mouse: false\n";
+}
+
+// THE BORDER IS THE LOADER'S OWN in a light-gun game, the game's whole picture
+// fitted inside it and each gun's aim laid onto that picture, the way its gun
+// games are made and tested (#575 rule 9; the console draws none over it,
+// Emulator::ownGunBorder): white, as wide as the console's, 2% of the screen's
+// height, which the loader takes as a share of the screen's width
+// (crates/protocol/src/border.rs). No crosshair in any game
+// (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md).
+std::string windowsGunEnv(bool guns, int w, int h) {
+    if (w <= 0 || h <= 0) {
+        w = 3840;
+        h = 2160;
+    }
+    char size[32];
+    std::snprintf(size, sizeof size, "%.4f", 100.0 * lightgun::kBorderShare * h / w);
+    std::string t = std::string("  WAL_SINDEN_BORDER: \"") + (guns ? "1" : "0") + "\"\n";
+    if (guns) {
+        t += std::string("  WAL_SINDEN_BORDER_SIZE: \"") + size + "\"\n";
+        t += "  WAL_SINDEN_BORDER_COLOR: \"white\"\n";
+    }
+    t += "  WAL_CROSSHAIR: \"0\"\n";
+    return t;
+}
+
 // THE CONSOLE'S LAYER, whole. The loader's own defaults stand but for these:
 //   - GE-Proton's own FFmpeg ahead of the image's. The loader puts the
 //     system's first, and Wine's movie code was built with the runner's: with
@@ -251,8 +291,10 @@ std::string optionAt(const arcadematch::WindowsOption& o, quality::Level level) 
 //     DXVK's own setting, given in its environment variable: Elevator Action
 //     Invasion 59.8 frames a second with it (the A9, 2026-11-27).
 //   - Coins, as every arcade game here.
-std::string layer(const Emulator& e, const arcadematch::WindowsGame& game,
-                  quality::Level level) {
+//   - The light guns in a light-gun game, and in any other none
+//     (windowsGunInput, windowsGunEnv).
+std::string windowsLayer(const Emulator& e, const arcadematch::WindowsGame& game,
+                         quality::Level level, bool guns) {
     const std::string ffmpeg =
         rootDir(e) + "/wine-runners/" + game.runner + "/lib/x86_64-linux-gnu";
     std::string t =
@@ -261,15 +303,24 @@ std::string layer(const Emulator& e, const arcadematch::WindowsGame& game,
         "input:\n"
         "  exit_combo: []\n"
         "  exit_keys: []\n"
-        "  keyboard_enabled: false\n"
+        "  keyboard_enabled: false\n" +
+        windowsGunInput(guns) +
         "env:\n"
         "  WAL_DESKTOP_UNMANAGED: \"0\"\n"
         "  DXVK_CONFIG: \"dxvk.maxFrameRate=60\"\n"
         "  WAL_FREEPLAY: \"0\"\n";
+    int w = 0, h = 0;
+    if (const SDL_DisplayMode* dm = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay())) {
+        w = dm->w;
+        h = dm->h;
+    }
+    t += windowsGunEnv(guns, w, h);
     for (const arcadematch::WindowsOption& o : game.options)
         t += "  " + o.key + ": " + yamlQuote(optionAt(o, level)) + "\n";
     return t;
 }
+
+namespace {
 
 // THE SETUP'S LAYER EMPTIED OF EVERYTHING THAT IS NO SAVE, before a start:
 // what Wine and the loader wrote into it last time (the registry, links, the
@@ -421,7 +472,7 @@ void removeWork(const std::string& dir) {
 std::string windowsSaves(const std::string& saveDir) { return saveDir + "/save"; }
 
 bool prepareWindows(const Emulator& e, const std::string& romPath, const std::string& saveDir,
-                    int players, quality::Level level, std::string* err) {
+                    int players, quality::Level level, bool guns, std::string* err) {
     const std::string id = gameIdOf(romPath);
     const arcadematch::WindowsGame game = arcadematch::windowsGame(id);
     if (!game.known) {
@@ -434,7 +485,7 @@ bool prepareWindows(const Emulator& e, const std::string& romPath, const std::st
     removeWork(saveDir + "/layers/prefix");
     for (const char* part : {"/layers/game", "/layers/prefix"}) storage::makeDirs(saveDir + part);
     storage::makeDirs(gameMount(e));
-    if (!writeFile(layerFile(e), layer(e, game, level))) {
+    if (!writeFile(layerFile(e), windowsLayer(e, game, level, guns))) {
         *err = "could not write " + layerFile(e);
         return false;
     }

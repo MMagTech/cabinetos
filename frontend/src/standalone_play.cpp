@@ -7,6 +7,7 @@
 #include "app.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 
@@ -16,6 +17,9 @@
 #include "controls.h"
 #include "dirsave.h"
 #include "fightstick.h"
+#include "gunaim.h"
+#include "libretro.h"
+#include "lightgun.h"
 #include "overlaywin.h"
 #include "quality.h"
 #include "rumble.h"
@@ -23,9 +27,26 @@
 #include "saves.h"
 #include "shortcuts.h"
 #include "storage.h"
+#include "vgun.h"
 #include "vtouch.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
+
+namespace {
+// A GUN THAT CHANGED WAKES THE LOOP, when its program takes it on a stick
+// (gunsOnPads): the loop otherwise waits on a press or a sixtieth of a
+// second, and a gun is no SDL event. Called on the gun reader's thread
+// (lightgun::setFollower); one wake waits at a time.
+std::atomic<bool> gGunWake{false};
+void wakeForGuns(int, const lightgun::Gun&) {
+    if (gGunWake.exchange(true)) return;
+    static const Uint32 type = SDL_RegisterEvents(1);
+    SDL_Event e{};
+    e.type = type;
+    SDL_PushEvent(&e);
+}
+void gunIntoVirtual(int n, const lightgun::Gun& g) { cab::vgun::set(n, g); }
+}  // namespace
 
 // THE GAME IS ON THE DISK AND ITS EMULATOR IS ITS OWN APPLICATION: start
 // it and let it have the television. The curtain is already down, so the
@@ -47,12 +68,37 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     // left stick too for an emulator that takes one input per control
     // (Chihiro). A pad's buttons are turned to the console's arcade layout
     // in a Windows arcade game that does not lay a pad out itself.
-    const int pads = std::max(1, players::count());
+    //
+    // A LIGHT-GUN GAME IN A PROGRAM THAT TAKES THE GUNS (#575, Emulator::guns)
+    // gets both guns, plugged in or not, so one plugged in mid-game finds its
+    // player's: two virtual guns made before it starts (vgun.h), or, for a
+    // program that takes each gun on a stick, a virtual controller for each
+    // gun's player too. In any other game a gun plays nothing.
+    //
+    // A HOME GUN GAME IS ONE ONLY WHEN A GUN'S PRESS ON PLAY STARTED IT, WITH
+    // A GUN PLUGGED IN (PS3; LaunchJob::startedByGun): a program is told of
+    // its guns once, before it starts, and RPCS3 then offers the game its
+    // Move controllers in place of nothing, so one started any other way is
+    // played with pads, as before, to its end, as a gun's trigger can bring
+    // no gun into it (lightgun::gunsWaitForTrigger). An arcade one had a gun
+    // plugged in to be started at all (rule 8), and gets its guns even
+    // should one drop off USB as it loads.
+    using cab::standalone::Guns;
+    const bool guns = launchJob.lightGunGame && emu.guns != Guns::None &&
+                      (launchJob.arcade || (launchJob.startedByGun && lightgun::count() > 0));
+    const int pads = cab::standalone::controllersFor(emu, guns, players::count());
     if (!cab::vpad::open(pads, emu.motion, emu.dualsense, emu.onlyPlayerOneTilts, emu.guitars,
                          emu.dpadOnStick,
                          cab::standalone::turnsArcadePads(emu, launchJob.romPath))) {
         refuseLaunch("Couldn't start this game");
         return;
+    }
+    if (guns && emu.guns == Guns::Virtual && cab::vgun::open(cab::standalone::gunLayout(emu)))
+        lightgun::setFollower(gunIntoVirtual);
+    if (guns && emu.guns == Guns::Stick) {
+        standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
+        standaloneGunAimed[0] = standaloneGunAimed[1] = false;
+        lightgun::setFollower(wakeForGuns);
     }
     bool missingKeys = false;
     std::string err;
@@ -72,7 +118,9 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
                                fightstick::programButtons(buttons));
     }
     if (!cab::standalone::prepare(emu, launchJob.entryPath, launchJob.romPath, saveDir,
-                                  user.name, launchJob.title, pads, level, &missingKeys, &err)) {
+                                  user.name, launchJob.title, pads, level, guns, &missingKeys,
+                                  &err)) {
+        endProgramGuns();
         cab::vpad::close();
         if (!err.empty()) std::fprintf(stderr, "[standalone] %s\n", err.c_str());
         refuseLaunch(missingKeys ? "No " + launchJob.systemName + " " + emu.needs +
@@ -102,6 +150,7 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     // copy over the drive's. Only a drive that will not give them up stops
     // the game.
     if (!recoverDriveSaves(emu, launchJob.entryPath)) {
+        endProgramGuns();
         cab::vpad::close();
         std::fprintf(stderr, "[standalone] %s still holds saves from its last game; "
                      "not started\n", launchJob.entryPath.c_str());
@@ -142,17 +191,19 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
         const std::string note = playingNoteFor(starting, saveDir);
         if (!cab::standalone::beforeStart(emu, launchJob.entryPath, saveDir, user.name, note,
                                           &err)) {
+            endProgramGuns();
             cab::vpad::close();
             std::fprintf(stderr, "[standalone] %s\n", err.c_str());
             refuseLaunch("Couldn't start this game");
             return;
         }
     }
-    if (!standaloneRun.start(emu, launchJob.romPath, launchJob.entryPath, saveDir, level,
+    if (!standaloneRun.start(emu, launchJob.romPath, launchJob.entryPath, saveDir, level, guns,
                              &err)) {
         std::string aerr;
         cab::standalone::afterEnd(emu, launchJob.entryPath, saveDir, &aerr);
         cab::standalone::finished(emu, saveDir);
+        endProgramGuns();
         cab::vpad::close();
         std::fprintf(stderr, "[standalone] %s\n", err.c_str());
         refuseLaunch("Couldn't start this game");
@@ -175,6 +226,17 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     session.standaloneCore = emu.core;
     session.entryPath = launchJob.entryPath;
     session.pictureFixed = !cab::standalone::hasPictureLevels(emu, launchJob.romPath);
+    session.gunProgram = guns;
+    if (guns && emu.guns == Guns::Stick)
+        standaloneGunPicture = cab::standalone::gunPicture(emu, launchJob.entryPath, level);
+    if (guns)
+        std::fprintf(stderr, "[lightgun] %s is a light-gun game, handed the guns %s\n",
+                     launchJob.title.c_str(),
+                     emu.guns == Guns::Virtual ? "as virtual guns" : "on its players' sticks");
+    // And Sinden's software starts for each gun now, as for a core's gun game
+    // (gunaim.h); while the program has the screen, followGunsInGame keeps it
+    // wanted, by session.gunProgram.
+    if (guns) gunaim::setWanted(true);
     // The pill when its save came from another device, drawn over the game
     // as any pill is.
     if (elsewhere) menuNotice.say(kContinuingElsewhere, Tone::Info);
@@ -253,6 +315,7 @@ void App::finishStandalone() {
     if (const cab::standalone::Emulator* ran = cab::standalone::find(session.standaloneCore))
         cab::standalone::finished(*ran, session.saveDir);
     endPointer();
+    endProgramGuns();
     cab::vpad::close();
     players::setInGame(false);
     int64_t playedMs = 0;
@@ -312,15 +375,25 @@ void App::finishStandalone() {
     }
 }
 
-// THE PAUSE MENU OVER A GAME THIS WINDOW DID NOT DRAW (#169). The same
-// menu as every other system, from the same code; what differs is only
-// what "pause" means. The emulator is frozen where it is, its controllers
-// are let go, and this window, already the overlay, takes the controllers
-// and draws the menu over the frozen picture. Resume hands them back.
-void App::openStandaloneMenu() {
-    if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return;
+// THE PAUSE OVER A GAME THIS WINDOW DID NOT DRAW (#169), for its pause menu
+// or the light guns' calibration screen. The emulator is frozen where it is,
+// its controllers are let go, and this window, already the overlay, takes the
+// controllers and draws over the frozen picture. When what it draws has
+// closed and faded out, the controllers go back and the emulator thaws
+// (watchStandalone). False with no emulator to pause, or one closing.
+bool App::pauseStandalone() {
+    if (!standaloneRun.active() || standaloneRun.stopping() || standalonePaused) return false;
     standaloneRun.freeze();
     cab::vpad::releaseAll();
+    // The guns let go too, and are the menus' from here, as the next frame
+    // says again (followGunsInGame): the reader tells the virtual guns no gun
+    // until the game goes on, and what a stick's player held is held no more.
+    // Left to the next frame, a D-pad held left for the calibration was
+    // written into the frozen program again in between, for it to read as it
+    // thawed.
+    lightgun::setInMenus(true);
+    cab::vgun::releaseAll();
+    standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
     // The pointer's fingers come off with everything else, and an L3 held
     // back is neither a click nor a long press now.
     cab::vtouch::liftAll();
@@ -336,8 +409,32 @@ void App::openStandaloneMenu() {
     // game left running past the screen-off time went dark the instant
     // its menu opened: a pad going off, with nobody pressing anything.
     idleWatch.input(clockSeconds());
+    standaloneCalibrating = false;
+    return true;
+}
+
+// THE PAUSE MENU OVER IT: the same menu as every other system, from the same
+// code; what differs is only what "pause" means. Resume hands the controllers
+// back.
+void App::openStandaloneMenu() {
+    if (!pauseStandalone()) return;
     toggleOverlay();
     std::fprintf(stderr, "[standalone] paused\n");
+}
+
+// THE LIGHT GUNS' CALIBRATION SCREEN OVER IT (#575 rule 13), opened by a
+// gun's D-pad held left three seconds, as over every light-gun game: the same
+// pause as its menu's, the screen alone over it, at step 2; the game goes on
+// once the screen has closed and faded out, as after its menu.
+void App::openStandaloneCalibration(int gun) {
+    if (!pauseStandalone()) {
+        std::fprintf(stderr, "[guncal] gun %d's hold not taken: the emulator is closing\n",
+                     gun + 1);
+        return;
+    }
+    standaloneCalibrating = true;
+    std::fprintf(stderr, "[standalone] paused for the light gun calibration\n");
+    openGunCalibration(gun);
 }
 
 // THE EMULATOR HAS THE TELEVISION AND THE CONTROLLERS. Nothing here
@@ -372,6 +469,7 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
                 if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
                     idleWatch.input(clockSeconds());
                     menuNotice.pressed();
+                    if (players::countsAsUse(e.gbutton.button)) players::used(e.gbutton.which);
                 }
                 const int p = players::playerOf(e.gbutton.which);
                 const auto b = static_cast<SDL_GamepadButton>(e.gbutton.button);
@@ -441,8 +539,10 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
                 break;
             }
             case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
-                if (std::abs(static_cast<int>(e.gaxis.value)) > idle::kAxisDeadzone)
+                if (std::abs(static_cast<int>(e.gaxis.value)) > idle::kAxisDeadzone) {
                     idleWatch.input(clockSeconds());
+                    players::used(e.gaxis.which);
+                }
                 const int p = players::playerOf(e.gaxis.which);
                 const auto a = static_cast<SDL_GamepadAxis>(e.gaxis.axis);
                 // The dots' driver's sticks and triggers are the dots'.
@@ -456,13 +556,20 @@ bool App::takeStandaloneEvent(const SDL_Event& e) {
             case SDL_EVENT_GAMEPAD_REMOVED: {
                 // A PLAYING PAD DROPPING OUT PAUSES THE GAME, as one of ours
                 // does (handleEvent): its player would otherwise be run over
-                // while they find the charger. Any pad resumes.
+                // while they find the charger. Any pad resumes. Playing means
+                // used in this game (players::usedInGame), as there.
                 const int was = players::playerOf(e.gdevice.which);
+                const bool used = players::usedInGame(e.gdevice.which);
                 players::removed(e.gdevice.which);
-                if (was >= 0) {
+                if (was >= 0 && used) {
                     std::fprintf(stderr, "[players] player %d's pad went off: pausing\n",
                                  was + 1);
                     openStandaloneMenu();
+                } else if (was >= 0) {
+                    std::fprintf(stderr,
+                                 "[players] player %d's pad went off, not pausing: it was "
+                                 "not used in this game\n",
+                                 was + 1);
                 }
                 break;
             }
@@ -484,16 +591,27 @@ bool App::watchStandalone(float dt) {
     // THE SAVE, looked at once a second for its picture (savepicture.h).
     if (standaloneRun.active() && !standaloneRun.stopping())
         savePicture.tick(session, SDL_GetTicks());
-    // HOME HELD ON A WII REMOTE opens the menu here as in every game
-    // (followRemotesInGame). While the emulator has the screen the frame
-    // loop stops before its own call, so it is asked here.
-    if (standaloneRun.active() && !standalonePaused) followRemotesInGame();
+    // HOME HELD ON A WII REMOTE, and a light gun's rear right button held,
+    // open the menu here as in every game (followRemotesInGame,
+    // followGunsInGame, which also raises a light-gun game's border). While
+    // the emulator has the screen the frame loop stops before its own calls,
+    // so they are asked here.
+    if (standaloneRun.active() && !standalonePaused) {
+        followRemotesInGame();
+        followGunsInGame();
+        // Not once a hold above has paused it: the sticks were let go.
+        if (session.gunProgram && !standalonePaused) gunsOnPads();
+    }
 
     // PAUSED OVER AN EMULATOR OF ITS OWN, the ordinary loop below runs and
-    // draws the menu; here it only keeps watch. The emulator can still end
-    // (Exit to Home asked it to, or it fell over), and when the menu has
-    // closed and faded right out, the controllers go back and it thaws.
+    // draws the menu or the calibration screen; here it only keeps watch. The
+    // emulator can still end (Exit to Home asked it to, or it fell over), and
+    // when both have closed and faded right out, the controllers go back and
+    // it thaws.
     if (standaloneRun.active() && standalonePaused) {
+        // A pause for the calibration screen is a pause menu's once that menu
+        // opens over it (followGameEventsPause).
+        if (overlayOpen) standaloneCalibrating = false;
         // CONTROLS, OPEN OVER IT, kept true to the controllers on, as over a
         // game of ours (play.cpp's readGameInput, which does not run here).
         followControls();
@@ -508,8 +626,8 @@ bool App::watchStandalone(float dt) {
         rumble::update(false);
         if (!standaloneRun.poll()) {
             finishStandalone();
-        } else if (!overlayOpen && overlayFade.value() <= 0.001f &&
-                   !standaloneRun.stopping()) {
+        } else if (!overlayOpen && overlayFade.value() <= 0.001f && !gunCal.open() &&
+                   gunCal.shown.value() <= 0.001f && !standaloneRun.stopping()) {
             cab::overlaywin::mark(window, /*takeInput=*/false);
             standalonePaused = false;
             for (auto& sh : standaloneShortcut) sh = {};
@@ -560,11 +678,16 @@ bool App::watchStandalone(float dt) {
             drawOverGame();
         } else if (standaloneClearFrames > 0) {
             --standaloneClearFrames;
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glDisable(GL_SCISSOR_TEST);
-            glClearColor(0, 0, 0, 0);
-            glClear(GL_COLOR_BUFFER_BIT);
-            SDL_GL_SwapWindow(window);
+            // What clears this window keeps the gun's border on it.
+            if (session.gunBorder) {
+                drawOverGame();
+            } else {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glDisable(GL_SCISSOR_TEST);
+                glClearColor(0, 0, 0, 0);
+                glClear(GL_COLOR_BUFFER_BIT);
+                SDL_GL_SwapWindow(window);
+            }
         }
         playClock.tick(dt, true);
         if (playClock.active() && (playCheckpointClock += dt) >= 60.0f) {
@@ -796,6 +919,100 @@ void App::endPointer() {
     pointer = Pointer{};
 }
 
+// --- Light guns on a program's controllers (#575) -----------------------------
+//
+// A PROGRAM THAT READS NO GUN OF ITS OWN, only a pad's stick (Guns::Stick),
+// takes each gun on its player's virtual controller: the aim on the right
+// stick, laid onto where the program draws the game (standaloneGunPicture,
+// asked of the program's own file at the start), the left edge of the
+// picture full left and its top full up, a gun aimed off it held at the
+// edge; and its buttons pressed on that controller, the trigger as the south
+// face button, the pump as the east, the front right as the west, the rear
+// buttons as Start and Select, the D-pad as the d-pad: the buttons the
+// program's settings give its gun. Where the program reloads a mouse aimed
+// off its picture, a gun aimed off it holds the pump too
+// (GunPicture::reloadsOff). A gun that goes lets go, and its stick goes back
+// to the middle, so a pad on that player aims again.
+//
+// A PROGRAM HANDED THE VIRTUAL GUNS reads their buttons itself; GUN 1 ALSO
+// PRESSES PLAYER 1'S CONTROLLER (#575 rule 4), its Start, its coin as Select
+// and its D-pad, and on the PS3 with no pad seated its front right as Cross,
+// for the PS3's own boxes (standalone::gunPadPresses): where a program takes
+// one input for a player's Start or coin, the pad's (xemu-chihiro), and where
+// it takes both, which it adds together. Gun 2 presses no controller.
+//
+// Called every frame of the game, and woken by a gun that changed when its
+// program takes it on a stick (wakeForGuns).
+void App::gunsOnPads() {
+    gGunWake = false;
+    static constexpr struct {
+        lightgun::Button gun;
+        SDL_GamepadButton pad;
+    } kOnStick[] = {
+        {lightgun::kTrigger, SDL_GAMEPAD_BUTTON_SOUTH}, {lightgun::kSecond, SDL_GAMEPAD_BUTTON_EAST},
+        {lightgun::kThird, SDL_GAMEPAD_BUTTON_WEST},    {lightgun::kStart, SDL_GAMEPAD_BUTTON_START},
+        {lightgun::kCoin, SDL_GAMEPAD_BUTTON_BACK},     {lightgun::kUp, SDL_GAMEPAD_BUTTON_DPAD_UP},
+        {lightgun::kDown, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+        {lightgun::kLeft, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+        {lightgun::kRight, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
+    };
+    static constexpr struct {
+        unsigned retro;
+        SDL_GamepadButton pad;
+    } kBeside[] = {
+        {RETRO_DEVICE_ID_JOYPAD_START, SDL_GAMEPAD_BUTTON_START},
+        {RETRO_DEVICE_ID_JOYPAD_SELECT, SDL_GAMEPAD_BUTTON_BACK},
+        {RETRO_DEVICE_ID_JOYPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_UP},
+        {RETRO_DEVICE_ID_JOYPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+        {RETRO_DEVICE_ID_JOYPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT},
+        {RETRO_DEVICE_ID_JOYPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT},
+        {RETRO_DEVICE_ID_JOYPAD_A, SDL_GAMEPAD_BUTTON_EAST},
+        {RETRO_DEVICE_ID_JOYPAD_B, SDL_GAMEPAD_BUTTON_SOUTH},
+    };
+    const cab::standalone::Emulator* program = standaloneRun.emulator();
+    const bool stick = program && program->guns == cab::standalone::Guns::Stick;
+    const cab::standalone::GunPicture& pic = standaloneGunPicture;
+    for (int n = 0; n < lightgun::kMaxGuns; ++n) {
+        if (!stick && n > 0) break;
+        const lightgun::Gun g = lightgun::gun(n);
+        uint32_t held = 0;   // SDL's buttons, one bit each
+        if (stick && g.present) {
+            uint16_t b = g.buttons;
+            const float u = pic.w > 0.0f ? (g.x - pic.x) / pic.w : 0.5f;
+            const float v = pic.h > 0.0f ? (g.y - pic.y) / pic.h : 0.5f;
+            if (pic.reloadsOff && cab::standalone::offPicture(u, v)) b |= lightgun::kSecond;
+            for (const auto& k : kOnStick)
+                if (b & k.gun) held |= 1u << k.pad;
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, cab::standalone::stickOf(u));
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, cab::standalone::stickOf(v));
+            standaloneGunAimed[n] = true;
+        } else if (stick && standaloneGunAimed[n]) {
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+            cab::vpad::axis(n, SDL_GAMEPAD_AXIS_RIGHTY, 0);
+            standaloneGunAimed[n] = false;
+        } else if (!stick && program && g.present) {
+            const uint32_t retro =
+                cab::standalone::gunPadPresses(*program, g.buttons, players::count() > 0);
+            for (const auto& k : kBeside)
+                if (retro & (1u << k.retro)) held |= 1u << k.pad;
+        }
+        for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && b < 32; ++b) {
+            const bool now = (held >> b) & 1u, was = (standaloneGunHeld[n] >> b) & 1u;
+            if (now != was) cab::vpad::button(n, static_cast<SDL_GamepadButton>(b), now);
+        }
+        standaloneGunHeld[n] = held;
+    }
+}
+
+// THE GUNS AN EMULATOR OF ITS OWN WAS HANDED end with its game: nothing told
+// of them any more, and the virtual guns gone.
+void App::endProgramGuns() {
+    lightgun::setFollower(nullptr);
+    cab::vgun::close();
+    standaloneGunHeld[0] = standaloneGunHeld[1] = 0;
+    standaloneGunAimed[0] = standaloneGunAimed[1] = false;
+}
+
 // THE DOTS AND THE DIM, ON THIS WINDOW OVER THE GAME, and nothing else: it
 // is gamescope's overlay while the emulator has the screen
 // (startStandalone), drawn transparent wherever nothing is. The dots are
@@ -814,6 +1031,8 @@ void App::drawOverGame() {
     renderer.presentScene();
     // A LinkUp friend's bars and glow around the host's game, under the rest (#692).
     if (linkupPictureBehind()) linkupPlay.drawPlace(renderer);
+    // The light gun's border (followGunsInGame), under the dots and the dim.
+    if (session.gunBorder) drawGunBorder(gunBorderEdge(dh));
     for (int d = 0; pointer.on && d < 2; ++d) {
         if (d == 1 && !pointer.second) break;
         const float r = pointer.finger[d] ? kDotPressed : kDotRadius;

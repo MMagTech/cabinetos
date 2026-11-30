@@ -426,6 +426,61 @@ int test() {
         savepicture::prune(u, game4);
     }
 
+    std::printf("\nan arcade board's memory, written as the board runs\n");
+    {
+        // LINDBERGH IN LINUX LOADER: The House of the Dead 4 writes the
+        // board's `sram.bin` every 2 s, new bytes each time, with no player
+        // (measured on the reference console, 2026-11-29), so every other
+        // look agrees with the one before and differs from the last picture.
+        const int game9 = 509;
+        GameSession s;
+        s.romId = game9;
+        s.title = "The House of the Dead 4";
+        s.fsStem = "The House of the Dead 4";
+        s.saveTag = "linuxloader";
+        s.standaloneCore = "linuxloader";
+        s.saveDir = storage::savesDir(u, "lindbergh", game9, "linuxloader");
+        s.dirSaveRoot = s.saveDir + "/saves";
+        s.dirSaveCore = "linuxloader";
+        s.dirSavePlatform = "lindbergh";
+        cab::writeBytes(s.dirSaveRoot + "/eeprom.bin", std::string("settings"));
+        cab::writeBytes(s.dirSaveRoot + "/sram.bin", std::string("clock 0"));
+        s.dirAtLaunch = listDirSave(s);
+        std::atomic<int> asked{0};
+        std::vector<uint8_t> shot;
+        ui::encodePNG(plain(1920, 1080, 205), 1920, 1080, shot);
+        Game prog;
+        prog.askProgram = [&](const std::string& path) {
+            ++asked;
+            cab::writeBytes(path, shot);
+            return true;
+        };
+        Watch w;
+        w.begin(s, u, prog, 0);
+        for (uint64_t t = 1000; t <= 12000; t += 1000) {
+            if (t % 2000 == 1000)
+                cab::writeBytes(s.dirSaveRoot + "/sram.bin", "clock " + std::to_string(t));
+            later(w, s, t);
+        }
+        check(asked == 0 && s.savePicture.empty(),
+              "a board that writes its memory every 2 s: no picture asked while it plays");
+        w.leaving(s, 12500);
+        w.finish(s, 12600);
+        int pw = 0, ph = 0, red = 0;
+        check(asked == 1 && readPicture(s.savePicture, &pw, &ph, &red) && red == 205,
+              "its memory changed in the sitting: one picture, as the game is left");
+        // A sitting in which the board wrote nothing: no picture.
+        Watch w2;
+        GameSession s2 = s;
+        w2.begin(s2, u, prog, 0);
+        for (uint64_t t = 1000; t <= 3000; t += 1000) later(w2, s2, t);
+        w2.leaving(s2, 3500);
+        w2.finish(s2, 3600);
+        check(asked == 1 && s2.savePicture.empty(),
+              "its memory as it was at the start: no picture");
+        savepicture::prune(u, game9);
+    }
+
     std::printf("\nan emulator run as a program\n");
     {
         const int game5 = 505;

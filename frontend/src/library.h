@@ -54,6 +54,12 @@ struct Library {
     // The second shelf. Drawn only when there are any: an empty Favorites row
     // is worse than no Favorites row.
     std::vector<int> favorites;
+    // HOME'S ROWS BEFORE WHAT PLAYS NOW IS TAKEN FROM THEM (showPlayable):
+    // every game RomM listed for each, or the drive offline, that plays here
+    // or shows greyed (catalog::shownGreyed), in the row's order. A light-gun
+    // game is one while no gun is in, so it takes its place as one comes.
+    std::vector<int> recentAll;
+    std::vector<int> favoritesAll;
 
     // What the Library screen shows. EVERY platform the server holds, including
     // the ones this console cannot play — those carry their reason instead of a
@@ -94,6 +100,13 @@ struct Library {
 };
 
 int appendGame(Library& lib, const romm::Game& g);
+// HOME'S ROWS FROM WHAT PLAYS NOW (#575 rule 8): Recent, the hero with it, and
+// Favorites taken from recentAll and favoritesAll, each of their cards asked
+// again whether it is greyed. Building calls it, and so does a change in what
+// plays, the light guns coming or going (App::followGunsOnScreen). A card with
+// no game behind it, the stand-in library's, always plays. True when a row
+// changed.
+bool showPlayable(Library& lib);
 // The platforms behind each Library tile: one each, and every arcade folder
 // together, the Arcade tile (#611). And a tile's query for its platforms.
 std::vector<std::vector<romm::Platform>> tileGroups(const std::vector<romm::Platform>& platforms);

@@ -22,7 +22,9 @@
 // Every pad still drives the menus. This decides only who a game hears.
 //
 // THE RULES ARE A CLASS WITH NO SDL IN IT, `Seats`, so `--players-test` can
-// walk every case headless. The functions below it are the SDL side.
+// walk every case headless. The functions below it are the SDL side. The
+// Sinden light guns are numbered by the same class, two seats of their own
+// (lightgun.cpp, #575).
 
 #pragma once
 
@@ -46,12 +48,15 @@ constexpr int kMax = 4;
 struct Seat {
     uint32_t id = 0;     // the pad in it now, 0 while held for one that went off
     std::string key;     // what the pad is, across a reconnect (its serial)
+    bool used = false;   // used in this game (Seats::use)
 };
 
 class Seats {
 public:
+    // At most `max` seats: the four players, or the two light guns.
+    explicit Seats(int max = kMax) : max_(max) {}
     // Seats a pad that just connected and returns its player, 0-based, or -1
-    // when all four are taken. A pad already seated keeps its seat.
+    // when every seat is taken. A pad already seated keeps its seat.
     int add(uint32_t id, const std::string& key);
     void remove(uint32_t id);
     // Leaving a game closes up the seats held for pads that went off.
@@ -59,6 +64,12 @@ public:
     // Gives the pad in seat `a` the number `b` and the other pad `a`. Refused
     // during a game, and for a seat with nobody in it.
     bool swap(int a, int b);
+    // A PAD USED IN THIS GAME: one that pressed a button, or moved a stick or
+    // a trigger past the dead zone, since the game started. Marked on its
+    // seat, so a pad that goes off and comes back to it keeps it, and cleared
+    // for every seat as a game starts (setInGame).
+    void use(uint32_t id);
+    bool used(uint32_t id) const;
 
     int playerOf(uint32_t id) const;
     uint32_t idOf(int player) const;
@@ -77,6 +88,7 @@ private:
     void closeUp();
     int seatOf(uint32_t id) const;
     std::vector<Seat> seats_;
+    int max_;
     bool inGame_ = false;
     uint32_t friend_ = 0;
 };
@@ -99,6 +111,20 @@ void added(SDL_JoystickID id);
 void removed(SDL_JoystickID id);
 void setInGame(bool on);
 bool swap(int a, int b);
+
+// A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (MMagTech,
+// 2026-11-28): a controller lying unused that went to sleep paused a two-gun
+// game nobody had touched it in. `used` marks the pad as it presses a button
+// or moves a stick or trigger past the dead zone (input.cpp, and
+// standalone_play.cpp while an emulator of its own has the controllers);
+// `usedInGame` is asked as it goes off, before `removed`. THE HOME BUTTON IS
+// NOT PLAY (2026-11-28): switching a controller off by hand is holding its
+// Home button (Xbox, PS, Switch alike), so counting that press made every
+// controller switched off by hand pause the game; `countsAsUse` says which
+// presses mark the pad, asked by both callers before `used`.
+bool countsAsUse(int button);
+void used(SDL_JoystickID id);
+bool usedInGame(SDL_JoystickID id);
 
 // REMOTE PLAY'S CONTROLLERS (issue #286, decided with MMagTech 2026-10-07).
 // A pad that arrives through a stream (Sunshine's virtual controller, known

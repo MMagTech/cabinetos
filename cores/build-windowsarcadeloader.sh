@@ -111,9 +111,21 @@ awk '/fn load_id\(/ {on=1} on && /merge\(&mut value, layers\.user\)/ {u=NR}
 for field in 'pub prefix: PathBuf,' 'pub lib64_dirs: Vec<PathBuf>,' 'pub env: BTreeMap<String, String>,' \
              'pub input: InputConfig,' 'pub exit_combo: Vec<String>,' 'pub exit_keys: Vec<String>,' \
              'pub keyboard_enabled: bool,' 'pub prefix_tricks: Vec<String>,' 'pub tricks: Vec<String>,' \
-             'pub guns_enabled: bool,' 'pub touch: bool,' 'pub mouse_wrap: bool,'; do
+             'pub guns_enabled: bool,' 'pub guns_mouse: bool,' 'pub guns_grab: bool,' \
+             'pub touch: bool,' 'pub mouse_wrap: bool,'; do
     need $L/src/config.rs "$field"
 done
+# A light-gun game (#575): the guns it reads are the devices udev marks a gun,
+# taken in the order of their event nodes (guns.rs); its border from the three
+# keys the console writes, as wide as a share of the screen's width
+# (sinden.rs, crates/protocol/src/border.rs); its crosshair's key (config.rs).
+need $L/src/guns.rs 'udev_property(path, "ID_INPUT_GUN").as_deref() == Some("1")'
+need $L/src/guns.rs 'devices.sort_by_key(|(p, _)| event_number(p));'
+need $L/src/sinden.rs 'let enabled = match value("WAL_SINDEN_BORDER", "auto").trim() {'
+need $L/src/sinden.rs '&value("WAL_SINDEN_BORDER_SIZE", "medium"),'
+need $L/src/sinden.rs '&value("WAL_SINDEN_BORDER_COLOR", "white"),'
+need crates/protocol/src/border.rs 'let color = ((width as f64 * self.percent / 100.0).round() as u32)'
+need $L/src/config.rs 'pub const CROSSHAIR_ENV: &str = "WAL_CROSSHAIR";'
 [ "$(grep -c '#\[serde(deny_unknown_fields)\]' "$SRC/$L/src/config.rs")" -ge 2 ] ||
     { echo "windowsarcadeloader: its profiles no longer refuse unknown keys" >&2; fail=1; }
 # An empty exit_combo is never pressed (mapping.rs, all_pressed).

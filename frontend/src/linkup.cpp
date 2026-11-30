@@ -88,7 +88,7 @@ void App::applyLinkUp(const screens::Result& res) {
 bool App::linkupFriendCanPlay(int cardIndex) const {
     if (cardIndex < 0 || cardIndex >= static_cast<int>(cards.size())) return false;
     const design::Card& c = cards[static_cast<size_t>(cardIndex)];
-    return c.unavailable.empty() && !c.needsRemote;
+    return linkup::friendCanPlay(c.unavailable.empty(), c.needsRemote, c.lightGun);
 }
 
 // The Library chooses the game. A press on a game comes back to linkupPickedGame.

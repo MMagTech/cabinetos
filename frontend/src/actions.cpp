@@ -107,7 +107,12 @@ void App::apply(const screens::Result& res) {
         case screens::Action::Play:
             if (refuseStartWithoutController(res.value)) break;
             sound::play(sound::Cue::Activate);
-            launchById(res.value);
+            // WHO STARTED THE GAME (#575): a gun's press on Play is a gun's
+            // start (LaunchJob::startedByGun).
+            if (launchById(res.value)) {
+                launchJob.startedByGun = lastPressFromGun;
+                if (lastPressFromGun) std::fprintf(stderr, "[launch] started by a light gun\n");
+            }
             break;
         case screens::Action::PlayState:
             playFromState(res);

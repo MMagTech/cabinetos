@@ -97,6 +97,14 @@ for k in "${keys[@]}"; do
     # LoadFromConfig).
     grep -qE "Set(<[a-z:_ ]+>)?\(\"$k\"" "$MAIN" && continue
     [[ "$k" == Input* ]] && grep -qE "Add[A-Za-z0-9]*Input *\(\"${k#Input}\"" "$INPUTS" && continue
+    # One joystick's axis setting, which Supermodel makes from "InputJoy",
+    # the joystick's number, the axis's id and the setting
+    # (Src/Inputs/InputSystem.cpp, ReadJoySettings).
+    if [[ "$k" =~ ^InputJoy[1-4](X|Y|Z|RX|RY|RZ)DeadZone$ ]] &&
+        grep -qF 'baseKey + axisId + "DeadZone"' "$SRC/Src/Inputs/InputSystem.cpp" &&
+        grep -qF "\"${BASH_REMATCH[1]}\"," "$SRC/Src/Inputs/InputSystem.cpp"; then
+        continue
+    fi
     echo "Supermodel reads no $k setting at the pin" >&2
     fail=1
 done

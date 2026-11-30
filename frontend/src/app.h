@@ -671,6 +671,9 @@ struct App {
     bool manualShown = false;
     std::string detailManualPath;
     std::string detailManualTitle;
+    // Whether a light gun was there to play with (lightgun::playable) when the
+    // open page last asked whether its game plays (followGunsOnDetail).
+    bool detailGunsSeen = false;
     screens::SearchScreen searchScreen;
     screens::AccountScreen accountScreen;
     screens::QrLinkScreen addAccountScreen;
@@ -812,10 +815,17 @@ struct App {
         std::string query;
         std::vector<romm::Game> found;
         int total = 0;
+        // The drive's, offline: in title order, and counted as shown.
+        bool fromDrive = false;
     };
     cab::Job<SearchAnswer> searchJob;
     void runSearch(const std::string& q);
     void showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& err);
+    // THE ANSWER THE RESULTS SHOW, every game in it, those this console cannot
+    // start included, so the results can be shown again as what plays here
+    // changes (followGunsOnScreen): `again` keeps focus on its game.
+    SearchAnswer searchShown;
+    void showSearchResults(bool again);
 
     // THE TILE COVERS, FETCHED BEHIND HOME RATHER THAN BEFORE IT.
     //
@@ -946,6 +956,11 @@ struct App {
     // for a press that starts a game (refuseStartWithoutController). Any other
     // controller's press, a key or a click clears it.
     bool lastPressFromRemote = false;
+    // And from a light gun (lightgun::isGun): the calibration screen's last
+    // line names the trigger for a gun and A for a pad (guncalibration.cpp),
+    // and a gun's press on Play starts its game as a gun's
+    // (LaunchJob::startedByGun).
+    bool lastPressFromGun = false;
 
 
     // Starting a game from the UI. Everything it needs was decided elsewhere:
@@ -953,6 +968,11 @@ struct App {
     // opened, and the worker puts what comes out where the core can open it.
     LaunchJob launchJob;
     GameSession session;
+    // WHERE THE GAME'S PICTURE WAS LAST DRAWN, as a share of the canvas
+    // (x, y, width, height), for laying a light gun's aim onto it
+    // (App::readGameInput, lightgun::onPicture). Set by drawGamePicture, or
+    // for PCSX2 in its own window by followPs2Picture.
+    float gunPicture[4] = {0, 0, 0, 0};
     // PCSX2'S OWN WINDOW (#226). PS2 runs inside this process, as before, but
     // presents its picture to a window of its own, which gamescope shows; this
     // window becomes gamescope's overlay over it, as for the separate
@@ -969,16 +989,24 @@ struct App {
     int ps2ClearFrames = 0;
     void openPs2Window();
     void closePs2Window();
+    // A LIGHT GUN WITH PCSX2 IN ITS OWN WINDOW (#575): where PCSX2's picture
+    // is on the screen, for the aim (ps2window.cpp).
+    void followPs2Picture();
 
     // A game in an emulator that is its own application (standalone.h). While
     // it is active the emulator has the television and this loop only watches
     // it: nothing is drawn and nothing reaches the screens here.
     cab::standalone::Run standaloneRun;
     float standaloneRan = 0.0f;
-    // THE PAUSE MENU OVER IT. Paused, the emulator is frozen, this window has
-    // the controllers, and the ordinary loop runs and draws the ordinary menu
-    // over the frozen picture.
+    // THE PAUSE MENU OVER IT, or the light guns' calibration screen. Paused,
+    // the emulator is frozen, this window has the controllers, and the
+    // ordinary loop runs and draws the ordinary menu or screen over the
+    // frozen picture.
     bool standalonePaused = false;
+    // Paused for the calibration screen alone, no pause menu opened over it
+    // since: no pause menu over a game, as over one of ours
+    // (followGameEventsPause).
+    bool standaloneCalibrating = false;
     // Frames still to clear to nothing after this window becomes the overlay,
     // and again when the pause menu over the game closes, or a notice still
     // showing stays frozen over the game (#398, PLAY-31). ONE WAS NOT ENOUGH:
@@ -989,6 +1017,13 @@ struct App {
     // The dim this window last drew over the game in play (drawOverGame), so
     // a frame is drawn only while it changes.
     float standaloneDimDrawn = 0.0f;
+    // A LIGHT-GUN GAME HANDED THE GUNS: where a program that takes each gun
+    // on a stick (cab::standalone::Guns::Stick) draws the game, and what each
+    // gun last pressed on its player's virtual controller, SDL's buttons one
+    // bit each (gunsOnPads).
+    cab::standalone::GunPicture standaloneGunPicture;
+    uint32_t standaloneGunHeld[2] = {0, 0};
+    bool standaloneGunAimed[2] = {false, false};
     // The shortcut button's tap, per player, as the in-process path reads it:
     // down, and whether anything else was pressed while it was, and by which
     // pad: a hold whose pad left is dropped, not released (ShortcutHold).
@@ -1111,9 +1146,9 @@ struct App {
     // Each is the pad itself (its key) or the Remote (its address), so a number
     // closing up (P3 becoming P2) slides rather than swaps. The bar coming
     // back (from a game, a game's page) lays it out at once: nothing slides
-    // that was not seen to change.
+    // that was not seen to change. A light gun's (#575) is its USB port.
     struct BatteryEntry {
-        std::string id;   // "pad:<key>" or "wii:<address>"
+        std::string id;   // "pad:<key>", "wii:<address>" or "gun:<port>"
         std::string label;
         battery::Reading r;
     };
@@ -1379,6 +1414,71 @@ struct App {
     // then jump. Only ever set by a state load, so a system without states
     // never waits. The press that ends it is kept from the game.
     bool stateHold = false, stateHoldWaiting = false, stateHoldJustEnded = false;
+
+    // THE LIGHT GUNS' CALIBRATION SCREEN (#575 rules 12 and 13,
+    // guncalibration.cpp): over everything, a game paused under it while it
+    // is open, as under the pause menu. Two steps, in order, never both at
+    // once: 1, the camera; 2, the aim.
+    struct GunCalibration {
+        bool isOpen = false;
+        int step = 1;
+        // Opened by a gun's D-pad held left, with Sinden's software
+        // calibrating: straight to step 2, and no step 1 after it.
+        bool byHold = false;
+        // Step 1 has set a camera on this screen; and when its check began.
+        bool cameraDone = false;
+        int64_t cameraSetAt = -1;
+        // Sinden's software held an aim at the middle last frame; "Aim set"
+        // shows until then; step 1 follows it, its camera not yet set.
+        bool sindenHeld = false;
+        int64_t aimSetUntil = -1;
+        bool cameraAfterAim = false;
+        // Each gun's camera in step 1: waiting for the gun to be aimed at the
+        // screen, being set (guncamera.h's sweep), set, the border seen at no
+        // exposure, or not set (no camera the console can reach, or one that
+        // refused an exposure or left USB in the sweep). Two, lightgun::kMaxGuns.
+        enum class Camera { Waiting, Setting, Set, Unseen, NotSet };
+        struct Gun {
+            Camera camera = Camera::Waiting;
+            int64_t waitingSince = 0;   // lightgun::clockMs()
+            // Where its reading was last on the screen, which its crosshair
+            // keeps while its camera is set and the reading is lost.
+            float last[2] = {0, 0};
+            bool haveLast = false;
+            // For the log, which tells whether Sinden's software saw the
+            // D-pad held: when this gun's hold opened or reopened the
+            // screen, and whether its aim has been seen held at the middle.
+            int64_t heldAt = -1;
+            bool sawHeld = false, saidHeld = false;
+        } guns[2];
+        // WHAT IT SHOWS, made each frame from the above (or held by a
+        // capture): the step, its words, each gun's crosshair where its
+        // latest reading on the screen puts it (dimmed while its camera is
+        // set), how far each gun's ring is filled (its camera in step 1, its
+        // D-pad's hold in step 2; -1 for none), the check that takes the
+        // target's middle, and the last line.
+        struct View {
+            enum class Words {
+                Camera, CameraUnseen, CameraNotSet, CameraSet,
+                Aim, LineUp, AimSet
+            } words = Words::Camera;
+            bool aimShown[2] = {};
+            bool aimDim[2] = {};
+            float aim[2][2] = {};
+            float fill[2] = {-1.0f, -1.0f};
+            bool check = false;
+            enum class Prompt { None, Finish, TryAgain } prompt = Prompt::None;
+        } view;
+        // The last line names the trigger to a gun in hand, and A to a pad.
+        bool gunInUse = true;
+        // The finish shows until then, and the screen closes; -1 while not
+        // finishing.
+        int64_t finishUntil = -1;
+        // Opened at a state by a capture (--screen gun-calibration): held there.
+        bool capture = false;
+        design::Animated shown;
+        bool open() const { return isOpen; }
+    } gunCal;
 
     // A GAME'S MANUAL, FETCHED (#364): into the `Manuals` folder beside the
     // game when the game is on a drive (cache.h), so it is there offline and
@@ -1655,10 +1755,14 @@ struct App {
     // The paired Wii Remotes as the Wii Remotes panel last listed them.
     std::vector<wiiremote::Paired> wiiRowsShown;
     // The controllers the Controllers rows were built from, to rebuild them
-    // when one connects or goes (players::generation).
+    // when one connects or goes (players::generation), and the light guns in
+    // their seats (lightgun::seated): the Light guns row shows only while
+    // one is, a drop's three seconds included, and counts them.
     int settingsPadsSeen = -1;
+    unsigned settingsGunsSeen = 0;
     // The pad last pressed in Settings, whose row has the dot. Kept as the
-    // pad, not its row: a swap moves it to another row.
+    // pad, not its row: a swap moves it to another row. A light gun's is the
+    // id its number carries (lightgun::padId), so a gun swap changes it too.
     SDL_JoystickID settingsLastPad = 0;
     // THE SHORTCUT BUTTON ROW IS LISTENING for this pad's next press, 0 when
     // not (shortcuts.h). And the press it took, so the gamepad event SDL sends
@@ -1923,6 +2027,23 @@ struct App {
     SDL_JoystickID padsPanelHand = 0;
     void padsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values);
     void openPadsPanelAt(int focus);
+
+    // ---- The Light guns panel (#575 rules 2 and 11, gunpanel.cpp) -----------
+    //
+    // A ROW PER GUN PLUGGED IN, "Light gun" and its player ("• Player 1" on
+    // the gun last pressed, which is how two guns are told apart), gun 1
+    // first; then Recoil, Off or On, which a press flips in place, and
+    // Calibrate, which opens the calibration screen over the panel. A gun
+    // pressed swaps with the other gun (lightgun::swap), and the question
+    // goes back to this panel on the same gun. It follows the
+    // guns while open, and closes when the last one is unplugged, as its row
+    // in Settings goes.
+    std::vector<int> gunsShown;   // the guns' numbers, 0 for gun 1, in row order
+    unsigned gunsPanelGuns = 0;
+    SDL_JoystickID gunsPanelHand = 0;
+    void gunsPanelRows(std::vector<std::string>* names, std::vector<std::string>* values);
+    void openGunsPanelAt(int focus);
+    void pressGunRow(int row);
     void askWifi();
     // JOINING BLOCKS FOR UP TO 45 SECONDS (net::join), so it is a job too. The
     // row being joined says so; the answer arrives in the notice pill.
@@ -2289,7 +2410,10 @@ struct App {
     void overlayActivate();
     // `opener` is the pad whose press opened it, when one did (menuOpener).
     void toggleOverlay(SDL_JoystickID opener = 0);
+    bool pauseStandalone();
     void openStandaloneMenu();
+    // `gun` held its D-pad left (lightgun::takeCalibrateHold).
+    void openStandaloneCalibration(int gun);
     void openPowerMenu();
     // Set while logind is waiting on us to leave a game before it proceeds.
     bool releasePending = false;
@@ -2330,6 +2454,7 @@ struct App {
     // detail.cpp
     void showDetailProgress();
     void tickDetail(float dt);
+    void followGunsOnDetail();
     // coverfill.cpp
     void drainCovers();
     // home.cpp
@@ -2413,6 +2538,8 @@ struct App {
     // wiipanel.cpp
     void followWiiRemotes();
     void pumpWiiPairing();
+    // gunpanel.cpp
+    void followGunsPanel();
     // serveraddressflow.cpp
     void takeServerCheck();
     void pressServer();
@@ -2481,10 +2608,31 @@ struct App {
     void showPointer(bool on, int player);
     void endPointer();
     void drawOverGame();
+    void gunsOnPads();
+    void endProgramGuns();
     // play.cpp
     void followRemotesInGame();
+    void followGunsInGame();
+    // A LIGHT-GUN GAME HAS THE SCREEN (#575), paused or not: a core's, given
+    // a gun's device (GameSession::gunDevice) with a gun in (cab::Core::gunsIn:
+    // in a home game no gun started, once a gun's trigger brought it in), or
+    // an emulator of its own's, handed the guns (GameSession::gunProgram). The one test for what the
+    // guns do in their own games alone: the border raised, the cameras kept.
+    bool gunGameHasScreen() const;
     bool readGameInput(cab::Core& core);
     void drawGamePicture(cab::Core& core, int dh);
+    // The light gun's border (#575 rule 9): its width in canvas points on a
+    // screen `dh` pixels high, whole pixels; and drawn around the whole
+    // screen, by the game, over an emulator of its own and by the calibration
+    // screen.
+    float gunBorderEdge(int dh) const;
+    void drawGunBorder(float edge);
+    // guncalibration.cpp
+    void openGunCalibration(int gun);
+    void closeGunCalibration(const char* why);
+    void followGunCalibration(float dt);
+    bool gunCalibrationTakes(const SDL_Event& e);
+    void drawGunCalibration(float sc);
     void leaveGameAtExit();
     void reportAndUnloadCore();
     // pace.cpp
@@ -2652,6 +2800,10 @@ struct App {
     void takeLibraryRead(LibraryRead read);
     void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
+    void followGunsOnScreen();
+    // Whether a light gun was there to play with (lightgun::playable) when
+    // Home's rows, the grid and Search last followed the guns.
+    bool listsGunsSeen = false;
     // notice.cpp
     void drawNotice(float sc);
     // idle.cpp

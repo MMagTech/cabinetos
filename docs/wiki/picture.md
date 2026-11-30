@@ -71,7 +71,9 @@ for that: Balanced just above a 1080p TV, Quality just above a 4K TV.
 A PS2 game plays in 16:9 when PCSX2's widescreen patch exists for it. Some
 patches widen only the 3D view and leave the HUD and menus stretched. **Widescreen**
 in the [pause menu](pause-menu.md) turns it off for that game, from the next
-start; it shows only on games that have a patch.
+start; it shows only on games that have a patch. A light-gun game, such as Time
+Crisis II, always plays without the patch: it widens the picture but not where
+the game counts a shot, so shots near the edges would miss.
 
 ## Screen looks
 
@@ -92,6 +94,10 @@ behind the menu as you choose, and the choice is kept for that system.
 
 The looks are RetroArch's own shaders. PS2 and newer, DS, PSP, Virtual Boy and
 Vectrex have no Look row.
+
+In a light-gun game played with a [Sinden light gun](light-guns.md#plugging-in),
+a look that curves the picture (CRT geom, CRT lottes) is drawn flat: its scanlines stay, its bulge and rounded corners go, so a shot lands
+where the gun points. Every other game looks as you chose.
 
 Three systems have a row of their own in the pause menu:
 

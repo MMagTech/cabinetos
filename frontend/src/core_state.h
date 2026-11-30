@@ -71,10 +71,33 @@ std::optional<bool> environmentOptions(unsigned cmd, void* data);
 
 // Defined in core_input.cpp.
 extern int gPlayers;
-extern unsigned gPortsPlugged;
+extern unsigned gPortDevice[4];
 extern unsigned gPadDevice;
+extern unsigned gGunDevice[2];
+extern unsigned gGunPort[2];
+extern unsigned gGunsAtLoad;
+extern bool gGunOrderByStarter;
+extern bool gGunStartedByGun;
+extern int gPadFirstPort;
+extern int gGunFirstPort;
+extern unsigned gGunCorePorts;
+extern unsigned gGunAutoDevice;
+extern int gGunPadPort;
+extern unsigned gGunsRead;
+extern GunState gGuns[2];
 extern int gRealRemotesFrom;
 extern unsigned gCorePorts;
+void forgetPortOffers();
+// The light guns (Core::setGuns): forgotten when a core loads and a game
+// unloads; the gun's device `port` holds as the game loads, 0 for none, told
+// to the core where it names that port (unnamedPort, core_input.cpp); whether a
+// gun plugged in as it loads has a device in this game; whether any gun has a
+// device the console puts in.
+void forgetGuns();
+unsigned gunDeviceAtLoad(unsigned port);
+bool gunsAtLoad();
+bool consoleGuns();
+int padBesidePort();
 extern bool gInputDescriptorsLogged;
 void clearInputDescriptors();
 void releaseKeys();

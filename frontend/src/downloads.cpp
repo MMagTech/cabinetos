@@ -1,10 +1,10 @@
 #include "downloads.h"
 
 #include "panels.h"
+#include "screenparts.h"
 #include "sound.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdio>
 #include <map>
 
@@ -30,35 +30,6 @@ constexpr int kSlots = 7;
 constexpr float kSplitGap = 28.0f;
 constexpr float kTick = 36.0f;          // the tick's circle
 constexpr float kScrollBarW = 6.0f;
-
-void drawTick(Ctx& c, float x, float cy, bool on, float a) {
-    ui::Rect ring{x, cy - kTick * 0.5f, kTick, kTick, kTick * 0.5f,
-                  ui::Color::white(on ? 0.95f * a : 0.0f)};
-    if (!on) {
-        ring.border = 3.0f;
-        ring.borderColor = ui::Color::white(0.55f * a);
-    }
-    c.r.draw(ring);
-    if (!on) return;
-    // THE CHECK, stamped from small dots along its two strokes: the UI font has
-    // no check mark, and a filled circle alone reads as a radio button.
-    const float s = kTick;
-    const float ax = x + s * 0.27f, ay = cy + s * 0.02f;
-    const float bx = x + s * 0.43f, by = cy + s * 0.17f;
-    const float ex = x + s * 0.74f, ey = cy - s * 0.17f;
-    const float d = 4.2f;
-    auto stroke = [&](float x0, float y0, float x1, float y1) {
-        const float len = std::hypot(x1 - x0, y1 - y0);
-        const int n = std::max(2, static_cast<int>(len / 1.2f));
-        for (int i = 0; i <= n; ++i) {
-            const float t = static_cast<float>(i) / n;
-            c.r.draw(ui::Rect{x0 + (x1 - x0) * t - d * 0.5f, y0 + (y1 - y0) * t - d * 0.5f, d, d,
-                              d * 0.5f, ui::Color::black(0.85f * a)});
-        }
-    };
-    stroke(ax, ay, bx, by);
-    stroke(bx, by, ex, ey);
-}
 
 }  // namespace
 
@@ -356,7 +327,7 @@ void DownloadsPanel::draw(Ctx& c) {
         const float base = dy + dh * 0.5f + c.text.ascent(TextStyle::Title3, sc) * 0.40f;
         float lx = dx + 24.0f;
         if (tick >= 0) {
-            drawTick(c, lx, dy + dh * 0.5f, tick == 1, 1.0f);
+            drawTick(c, lx, dy + dh * 0.5f, kTick, tick == 1, 1.0f);
             lx += kTick + 20.0f;
         }
         const float vw = value.empty() ? 0.0f : c.text.measure(value, TextStyle::Callout, sc);

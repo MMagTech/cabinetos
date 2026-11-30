@@ -34,6 +34,10 @@
 
 struct retro_memory_map;
 
+namespace lightgun {
+struct Takes;
+}
+
 namespace cab {
 
 // What the core asked to be run at, and how big its picture is.
@@ -129,6 +133,18 @@ struct PadState {
     float leftTrigger = 0, rightTrigger = 0;
 };
 
+// A LIGHT GUN (lightgun.h, #575), as a core that asks the gun's port for
+// RETRO_DEVICE_LIGHTGUN is answered (core_input.cpp): whether the gun is
+// plugged in, where it aims on the game's picture in libretro's screen
+// numbers, -32767 to 32767 across the picture, or that it is off the picture,
+// and its buttons (lightgun::Button).
+struct GunState {
+    bool present = false;
+    bool onPicture = false;
+    int16_t x = 0, y = 0;
+    uint16_t buttons = 0;
+};
+
 // One of a game's joypad buttons as the core declared it
 // (RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS): the RetroPad id, and the core's
 // own word for what it does in this game.
@@ -208,6 +224,11 @@ public:
     // core's own stated default. An override is for the cases where CabinetOS
     // wants something other than what the core ships with.
     void setOptionOverrides(const std::map<std::string, std::string>& overrides);
+    // MORE CHOICES ON TOP OF THOSE, known only once the launch has looked
+    // inside the game, after load() and before loadGame(): a light-gun game's
+    // (lightgun::coreOptions), for a core that reads its options as the game
+    // loads, as both MAMEs do. The command line still wins.
+    void addOptionOverrides(const std::map<std::string, std::string>& overrides);
 
     // One option from the command line (`--core-option key=value`,
     // repeatable), for finding out what a value does before it goes into
@@ -371,6 +392,9 @@ public:
     const std::vector<int16_t>& drainAudio();
 
     void setPad(int port, const PadState& pad);
+    // Gun `n` (0 or 1), once a frame beside the pads. Which port it answers
+    // on is the core's rules' (setGuns).
+    void setGun(int n, const GunState& gun);
     // A key of the core's keyboard, as libretro numbers it (RETROK_*), held
     // or let go, for port 0: asked by the core, and told to a core that
     // gave its keyboard callback, as it changes. No real keyboard is passed
@@ -400,6 +424,60 @@ public:
     // Remote is plugged in, and Dolphin seats each Remote the OS has connected
     // in the first free one, now or mid-game. Cleared when the game unloads.
     void setRealRemotesFrom(int firstPort);
+
+    // LIGHT GUNS (#575), set before loadGame for every game on a core that
+    // takes a gun, as the core takes them (lightgun::Takes):
+    //  - where the console puts the gun in, and only in a light-gun game the
+    //    lists name (`gunGame`): each gun in `gunsPlugged`, one bit each, has
+    //    its port told its device is plugged in, in place of a pad, or on the
+    //    3DO before or after the controllers as whoever started the game
+    //    decides (`startedByGun`, lightgun::portsFor), when the core offers
+    //    that device there (RETRO_ENVIRONMENT_SET_CONTROLLER_INFO); a port
+    //    past the ones the core names is told nothing and holds the gun all
+    //    the same (MAME 0.289's player 2);
+    //  - where the core puts it in itself: its ports are left to it
+    //    (lightgun::Takes::corePorts), and a gun answers wherever the core
+    //    reads one (gunPortsRead).
+    // In a home game (`homeGame`) a gun's press on Play did not start, no gun
+    // is in as it loads, and each waits for its trigger; in any game, so does
+    // a gun whose port is the pad beside gun 1's, the Master System's gun 2
+    // (gunWaits, lightgun::gunsWaitForTrigger).
+    // And whether the core takes a player's Start and coin only from the pad
+    // in that player's port (lightgun::startAndCoinOnPad): in a light-gun game
+    // a gun's Start and coin are then that pad's Start and Select too.
+    // Cleared when the game unloads; nothing, the default, for every other
+    // core.
+    void setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlugged,
+                 bool startAndCoinOnPad, bool startedByGun, bool homeGame);
+    // Gun `n` came mid-game, where the console puts the guns in: its port is
+    // told the gun is plugged in now, as a pad's is (setPlayers), or past the
+    // ports the core names holds it told nothing; where
+    // whoever started the game orders the ports, only while that port is
+    // empty; and only once it is in (gunWaits). Never unplugged: a gun that
+    // went keeps its port, answered as off the picture with nothing pressed,
+    // so a gun that drops off USB and comes back carries on (#575 rule 6).
+    void plugGun(int n);
+    // WHOEVER STARTED A HOME GAME DECIDES (lightgun::gunsWaitForTrigger): in
+    // one a gun did not start, gun `n` waits for its trigger, and is not in:
+    // it has no port and answers the core nothing, as in a game that takes no
+    // gun. So does a gun whose port is the pad beside gun 1's, however the
+    // game started, that pad staying there meanwhile. letGunIn, on its first
+    // trigger pull in the game, puts it in for the rest of the game, where
+    // plugGun then hands it its port; true when it was waiting. gunsIn:
+    // whether any gun is in, or not every gun waits, which a light-gun game
+    // needs before it is drawn and played as one (App::gunGameHasScreen).
+    bool gunWaits(int n) const;
+    bool letGunIn(int n);
+    bool gunsIn() const;
+    // THE PORTS THE CORE HAS READ A LIGHT GUN FROM since the game loaded, one
+    // bit each. libretro has no call by which a core says which device it put
+    // in a port, so where the core puts its guns in itself, this is how the
+    // console learns a game is a gun game and where its guns are.
+    unsigned gunPortsRead() const;
+    // Run by --light-gun-test, with no core loaded: what a core asking a port
+    // for a light gun, or the pad beside one, is answered, for each core's
+    // guns as lightgun::takes gives them.
+    static int gunAnswersTest();
 
     // WHAT EACH PORT'S BUTTONS DO IN THIS GAME, as the core last declared
     // them and in its order: the joypad's ids, index 0, for the four ports

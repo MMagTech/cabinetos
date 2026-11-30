@@ -43,6 +43,15 @@ status here to Built.
   "just gray out the menu option"). **Built.**
 - **Changing category cross-fades the rows**, about 150 ms, no movement.
   **Built.** MMagTech on the TV, 2026-09-24: good.
+- **A row that comes or goes while Settings shows glides,** and so does an
+  answer in a panel opened from it (Controllers, Light guns, Wi-Fi, Add a
+  controller):
+  the rows that stay slide to their new places, a new one fades in at its
+  own, one that goes fades out where it was, and a panel grows or shrinks
+  with them about its middle. The rows above a change in Settings never
+  move. The same glide as Home's rows and the Library's tiles, for every row
+  by one rule (docs/decisions/2026-11-28-settings-rows-glide.md). They used
+  to appear and go in one frame, the rows below jumping. **Built.**
 - **No emulator settings page.** Emulator options are either covered by
   Picture quality, set once by us and never shown, or live in the pause menu
   (see below).
@@ -170,6 +179,41 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   preferred pad keeps its number while both stay on) **and Forget** for a
   Bluetooth pad, with "Forget <name>?" and Cancel focused. No PIN. A lone
   wired pad has nothing to press.
+- **Light guns: one row, "2 connected", opening a panel, under Wii
+  Remotes** (#575 rules 2 and 11; MMagTech, 2026-11-28), only while a Sinden
+  light gun is plugged in, and working as Wii Remotes does. (Built first as
+  a row per gun at the end of the Controllers panel, with the guns' two
+  settings as the last two rows of this section.) The rows above it never
+  move as it comes and goes, measured on 4K captures; the rows under it
+  glide down one or back up, as every row that comes or goes does (above),
+  and the row in focus keeps focus. **Built; judged on the TV 2026-11-28.**
+  A gun back within 3 seconds, a USB drop, is still counted, so a drop moves
+  nothing; a gun unplugged takes the row away after them, and focus on it
+  passes to the row that takes its place, or to the one above it when none
+  follows, never to the top: a drop took the row from under the focus,
+  which stayed on the row that took its place as the gun came back (the
+  light guns' audit, finding 12, 2026-11-29). **Built; not judged on the TV.**
+  - **The panel: a row per gun plugged in, "Light gun" with "Player 1" or
+    "Player 2"**, gun 1 first, then Recoil and Calibrate
+    (below): the rows showing a value on the right together, the one that
+    opens a screen last (MMagTech on the TV, 2026-11-28). It follows the guns while it is open, focus staying on
+    its gun, a drop's 3 seconds changing nothing, and closes when the last
+    one is unplugged, as its row goes.
+  - **The guns are numbered as the pads are**, by the same rules above
+    (MMagTech, 2026-11-28): outside a game the guns in are 1 and 2 in the
+    order they came, so a lone gun is player 1; during a game a gun that
+    goes keeps its number while the other is in. A gun back within 3
+    seconds, a USB drop, was never away. The gun last pressed has the dot,
+    as a pad does, which is how the two guns are told apart. Pressing one:
+    **"Make player N"** swaps gun 1 and gun 2, offered while both are in; a
+    gun alone has nothing to press. Like a pad's swap it holds while both
+    stay in, and is not kept for the next start, where guns found together
+    are numbered by their USB ports
+    (docs/decisions/2026-11-28-light-guns-numbered-as-controllers.md).
+  - A gun is never a pad's player (rule 3), so a gun and a pad can both say
+    "Player 1". The Controllers row counts the pads alone. A gun pressed
+    while Add a controller is open moves in it, as a pad already on does,
+    and does not close it.
 - **Add a controller** (#65): **a window over Settings, like Wi-Fi's**, no
   PIN. (First run's full pairing screen was built for it first and
   compared: it felt like leaving Settings. First run keeps that screen.)
@@ -215,6 +259,17 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   fades in as the others slide aside; one switching off fades out, then
   the rest close up. A long name gives way (shortened with "…") rather
   than the row running into Settings.
+  - **The light guns** (#575): left of the pads, "G1" then "G2" for each
+    Sinden gun plugged in, in the same letters and grey as "P1"; a gun has
+    no battery. They come and go as the pads do (MMagTech, 2026-11-28): a
+    gun plugged in fades in where it goes while the others slide aside,
+    one unplugged fades out, then the rest close up, a gun's number closing
+    up with them as a pad's does. A gun back within 3 seconds, a USB drop,
+    was never away, so its mark stays through a drop (the light guns'
+    audit, 2026-11-29). Offline and the
+    download ring, left of the row, move left past a gun as they do past a
+    pad. While someone streams the guns leave the row, as the Wii Remotes
+    do.
   - **Which pads show one:** any whose Linux driver reports its battery,
     which covers Xbox, Switch-type (an 8BitDo in Switch mode included),
     PlayStation and Steam pads; Wii Remotes, read by the console itself;
@@ -233,12 +288,17 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     draws nothing over those while they play. Not during a Steam game
     (the console app is not running then).
 - **A playing pad dropping out opens the pause menu**, as on Switch and
-  Apple TV (MMagTech: yes). Any pad can resume.
+  Apple TV (MMagTech: yes). Any pad can resume. **Playing means used in
+  that game** (MMagTech, 2026-11-28): a pad that has pressed no button and
+  moved no stick or trigger past the dead zone since the game started goes
+  off without pausing it, in every game, an emulator of its own included.
+  A controller lying unused that went to sleep had paused a two-gun game.
 - **Rumble: Off / On, on by default** (#149, decided with MMagTech
   2026-09-27: match Cabinet). One switch for the console, every pad and
   every system with motors: N64's Rumble Pak, PlayStation's DualShock (PS1
   and PS2), GameCube, Dreamcast's Puru Puru Pack, Game Boy rumble carts.
-  Below Add a controller, above In-game shortcuts. Motors stop in the pause
+  Below Wii Remotes, and Light guns while a gun is in, above In-game
+  shortcuts. Motors stop in the pause
   menu, while a state loads, during rewind and when the game ends; every
   send lasts 250 ms and is renewed while it holds, so a crash cannot leave
   a pad buzzing. Pads without motors ignore it.
@@ -253,6 +313,58 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   pad. B cancels. A button games or the shortcuts need is ignored, and it goes
   on listening; Select, Start, L3 and R3 are refused, and the row says why
   ("Games use Select"). **Built.**
+- **The light guns' two settings, in the Light guns panel after the guns**
+  (#575 rule 2), since with no gun neither does anything. Named Calibrate
+  and Recoil on the TV (MMagTech, 2026-11-28): inside the Light guns panel,
+  "Light gun" again only repeated the panel's name. The gun rows keep "Light
+  gun", as the Wii Remotes panel's rows say "Wii Remote". **Built; judged on
+  the TV 2026-11-28.**
+  - **Calibrate** opens the calibration screen over the panel,
+    which is still there when it closes: black, the
+    border around it, a target at its middle, and a crosshair for each gun
+    plugged in, in its own colour, where it points, once Sinden's software
+    aims it: it runs only in a light-gun game and on this screen, so from
+    the menus about three seconds after the screen opens. Two
+    steps, in order, each named. Step 1 of 2, "Setting the camera for this
+    room": "Keep aiming at the target." Once a gun has been aimed at the
+    screen a second the console tries its camera at eleven exposures, about
+    four seconds, the target's outer ring filling in the gun's colour, its
+    crosshair kept, a little dimmed, where it was last seen meanwhile, and
+    keeps the middle of those it saw the border at, for that gun and TV; a
+    gun that has not seen the screen for three seconds has its camera tried
+    the same way. Then the target's middle becomes a check,
+    "Camera set for this room", and step 2. Or "Couldn't see the screen", or
+    "Couldn't set the camera" when the console could not reach the camera or
+    it refused a setting, and "Pull the trigger to try again". Step 2 of 2,
+    "Check your aim": "Look down your sights at the target. If the crosshair
+    isn't on it, hold the D-pad left for 3 seconds." The hold fills the
+    target's ring in the gun's colour over the three seconds; once Sinden's
+    software holds the gun's aim at the middle, "Line up your sights on the
+    target and pull the trigger."; when it sets it, "Aim set" with the check.
+    "Pull the trigger to finish" (Press (A) to finish to a pad): the check
+    for half a second, then the screen fades out as the pause menu does. The
+    pump or B leaves. A gun's D-pad held left three seconds, Sinden's own
+    calibration, opens the same screen at step 2 over a light-gun game, a
+    core's or an emulator of its own's, which it pauses, with no step 1
+    after it: the camera is kept and followed in play, and Sinden's
+    software, running there, calibrates on the same hold. Never in the
+    menus, where the D-pad only moves through them and this row opens the
+    screen, nor over any other game. In a game nothing says so; this screen
+    and the wiki do
+    (docs/wiki/light-guns.md;
+    docs/decisions/2026-11-28-light-gun-calibration-screen.md). Approved by
+    MMagTech in its words, 2026-11-28, after two earlier forms confused him
+    at the TV. The console
+    also keeps the camera at that exposure while a gun game plays, and tries
+    again by itself when the gun keeps losing the border
+    (docs/decisions/2026-11-28-light-gun-camera-sets-itself.md).
+  - **Recoil: Off / On, off by default**, flipped in place by a
+    press (rule 14;
+    docs/decisions/2026-11-02-sinden-software-in-the-image.md). On is the
+    same in every game: a tap kicks once and a hold keeps kicking. It reaches
+    the guns a few seconds later, in the menus too: Sinden's software reads it
+    only as it starts and the gun keeps what it was last given, so each gun's
+    copy runs again to load it.
 
 ## Network
 
@@ -1029,7 +1141,8 @@ Network, since 2026-11-15.
 - **How to** (#314, built 2026-10-10, judged on the TV): the controls, in
   Settings' own shape, a section per row on the left and its lines as rows
   on the right, nothing to press. In a game (pause menu by both sticks, a
-  Wii Remote's HOME, Remote Play's Select; leaving; the Power menu),
+  Wii Remote's HOME, a light gun's rear right button, Remote Play's Select;
+  leaving; the Power menu),
   Systems (what works in one kind of game only: an arcade game's own
   settings, the DS and 3DS screens and touch screen, the DS lid, the PS1
   analog button; split out of In a
@@ -1145,7 +1258,9 @@ right there and the choice is about a system:
   on by default; the glow has no row and is always on at Strong. The
   shaders are in docs/PROJECT.md, *Shaders, and the glow around the
   picture*, and the glow in
-  docs/decisions/2026-10-04-glow-always-on-at-strong.md.
+  docs/decisions/2026-10-04-glow-always-on-at-strong.md. A look that curves
+  the picture is drawn flat in a light-gun game with a gun in, with no row:
+  docs/decisions/2026-11-28-gun-games-drawn-flat.md.
 
 **Built, #73 ("Pause menu: per-system picture and controller options"), in
 pull request #225 ("Picture quality: one setting for every system, and the

@@ -17,7 +17,10 @@
 #include "dolphinprep.h"
 #include "fightstick.h"
 #include "filesave.h"
+#include "gunaim.h"
 #include "library.h"
+#include "lightgun.h"
+#include "lightgun_games.h"
 #include "mamehome.h"
 #include "ps2.h"
 #include "quality.h"
@@ -118,6 +121,12 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         quality::logApplied(job.coreName, job.romId, level);
     }
 
+    if (!core.load(job.corePath)) {
+        std::fprintf(stderr, "[launch] core %s: %s\n", job.coreName.c_str(),
+                     core.error().c_str());
+        return false;
+    }
+
     // PLAYSTATION 2 NEEDS THREE THINGS NO LIBRETRO CORE DOES, and the second
     // is the one that matters most.
     //
@@ -130,6 +139,10 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
     // (restore before launch, capture after, refuse an unformatted card, file
     // it on the server under the name Cabinet's Mac used) works on it
     // unchanged.
+    //
+    // AFTER THE LOAD: a GunCon 2 game never gets the widescreen patch, and
+    // which games those are is PCSX2's table, in the library just loaded
+    // (ps2::widescreenFor).
     if (job.coreName == "pcsx2") {
         // The level's values, unless a --ps2-upscale or --ps2-aniso
         // given for a measurement says otherwise.
@@ -137,13 +150,7 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         core.setPs2(storage::imageAssetsDir() + "/pcsx2/resources",
                     gPs2Upscale > 0.0f ? gPs2Upscale : q.upscale,
                     gPs2Anisotropy >= 0 ? gPs2Anisotropy : q.anisotropy,
-                    ps2::widescreenOn(job.romId), job.titleId);
-    }
-
-    if (!core.load(job.corePath)) {
-        std::fprintf(stderr, "[launch] core %s: %s\n", job.coreName.c_str(),
-                     core.error().c_str());
-        return false;
+                    ps2::widescreenFor(job.romId, job.titleId), job.titleId);
     }
     return true;
 }
@@ -192,7 +199,10 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     // pressed Play. See catalog::coreFileName.
     job.corePath = coreDir + "/" + catalog::coreFileName(cov.core);
     job.arcade = cov.arcade;
+    job.startedByGun = false;
     job.arcadePicked = false;
+    job.lightGunGame = false;
+    job.homeGun = {};
     job.coreChanged = false;
     job.romPath.clear();
     job.discs.clear();
@@ -506,6 +516,10 @@ struct LaunchContext {
     // What the restores did with the save the start continues from, for the
     // notes the start leaves (saves.h, noteStart).
     StartNotes startNotes{};
+    // The device a light gun is given in this game, and whether its core puts
+    // its guns in itself (GameSession::gunDevice, gunsByCore).
+    unsigned gunDevice = 0;
+    bool gunsByCore = false;
 };
 
 // Picks up a finished job. Loading the game happens HERE, on the frame
@@ -872,6 +886,49 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // DualShock to the player; DuckStation plugs in a DualShock.
     sessionNeedsRemote = false;
     if (launchJob.coreName == "pcsx_rearmed") c.core.setPadDevice(cab::Core::kPs1DualShock);
+    // LIGHT GUNS (#575), as the game's core takes them (lightgun::takes). A
+    // light-gun game the lists name, on a core the console puts the gun in
+    // for: each gun plugged in now goes into the port its core takes it in,
+    // or on the 3DO where whoever started the game puts it
+    // (lightgun::portsFor), as the device the game's list names (the home
+    // list's gun word, HomeGame::gunGame), in place of a pad; one plugged in
+    // later goes in then (App::followGunsInGame). Any game on a core that puts its
+    // own gun in: its ports are left to it, and the game is a gun game once
+    // the core reads a gun. WHOEVER STARTED A HOME GAME DECIDES: one a gun's
+    // press on Play did not start loads with no gun in, every controller in
+    // its port and PCSX2 in its own window as in any game, and each gun comes
+    // in on its trigger in the game (lightgun::gunsWaitForTrigger). And the
+    // options that turn the core's gun on and its crosshair off, which only a
+    // gun game gets, so a gun can come in later: known only now, once the
+    // arcade pick has looked inside the game, after loadCore.
+    // A PlayStation 2 game is one by PCSX2's own GunCon 2 table too, from its
+    // disc code (ps2::gunGame).
+    const bool gunGame = launchJob.lightGunGame ||
+                         (launchJob.coreName == "pcsx2" && ps2::gunGame(launchJob.titleId));
+    if (gunGame && !launchJob.lightGunGame)
+        std::fprintf(stderr, "[ps2] %s is a GunCon 2 game in PCSX2's own list\n",
+                     launchJob.titleId.c_str());
+    lightgun::GunGame game{gunGame ? lightgun::Kind::Gun : lightgun::Kind::None, false};
+    if (launchJob.homeGun.listed()) game = launchJob.homeGun.gunGame();
+    const unsigned plugged = lightgun::plugged();
+    const lightgun::Takes guns = lightgun::takes(launchJob.coreName, launchJob.platformSlug,
+                                                 launchJob.startedByGun, game.kind);
+    c.core.setGuns(guns, gunGame, plugged, lightgun::startAndCoinOnPad(launchJob.coreName),
+                   launchJob.startedByGun, !launchJob.arcade);
+    c.gunDevice = gunGame ? guns.device[0] : 0;
+    c.gunsByCore = guns.corePorts != 0;
+    if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName, game));
+    // And MAME 0.289's own crosshair off, in the settings file of the set the
+    // core is handed, which it reads as the machine is built (mamehome.h).
+    if (c.gunDevice && launchJob.coreName == "mame_libretro") {
+        std::string set = launchJob.romPath.substr(launchJob.romPath.find_last_of('/') + 1);
+        set = set.substr(0, set.find_last_of('.'));
+        mamehome::crosshairsOff(c.saveDir, set);
+    }
+    // And Sinden's software starts for each gun now, so the seconds its camera
+    // takes pass partly while the game loads (gunaim.h); the frame after, the
+    // game playing, keeps it wanted. Not while the guns wait for a trigger.
+    if (c.gunDevice && c.core.gunsIn()) gunaim::setWanted(true);
     if (launchJob.platformSlug == "wii") {
         const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
         sessionNeedsRemote = device == 0;
@@ -891,7 +948,13 @@ void App::restoreBeforeLoad(LaunchContext& c) {
 // on the game's screen.
 bool App::loadLaunchedGame(LaunchContext& c) {
     c.core.setPlayers(players::count());
-    if (c.core.isPs2()) openPs2Window();
+    // A PS2 LIGHT-GUN GAME STARTED WITH A GUN PLUGGED IN AND IN (a gun
+    // started it, Core::gunsIn) is drawn by this window, its frames copied
+    // back as before #226, so the gun's border goes round the picture as in
+    // every gun game (#575 rule 9); PCSX2's own window can never be smaller
+    // than the screen (App::followPs2Picture).
+    if (c.core.isPs2() && !(c.gunDevice && lightgun::plugged() && c.core.gunsIn()))
+        openPs2Window();
     if (!c.core.loadGame(c.romForCore, storage::biosDir(), c.saveDir)) {
         closePs2Window();
         // AND SAY IT ON THE SCREEN, NOT ONLY TO STDERR — 2026-09-21.
@@ -944,6 +1007,8 @@ void App::setUpLoadedGame(LaunchContext& c) {
     session.core = launchJob.coreName;
     session.platformSlug = launchJob.platformSlug;
     session.arcade = launchJob.arcade;
+    session.gunDevice = c.gunDevice;
+    session.gunsByCore = c.gunsByCore;
     // MAME 0.289 NAMES NONE OF A GAME'S BUTTONS, so the console declares
     // them, from its catalogue's count: what a fight stick's layout and
     // Controls are made from (fightstick::mameButtons).

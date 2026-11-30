@@ -42,6 +42,25 @@ struct GameSession {
     // The core, for what only an arcade game gets (the fight stick's layout,
     // Controls, holding Start), or empty for any other game.
     std::string arcadeCore() const { return arcade ? core : std::string(); }
+    // THE DEVICE ITS CORE IS GIVEN FOR GUN 1 (#575, lightgun::Takes): a
+    // light-gun game the lists name, on a core the console puts the gun in
+    // for. 0 for every other game.
+    unsigned gunDevice = 0;
+    // ITS CORE PUTS ITS OWN GUN IN (lightgun::Takes::corePorts): the game is a
+    // gun game once the core reads a gun (Core::gunPortsRead). In a game that
+    // is neither, the guns play nothing but the pause menu's hold, and no
+    // border shows.
+    bool gunsByCore = false;
+    // THE BORDER (#575 rule 9) has shown in this game: once a gun was plugged
+    // in, it stays until the game ends, so a gun dropping off USB never moves
+    // the picture under the other player (App::followGunsInGame). Over an
+    // emulator of its own, the console's border on its own window
+    // (App::drawOverGame), never one that program draws itself.
+    bool gunBorder = false;
+    // A LIGHT-GUN GAME IN AN EMULATOR OF ITS OWN THAT IS HANDED THE GUNS
+    // (cab::standalone::takesGuns): its virtual guns, or each gun on its
+    // player's stick (App::startStandalone).
+    bool gunProgram = false;
     std::string title;
     // The server's own file name for the game, without its extension. This
     // console's copy of a save, and the save a snapshot carries, are named

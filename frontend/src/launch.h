@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "disc.h"
+#include "lightgun_games.h"
 #include "romm.h"
 #include "saves.h"
 #include "standalone.h"
@@ -132,6 +133,23 @@ struct LaunchJob {
     bool arcade = false;
     bool arcadePicked = false;
     bool coreChanged = false;
+    // A LIGHT-GUN GAME by the arcade lists (arcadematch::Answer::gun), set
+    // with the pick, or a home game by the console's list (`homeGun`), set
+    // as the worker finishes: the guns go to its emulator (#575, lightgun.h).
+    bool lightGunGame = false;
+    // WHAT THE HOME LIST SAYS OF THE GAME, by what its file holds
+    // (lightgun_games.h): its gun, and the list's other words for it. Empty
+    // for an arcade game and every home game not on the list.
+    lightgun::HomeGame homeGun;
+    // STARTED BY A LIGHT GUN: the press on Play that started the game came
+    // from a gun (App::lastPressFromGun; a gun's presses in the menus carry
+    // its own pad id, lightgun::isGun). Whoever starts a home light-gun game
+    // decides (#575): a gun's start has its guns in from the start, any other
+    // has them wait for their trigger (lightgun::gunsWaitForTrigger), and on
+    // the 3DO the start orders the ports (lightgun::portsFor). False for
+    // every other start, a controller's, a Wii Remote's, LinkUp's, a Resume
+    // or a state: cleared by beginLaunch, set by the Play press (actions.cpp).
+    bool startedByGun = false;
     std::string title;
     std::string message;
     // THE GAME'S SAVE AS RomM HOLDS IT, fetched by the worker once the game
