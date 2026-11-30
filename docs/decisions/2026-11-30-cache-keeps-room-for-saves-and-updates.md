@@ -9,7 +9,9 @@
   refused for. A Download counts what the game takes at its peak, its zip and
   what that unpacks to, for where it goes and whether it may be kept, and a
   keep is held to the same room: the system reserve and the upload queue only
-  on the console's own drive.
+  on the console's own drive. The system reserve is 8 GB, up from 5 GB: the
+  published image measured 6.25 GiB compressed on 2026-11-30, too much for a
+  full re-pull in 5 GB, and 8 GB leaves it room to grow.
 - **Date:** 2026-11-30
 - **Why:** the cache filled the drive by design and a download cleared only
   what it asked for, so on a full console a save, a state or an update found

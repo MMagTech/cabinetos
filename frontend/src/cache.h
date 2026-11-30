@@ -302,7 +302,7 @@ void touch(const std::string& entryPath);
 //   the same games on a 4 TB drive as on a 32 GB one.
 //
 //   THE SYSTEM RESERVE protects the machine's ability to update itself, which
-//   needs room for a whole image. 5 GB, and the larger of the two.
+//   needs room for a whole image. 8 GB, and the larger of the two.
 //
 // BOTH ON THE CONSOLE'S OWN DRIVE, AND ONLY THE SAVE FLOOR ON A GAMES DRIVE
 // (keptFree): the system and the upload queue are never on a games drive, so
@@ -315,8 +315,13 @@ void touch(const std::string& entryPath);
 // in docs/PROJECT.md as a conversation rather than a number.
 
 // Room for a whole system image. The reserve is a constant because an image is
-// a constant; it does not grow with the disk it sits on.
-inline constexpr int64_t kSystemReserveBytes = 5LL << 30;
+// a constant; it does not grow with the disk it sits on. 8 GiB since
+// 2026-11-30: the published image (`testing` and `latest`, read from GHCR's
+// manifests that day) was 146 layers, 6.25 GiB compressed, so a full
+// re-pull, which a change of base image makes, no longer fit in the 5 GiB
+// set on 2026-09-22 for a 5.0 GB image (docs/PROJECT.md). Today's image
+// with room to grow.
+inline constexpr int64_t kSystemReserveBytes = 8LL << 30;
 
 // 2 GB, or 5% of this filesystem, whichever is smaller.
 int64_t saveFloorBytes(const std::string& path);

@@ -121,6 +121,8 @@ one you install, so you only ever install the newest.
 - **Fixed:** Download no longer refuses a game for an extra games drive that
   has room for it. Only the console's own storage keeps room for system
   updates.
+- **Changed:** the console keeps 8 GB free for system updates, up from 5 GB,
+  since updates have grown.
 
 ## 2026.11.28 {#v2026-11-28}
 

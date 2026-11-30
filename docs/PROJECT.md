@@ -3305,7 +3305,7 @@ separately rather than as one number:
   into the person's save tree at the quit. What is left in the system directory
   is genuinely the machine's own emulator state.
 
-Nothing here is urgent — it is under 3 MB against a 5 GB system reserve — but it
+Nothing here is urgent — it is under 3 MB against a 5 GB system reserve (8 GB since 2026-11-30) — but it
 is a category the storage model currently does not have, and it arrived with the
 hardware-rendered cores rather than existing before them.
 
@@ -6093,7 +6093,7 @@ happens.
 |---|---|---|
 | Ignore candidates below | **nothing — deferred**, then 1% of the space being freed if it is ever needed | oldest-first is what ships; the refinement waits for evidence |
 | Free beyond what is needed | **10%** of the budget | so eviction is an occasional event rather than every launch |
-| System reserve | **room for a full image**, past 5 GB; where it is enforced moved to [docs/decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md](decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md) | kept games are what can make an update impossible |
+| System reserve | **room for a full image**, 5 GB, 8 GB since 2026-11-30 (cache.h, kSystemReserveBytes); where it is enforced moved to [docs/decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md](decisions/2026-11-30-cache-keeps-room-for-saves-and-updates.md) | kept games are what can make an update impossible |
 | Save floor | **2 GB, or 5% of the disk, whichever is smaller** | it protects the upload queue and room for one more write, not the state history — those are on RomM |
 | Unpacking headroom | **the archive + what its index declares**, transient | read from the archive, never estimated; not needed at all for `.chd`, `.rvz` or an arcade set |
 
