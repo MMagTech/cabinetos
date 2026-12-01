@@ -7,12 +7,13 @@ from a blank PC to playing.
 
 ## Set it up
 
-1. [Install](install.md): what you need, the installer, the one question it asks.
+1. [Install](install.md): what you need (a drive of 128 GB or more), the installer, the one question it asks.
    To try it first without installing: [Run from a USB drive](portable.md).
 2. [First run](first-run.md): network, your RomM server, pairing, a controller.
 3. [Your RomM server](romm.md): what the console reads from it, and how to lay it out.
 4. [Controllers and Bluetooth](controllers.md): pads, Wii Remotes, players.
-   For light-gun games: [Sinden light guns](light-guns.md).
+   For light-gun games: [Sinden light guns](light-guns.md), and using guns and
+   controllers together.
 5. [Wi-Fi and network](network.md)
 6. [Drives and storage](drives.md): extra drives, downloads, space.
 

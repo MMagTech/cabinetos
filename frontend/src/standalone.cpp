@@ -648,6 +648,10 @@ std::string bootPath(const std::string& entryPath) {
     return {};
 }
 
+int64_t installRoom(const Emulator& e, const std::string& entryPath) {
+    return std::strcmp(e.core, "xemu") == 0 ? xboxInstallRoom(entryPath) : 0;
+}
+
 bool installGame(const Emulator& e, const std::string& entryPath,
                  const std::atomic<bool>& cancel, std::string* romPath,
                  std::string* message) {

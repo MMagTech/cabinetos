@@ -299,6 +299,12 @@ bool installedFile(const Emulator& e, const std::string& entryPath, const std::s
 // image, the installed PS3 game's EBOOT.BIN, or an installed Vita game's
 // folder.
 std::string bootPath(const std::string& entryPath);
+// THE ROOM THE INSTALL WRITES BESIDE THE FILES IN `entryPath`, read off the
+// files themselves once they are down (#768), for the room check before it:
+// an Xbox full disc dump's game partition, which installXbox copies out
+// before the dump goes. 0 for every other emulator, whose install the route
+// counts from RomM's sizes before the download (launch_routes.cpp).
+int64_t installRoom(const Emulator& e, const std::string& entryPath);
 // Runs on the download worker, after the files are in `entryPath`: whatever
 // the console must install once (PS3 firmware, from `bios/`), then every
 // package in the folder, each deleted once it is in. `*romPath` is what to

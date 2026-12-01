@@ -187,6 +187,17 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
                  const std::string& coreDir, std::string* err,
                  bool playWhenReady = true, bool keepWhenReady = false);
 
+// WHAT A DOWNLOADED GAME TAKES AT ITS PEAK (#769), for where beginLaunch puts
+// it and whether it may be kept: the room its route asks before the first
+// byte. A Lindbergh or Windows arcade game, the zip and what it unpacks to
+// (lindberghprograms::unpackedKept); a game of one zip or 7z its core does not
+// open itself (`validExts`, `blockExtract`), the zip and what it unpacks to, by
+// RomM's list of its members as the game's page read it (romm_types.h,
+// Facts::unpacked), else the zip's own size again (cache::roomToUnpack); any
+// other game, its size.
+int64_t keptBytes(const romm::Game& game, const cab::standalone::Emulator* emu,
+                  const std::string& validExts, bool blockExtract);
+
 // --ps2-upscale and --ps2-aniso, from the command line (cli.cpp). The two values
 // live in launch.cpp, the only place that reads them; see the comment there.
 void setPs2Upscale(float upscale);

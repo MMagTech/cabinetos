@@ -36,6 +36,9 @@ the second seat on your couch.
 - **Everyone their own.** Each person signs in with a QR code and gets their own
   saves, favourites, play time, achievements and colour. A PIN guards the rest.
 - **Four players, real Wii Remotes**, and your Miis in every Wii game.
+- **Light-gun games with Sinden light guns.** Plug in one or two and play the
+  gun games of the arcades and of the home consoles that had a gun.
+  [Sinden light guns](docs/wiki/light-guns.md).
 - **Play from your phone** with Moonlight, at home or away over Tailscale.
 - **Your Steam games too.** One press hands the TV to Steam's Big Picture, and
   quitting Steam brings you back to Home. Remote Play streams it to your phone.
@@ -81,6 +84,7 @@ These days it's my kids on that couch. Same feeling.
 
 - **A small PC** with AMD Radeon graphics. CabinetOS is built and tested on the
   **GEEKOM A9 Max**.
+- **A drive of 128 GB or more**, or 256 GB or more to install Steam.
 - **A RomM server**, 5.5 or newer, with your games, BIOS and firmware.
 - **A controller**, Bluetooth or USB, and a USB keyboard for the first run.
 - **A TV.**
@@ -119,6 +123,8 @@ CabinetOS stands on other people's work.
 - **The emulator projects** (the libretro cores, PCSX2, Dolphin, PPSSPP, Cemu,
   Xenia and the rest) play the games. Each one is listed with its licence in
   [`docs/LICENCES.md`](docs/LICENCES.md).
+- **Sinden Technology** let CabinetOS ship its light-gun software, so the
+  guns work with nothing to install.
 
 Thank you to everyone who works on them.
 
