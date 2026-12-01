@@ -144,9 +144,11 @@ one.
 ## Sinden light guns
 
 Plug in one or two Sinden light guns to play light-gun games: see
-[Sinden light guns](light-guns.md). While a gun is plugged in, Settings,
-Controllers has a **Light guns** row: each gun with its player, calibration
-and recoil.
+[Sinden light guns](light-guns.md). For playing with a gun and a controller
+at once, see
+[Guns and controllers together](light-guns.md#guns-and-controllers-together).
+While a gun is plugged in, Settings, Controllers has a **Light guns** row:
+each gun with its player, calibration and recoil.
 
 ## Wii Remotes
 
