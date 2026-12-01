@@ -3,6 +3,9 @@
 Plug in a Sinden light gun and play light-gun games: arcade games, and home
 console games from systems that had a gun.
 
+Light-gun support is new. Every game used its gun in its own way, so if a
+button doesn't do what you expect, try the others.
+
 ## What you need
 
 - One or two Sinden light guns, with recoil or without.
@@ -106,9 +109,9 @@ matter.
 | PlayStation | Time Crisis, Point Blank, Crypt Killer | The D-pad and Select do nothing. |
 | Saturn | Virtua Cop, The House of the Dead | Only the trigger and Start do anything. |
 | Dreamcast | The House of the Dead 2, Confidential Mission | The front right does nothing. |
-| 3DO | Crime Patrol, Mad Dog McCree | The guns are always on, however you start. |
+| 3DO | Crime Patrol, Mad Dog McCree | The guns are always on. Start with the gun's trigger and the guns are players 1 and 2. Start with a controller and your controllers go first, for games that also need a controller. |
 | PlayStation 2 | Time Crisis II and 3, Ninja Assault | Tapping rear right is the game's own calibration shot. |
-| PlayStation 3 | Time Crisis: Razing Storm, Deadstorm Pirates | Start the game with the gun's trigger. Each gun acts as a PlayStation Move. |
+| PlayStation 3 | Time Crisis: Razing Storm, Deadstorm Pirates | Start the game with the gun's trigger. Each gun acts as a PlayStation Move. Some menus, and the PS3's own messages (such as the one about save data), only answer a controller. With no controller on, gun 1's front right answers the PS3's messages. |
 | Wii | | Wii gun games use Wii Remotes, not Sinden guns. See [Wii Remotes](controllers.md#wii-remotes). |
 
 ## What you'll see
