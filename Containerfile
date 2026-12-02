@@ -51,13 +51,13 @@ COPY image_payload /payload
 # the digest is the actual pin. Moving this is a deliberate act: bump it in its
 # own commit and re-run the VM boot test.
 #
-# Resolved 2026-11-01:
-#   ghcr.io/ublue-os/bazzite:stable == 44.20261026
+# Resolved 2026-12-02:
+#   ghcr.io/ublue-os/bazzite:stable == 45.20261125
 #
 # Variant choice: plain `bazzite` (Fedora 44 / Kinoite base), not `bazzite-deck`.
 # See docs/PROJECT.md open question 3 — `bazzite-deck` carries session and
 # power-button infrastructure we may want in Phase 2.
-FROM ghcr.io/ublue-os/bazzite:44.20261026@sha256:ee82a885dbb77cd4604a5ffa8278a0eef0bc84d16850045c7b9d847729da9949
+FROM ghcr.io/ublue-os/bazzite:45.20261125@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d
 
 # ---------------------------------------------------------------------------
 # Build
