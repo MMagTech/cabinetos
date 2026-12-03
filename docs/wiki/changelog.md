@@ -58,6 +58,12 @@ one you install, so you only ever install the newest.
   updates.
 - **Changed:** the console keeps 8 GB free for system updates, up from 5 GB,
   since updates have grown.
+- **Changed:** the system CabinetOS is built on moves to Bazzite
+  45.20261125, on Fedora 45, with Linux 7.3.5. The new kernel has fixes for
+  Radeon graphics, Wi-Fi, Bluetooth, controllers and sound, and the firmware
+  and the parts that start the console and play the sound are newer
+  versions. The emulators CabinetOS builds itself are built again for it.
+  ([#784](https://github.com/MMagTech/cabinetos/pull/784))
 
 ## 2026.11.28 {#v2026-11-28}
 
