@@ -6,7 +6,7 @@
 # (ci/core-cache-key.sh), so adding glslc there would rebuild all of them for
 # one program that needs it.
 #
-# Fedora 44 for the same reason as the others: it is what Bazzite 44 is built
+# Fedora 45 for the same reason as the others: it is what Bazzite 45 is built
 # from, so every library the finished program still asks the system for is the
 # one the image has. Move it when the base moves.
 #
@@ -22,7 +22,7 @@
 # never ships. NO libcurl-devel: without it the artwork downloader, the one
 # part of sm2-emu that reaches the internet, compiles out
 # (cmake/Dependencies.cmake), and build-sm2emu.sh checks that it did.
-FROM registry.fedoraproject.org/fedora:44
+FROM registry.fedoraproject.org/fedora:45
 
 RUN dnf install -y --setopt=install_weak_deps=False \
         gcc gcc-c++ cmake ninja-build git pkgconf-pkg-config glslc \

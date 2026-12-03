@@ -15,7 +15,7 @@
 #
 # HOW: the fork's own configure and make, with Batocera 44's configure flags
 # (package/batocera/emulators/xemu-chihiro/xemu-chihiro.mk at this commit)
-# less its cross-compile prefix, in a Fedora 44 container
+# less its cross-compile prefix, in a Fedora 45 container
 # (cores/xemu-chihiro-builder/Containerfile). Its subprojects come from the
 # revisions its .wrap files name, which meson fetches. The program is
 # stripped and renamed; it carries everything else it reads (its fonts, the
@@ -30,7 +30,7 @@
 # projects"): its input numbers, the board files it finds beside the BIOS,
 # the boot.id it reads a game's name by, the saves and cards it writes and
 # where, the network firmware's version mark, and its save on quit. Every
-# library it still asks the system for is in Fedora 44. WHAT IT CANNOT: that a
+# library it still asks the system for is in Fedora 45. WHAT IT CANNOT: that a
 # game runs. That is seen on the A9 for every move of the pin.
 #
 # Usage: cores/build-xemu-chihiro.sh
@@ -241,15 +241,15 @@ run_in_builder "strip -o /src/build/xemu-chihiro /src/build/qemu-system-i386"
 install -m 0755 "$SRC/build/xemu-chihiro" "$OUT/bin/xemu-chihiro"
 printf '%s\n' "$COMMIT" > "$OUT/VERSION"
 
-# EVERY LIBRARY IT STILL ASKS THE SYSTEM FOR RESOLVES in Fedora 44, the image's
+# EVERY LIBRARY IT STILL ASKS THE SYSTEM FOR RESOLVES in Fedora 45, the image's
 # base; the image's own install step checks the same against the image
 # itself. libcurl is among them (its builder's header says why).
 libs=$(podman run --rm -v "$OUT":/out:Z "$BUILDER" ldd /out/bin/xemu-chihiro)
 if grep -q 'not found' <<<"$libs"; then
-    echo "xemu-chihiro needs libraries Fedora 44 does not have:" >&2
+    echo "xemu-chihiro needs libraries Fedora 45 does not have:" >&2
     grep 'not found' <<<"$libs" >&2
     exit 1
 fi
-echo "$(grep -c '=>' <<<"$libs") libraries, every one in Fedora 44"
+echo "$(grep -c '=>' <<<"$libs") libraries, every one in Fedora 45"
 grep -cE ': warning:' "$SRC/make.log" | sed 's/^/compiler warnings: /' || true
 echo "wrote $OUT ($(du -sh "$OUT" | cut -f1); program $(du -h "$OUT/bin/xemu-chihiro" | cut -f1))"

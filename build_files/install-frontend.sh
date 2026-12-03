@@ -289,7 +289,7 @@ group_end
 # binary, and each of the twenty-three cores, find everything it links against in
 # the image it is about to ship in?
 #
-# The frontend is compiled in a Fedora 44 container to match Bazzite 44, so the
+# The frontend is compiled in a Fedora 45 container to match Bazzite 45, so the
 # two SHOULD agree. They agree by construction and not by declaration, though:
 # build_files/require-frontend-libs.sh names the libraries that are in the
 # base incidentally, with nothing depending on them, and a Bazzite bump is free

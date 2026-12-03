@@ -27,7 +27,7 @@
 #      the pull request and in the run's summary.
 #   5. Checks the builders still start from the base's Fedora release: the
 #      frontend's and the PCSX2, Cemu and Sunshine builders' `FROM
-#      fedora:NN`, and Sunshine's fc44 package name. A base on a newer Fedora
+#      fedora:NN`, and Sunshine's fcNN package name. A base on a newer Fedora
 #      makes the update RELEVANT and names the files that must move with it.
 #
 # The pull request ends with the steps after the merge: the downloads on R2

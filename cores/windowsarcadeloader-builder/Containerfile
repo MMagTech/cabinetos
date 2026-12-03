@@ -7,7 +7,7 @@
 # (ci/core-cache-key.sh), so adding Rust and MinGW there would rebuild all of
 # them for one program that needs them.
 #
-# Fedora 44 for the same reason as the others: it is what Bazzite 44 is built
+# Fedora 45 for the same reason as the others: it is what Bazzite 45 is built
 # from, so the launcher links the glibc and SDL 3 the image has. Move it when
 # the base moves.
 #
@@ -18,10 +18,10 @@
 # (cores/build-windowsarcadeloader.sh checks the lock is unchanged).
 #
 # NO MONO HERE: TMNT's input bridge needs the .NET 2.0 reference set
-# (mcs -sdk:2), which Fedora 44's Mono lacks, so it is built in
+# (mcs -sdk:2), which Fedora 45's Mono lacks, so it is built in
 # Containerfile.mono beside this one, as the loader's own release.yml builds
 # it on Ubuntu 24.04.
-FROM registry.fedoraproject.org/fedora:44
+FROM registry.fedoraproject.org/fedora:45
 
 RUN dnf install -y --setopt=install_weak_deps=False \
         rust cargo rust-std-static-i686-pc-windows-gnu rust-std-static-x86_64-pc-windows-gnu \

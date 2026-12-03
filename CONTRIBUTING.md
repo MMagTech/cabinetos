@@ -75,8 +75,8 @@ podman build -t cabinetos-builder -f Containerfile .
 podman run --rm -v "$PWD":/src:Z -w /src cabinetos-builder make
 ```
 
-The result is `frontend/build/cabinetos-frontend`. The builder pins Fedora 44
-because that is what Bazzite 44 is built from, so every library matches the
+The result is `frontend/build/cabinetos-frontend`. The builder pins Fedora 45
+because that is what Bazzite 45 is built from, so every library matches the
 console. **If Bazzite moves to a new Fedora release, `frontend/Containerfile`
 moves with it.** The Makefile picks up every `.cpp` in `frontend/src` by
 itself; a new source file needs no Makefile change.

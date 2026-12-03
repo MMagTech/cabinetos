@@ -666,7 +666,7 @@ BUILDER="${CABINETOS_BUILDER:-cabinetos-builder}"
 # commit that was supposed to be built. Asserting the checkout proves what went
 # in; this proves what came out, which is the assertion open question 13
 # actually asks for. It runs inside the builder because the binary is linked
-# against Fedora 44's glibc and the host running this script need not have it.
+# against Fedora 45's glibc and the host running this script need not have it.
 verify_core() {
     local expect=""
     echo "verifying $SO"
