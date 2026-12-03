@@ -263,6 +263,10 @@ log "base image has $(wc -l < /usr/share/cabinetos/packages-before-strip.txt) pa
 # itself is a layer of its own (Containerfile).
 /ctx/install-linuxloader.sh packages
 
+# The package xemu-chihiro uses for Chihiro that the base lacks, libslirp.
+# The emulator itself is a layer of its own (Containerfile).
+/ctx/install-xemu-chihiro.sh packages
+
 # ---------------------------------------------------------------------------
 # Enable SSH.
 # ---------------------------------------------------------------------------
