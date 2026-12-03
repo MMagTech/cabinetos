@@ -54,10 +54,26 @@ DISABLE = {
 # Repositories that must still be enabled afterwards, or the image is broken.
 REQUIRED = {"fedora", "updates"}
 
-repo_dir = pathlib.Path("/etc/yum.repos.d")
+# Every folder dnf5 reads repositories from, in its order: a file in an earlier
+# folder hides one of the same name in a later. Fedora 45 moved its own
+# (fedora, updates) out of /etc/yum.repos.d into /usr/share/dnf5/repos.d;
+# reading only the first folder found neither, on 2026-12-03 (base
+# 45.20261125).
+REPO_DIRS = [pathlib.Path(d) for d in
+             ("/etc/yum.repos.d", "/etc/distro.repos.d", "/usr/share/dnf5/repos.d")]
+
+
+def repo_files():
+    seen = {}
+    for d in REPO_DIRS:
+        for f in sorted(d.glob("*.repo")):
+            seen.setdefault(f.name, f)
+    return [seen[n] for n in sorted(seen)]
+
+
 changed = []
 
-for repo_file in sorted(repo_dir.glob("*.repo")):
+for repo_file in repo_files():
     parser = configparser.ConfigParser(strict=False)
     parser.optionxform = str
     try:
@@ -89,7 +105,7 @@ else:
 # the image and the failure only surfaced two builds later, during an ISO
 # depsolve. Assert the invariant here so that cannot happen quietly again.
 enabled = []
-for repo_file in sorted(repo_dir.glob("*.repo")):
+for repo_file in repo_files():
     parser = configparser.ConfigParser(strict=False)
     parser.optionxform = str
     try:
