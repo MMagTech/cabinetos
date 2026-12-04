@@ -1,10 +1,11 @@
 // Four players through each console's own adapter (multitap), decided with
 // MMagTech 2026-12-04 (docs/decisions/2026-12-04-four-player-adapters.md).
 //
-// THE SIX SYSTEMS whose real console took four players only through an
-// adapter: PlayStation, PlayStation 2, Saturn, SNES, Genesis and NES. Every
-// other system already takes four players without one, and nothing here
-// touches it.
+// THE FIVE SYSTEMS whose real console took four players only through an
+// adapter: PlayStation, PlayStation 2, Saturn, SNES and NES. Every other
+// system already takes four players without one, or (Genesis, for now) keeps
+// its two, and nothing here touches it. Genesis waits because its games take
+// two different adapters, and Sega's in either port (the decision file).
 //
 // ONE RULE, NO LIST OF GAMES. The adapter goes in only when, as the game
 // starts:
@@ -30,7 +31,7 @@
 //   list.
 // - PlayStation 2: PCSX2's multitap in port 1 (frontend/ps2).
 //
-// WHAT A REPORT SAYS. Each start of a game on the six says, in one line
+// WHAT A REPORT SAYS. Each start of a game on the five says, in one line
 // beginning "[multitap]", whether the adapter went in and why, and where
 // players 3 and 4 are; the diagnostic report keeps every line of a game
 // (cabinetos-report, section_games). A third player arriving mid-game says
@@ -67,7 +68,7 @@ struct Plan {
 // The rule. No SDL, no core: `--multitap-test` walks every case.
 Plan decide(const Start& start);
 
-// Whether the core is one of the six's.
+// Whether the core is one of the five's.
 bool takesAdapter(const std::string& core);
 
 // THE GAME NOW PLAYING: decides, says the line, and keeps the plan for

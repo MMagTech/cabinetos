@@ -121,10 +121,10 @@ int test() {
             if (d) return false;
         return true;
     };
-    const char* six[] = {"pcsx_rearmed", "beetle_saturn", "snes9x", "fceumm", "pcsx2"};
+    const char* five[] = {"pcsx_rearmed", "beetle_saturn", "snes9x", "fceumm", "pcsx2"};
 
     std::printf("1 or 2 players, a guitar, a gun, Remote Play: nothing changes\n");
-    for (const char* core : six) {
+    for (const char* core : five) {
         const std::string c = core;
         check(none(decide(start(core, 1))), (c + ": 1 player, no adapter").c_str());
         check(none(decide(start(core, 2))), (c + ": 2 players, no adapter").c_str());
