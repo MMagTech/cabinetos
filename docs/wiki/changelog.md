@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.04.6 {#v2026-12-04-6}
 
 - **Changed:** a Wii game that needs a Wii Remote is greyed whenever no
   Remote is on, not only before the first one is paired, and lights up as
@@ -25,12 +25,6 @@ one you install, so you only ever install the newest.
   player 1, and a second guitar player 2, until the game ends. Started with
   any other controller, nothing changes.
   ([#782](https://github.com/MMagTech/cabinetos/issues/782))
-- **Changed:** Switch and Xbox games run on newer builds of their
-  emulators' support files and graphics driver. The emulators themselves
-  are the same versions, and saves carry over. The first time you play each
-  Switch or Xbox game after this update, it may stutter for a moment while
-  its shaders are prepared again.
-  ([#778](https://github.com/MMagTech/cabinetos/issues/778))
 - **Changed:** a downloaded game is now marked by a small cyan tab in its
   cover's top-right corner instead of a dot, and it no longer looks smaller
   on the game you are on.
@@ -38,9 +32,30 @@ one you install, so you only ever install the newest.
   top bar no longer loses your place: the Library opens them again, on the
   same game, when you come back. **B** out of them, or a change of account,
   starts the Library at its list as before.
+
+## 2026.12.04.4 {#v2026-12-04-4}
+
+- **Changed:** Switch and Xbox games run on newer builds of their
+  emulators' support files and graphics driver. The emulators themselves
+  are the same versions, and saves carry over. The first time you play each
+  Switch or Xbox game after this update, it may stutter for a moment while
+  its shaders are prepared again.
+  ([#778](https://github.com/MMagTech/cabinetos/issues/778))
+
+## 2026.12.04.2 {#v2026-12-04-2}
+
 - **Fixed:** a system update could fail with "Invalid argument" while
   writing, when the update moved CabinetOS to a newer Fedora.
   ([#785](https://github.com/MMagTech/cabinetos/pull/785))
+- **Changed:** the system CabinetOS is built on moves to Bazzite
+  45.20261125, on Fedora 45, with Linux 7.3.5. The new kernel has fixes for
+  Radeon graphics, Wi-Fi, Bluetooth, controllers and sound, and the firmware
+  and the parts that start the console and play the sound are newer
+  versions. The emulators CabinetOS builds itself are built again for it.
+  ([#784](https://github.com/MMagTech/cabinetos/pull/784))
+
+## 2026.11.30.2 {#v2026-11-30-2}
+
 - **New:** Sinden light guns. Plug in one or two and play the light-gun
   games of the arcade boards and of the home consoles that had guns: NES,
   Master System, Genesis, Sega CD, SNES, Saturn, Dreamcast, 3DO,
@@ -48,23 +63,6 @@ one you install, so you only ever install the newest.
   **Light guns** has calibration and recoil. Everything else, button by
   button and console by console: [Sinden light guns](light-guns.md).
   ([#575](https://github.com/MMagTech/cabinetos/issues/575))
-- **Changed:** a controller that switches off in a game pauses it only if
-  it was used in that game. One lying unused that goes to sleep, or that
-  somebody switches off with its Home button, no longer pauses a game
-  somebody else is playing.
-- **Changed:** in Settings, a row that appears or goes while you look now
-  fades in or out, and the rows below it slide to make room or close up,
-  instead of popping: **Dark hours** when you set **Appearance** to
-  Scheduled, or **Shortcuts use** when you switch **In-game shortcuts**. The
-  panels opened from Settings do the same when a controller, a light gun or a
-  Wi-Fi network comes or goes.
-- **Fixed:** with the CRT aperture look, a game drawn larger than the TV
-  shows it went black: Dreamcast, Naomi and Atomiswave games at Picture
-  **Quality** on a 1080p TV, and vertical Naomi games at **Quality** on a 4K
-  TV. They show now. Over those games the other CRT looks change very
-  slightly too.
-- **Fixed:** a second player's controller now works in 3DO games, such as
-  Samurai Shodown and Way of the Warrior.
 - **Fixed:** once played games filled the console's storage, a save or a
   save state could fail to write and a system update said *Not enough
   space*. Games you only played are now cleared to keep room for saves,
@@ -93,12 +91,26 @@ one you install, so you only ever install the newest.
   updates.
 - **Changed:** the console keeps 8 GB free for system updates, up from 5 GB,
   since updates have grown.
-- **Changed:** the system CabinetOS is built on moves to Bazzite
-  45.20261125, on Fedora 45, with Linux 7.3.5. The new kernel has fixes for
-  Radeon graphics, Wi-Fi, Bluetooth, controllers and sound, and the firmware
-  and the parts that start the console and play the sound are newer
-  versions. The emulators CabinetOS builds itself are built again for it.
-  ([#784](https://github.com/MMagTech/cabinetos/pull/784))
+
+## 2026.11.30 {#v2026-11-30}
+
+- **Changed:** a controller that switches off in a game pauses it only if
+  it was used in that game. One lying unused that goes to sleep, or that
+  somebody switches off with its Home button, no longer pauses a game
+  somebody else is playing.
+- **Changed:** in Settings, a row that appears or goes while you look now
+  fades in or out, and the rows below it slide to make room or close up,
+  instead of popping: **Dark hours** when you set **Appearance** to
+  Scheduled, or **Shortcuts use** when you switch **In-game shortcuts**. The
+  panels opened from Settings do the same when a controller, a light gun or a
+  Wi-Fi network comes or goes.
+- **Fixed:** with the CRT aperture look, a game drawn larger than the TV
+  shows it went black: Dreamcast, Naomi and Atomiswave games at Picture
+  **Quality** on a 1080p TV, and vertical Naomi games at **Quality** on a 4K
+  TV. They show now. Over those games the other CRT looks change very
+  slightly too.
+- **Fixed:** a second player's controller now works in 3DO games, such as
+  Samurai Shodown and Way of the Warrior.
 
 ## 2026.11.28 {#v2026-11-28}
 
