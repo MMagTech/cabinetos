@@ -92,8 +92,10 @@ struct Rect {
     // THE OUTLINE, when it is not a rectangle (#267): a favourite's heart,
     // drawn by the same shader so fill, rim and shadow work the same.
     // The shape fits inside the rectangle, centred; `radius` softens its
-    // corners. Box is every shape that existed before this.
-    enum class Shape { Box, Heart, Trophy, Bolt, Book };
+    // corners. Box is every shape that existed before this. Corner is the
+    // exception: the top-right half of a square rectangle, cut on its
+    // diagonal, with only the top-right corner rounded (the kept mark).
+    enum class Shape { Box, Heart, Trophy, Bolt, Book, Corner };
     Shape shape = Shape::Box;
 };
 

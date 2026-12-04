@@ -46,6 +46,17 @@ void GridScreen::reorder(std::vector<int> cards, const std::vector<design::Card>
     indexLetters(all);
 }
 
+void GridScreen::focusGame(int id, const std::vector<design::Card>& all) {
+    for (size_t s = 0; s < cards_.size(); ++s) {
+        const int idx = cards_[s];
+        if (idx >= 0 && idx < static_cast<int>(all.size()) &&
+            all[static_cast<size_t>(idx)].id == id) {
+            slot_ = static_cast<int>(s);
+            return;
+        }
+    }
+}
+
 void GridScreen::indexLetters(const std::vector<design::Card>& all) {
     // The letter index, built once. The list arrives sorted by name — that is
     // the Library's doing, not this screen's — so the distinct initials come
@@ -261,6 +272,26 @@ int gridMovesTest() {
     check(gridStep(0, 3, 1, Nav::Right, false) == 1 && gridStep(1, 3, 1, Nav::Left, false) == 0 &&
               gridStep(0, 3, 1, Nav::Right, true) == 0,
           "one game to a row: a fresh press still reads on, a held one stops");
+
+    // FOCUS BY GAME (focusGame): the grid a tab switch left, opened again on
+    // the game it was on, wherever a re-read has moved it (App::reopenKeptGrid).
+    {
+        std::vector<design::Card> all(4);
+        const char* names[] = {"Alpha", "Bravo", "Charlie", "Delta"};
+        for (int i = 0; i < 4; ++i) {
+            all[static_cast<size_t>(i)].id = 100 + i;
+            all[static_cast<size_t>(i)].title = names[i];
+        }
+        GridScreen g;
+        g.open("Arcade", LineNames::Nothing, {0, 1, 2, 3}, all);
+        g.focusGame(102, all);
+        check(g.focusedCard() == 2, "focus goes to the game with that id");
+        g.focusGame(999, all);
+        check(g.focusedCard() == 2, "an id the grid does not have leaves focus where it was");
+        g.open("Arcade", LineNames::Nothing, {3, 0, 2, 1}, all);
+        g.focusGame(102, all);
+        check(g.focusedCard() == 2, "and finds the game where a new list has put it");
+    }
 
     std::printf("%s\n", failures ? "grid moves test: FAILED" : "grid moves test: passed");
     return failures ? 1 : 0;

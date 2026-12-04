@@ -47,7 +47,7 @@ void App::apply(const screens::Result& res) {
             break;
         case screens::Action::OpenTile: {
             if (linkupGalleryOpenTile(res)) break;
-            openTile(res);
+            openTile(res, /*quiet=*/false);
             break;
         }
         case screens::Action::SwitchAccount: {

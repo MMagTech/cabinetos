@@ -45,6 +45,10 @@ public:
     // the list leaves focus on the place it had.
     void reorder(std::vector<int> cards, const std::vector<design::Card>& all);
 
+    // Focus on the game with this RomM id, if the grid has it; otherwise focus
+    // stays where it is. The grid a tab switch left (App::reopenKeptGrid).
+    void focusGame(int id, const std::vector<design::Card>& all);
+
     // Whether more is still coming, so the heading can say so rather than
     // showing a count that is about to change.
     void setLoadingMore(bool on) { loadingMore_ = on; }

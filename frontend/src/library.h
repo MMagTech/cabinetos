@@ -95,7 +95,7 @@ struct Library {
     // The games left here that RomM's history may not have (App::playedJustNow).
     std::map<int, PlayedHere> playedHere;
     // Which games this person keeps (App::refreshKeeps), for a card added
-    // since: a game a grid or Search listed later had no dot until this.
+    // since: a game a grid or Search listed later had no mark until this.
     std::set<int> kept;
 };
 

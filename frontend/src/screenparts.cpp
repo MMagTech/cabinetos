@@ -186,22 +186,23 @@ void drawTick(Ctx& c, float x, float cy, float size, bool on, float a) {
 // A cover drawn into a box: the coloured panel that shows while the art decodes
 // or if there is none, the art over it, and the rim on top — the rim is the
 // focus indicator and nothing may sit above it.
-// The kept mark, top-right of a cover. See design::kKeptMark*.
+// The kept mark, a tab in the top-right corner of a cover. See
+// design::kKeptMark*. `f` is the cover's focus, 0 to 1.
 //
 // TOP-RIGHT AND NOT BOTTOM-RIGHT: box art puts its title at the top and its
 // publisher logos and rating badges along the bottom, so the bottom corners are
 // where a mark is most likely to land on something that matters. The top right
 // is nearly always sky, or a border, or nothing.
-void drawKeptMark(Ctx& c, const Card& card, float x, float y, float w, float radius) {
+void drawKeptMark(Ctx& c, const Card& card, float x, float y, float w, float radius, float f) {
     if (!card.kept) return;
-    const float d = design::kKeptMarkSize;
-    const float mx = x + w - design::kKeptMarkInset - d;
-    const float my = y + design::kKeptMarkInset;
-    // The ring first and wider, so the dot reads against pale artwork too.
-    const float r = design::kKeptMarkRing;
-    c.r.draw(ui::Rect{mx - r, my - r, d + r * 2.0f, d + r * 2.0f,
-                      (d + r * 2.0f) * 0.5f, ui::Color::black(0.55f)});
-    c.r.draw(ui::Rect{mx, my, d, d, d * 0.5f, ui::palette::kScreenCyan});
+    const float d = w * design::kKeptMarkShare + f * design::kFocusRimWidth;
+    ui::Color fill = ui::palette::kScreenCyan;
+    fill.a = design::kKeptMarkAlpha;
+    ui::Rect tab{x + w - d, y, d, d, radius, fill};
+    tab.shape = ui::Rect::Shape::Corner;
+    tab.shadowBlur = design::kKeptMarkShadowBlur;
+    tab.shadowColor = ui::Color::black(design::kKeptMarkShadowAlpha);
+    c.r.draw(tab);
 }
 
 const ui::Image* coverUnder(ui::ImageCache& images, const ui::Image& now, const std::string& was) {
@@ -245,7 +246,7 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     // for a game with no cover, so a coverless greyed arcade set showed as
     // bright as a playable game and a coverless kept game had no dot
     // (#398, HOME-08).
-    drawKeptMark(c, card, x, y, w, radius);
+    drawKeptMark(c, card, x, y, w, radius, f);
     // GREYED: a game this console cannot play until a controller is paired.
     // Held back whether focused or not, so focus lands on it and it still
     // reads as unavailable; its name says why.

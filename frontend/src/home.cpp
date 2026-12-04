@@ -463,7 +463,7 @@ void App::drawHome(float dt, float sc) {
 
             // THE GRID'S COVER, NOT A COPY OF IT. Home had its own, which
             // drifted: no grey for a game that cannot be played here, and a
-            // kept dot that grew with focus (#398, HOME-07).
+            // kept mark sized apart from the grid's (#398, HOME-07).
             drawAt(card, x, y, w, h, scale, f, moving.alpha);
 
             // No caption under the card: the focused card's title is in

@@ -903,6 +903,13 @@ struct App {
     // The tile the grid screen was last opened on, and which reading of it.
     std::string gridTileQuery;
     unsigned gridReadId = 0;
+    // THE GRID A TAB SWITCH LEFT (goToDestination): the tile and the game a
+    // person was on when a shoulder or the bar took them out of a grid, so
+    // the Library opens there again. Empty when there is none. Held in memory
+    // only, so a restart forgets it; Back out of the grid and an account
+    // switch forget it too.
+    std::string keptGridQuery;
+    int keptGridGame = 0;
     struct GridFillStop {
         std::vector<std::unique_ptr<GridFill>>& fills;
         ~GridFillStop() {
@@ -2565,7 +2572,8 @@ struct App {
     void drainGridPages();
     bool takeGridPages(GridFill& f, bool toScreen);
     void fillGrid(screens::Tile& t);
-    void openTile(const screens::Result& res);
+    void openTile(const screens::Result& res, bool quiet);
+    void reopenKeptGrid();
     void readAheadForInvite();
     void takeInviteReadAhead(bool wait);
     bool inviteHasSystem(screens::Tile& t);

@@ -194,6 +194,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [game-events](2026-11-15-game-events.md): the console sends what is happening in a game to one app at home, at an address the owner types and only while it is on their own network, and that app does the rest; no Discord, switches or QR code on the console.
 - [settings-rows-glide](2026-11-28-settings-rows-glide.md): a Settings row or a panel's answer that comes or goes glides as Home's rows do, what stayed sliding and what came or went fading, the rows above a change in Settings never moving and a panel growing about its middle.
 - [several-people-share-a-console](2026-11-03-several-people-share-a-console.md): a console is shared by a household; choices include playful ones, and any account that is not the owner's is treated as a child's.
+- [kept-mark-is-a-corner-tab](2026-12-04-kept-mark-is-a-corner-tab.md): a downloaded game is marked by a cyan tab in its cover's top-right corner, 80% opaque with a soft shadow, growing with a focused cover.
+- [library-keeps-its-grid-across-tabs](2026-12-04-library-keeps-its-grid-across-tabs.md): a grid left with L1, R1 or the bar opens again on the same game; Back, choosing Library again, an account switch and a restart forget it.
 
 ### The image and updates
 

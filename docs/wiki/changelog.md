@@ -6,6 +6,13 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Changed:** a downloaded game is now marked by a small cyan tab in its
+  cover's top-right corner instead of a dot, and it no longer looks smaller
+  on the game you are on.
+- **Changed:** leaving a system's or a collection's games with L1, R1 or the
+  top bar no longer loses your place: the Library opens them again, on the
+  same game, when you come back. **B** out of them, or a change of account,
+  starts the Library at its list as before.
 - **Fixed:** a system update could fail with "Invalid argument" while
   writing, when the update moved CabinetOS to a newer Fedora.
   ([#785](https://github.com/MMagTech/cabinetos/pull/785))

@@ -19,10 +19,10 @@ App::Screen App::here() { return stack.back(); }
 // bumpers make it a tab strip reachable from wherever you are. Every
 // console does this and the shoulders were unmapped in the whole product.
 //
-// ONLY AT THE TOP LEVEL. Home and Library are destinations; the grid of a
-// platform and a game's launch screen are places you went INSIDE one, and a
-// bumper that teleported out of them would lose somebody's place rather
-// than move them. Back is what leaves those, and it already does.
+// NOT ON A GAME'S PAGE. There the shoulders turn the manual's pages
+// (shoulderOnPage). In a platform's grid they do switch destination, since
+// the grid belongs to the Library (destinationHere), and the place is kept
+// rather than lost (below).
 //
 // NO WRAPPING. The bumpers walk the destinations, Home, Library, Search,
 // LinkUp where it is on, and Settings, and stop at the ends with the edge
@@ -33,15 +33,32 @@ App::Screen App::here() { return stack.back(); }
 // screens: each destination is entered fresh and Back from any of them
 // returns to Home.
 //
+// EXCEPT A PLATFORM'S GRID, which the Library opens again (2026-12-04,
+// docs/decisions/, "Library keeps its grid across tabs"). A grid left with a
+// shoulder or the bar is kept: R1 by mistake for R2, or a hop to Search and
+// back, lands on the same game. Back out of the grid forgets it, as does
+// choosing Library while already in it, an account switch and a restart.
+// LinkUp's invite uses the grid for something else and is never kept.
+//
 // A destination's number is its place in the bar (BarItem).
 void App::goToDestination(int d) {
     if (keyboard.isOpen()) keyboard.cancel();
+    const int from = destinationHere();
+    if (!linkUp.picking && std::find(stack.begin(), stack.end(), Screen::Grid) != stack.end()) {
+        const int c = gridScreen.focusedCard();
+        keptGridQuery = gridTileQuery;
+        keptGridGame = c >= 0 ? cards[static_cast<size_t>(c)].id : 0;
+    } else if (from == 1) {
+        keptGridQuery.clear();
+    }
+    if (d == 1 && from == 1) keptGridQuery.clear();
     linkupEndPick();
     stack.clear();
     stack.push_back(Screen::Home);
     if (d == 1) {
         libraryScreen.enter();
         stack.push_back(Screen::Library);
+        reopenKeptGrid();
     } else if (d == 2) {
         searchScreen.open();
         searchTyped.clear();

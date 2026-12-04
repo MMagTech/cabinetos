@@ -906,7 +906,7 @@ int test() {
         check(titles(lib, lib.shelf) == "Wed,Tue,Mon" && lib.platformTiles.size() == 2,
               "a console that started to an empty library fills in");
     }
-    // The download dot.
+    // The download mark.
     {
         Library lib = fresh();
         lib.kept = {31};
@@ -914,7 +914,7 @@ int test() {
         appendGame(lib, game(32, "Not kept"));
         check(lib.cards[static_cast<size_t>(cardOf(lib, 31))].kept &&
                   !lib.cards[static_cast<size_t>(cardOf(lib, 32))].kept,
-              "a downloaded game listed later has its dot");
+              "a downloaded game listed later has its mark");
     }
     // THE LIGHT GUNS COMING AND GOING (#575, App::followGunsOnScreen): Home's
     // rows built again from what is in hand, a light-gun game taking its place
