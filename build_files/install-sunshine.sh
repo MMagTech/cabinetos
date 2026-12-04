@@ -12,7 +12,7 @@
 # screen is what the image exists to avoid. An 8 MB download, 29 MB
 # installed (measured in the base image); idle until Remote Play is on.
 #
-# PINNED, AND SINCE #304 BUILT BY US: LizardByte's release for Fedora 44 at
+# PINNED, AND SINCE #304 BUILT BY US: LizardByte's release for Fedora 45 at
 # one exact tag, built by its own recipe with our patch on it
 # (cores/build-sunshine.sh, cores/sunshine-patches/), in its own workflow
 # (build-sunshine.yml); here it arrives in the payload. Until 2026-10-09 this

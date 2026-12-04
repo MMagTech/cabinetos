@@ -1,4 +1,4 @@
-# Build Sunshine, Remote Play's streaming host, as a Fedora 44 package with
+# Build Sunshine, Remote Play's streaming host, as a Fedora 45 package with
 # our patch on it (#304), on a machine nobody owns.
 #
 # WHY A WORKFLOW OF ITS OWN, as Wii U has: a whole program with a whole
@@ -64,7 +64,7 @@ jobs:
           set -euo pipefail
           out=cores/build/sunshine
           pinned=$(sed -n 's/^VERSION=//p' cores/build-sunshine.sh)
-          ls "$out/Sunshine-$pinned-1.fc44.x86_64.rpm"
+          ls "$out/Sunshine-$pinned-1.fc45.x86_64.rpm"
           built=$(head -1 "$out/VERSION" | cut -d' ' -f1)
           if [ "$pinned" != "$built" ]; then
             echo "the build is of $built, the pin is $pinned" >&2
@@ -100,7 +100,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Sunshine, patched — Fedora 44 x86-64"
+            echo "## Sunshine, patched — Fedora 45 x86-64"
             echo
             if [[ -f /tmp/sunshine.log ]]; then
               echo '```'

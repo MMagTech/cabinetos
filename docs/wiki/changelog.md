@@ -6,6 +6,9 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Fixed:** a system update could fail with "Invalid argument" while
+  writing, when the update moved CabinetOS to a newer Fedora.
+  ([#785](https://github.com/MMagTech/cabinetos/pull/785))
 - **New:** Sinden light guns. Plug in one or two and play the light-gun
   games of the arcade boards and of the home consoles that had guns: NES,
   Master System, Genesis, Sega CD, SNES, Saturn, Dreamcast, 3DO,
@@ -58,6 +61,12 @@ one you install, so you only ever install the newest.
   updates.
 - **Changed:** the console keeps 8 GB free for system updates, up from 5 GB,
   since updates have grown.
+- **Changed:** the system CabinetOS is built on moves to Bazzite
+  45.20261125, on Fedora 45, with Linux 7.3.5. The new kernel has fixes for
+  Radeon graphics, Wi-Fi, Bluetooth, controllers and sound, and the firmware
+  and the parts that start the console and play the sound are newer
+  versions. The emulators CabinetOS builds itself are built again for it.
+  ([#784](https://github.com/MMagTech/cabinetos/pull/784))
 
 ## 2026.11.28 {#v2026-11-28}
 

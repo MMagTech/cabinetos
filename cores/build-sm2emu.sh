@@ -21,7 +21,7 @@
 # to the internet, is not in it; every command-line flag and settings key the
 # console uses is one this source reads (standalone_sm2emu.cpp; the lists
 # below must name everything it writes); every library it still asks the
-# system for is in Fedora 44. WHAT IT CANNOT: that a game runs. That is seen on
+# system for is in Fedora 45. WHAT IT CANNOT: that a game runs. That is seen on
 # the A9 for every move of the pin.
 #
 # Usage: cores/build-sm2emu.sh
@@ -181,7 +181,7 @@ printf '%s\n' "$COMMIT" > "$OUT/VERSION"
 [ -f "$OUT/share/sm2-emu/games.xml" ] || { echo "no games.xml in $OUT/share/sm2-emu" >&2; exit 1; }
 
 # NO libcurl, AND EVERY LIBRARY IT STILL ASKS THE SYSTEM FOR RESOLVES in
-# Fedora 44, the image's base. The image's own install step checks the same
+# Fedora 45, the image's base. The image's own install step checks the same
 # against the image itself.
 libs=$(podman run --rm -v "$OUT":/out:Z "$BUILDER" ldd /out/bin/sm2-emu)
 if grep -q 'libcurl' <<<"$libs"; then
@@ -189,7 +189,7 @@ if grep -q 'libcurl' <<<"$libs"; then
     exit 1
 fi
 if grep -q 'not found' <<<"$libs"; then
-    echo "sm2-emu needs libraries Fedora 44 does not have:" >&2
+    echo "sm2-emu needs libraries Fedora 45 does not have:" >&2
     grep 'not found' <<<"$libs" >&2
     exit 1
 fi

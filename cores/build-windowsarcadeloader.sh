@@ -15,10 +15,10 @@
 # WHY THIS LOADER, AND WHY FROM SOURCE: #762, and the trial of 2026-11-26 that
 # ran 12 of 13 games on the A9. Its own GitHub releases are tags (v0.1, v0.2),
 # not the commit the trial ran, and are built on Ubuntu 24.04; this builds the
-# same source on Fedora 44, the image's base, so the launcher links the glibc
+# same source on Fedora 45, the image's base, so the launcher links the glibc
 # and SDL 3 the console has. Never patched.
 #
-# HOW: the loader's own build.sh in Fedora 44 (cores/windowsarcadeloader-builder/
+# HOW: the loader's own build.sh in Fedora 45 (cores/windowsarcadeloader-builder/
 # Containerfile), with the crates its Cargo.lock pins. Its last step, TMNT's
 # bridge (mcs -sdk:2), needs Ubuntu's Mono (Containerfile.mono beside it), so
 # that one line of build.sh, read out of it, runs there first, and build.sh's
@@ -32,7 +32,7 @@
 # SIGTERM, the shared prefix's verbs, the winetricks it runs, dotnet11's cache,
 # and build.sh's line for TMNT's bridge. Then that the lock did not move, every
 # file build.sh installs is there, and the launcher's libraries resolve in
-# Fedora 44. WHAT IT CANNOT: that a game runs. That is seen on the A9.
+# Fedora 45. WHAT IT CANNOT: that a game runs. That is seen on the A9.
 #
 # Usage: cores/build-windowsarcadeloader.sh [--check]
 #   --check   only fetch the source at the pin and run the assertions above
@@ -234,11 +234,11 @@ cp -R "$SRC/systemprofiles" "$OUT/"
 cp "$SRC/LICENSE" "$OUT/LICENSE"
 printf '%s\n' "$COMMIT" > "$OUT/VERSION"
 
-# EVERY LIBRARY THE LAUNCHER ASKS THE SYSTEM FOR RESOLVES in Fedora 44, the
+# EVERY LIBRARY THE LAUNCHER ASKS THE SYSTEM FOR RESOLVES in Fedora 45, the
 # image's base. The image's own install step checks the same against the image.
 libs=$(podman run --rm -v "$OUT":/out:Z "$BUILDER" ldd /out/dist/arcade-launcher)
 if grep -q 'not found' <<<"$libs"; then
-    echo "the launcher needs libraries Fedora 44 does not have:" >&2
+    echo "the launcher needs libraries Fedora 45 does not have:" >&2
     grep 'not found' <<<"$libs" >&2
     exit 1
 fi

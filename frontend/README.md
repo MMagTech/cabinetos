@@ -16,8 +16,8 @@ podman build -t cabinetos-builder -f Containerfile .
 podman run --rm -v "$PWD":/src:Z -w /src cabinetos-builder make
 ```
 
-The result is `build/cabinetos-frontend`. `Containerfile` pins Fedora 44, which
-is what Bazzite 44 is built from, so glibc and every runtime library match the
+The result is `build/cabinetos-frontend`. `Containerfile` pins Fedora 45, which
+is what Bazzite 45 is built from, so glibc and every runtime library match the
 image the binary runs on. **If the base image's Fedora release moves, move that
 with it.**
 

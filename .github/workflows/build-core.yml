@@ -134,7 +134,7 @@ jobs:
             echo "$image is already published; nothing to build"
             exit 0
           fi
-          # Fedora 44 because Bazzite 44 is. The same container the frontend is
+          # Fedora 45 because Bazzite 45 is. The same container the frontend is
           # built in and the same one the test VM uses, so CI and the
           # development loop are not two different builds wearing one name.
           podman build -t "$image" -f frontend/Containerfile frontend

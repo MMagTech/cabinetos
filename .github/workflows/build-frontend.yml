@@ -12,7 +12,7 @@
 # every core.
 #
 # What this asserts is modest and worth having: the tree compiles from a bare
-# checkout, in the same Fedora 44 container the cores and the VM use, with the
+# checkout, in the same Fedora 45 container the cores and the VM use, with the
 # warnings the Makefile asks for. It runs only what needs no screen: the option
 # tables and the self-tests (ci/run-self-tests.sh). The rest needs a Wayland
 # display and a GPU, and the test machine remains where that happens.

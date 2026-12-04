@@ -30,7 +30,7 @@
 # which the console never does.
 #
 # WHAT IT NEEDS: Mono, the runtime the program is built for, and libgdiplus,
-# Mono's System.Drawing: Fedora 44's own packages. Measured on the reference
+# Mono's System.Drawing: Fedora's own packages. Measured on the reference
 # console on 2026-11-27: both guns, both cameras at 66 frames a second, on
 # Fedora's Mono 6.14.1 and libgdiplus 6.2 with this camera library. mono-core
 # brings seven more of Mono's own packages it requires (mono-data,

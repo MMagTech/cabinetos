@@ -21,6 +21,16 @@
 set -euo pipefail
 source /ctx/lib.sh
 
+# THE ONE PACKAGE IT NEEDS THAT THE BASE LACKS: libslirp, the network the
+# emulated board's Ethernet runs on. Bazzite carried it until 45.20261125,
+# which dropped slirp4netns, the container tool that brought it. Installed by
+# build.sh (`packages`), in the OS layer, as install-linuxloader.sh's are,
+# so this layer does not carry the package database again (#511).
+if [[ "${1:-}" == packages ]]; then
+    dnf5 -y install --setopt=install_weak_deps=False libslirp
+    exit 0
+fi
+
 readonly SRC=/ctx/payload/xemu-chihiro
 readonly DEST=/usr/lib/cabinetos/xemu-chihiro
 readonly CORES=/usr/lib/cabinetos/cores
