@@ -70,7 +70,8 @@ bool placeLink(const std::string& target, const std::string& link);
 std::string arcadeSet(const std::string& romPath);
 
 // Switch (standalone_eden.cpp).
-bool prepareEden(const Emulator& e, const std::string& saveDir, const std::string& player,
+bool prepareEden(const Emulator& e, const std::string& romPath, const std::string& saveDir,
+                 const std::string& player,
                  int players, quality::Level level, bool* missingKeys, std::string* err);
 std::string edenSaveRoot(const Emulator& e, const std::string& saveDir);
 std::string edenProfileFolder(const Emulator& e);
@@ -103,7 +104,8 @@ bool installRpcs3(const Emulator& e, const std::string& entryPath,
 // Xbox 360 (standalone_xenia.cpp).
 std::string xeniaContent(const std::string& saveDir);
 bool prepareXenia(const Emulator& e, const std::string& saveDir, std::string* err);
-bool xeniaBeforeStart(const std::string& saveDir, const std::string& player, std::string* err);
+bool xeniaBeforeStart(const std::string& entryPath, const std::string& saveDir,
+                      const std::string& player, std::string* err);
 // Run::start's arguments for Edge. `full` is Run::start's command so far, the
 // environment entries ending with the program: every environment entry goes in
 // before the program (full.end() - 1), and the game's path is last.

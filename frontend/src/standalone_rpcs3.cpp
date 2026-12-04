@@ -205,12 +205,25 @@ bool keepKeys(const std::string& exdata, const std::string& entryPath) {
     return ok;
 }
 
-// EVERY PACKAGE IN THE GAME'S FOLDER, installed into it, largest first (the
-// game before its key, or before an update kept loose beside it), then
-// deleted. RPCS3 installs into its hard drive's game/<title ID>, and a key
-// into its user's exdata; that drive is pointed at a staging folder inside the
-// game's own, so the result is on the same disk and moves into place with a
-// rename, never a copy.
+// EVERY PACKAGE IN THE GAME'S FOLDER, installed into it, then deleted: the
+// game's own first, largest first (the game before its key, or before an
+// update kept loose beside it); then its updates from `update/`; then its
+// DLC from `dlc/` (#181). RPCS3 installs into its hard drive's game/<title
+// ID>, and a key into its user's exdata; that drive is pointed at a staging
+// folder inside the game's own, so the result is on the same disk and moves
+// into place with a rename, never a copy.
+//
+// UPDATES GO IN THE ORDER RPCS3 TAKES THEM, never by name or size: each
+// update names the version it must go on (TARGET_APP_VER in its PARAM.SFO),
+// and RPCS3 refuses one that does not fit (Crypto/unpkg.cpp,
+// check_target_app_version). So every update not yet in is tried, and tried
+// again while any went in, until a round takes none: 1.21, 1.19, 1.20 end at
+// 1.21, and with 1.20 missing they stop at 1.19 and the game plays there.
+// Measured with fake packages 2026-12-04 (updates-dlc-181-kit/fake-files).
+// The game always goes first: an update installed before its game is
+// silently undone by it. A refused update stays in `update/`, noted, and is
+// tried again only once another goes in. A refused update or DLC never stops
+// the game.
 //
 // A PACKAGE THE NOTE ALREADY HOLDS is here again because it may be a key
 // (installedFile): one that is, is installed for its key, and one that is not
@@ -223,14 +236,23 @@ bool keepKeys(const std::string& exdata, const std::string& entryPath) {
 // so it is deleted before starting.
 bool installPackages(const Emulator& e, const std::string& entryPath,
                      const std::atomic<bool>& cancel, std::string* message) {
-    std::vector<std::pair<int64_t, std::string>> pkgs;
-    for (const std::string& name : listDir(entryPath)) {
-        struct stat st;
-        const std::string p = entryPath + "/" + name;
-        if (name[0] != '.' && ::stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode) && isPkg(p))
-            pkgs.emplace_back(st.st_size, name);
-    }
-    if (pkgs.empty()) return true;
+    // Packages by their name relative to the game's folder ("update/x.pkg").
+    const auto packagesIn = [&entryPath](const std::string& sub) {
+        std::vector<std::pair<int64_t, std::string>> out;
+        const std::string dir = sub.empty() ? entryPath : entryPath + "/" + sub;
+        for (const std::string& name : listDir(dir)) {
+            struct stat st;
+            const std::string rel = sub.empty() ? name : sub + "/" + name;
+            const std::string p = entryPath + "/" + rel;
+            if (name[0] != '.' && ::stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode) && isPkg(p))
+                out.emplace_back(st.st_size, rel);
+        }
+        return out;
+    };
+    std::vector<std::pair<int64_t, std::string>> pkgs = packagesIn("");
+    const std::vector<std::pair<int64_t, std::string>> ups = packagesIn("update");
+    const std::vector<std::pair<int64_t, std::string>> dlcs = packagesIn("dlc");
+    if (pkgs.empty() && ups.empty() && dlcs.empty()) return true;
     std::sort(pkgs.begin(), pkgs.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
 
     const std::string staging = entryPath + "/" + kStaging;
@@ -248,18 +270,36 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
             hadBefore.push_back(name);
 
     std::string note = readFile(entryPath + "/" + kInstalledNote);
+    // One package into staging: true when RPCS3 says it went in. `why` gets
+    // RPCS3's own reason when it did not ("... does not match the target app
+    // version (01.20)").
+    const auto install = [&](const std::string& name, std::string* why) {
+        const std::string pkg = entryPath + "/" + name;
+        const std::string log = rpcs3Headless(e, staging, {"--installpkg", pkg}, cancel);
+        // "Successfully installed <path> (title_id=NPEA00014, title=..." on
+        // its own line (rpcs3qt/main_window.cpp).
+        if (log.find("Successfully installed " + pkg) != std::string::npos && !cancel.load())
+            return true;
+        if (why) {   // the installer's last error line, "·E ... {PKG Installer} PKG: <reason>"
+            why->clear();
+            for (size_t at = log.find("{PKG Installer} PKG: "); at != std::string::npos;
+                 at = log.find("{PKG Installer} PKG: ", at + 1)) {
+                const size_t line = log.rfind('\n', at) + 1, end = log.find('\n', at);
+                if (log.find("\xC2\xB7" "E ", line) < at)
+                    *why = log.substr(at + 21, end == std::string::npos ? std::string::npos : end - at - 21);
+            }
+        }
+        std::fprintf(stderr, "[standalone] %s did not install%s%s\n", pkg.c_str(),
+                     why && !why->empty() ? ": " : "", why ? why->c_str() : "");
+        return false;
+    };
     bool ok = true, keys = true;
     for (const auto& [bytes, name] : pkgs) {
         const std::string pkg = entryPath + "/" + name;
         const std::string line = std::to_string(bytes) + " " + name;
         const bool again = noteHas(note, line);
         if (again && !isKeyPkg(pkg)) continue;
-        const std::string log = rpcs3Headless(e, staging, {"--installpkg", pkg}, cancel);
-        // "Successfully installed <path> (title_id=NPEA00014, title=..." on
-        // its own line (rpcs3qt/main_window.cpp).
-        const size_t at = log.find("Successfully installed " + pkg);
-        if (at == std::string::npos || cancel.load()) {
-            std::fprintf(stderr, "[standalone] %s did not install\n", pkg.c_str());
+        if (!install(name, nullptr)) {
             if (again && !cancel.load()) {   // the game is installed and plays as it did
                 keys = false;
                 continue;
@@ -270,6 +310,47 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
         if (!again) note += line + "\n";
         std::fprintf(stderr, "[standalone] installed %s (%lld bytes)\n", name.c_str(),
                      static_cast<long long>(bytes));
+    }
+    // The updates, round after round, then the DLC, once each.
+    std::vector<std::pair<int64_t, std::string>> left;
+    bool newOne = false;
+    for (const auto& u : ups) {
+        const std::string line = std::to_string(u.first) + " " + u.second;
+        if (noteHas(note, line)) continue;
+        if (noteHas(note, "refused " + line)) {
+            left.push_back(u);
+            continue;
+        }
+        left.insert(left.begin(), u);   // never tried: this round
+        newOne = true;
+    }
+    for (bool took = ok && newOne; took && !cancel.load();) {
+        took = false;
+        for (size_t i = 0; i < left.size();) {
+            std::string why;
+            if (!install(left[i].second, &why)) {
+                ++i;
+                continue;
+            }
+            const std::string line = std::to_string(left[i].first) + " " + left[i].second;
+            if (const size_t at = note.find("refused " + line + "\n");
+                at != std::string::npos && (at == 0 || note[at - 1] == '\n'))
+                note.erase(at, line.size() + 9);
+            note += line + "\n";
+            std::fprintf(stderr, "[standalone] installed update %s\n", left[i].second.c_str());
+            left.erase(left.begin() + static_cast<long>(i));
+            took = true;
+        }
+    }
+    for (const auto& u : left) {
+        const std::string line = "refused " + std::to_string(u.first) + " " + u.second;
+        if (!noteHas(note, line)) note += line + "\n";
+    }
+    for (const auto& [bytes, name] : ok ? dlcs : decltype(dlcs){}) {
+        const std::string line = std::to_string(bytes) + " " + name;
+        if (noteHas(note, line) || noteHas(note, "refused " + line) || cancel.load()) continue;
+        std::string why;
+        note += (install(name, &why) ? "" : "refused ") + line + "\n";
     }
     if (ok && !keepKeys(staging + "/hdd0/home/" + kPs3User + "/exdata", entryPath)) {
         std::fprintf(stderr, "[standalone] could not keep the unlock key in %s\n",
@@ -294,21 +375,27 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
         *message = "Couldn't install this game";
         return false;
     }
-    // Only now: a PKG is deleted once the game it became is in place.
+    // Only now: a PKG is deleted once the game it became is in place. A
+    // refused update stays, to be tried again when another arrives.
     writeInstalledNote(entryPath + "/" + kInstalledNote, note);
-    for (const auto& pkg : pkgs) ::unlink((entryPath + "/" + pkg.second).c_str());
+    for (const auto& list : {pkgs, ups, dlcs})
+        for (const auto& [bytes, name] : list)
+            if (noteHas(note, std::to_string(bytes) + " " + name))
+                ::unlink((entryPath + "/" + name).c_str());
     return true;
 }
 
 // THE LICENCE AND THE UNLOCK KEY, where RPCS3 says they must be: exdata, with
 // lower-case endings (its own errors, Crypto/unself.cpp). They stay in the
-// game's folder too, so a second person gets them.
+// game's folder too, so a second person gets them. A DLC's licence comes in
+// `dlc/` beside its package (#181).
 void placeLicences(const std::string& entryPath, const std::string& exdata) {
-    for (const std::string& f : listDir(entryPath))
-        for (const std::string ending : {".rap", ".edat"})
-            if (endsWithNoCase(f, ending.c_str()))
-                placeFile(entryPath + "/" + f,
-                          exdata + "/" + f.substr(0, f.size() - ending.size()) + ending);
+    for (const std::string sub : {"", "/dlc", "/update"})
+        for (const std::string& f : listDir(entryPath + sub))
+            for (const std::string ending : {".rap", ".edat"})
+                if (endsWithNoCase(f, ending.c_str()))
+                    placeFile(entryPath + sub + "/" + f,
+                              exdata + "/" + f.substr(0, f.size() - ending.size()) + ending);
 }
 
 // THE CONSOLE'S SETTINGS FOR RPCS3, written whole before every start: every
@@ -536,6 +623,33 @@ void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::str
             std::fprintf(stderr, "[lightgun] the virtual guns had no udev entry yet as RPCS3 "
                                  "started; it looks for them when the game first asks for a "
                                  "Move; %zu other mouse nodes hidden from it\n", hidden.size());
+    }
+    // A DISC GAME'S UPDATE AND DLC (#181): installed into the game's folder
+    // beside the disc image (installPackages), and read by RPCS3 from its
+    // hard drive's game/<title ID>, which is this person's save folder. So
+    // each one is bound there for the run, never linked: RPCS3 does not
+    // follow a link there (measured 2026-11-24), and a bind is not on the
+    // disk the save walk reads. The drive is the one prepareRpcs3 wrote.
+    if (endsWithNoCase(romPath, ".iso")) {
+        const std::string entry = romPath.substr(0, romPath.find_last_of('/'));
+        const std::string vfs = readFile(rpcs3Config(e) + "/vfs.yml");
+        const size_t at = vfs.find("/dev_hdd0/: ");
+        std::string hdd0 = at == std::string::npos ? "" : vfs.substr(at + 12, vfs.find('\n', at) - at - 12);
+        if (hdd0.size() >= 2 && hdd0.front() == '"') hdd0 = hdd0.substr(1, hdd0.size() - 2);
+        std::vector<std::string> binds;
+        for (const std::string& name : hdd0.empty() ? std::vector<std::string>{} : listDir(entry)) {
+            if (name[0] == '.' || !isFile(entry + "/" + name + "/PARAM.SFO")) continue;
+            const std::string at0 = hdd0 + "game/" + name;
+            storage::makeDirs(at0);
+            binds.insert(binds.end(), {"--bind", entry + "/" + name, at0});
+            std::fprintf(stderr, "[standalone] %s is the disc's hard-drive part, bound at %s\n",
+                         name.c_str(), at0.c_str());
+        }
+        for (size_t i = 0; i < full.size() && !binds.empty(); ++i) {
+            if (full[i] != "--") continue;
+            full.insert(full.begin() + static_cast<long>(i), binds.begin(), binds.end());
+            break;
+        }
     }
     full.insert(full.end(), {"--no-gui", "--fullscreen", romPath});
 }

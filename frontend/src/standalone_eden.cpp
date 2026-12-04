@@ -8,6 +8,7 @@
 #include "standalone_internal.h"
 
 #include "storage.h"
+#include "switchsave.h"
 #include "vpad.h"
 
 #include <archive.h>
@@ -312,7 +313,8 @@ std::vector<std::string> edenControls(int players) {
 
 }  // namespace
 
-bool prepareEden(const Emulator& e, const std::string& saveDir, const std::string& player,
+bool prepareEden(const Emulator& e, const std::string& romPath, const std::string& saveDir,
+                 const std::string& player,
                  int players, quality::Level level, bool* missingKeys, std::string* err) {
     const std::string user = home(e) + "/user";
     storage::makeDirs(user + "/keys");
@@ -402,7 +404,66 @@ bool prepareEden(const Emulator& e, const std::string& saveDir, const std::strin
     const std::vector<quality::Setting> picture = quality::eden(level);
     for (const quality::Setting& q : picture)
         sets.push_back({q.section.c_str(), q.key.c_str(), q.value.c_str()});
-    if (!writeFile(ini, applyIni(readFile(ini), sets))) {
+    // THE GAME'S UPDATES AND DLC (#181), in `update/` and `dlc/` of its folder
+    // (updates.h). Eden is pointed at a folder of links beside them,
+    // `.eden-content/`, holding only the newest update made for this game
+    // and every DLC of it, each read from inside the file (Sigil, through
+    // switchsave::readGame), never by its name. Handed several updates,
+    // Eden 0.2.1 took the oldest, not the newest (fake updates 1, 2, 3 on
+    // 2026-12-04, updates-dlc-181-kit/fake-files), so it is handed one.
+    // None: the list is emptied, as Eden keeps the file between starts.
+    // Set without the "\default" lines applyIni adds, the way Eden itself
+    // writes a list. The game's folder is open to Eden, read only, so it
+    // follows the links (Run::start).
+    const std::string gameDir = romPath.substr(0, romPath.find_last_of('/'));
+    const std::string linked = gameDir + "/.eden-content";
+    removeTree(linked);
+    switchsave::Game base;
+    std::string why;
+    const bool known = switchsave::readGame(romPath, prod, &base, &why);
+    std::string newest;
+    uint32_t newestVersion = 0;
+    std::vector<std::string> dlcs;
+    for (const char* sub : {"update", "dlc"})
+        for (const std::string& f : listDir(gameDir + "/" + sub)) {
+            const std::string path = gameDir + "/" + sub + "/" + f;
+            // Eden reads only these from the folder (registered_cache.cpp,
+            // ScanDirectory); an .nsz, which the console does not take as a
+            // game either, is left out and said so.
+            if (f[0] == '.') continue;
+            if (!endsWithNoCase(f, ".nsp") && !endsWithNoCase(f, ".xci")) {
+                std::fprintf(stderr, "[standalone] %s/%s: not .nsp or .xci, left out\n", sub, f.c_str());
+                continue;
+            }
+            switchsave::Game g;
+            if (!switchsave::readGame(path, prod, &g, &why)) continue;
+            const bool mine = !known || g.titleId == base.titleId;
+            std::fprintf(stderr, "[standalone] %s/%s: %s of %s, version %u%s\n", sub, f.c_str(),
+                         g.kind == switchsave::Game::Update ? "update"
+                         : g.kind == switchsave::Game::Dlc  ? "DLC"
+                                                            : "not an update or DLC",
+                         g.titleId.c_str(), g.version, mine ? "" : ", not this game's");
+            if (!mine) continue;
+            if (g.kind == switchsave::Game::Update && (newest.empty() || g.version > newestVersion)) {
+                newest = path;
+                newestVersion = g.version;
+            } else if (g.kind == switchsave::Game::Dlc) {
+                dlcs.push_back(path);
+            }
+        }
+    if (!newest.empty()) dlcs.push_back(newest);
+    for (const std::string& p : dlcs) {
+        storage::makeDirs(linked);
+        storage::pointAt(linked + "/" + p.substr(p.find_last_of('/') + 1), p);
+    }
+    const bool extras = !dlcs.empty();
+    const std::vector<IniSet> content =
+        extras ? std::vector<IniSet>{{"UI", "Paths\\external_content_dirs\\1\\path", linked.c_str()},
+                                     {"UI", "Paths\\external_content_dirs\\size", "1"}}
+               : std::vector<IniSet>{{"UI", "Paths\\external_content_dirs\\size", "0"}};
+    if (!newest.empty())
+        std::fprintf(stderr, "[standalone] Eden gets update %s\n", newest.c_str());
+    if (!writeFile(ini, applyIni(applyIni(readFile(ini), sets), content, /*withDefaults=*/false))) {
         *err = "could not write " + ini;
         return false;
     }
