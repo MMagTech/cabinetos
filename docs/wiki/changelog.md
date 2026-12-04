@@ -20,6 +20,11 @@ one you install, so you only ever install the newest.
 - **Fixed:** Wii Remotes connected but the console ignored them: no W1 in
   the top bar, no player light, and Wii games that need a Remote stayed
   dimmed. It started with the update that moved CabinetOS to Fedora 45.
+- **Fixed:** a guitar did nothing in the song when another controller was
+  on and player 1. A game started with a guitar now makes that guitar
+  player 1, and a second guitar player 2, until the game ends. Started with
+  any other controller, nothing changes.
+  ([#782](https://github.com/MMagTech/cabinetos/issues/782))
 - **Changed:** Switch and Xbox games run on newer builds of their
   emulators' support files and graphics driver. The emulators themselves
   are the same versions, and saves carry over. The first time you play each

@@ -968,6 +968,9 @@ struct App {
     // and a gun's press on Play starts its game as a gun's
     // (LaunchJob::startedByGun).
     bool lastPressFromGun = false;
+    // And the controller itself, 0 for a key or a click: a guitar's press on
+    // Play starts its game with the guitars first (LaunchJob::startedByPad).
+    SDL_JoystickID lastPressPad = 0;
 
 
     // Starting a game from the UI. Everything it needs was decided elsewhere:

@@ -18,6 +18,11 @@
 //   The two people put the pads down and picked up the wrong ones.
 // - A person can give a pad a number in Settings; the two pads swap. Closing
 //   up keeps the order, so the swap holds while both stay on.
+// - A GAME STARTED WITH A GUITAR (#782, MMagTech 2026-12-04) puts every
+//   guitar first for that game: the one that pressed Play player 1, the
+//   other guitars after it, then the other controllers. Guitar Hero listens
+//   only to port 1 in a song. Any other start changes nothing, and the
+//   numbers go back as they were when the game ends.
 //
 // Every pad still drives the menus. This decides only who a game hears.
 //
@@ -29,6 +34,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -59,8 +65,16 @@ public:
     // when every seat is taken. A pad already seated keeps its seat.
     int add(uint32_t id, const std::string& key);
     void remove(uint32_t id);
-    // Leaving a game closes up the seats held for pads that went off.
+    // Leaving a game closes up the seats held for pads that went off, and
+    // puts back the order a guitar's start changed (guitarsFirst), also when
+    // the game never got going.
     void setInGame(bool on);
+    // A GAME STARTED BY `starter` (players.h, the rules): when it is a guitar,
+    // it takes seat 1, the other guitars the seats after it and every other
+    // pad the rest, each kind in its order. True when the order changed.
+    bool guitarsFirst(uint32_t starter, const std::function<bool(uint32_t)>& isGuitar);
+    // The order is a guitar's start's until the game ends.
+    bool reordered() const { return !before_.empty(); }
     // Gives the pad in seat `a` the number `b` and the other pad `a`. Refused
     // during a game, and for a seat with nobody in it.
     bool swap(int a, int b);
@@ -88,6 +102,7 @@ private:
     void closeUp();
     int seatOf(uint32_t id) const;
     std::vector<Seat> seats_;
+    std::vector<Seat> before_;   // the order before guitarsFirst changed it
     int max_;
     bool inGame_ = false;
     uint32_t friend_ = 0;
@@ -110,6 +125,10 @@ void loadMappings();
 void added(SDL_JoystickID id);
 void removed(SDL_JoystickID id);
 void setInGame(bool on);
+// A game is starting, started by the pad `starter` pressed Play with (0 for
+// none): a guitar's start puts the guitars first (Seats::guitarsFirst). Called
+// as the launch starts the game, before an emulator is told its ports.
+void startedBy(SDL_JoystickID starter);
 bool swap(int a, int b);
 
 // A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (MMagTech,

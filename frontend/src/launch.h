@@ -150,6 +150,11 @@ struct LaunchJob {
     // every other start, a controller's, a Wii Remote's, LinkUp's, a Resume
     // or a state: cleared by beginLaunch, set by the Play press (actions.cpp).
     bool startedByGun = false;
+    // THE CONTROLLER WHOSE PRESS STARTED THE GAME, on Play or on a state
+    // (App::lastPressPad), 0 for any other start. A guitar's start puts the
+    // guitars first for the game (#782, players::startedBy). Cleared by
+    // beginLaunch, set by the press (actions.cpp, states.cpp).
+    uint32_t startedByPad = 0;
     std::string title;
     std::string message;
     // THE GAME'S SAVE AS RomM HOLDS IT, fetched by the worker once the game
