@@ -6,6 +6,12 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Changed:** Switch and Xbox games run on newer builds of their
+  emulators' support files and graphics driver. The emulators themselves
+  are the same versions, and saves carry over. The first time you play each
+  Switch or Xbox game after this update, it may stutter for a moment while
+  its shaders are prepared again.
+  ([#778](https://github.com/MMagTech/cabinetos/issues/778))
 - **Fixed:** a system update could fail with "Invalid argument" while
   writing, when the update moved CabinetOS to a newer Fedora.
   ([#785](https://github.com/MMagTech/cabinetos/pull/785))
