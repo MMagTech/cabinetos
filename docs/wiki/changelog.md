@@ -17,6 +17,9 @@ one you install, so you only ever install the newest.
   greyed, such as a light-gun game with no gun plugged in. Search now finds
   it, greyed and saying why.
   ([#758](https://github.com/MMagTech/cabinetos/issues/758))
+- **Fixed:** Wii Remotes connected but the console ignored them: no W1 in
+  the top bar, no player light, and Wii games that need a Remote stayed
+  dimmed. It started with the update that moved CabinetOS to Fedora 45.
 - **Changed:** Switch and Xbox games run on newer builds of their
   emulators' support files and graphics driver. The emulators themselves
   are the same versions, and saves carry over. The first time you play each
