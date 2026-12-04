@@ -46,6 +46,12 @@ std::atomic<bool> gAnyPaired{false};
 std::atomic<bool> gAnyWithMotionPlus{false};
 std::mutex gPairedLock;
 std::vector<Paired> gPaired;
+std::vector<std::string> gNintendos;   // the paired ones that are Nintendo's own
+// Whether any Remote is on now, and any whose MotionPlus works here (#781):
+// set by the reading thread (noteWhichAreOn), read by anyOn and
+// anyOnWithMotionPlus.
+std::atomic<bool> gAnyOn{false};
+std::atomic<bool> gAnyOnWithMotionPlus{false};
 
 std::vector<std::pair<std::string, std::string>> listed(const char* filter) {
     std::vector<std::pair<std::string, std::string>> out;
@@ -339,6 +345,27 @@ void readReports(Remote& r) {
     }
 }
 
+// WHICH ARE ON NOW, for anyOn and anyOnWithMotionPlus. Called with gLock
+// held, every pass of the reading thread. Kept as it was while a Wii game
+// runs: Dolphin has the Remotes then, and the games' lists are not on screen.
+void noteWhichAreOn() {
+    if (gGame) return;
+    bool any = false, motionPlus = false;
+    std::lock_guard<std::mutex> lk(gPairedLock);
+    for (const Remote& r : gRemotes) {
+        if (!isOn(r)) continue;
+        any = true;
+        bool nintendos = false;
+        for (const std::string& n : gNintendos)
+            nintendos = nintendos || strcasecmp(n.c_str(), r.address.c_str()) == 0;
+        motionPlus = motionPlus || !nintendos;
+    }
+    if (any != gAnyOn)
+        std::fprintf(stderr, "[wiiremote] %s\n", any ? "a Remote is on" : "no Remote is on");
+    gAnyOn = any;
+    gAnyOnWithMotionPlus = motionPlus;
+}
+
 void run() {
     auto lastScan = Clock::time_point{};
     for (;;) {
@@ -350,6 +377,7 @@ void run() {
                 lastScan = Clock::now();
             }
             for (const Remote& r : gRemotes) fds.push_back({r.fd, POLLIN, 0});
+            noteWhichAreOn();
         }
         if (fds.empty()) {
             std::this_thread::sleep_for(std::chrono::milliseconds(250));
@@ -404,25 +432,28 @@ std::vector<Paired> known() {
 
 bool anyPaired() { return gAnyPaired; }
 bool anyWithMotionPlus() { return gAnyWithMotionPlus; }
+bool anyOn() { return gAnyOn; }
+bool anyOnWithMotionPlus() { return gAnyOnWithMotionPlus; }
 
 void refresh() {
     std::vector<Paired> now;
-    size_t nintendos = 0;
+    std::vector<std::string> nintendos;
     for (const auto& [address, name] : listed("Paired")) {
         Paired p;
         p.address = address;
         p.name = name;
         now.push_back(p);
-        if (nintendosOwn(address)) ++nintendos;
+        if (nintendosOwn(address)) nintendos.push_back(address);
     }
     const bool any = !now.empty();
-    const bool motionPlus = now.size() > nintendos;
+    const bool motionPlus = now.size() > nintendos.size();
     if (any != gAnyPaired || motionPlus != gAnyWithMotionPlus)
         std::fprintf(stderr, "[wiiremote] %zu Remote(s) paired, %zu of them Nintendo's own\n", now.size(),
-                     nintendos);
+                     nintendos.size());
     {
         std::lock_guard<std::mutex> lk(gPairedLock);
         gPaired = std::move(now);
+        gNintendos = std::move(nintendos);
     }
     gAnyPaired = any;
     gAnyWithMotionPlus = motionPlus;

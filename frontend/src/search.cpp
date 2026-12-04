@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "cache.h"
-#include "catalog.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -32,15 +31,11 @@ void App::showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& er
 
 void App::showSearchResults(bool again) {
     const SearchAnswer& a = searchShown;
-    std::vector<int> idx;
-    idx.reserve(a.found.size());
-    for (const auto& g : a.found) {
-        // Same rule as Home's shelf and a collection's grid: a result this
-        // console cannot start must not be offered. The heading's "12 of
-        // 52" is what accounts for the difference.
-        if (!catalog::playable(g)) continue;
-        idx.push_back(appendGame(lib, g));
-    }
+    // THE SAME GAMES AS A SYSTEM'S GRID (#758, library.cpp searchOrder): a
+    // game greyed there is here, dimmed, saying why. A game no grid shows (a
+    // system that does not play here) is left out, and the heading's "12 of
+    // 52" accounts for it.
+    std::vector<int> idx = searchOrder(lib, a.found);
     const int total = a.fromDrive ? static_cast<int>(idx.size()) : a.total;
     if (a.fromDrive)
         std::fprintf(stderr, "[search] %s: %d on the drive (offline)%s\n", a.query.c_str(), total,

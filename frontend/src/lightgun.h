@@ -122,7 +122,7 @@ unsigned plugged();
 
 // WHETHER A GUN IS THERE TO PLAY WITH (#575 rule 8): which games play and
 // which say "Needs a light gun" (readyFor), and everything that shows them
-// follows it (App::followGunsOnScreen, App::followGunsOnDetail). A gun plugged
+// follows it (App::followControllersOnScreen, App::followControllersOnDetail). A gun plugged
 // in is there, and so is one gone for less than a drop's three seconds, still
 // in its seat (lightgun.cpp, Numbering), so a gun dropping off USB for a
 // moment never takes a game off a list and puts it back. NONE WHILE SOMEONE

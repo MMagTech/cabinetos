@@ -49,8 +49,8 @@ open it a minute or more later.
 
 Games are in RomM's title order. **L2** and **R2** jump to the previous or
 next letter, and the index on the right shows where you are. Games that need a
-controller nobody has paired (a Wii Remote, a Wii U GamePad) are greyed and
-listed last.
+controller that is not there (a Wii Remote switched off or never paired, a
+light gun, a Wii U GamePad) are greyed, say why, and are listed last.
 
 Two games with the same name show the tags from their file names after the
 name, such as *(USA) (Rev 1)*; see [Your RomM server](romm.md). In the Arcade
@@ -78,7 +78,9 @@ tile, the line names each game's folder after its name, such as
 ## Search
 
 Type on the on-screen keyboard and results appear as you go. **Start** (or
-**done**) moves into the results; **B** goes back to Home.
+**done**) moves into the results; **B** goes back to Home. A game its
+system's grid shows greyed is found too, greyed last and saying why, and opens
+the same page.
 
 ## Offline
 

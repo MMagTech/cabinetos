@@ -54,7 +54,9 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 
 ### Controls
 
-- [wii-remote-outside-wii-games](2026-10-24-wii-remote-outside-wii-games.md): a Wii Remote starts only Wii games, holding HOME on one opens the pause menu in every game, and a game's line says *Needs a controller* or *Needs a Wii Remote* when the controller it needs is off.
+- [wii-remote-outside-wii-games](2026-10-24-wii-remote-outside-wii-games.md): a Wii Remote starts only Wii games, holding HOME on one opens the pause menu in every game, and a game's line says *Needs a controller* when only Remotes are on.
+- [wii-remote-games-grey-while-off](2026-12-04-wii-remote-games-grey-while-off.md): a Wii game that needs a Wii Remote is greyed whenever no Remote is on and lights up as one comes on, saying *Turn on a Wii Remote* or *Needs a Wii Remote*.
+- [search-follows-the-tile](2026-12-04-search-follows-the-tile.md): Search finds a game its system's grid shows greyed, greyed and saying why, rather than leaving it out.
 - [fight-stick-layout](2026-10-24-fight-stick-layout.md): the 8BitDo Arcade Stick over Bluetooth plays arcade games with a fixed fight-stick layout, and every other pad as before.
 - [windows-arcade-pad-layout](2026-11-27-windows-arcade-pad-layout.md): in a Windows arcade game whose profile lays out no pad, a pad gets buttons 1 to 4 on A, B, X and Y and 5 to 8 on L1, R1, L2 and R2, as in the other arcade games; a known fight stick and a game's own layout are left as the loader has them.
 - [guitars-on-ps2-and-ps3](2026-11-20-guitars-on-ps2-and-ps3.md): a controller that says it is a guitar plays every PS2 and PS3 game as one, RPCS3's Rock Band guitar for every PS3 game but Guitar Hero III and Aerosmith, which get its Guitar Hero guitar, and every other system and pad as before.

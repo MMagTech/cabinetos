@@ -671,9 +671,9 @@ struct App {
     bool manualShown = false;
     std::string detailManualPath;
     std::string detailManualTitle;
-    // Whether a light gun was there to play with (lightgun::playable) when the
-    // open page last asked whether its game plays (followGunsOnDetail).
-    bool detailGunsSeen = false;
+    // The controllers (controllersNow) when the open page last asked whether
+    // its game plays (followControllersOnDetail).
+    unsigned detailControllersSeen = 0;
     screens::SearchScreen searchScreen;
     screens::AccountScreen accountScreen;
     screens::QrLinkScreen addAccountScreen;
@@ -823,7 +823,7 @@ struct App {
     void showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& err);
     // THE ANSWER THE RESULTS SHOW, every game in it, those this console cannot
     // start included, so the results can be shown again as what plays here
-    // changes (followGunsOnScreen): `again` keeps focus on its game.
+    // changes (followControllersOnScreen): `again` keeps focus on its game.
     SearchAnswer searchShown;
     void showSearchResults(bool again);
 
@@ -2457,7 +2457,7 @@ struct App {
     // detail.cpp
     void showDetailProgress();
     void tickDetail(float dt);
-    void followGunsOnDetail();
+    void followControllersOnDetail();
     // coverfill.cpp
     void drainCovers();
     // home.cpp
@@ -2803,10 +2803,14 @@ struct App {
     void takeLibraryRead(LibraryRead read);
     void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
-    void followGunsOnScreen();
-    // Whether a light gun was there to play with (lightgun::playable) when
-    // Home's rows, the grid and Search last followed the guns.
-    bool listsGunsSeen = false;
+    void followControllersOnScreen();
+    // WHICH CONTROLLERS ARE THERE that decide whether a game plays here, one
+    // bit each: a light gun to play with (lightgun::playable), a Wii Remote
+    // paired and on (wiiremote.h, #781), a stream. Changes whenever one comes
+    // or goes. Cheap, once a frame.
+    static unsigned controllersNow();
+    // controllersNow when Home's rows, the grid and Search last followed it.
+    unsigned listsControllersSeen = 0;
     // notice.cpp
     void drawNotice(float sc);
     // idle.cpp
