@@ -895,9 +895,10 @@ here, not reworded; follow the link for the full text.
   another.
 - **The console changes a person's own data, never the library
   (2026-11-20).** It asks RomM for no write access to games, platforms or
-  firmware (`kScopes`, `frontend/src/romm_pairing.cpp`), and never lends one
-  person's sign-in to another's play: on a family console most people are not
-  RomM admins. A design that writes a game's details to RomM is out.
+  firmware (`kScopes`, `frontend/src/romm_pairing.cpp`), and never
+  `me.write`, which would let it mint tokens and approve pairings. It never
+  lends one person's sign-in to another's play: on a family console most
+  people are not RomM admins. A design that writes a game's details to RomM is out.
 - **Ask RomM only for a small gap (2026-10-14, #383).** When RomM almost has
   what a feature needs (stored but not sent, sent but not documented), ask
   RomM and leave that piece out until RomM ships it, noted on our issue as
