@@ -752,7 +752,9 @@ the frontend asks for it over the local socket (`linkup_wire.h`, `linkupsession.
 1. The frontend (`updateflow.cpp`, through `update.cpp`) starts
    `cabinetos-update-check.service` with `unit::start`, by hand or weekly
    when that setting is on.
-2. The unit runs `/usr/libexec/cabinetos-update check` as root: `bootc
+2. The unit runs `/usr/libexec/cabinetos-update check` as root, in
+   `install_t`, bootc's own SELinux domain (`build.sh` labels the script
+   `install_exec_t`, so a new image's labels can be written): `bootc
    upgrade --check`, the size of what is missing, and the RomM version the
    new image needs, its `cabinetos.romm-needed` label (the Justfile puts it
    on every image, from `cabinetos.env`, and stops the build when
