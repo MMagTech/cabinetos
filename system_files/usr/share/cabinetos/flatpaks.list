@@ -68,7 +68,8 @@
 # Mesa 26.2.7, and xemu 0.8.136 (Flathub's build of 2026-10-05, the same
 # xemu on Freedesktop 26.08) with Mesa 26.2.8. Freedesktop 25.08 itself is
 # no longer pinned: xemu was the only thing on it, and KDE 6.11 needs only
-# its graphics driver. Setup leaves it installed on a console that has it.
+# its graphics driver. Setup removes it from a console that has it, once no
+# emulator runs on it (cabinetos-flatpak-setup, "Remove a base runtime").
 
 # --- runtimes -------------------------------------------------------------
 
