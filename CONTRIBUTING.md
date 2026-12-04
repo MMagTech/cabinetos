@@ -912,9 +912,9 @@ here, not reworded; follow the link for the full text.
   `dlc`); taking a file RomM marks `update` or `dlc` as the game is a bug
   (#749).
 - **RomM's words for RomM's things (2026-11-17).** Docs and screens call a
-  RomM feature by the label RomM's website shows (its
-  `frontend/src/locales/en_US/` files at the release tag), such as Channel
-  and Snapshot, never a word of our own.
+  RomM feature by the label RomM's website shows (RomM's own
+  English locale files at its release tag), such as Channel and Snapshot,
+  never a word of our own.
 - **Every image format RomM accepts is shown (2026-10-13, #341).** A cover
   RomM shows and the console leaves blank is a console fault. Support RomM's
   whole list (`ALLOWED_IMAGE_EXTENSIONS`; animated images show their first
