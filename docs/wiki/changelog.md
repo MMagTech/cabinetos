@@ -6,6 +6,12 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Changed:** Switch and Xbox games run on newer builds of their
+  emulators' support files and graphics driver. The emulators themselves
+  are the same versions, and saves carry over. The first time you play each
+  Switch or Xbox game after this update, it may stutter for a moment while
+  its shaders are prepared again.
+  ([#778](https://github.com/MMagTech/cabinetos/issues/778))
 - **Changed:** a downloaded game is now marked by a small cyan tab in its
   cover's top-right corner instead of a dot, and it no longer looks smaller
   on the game you are on.
