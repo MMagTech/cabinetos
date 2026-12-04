@@ -382,21 +382,28 @@ Coverage coverageFor(const romm::Game& g) {
                      ? arcadeGame(g, dreamcastZip)
                      : answer(lookup(g.platformSlug));
     // A Wii game that takes neither a Classic Controller nor a GameCube pad
-    // needs a real Wii Remote, and plays while any Wii Remote is paired, as
-    // on a Wii (#200, PROJECT.md question 35). Remove every Remote and they
-    // grey out again. AND NOT WHILE A STREAM PLAYS (#286): the paired Remote
-    // is by the TV, and the person streaming is not. ONE THAT REQUIRES
-    // MOTIONPLUS plays only while a Remote whose MotionPlus works here is
-    // paired, never one of Nintendo's own (wiiremote.h; MMagTech, 2026-10-22).
+    // needs a real Wii Remote, and plays while one is on (#781; #200,
+    // PROJECT.md question 35): a Remote turned on after the game starts is
+    // not seen (#590), so it greys while none is on and lights as one comes
+    // on (App::followControllersOnScreen). It says which: "Needs a Wii
+    // Remote" with none paired, "Turn on a Wii Remote" with one paired. AND
+    // NOT WHILE A STREAM PLAYS (#286): the Remote is by the TV, and the
+    // person streaming is not. ONE THAT REQUIRES MOTIONPLUS plays only while
+    // a Remote whose MotionPlus works here is on, never one of Nintendo's own
+    // (wiiremote.h; MMagTech, 2026-10-22).
     if (c.support == Support::Playable && g.platformSlug == "wii") {
         const std::string code = wii::codeFromTitleId(g.titleId);
         if (wii::padDevice(code) == 0) {
+            const bool motionPlus = wii::needsMotionPlus(code);
             if (!wiiremote::anyPaired() || players::streaming()) {
                 c.support = Support::NeedsController;
                 c.reason = "Needs a Wii Remote";
-            } else if (wii::needsMotionPlus(code) && !wiiremote::anyWithMotionPlus()) {
+            } else if (motionPlus && !wiiremote::anyWithMotionPlus()) {
                 c.support = Support::NeedsController;
                 c.reason = "Needs MotionPlus";
+            } else if (!(motionPlus ? wiiremote::anyOnWithMotionPlus() : wiiremote::anyOn())) {
+                c.support = Support::NeedsController;
+                c.reason = "Turn on a Wii Remote";
             }
         }
     }

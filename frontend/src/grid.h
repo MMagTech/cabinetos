@@ -39,7 +39,7 @@ public:
     void append(const std::vector<int>& more, const std::vector<design::Card>& all);
 
     // THE SAME GAMES IN ANOTHER ORDER, as a game stops or starts being greyed
-    // under it (gridOrder; the light guns coming or going, App::followGunsOnScreen):
+    // under it (gridOrder; the controllers coming or going, App::followControllersOnScreen):
     // focus stays on the game it was on, wherever that has gone, and the
     // scroll follows it there as a press would move it. A game no longer in
     // the list leaves focus on the place it had.

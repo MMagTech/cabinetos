@@ -519,6 +519,22 @@ static void buildCollectionTiles(Library& lib) {
     }
 }
 
+// SEARCH FOLLOWS THE TILE (#758): a game greyed in its system's grid is in
+// Search's results too, dimmed and saying why, and opens the same page.
+// Left out, a search for a game in the library said "Nothing matches".
+// Greyed ones go last, as in the grid (gridOrder); the rest keep the
+// answer's order.
+std::vector<int> searchOrder(Library& lib, const std::vector<romm::Game>& found) {
+    std::vector<int> order;
+    order.reserve(found.size());
+    for (const romm::Game& g : found)
+        if (shownHere(g)) order.push_back(appendGame(lib, g));
+    std::stable_partition(order.begin(), order.end(), [&](int i) {
+        return lib.cards[static_cast<size_t>(i)].unavailable.empty();
+    });
+    return order;
+}
+
 bool showPlayable(Library& lib) {
     const std::vector<int> recentWas = lib.shelf, favoritesWas = lib.favorites;
     auto plays = [&](int i) {

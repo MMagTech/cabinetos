@@ -167,18 +167,19 @@ In the menus a Wii Remote held upright works like a pad: the d-pad moves, **A**
 selects, **B** (the trigger) goes back, **+** is Start. It switches itself off
 after five minutes untouched outside a Wii game.
 
-Wii games that need a Remote are greyed (*Needs a Wii Remote*) until one is
-paired. A game that requires MotionPlus, such as Wii Sports Resort, Red Steel 2
-or Skyward Sword, is greyed (*Needs MotionPlus*) until a TechKen Remote is
-paired; a Nintendo Remote alone does not un-grey it. A game where MotionPlus
+Wii games that need a Remote are greyed while no Remote is on, and light up as
+soon as one is: *Turn on a Wii Remote* when one is paired, *Needs a Wii Remote*
+when none is. A game started with the Remote off could not see it come on, so
+it waits for the Remote. A game that requires MotionPlus, such as Wii Sports
+Resort, Red Steel 2 or Skyward Sword, is greyed (*Needs MotionPlus*) until a
+TechKen Remote is paired, and plays while one is on; a Nintendo Remote alone
+does not un-grey it. A game where MotionPlus
 is optional plays on either. In any game, hold the Remote's **HOME** button for
 a second for the console's pause menu. In a Wii game a short press is the
 game's own HOME menu. A Wii Remote starts only Wii games: Play on any other
 game says *Needs a controller*. While only Wii Remotes are on,
 any other game says *Needs a controller* after its name, until another
-controller is on. While no Remote is on, a Wii game that needs one says
-*Needs a Wii Remote*, and Play on it says the same:
-turn a Remote on, then press Play.
+controller is on.
 
 ## In-game shortcuts
 

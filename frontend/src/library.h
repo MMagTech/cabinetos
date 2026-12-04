@@ -103,7 +103,8 @@ int appendGame(Library& lib, const romm::Game& g);
 // HOME'S ROWS FROM WHAT PLAYS NOW (#575 rule 8): Recent, the hero with it, and
 // Favorites taken from recentAll and favoritesAll, each of their cards asked
 // again whether it is greyed. Building calls it, and so does a change in what
-// plays, the light guns coming or going (App::followGunsOnScreen). A card with
+// plays, the light guns or a Wii Remote coming or going
+// (App::followControllersOnScreen). A card with
 // no game behind it, the stand-in library's, always plays. True when a row
 // changed.
 bool showPlayable(Library& lib);
@@ -124,6 +125,9 @@ bool readFirstPage(romm::Client& client, const std::string& query, std::vector<r
                    int* total, std::string* err);
 void takeFirstPage(Library& lib, screens::Tile& tile, std::vector<romm::Game> games, int total);
 std::vector<int> gridOrder(Library& lib, const screens::Tile& tile);
+// Search's results from its answer: each game added to the store, those its
+// system's grid would show, greyed ones dimmed and last (#758).
+std::vector<int> searchOrder(Library& lib, const std::vector<romm::Game>& found);
 
 // ---- What Home and the Library are made from, read and built -------------
 //

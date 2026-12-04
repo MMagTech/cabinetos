@@ -6,6 +6,17 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Changed:** a Wii game that needs a Wii Remote is greyed whenever no
+  Remote is on, not only before the first one is paired, and lights up as
+  soon as you turn one on. It says *Turn on a Wii Remote*, or *Needs a Wii
+  Remote* when none is paired. A game started with the Remote off could not
+  see it come on. Wii games you can play with a Classic Controller or a
+  GameCube pad, like Mario Kart Wii, never grey.
+  ([#781](https://github.com/MMagTech/cabinetos/issues/781))
+- **Fixed:** Search said *Nothing matches* for a game its system shows
+  greyed, such as a light-gun game with no gun plugged in. Search now finds
+  it, greyed and saying why.
+  ([#758](https://github.com/MMagTech/cabinetos/issues/758))
 - **Changed:** Switch and Xbox games run on newer builds of their
   emulators' support files and graphics driver. The emulators themselves
   are the same versions, and saves carry over. The first time you play each

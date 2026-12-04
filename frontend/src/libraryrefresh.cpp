@@ -2,7 +2,7 @@
 // out, its answer put into the live library when nothing is in front of it,
 // and Home's highlight kept on what it was on (#730, libraryrefresh.h). And
 // the same lists built again from what is in hand as the light guns come and
-// go (#575, followGunsOnScreen). --library-refresh-test is at the end.
+// go (#575), and the Wii Remotes (#781): followControllersOnScreen. --library-refresh-test is at the end.
 
 #include "libraryrefresh.h"
 
@@ -21,8 +21,10 @@
 #include "favorites.h"
 #include "fileio.h"
 #include "lightgun.h"
+#include "players.h"
 #include "storage.h"
 #include "timewords.h"
+#include "wiiremote.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -225,20 +227,28 @@ void App::takeLibraryRead(LibraryRead read) {
     if (!said.empty()) std::fprintf(stderr, "[library] RomM changed: %s\n", said.c_str());
 }
 
-// WHAT THE CONSOLE SHOWS FOLLOWS THE LIGHT GUNS (#575 rule 8): a light-gun
-// game plays while a gun is there to play with (lightgun::playable), and is
-// greyed in its grid, or left off Home's rows and Search, otherwise. As that
-// changes, all of them are built again from what is in hand, with no read of
-// RomM: Home's Recent and Favorites (showPlayable), the grid open or under a
-// game's page (gridOrder), and Search's results; a game's page follows by
-// itself (followGunsOnDetail). Nothing moves under the player: Home's
+unsigned App::controllersNow() {
+    return (lightgun::playable() ? 1u : 0u) | (wiiremote::anyPaired() ? 2u : 0u) |
+           (wiiremote::anyWithMotionPlus() ? 4u : 0u) | (wiiremote::anyOn() ? 8u : 0u) |
+           (wiiremote::anyOnWithMotionPlus() ? 16u : 0u) | (players::streaming() ? 32u : 0u);
+}
+
+// WHAT THE CONSOLE SHOWS FOLLOWS THE CONTROLLERS: a light-gun game plays while
+// a gun is there to play with (#575 rule 8), a Wii game that needs a Remote
+// while one is on (#781). Otherwise it is greyed in its grid and in Search,
+// and left off Home's rows. As that changes (controllersNow), all of them are
+// built again from what is in hand, with no read of RomM: Home's Recent and
+// Favorites (showPlayable), the grid open or under a game's page
+// (gridOrder), and Search's results; a game's page follows by itself
+// (followControllersOnDetail). Nothing moves under the player: Home's
 // highlight stays on its game as after a read (keepHomePlace), and the grid's
 // and Search's on theirs. It waits, as a read's answer does, until nothing is
 // in front of the library. Once a frame.
-void App::followGunsOnScreen() {
+void App::followControllersOnScreen() {
+    const unsigned now = controllersNow();
+    if (now == listsControllersSeen || !libraryMayChange()) return;
     const bool there = lightgun::playable();
-    if (there == listsGunsSeen || !libraryMayChange()) return;
-    listsGunsSeen = there;
+    listsControllersSeen = now;
     const std::vector<int> recentWas = shelf, favoritesWas = favorites;
     const bool home = showPlayable(lib);
     if (home) keepHomePlace(recentWas, favoritesWas);
@@ -253,8 +263,10 @@ void App::followGunsOnScreen() {
     const bool search = !searchShown.query.empty() && searchShown.query == searchTyped;
     if (search) showSearchResults(/*again=*/true);
     std::fprintf(stderr,
-                 "[library] a light gun is %s: Home's rows %s (Recent %zu, Favorites %zu)%s%s\n",
-                 there ? "there to play with" : "no longer there", home ? "changed" : "as they were",
+                 "[library] controllers changed (a light gun %s, Wii Remote %s): Home's rows %s "
+                 "(Recent %zu, Favorites %zu)%s%s\n",
+                 there ? "there" : "not there", wiiremote::anyOn() ? "on" : "off",
+                 home ? "changed" : "as they were",
                  shelf.size(), favorites.size(), grid ? ", the grid again" : "",
                  search ? ", Search again" : "");
 }
@@ -916,7 +928,7 @@ int test() {
                   !lib.cards[static_cast<size_t>(cardOf(lib, 32))].kept,
               "a downloaded game listed later has its mark");
     }
-    // THE LIGHT GUNS COMING AND GOING (#575, App::followGunsOnScreen): Home's
+    // THE LIGHT GUNS COMING AND GOING (#575, App::followControllersOnScreen): Home's
     // rows built again from what is in hand, a light-gun game taking its place
     // on each and giving it up; the highlight on its game; a grid's and
     // Search's focus on theirs.
@@ -962,6 +974,14 @@ int test() {
         arcadematch::setGunReady(nullptr);
         screens::GridScreen grid;
         grid.open("Arcade", screens::LineNames::Nothing, gridOrder(lib, tile), lib.cards);
+        // SEARCH FOLLOWS THE TILE (#758): the same games as the grid, the gun
+        // game dimmed and last, saying why, where it said "Nothing matches".
+        const std::vector<int> found = searchOrder(lib, {alpha, wolf, beta2});
+        check(found == gridOrder(lib, tile) && found.back() == cardOf(lib, 41) &&
+                  lib.cards[static_cast<size_t>(found.back())].unavailable == "Needs a light gun",
+              "Search finds the greyed gun game, dimmed last with its reason, as the grid shows it");
+        check(searchOrder(lib, {wolf}) == std::vector<int>{cardOf(lib, 41)},
+              "and a search for it alone finds it rather than nothing");
         grid.key(screens::Nav::Right);
         const int beta = grid.focusedCard();
         arcadematch::setGunReady([](const char*) { return true; });
