@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "batteryrow.h"
+#include "look.h"
 #include "storage.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -224,8 +225,8 @@ void App::drawBar(bool gameUp, float sc, float dt) {
                 const float ph = barHeight - kBarPillInsetY * 2.0f;
                 renderer.draw(ui::Rect{bx - kBarPillPadX, barTop + kBarPillInsetY,
                                        w + kBarPillPadX * 2.0f, ph, ph * 0.5f,
-                                       ui::Color::white((on ? kFocusedTint
-                                                            : kSelectedTint) * fade)});
+                                       ui::Color::white(look::sheen((on ? kFocusedTint
+                                                                         : kSelectedTint) * fade))});
             }
             text.draw(renderer, kBarLabels[i], bx, barBaseline, ui::TextStyle::Callout,
                       ui::Color::white((greyed ? kSettingsUnbuiltAlpha : on || sel ? 1.0f : 0.65f) * fade), sc);
@@ -315,10 +316,10 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             const float left = discX - 10.0f - nameW - kChipPillPadX;
             const float right = discX + discD + 12.0f;
             renderer.draw(ui::Rect{left, barTop + kChipPillInsetY, right - left, ph,
-                                   ph * 0.5f, ui::Color::white(kFocusedTint)});
+                                   ph * 0.5f, ui::Color::white(look::sheen(kFocusedTint))});
         }
         renderer.draw(ui::Rect{discX, discY, discD, discD, discD * 0.5f,
-                               ui::Color::white(chipOn ? 0.34f : 0.22f)});
+                               ui::Color::white(look::sheen(chipOn ? 0.34f : 0.22f))});
         // WHERE THE PANEL HANGS FROM. The app knows where the chip is; the
         // screen must not guess, or the panel drifts the day the bar moves.
         accountScreen.setAnchor(discX + discD, barTop + barHeight + 12.0f);
@@ -370,7 +371,7 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             const float ph = barHeight - kInsetY * 2.0f;
             const float px = leftOfChip - 12.0f - ow - kPadX * 2.0f;
             renderer.draw(ui::Rect{px, barTop + kInsetY, ow + kPadX * 2.0f, ph, ph * 0.5f,
-                                   ui::Color::white(0.22f)});
+                                   ui::Color::white(look::sheen(0.22f))});
             text.draw(renderer, kOffline, px + kPadX,
                       barTop + (barHeight - text.lineHeight(os, sc)) * 0.5f +
                           text.ascent(os, sc),
@@ -434,7 +435,7 @@ void App::drawBar(bool gameUp, float sc, float dt) {
                 ui::Rect track{cx - ringD * 0.5f, cy - ringD * 0.5f, ringD, ringD,
                                ringD * 0.5f, ui::Color::white(0.0f)};
                 track.border = stroke;
-                track.borderColor = ui::Color::white(0.28f);
+                track.borderColor = ui::Color::white(look::sheen(0.28f));
                 renderer.draw(track);
             }
             if (unpacking) {

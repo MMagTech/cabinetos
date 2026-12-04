@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "choice.h"
+#include "look.h"
 #include "qr.h"
 #include "wikiqr.h"
 #include "wikiqrview.h"
@@ -368,10 +369,10 @@ void SettingsScreen::drawGlass(Ctx& c) {
         if (ff > 0.0f)
             c.r.drawGlass(ui::Rect{x, iy, w, h, design::kRowRadius, ui::Color::white(0)},
                           design::kRegularMaterialBlur,
-                          ui::Color::white(design::kSettingsFocusTint * ff));
+                          ui::Color::white(look::sheen(design::kSettingsFocusTint * ff)));
         if (selected && hasFocus_ && inList < 1.0f)
             c.r.draw(ui::Rect{x, iy, w, h, design::kRowRadius,
-                              ui::Color::white(design::kSettingsGroundTint * (1.0f - inList))});
+                              ui::Color::white(look::sheen(design::kSettingsGroundTint * (1.0f - inList)))});
         c.text.draw(c.r, cats_[i].name, design::kContentInset,
                     iy + design::kSettingsListPadY * s +
                         c.text.ascent(ui::TextStyle::Title3, c.sc),
@@ -424,8 +425,8 @@ void SettingsScreen::drawGlass(Ctx& c) {
         // reads as one list.
         c.r.drawGlass(ui::Rect{x, ry, w, h, design::kRowRadius, ui::Color::white(0)},
                       design::kRegularMaterialBlur,
-                      ui::Color::white(dimmed ? 0.04f
-                                              : 0.08f + (design::kSettingsFocusTint - 0.08f) * rf));
+                      ui::Color::white(look::sheen(
+                          dimmed ? 0.04f : 0.08f + (design::kSettingsFocusTint - 0.08f) * rf)));
 
         const float textA = dimmed ? design::kSettingsUnbuiltAlpha : 1.0f;
         const bool chevron = row.kind == Kind::Action;

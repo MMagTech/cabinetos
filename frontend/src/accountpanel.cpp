@@ -4,6 +4,7 @@
 
 #include "accountpanel.h"
 
+#include "look.h"
 #include "panels.h"
 #include "screenparts.h"
 #include "sound.h"
@@ -133,11 +134,11 @@ void AccountScreen::draw(Ctx& c) {
         c.r.draw(lift);
     }
     c.r.drawGlass(ui::Rect{x, top, w, bodyH * a, design::kRowRadius, ui::Color::white(0)},
-                  design::kRegularMaterialBlur, ui::Color::white(0.18f * a));
+                  design::kRegularMaterialBlur, ui::Color::white(look::sheen(0.18f * a)));
     {
         ui::Rect edge{x, top, w, bodyH * a, design::kRowRadius, ui::Color::white(0)};
         edge.border = design::kOverlayPanelBorder;
-        edge.borderColor = ui::Color::white(design::kOverlayPanelBorderAlpha * 1.4f * a);
+        edge.borderColor = ui::Color::white(look::sheen(design::kOverlayPanelBorderAlpha * 1.4f * a));
         c.r.draw(edge);
     }
 
@@ -155,7 +156,7 @@ void AccountScreen::draw(Ctx& c) {
         const float rw = rw0 * gs, rh = rowH * gs;
         const float rx = x + 8.0f - (rw - rw0) * 0.5f;
         c.r.draw(ui::Rect{rx, y - (rh - rowH) * 0.5f, rw, rh, design::kRowRadius,
-                          ui::Color::white((0.04f + (design::kFocusedTint - 0.04f) * f) * a)});
+                          ui::Color::white(look::sheen((0.04f + (design::kFocusedTint - 0.04f) * f) * a))});
         const float nameA = 0.70f + 0.30f * f;
 
         if (isAddRow(i)) {
@@ -164,7 +165,7 @@ void AccountScreen::draw(Ctx& c) {
             // bolted underneath it.
             const float dx = x + 20.0f, dy = y + (rowH - discD) * 0.5f;
             c.r.draw(ui::Rect{dx, dy, discD, discD, discD * 0.5f,
-                              ui::Color::white(0.14f * a)});
+                              ui::Color::white(look::sheen(0.14f * a))});
             const float pw = c.text.measure("+", rowStyle, c.sc);
             c.text.draw(c.r, "+", dx + (discD - pw) * 0.5f,
                         dy + (discD - c.text.lineHeight(rowStyle, c.sc)) * 0.5f +
@@ -184,7 +185,7 @@ void AccountScreen::draw(Ctx& c) {
         // transparency, and the fallback when there is none. Same rule as the
         // chip in the bar, and the same reason.
         const float dx = x + 24.0f, dy = y + (rowH - discD) * 0.5f;
-        c.r.draw(ui::Rect{dx, dy, discD, discD, discD * 0.5f, ui::Color::white(0.22f * a)});
+        c.r.draw(ui::Rect{dx, dy, discD, discD, discD * 0.5f, ui::Color::white(look::sheen(0.22f * a))});
         const ui::Image* face = nullptr;
         if (!row.avatar.empty()) {
             const ui::Image& img = c.images.get(row.avatar);

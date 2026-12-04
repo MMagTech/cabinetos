@@ -1,5 +1,6 @@
 #include "achlist.h"
 
+#include "look.h"
 #include "panels.h"
 #include "sound.h"
 
@@ -110,7 +111,7 @@ void AchievementList::draw(Ctx& c) {
         const ra::Achievement& it = list_.items[static_cast<size_t>(i)];
         const float on = it.unlocked ? 1.0f : 0.0f;
         c.r.draw(ui::Rect{rowX, ry, rowW, kRowH, 16.0f,
-                          ui::Color::white((0.04f + 0.04f * on) * vis)});
+                          ui::Color::white(look::sheen((0.04f + 0.04f * on) * vis))});
         const float bx = rowX + 14.0f, by = ry + (kRowH - kBadge) * 0.5f;
         const std::string& badge = it.unlocked || it.lockedBadgeUrl.empty() ? it.badgeUrl
                                                                             : it.lockedBadgeUrl;
@@ -120,7 +121,7 @@ void AchievementList::draw(Ctx& c) {
                              ui::Color{1, 1, 1, vis * img->fade * (it.unlocked ? 1.0f : 0.75f)},
                              false, 0.0f, bx, by, kBadge, kBadge, 12.0f);
         } else {
-            c.r.draw(ui::Rect{bx, by, kBadge, kBadge, 12.0f, ui::Color::white(0.08f * vis)});
+            c.r.draw(ui::Rect{bx, by, kBadge, kBadge, 12.0f, ui::Color::white(look::sheen(0.08f * vis))});
         }
         const float tx = bx + kBadge + 24.0f;
         const std::string pts =
@@ -147,7 +148,7 @@ void AchievementList::draw(Ctx& c) {
         const float barH = std::max(40.0f, listH * static_cast<float>(shown_) / n);
         const float travel = listH - barH;
         const float frac = scroll_.value() / static_cast<float>(std::max(1, n - shown_));
-        c.r.draw(ui::Rect{trackX, listTop, 6.0f, listH, 3.0f, ui::Color::white(0.08f)});
+        c.r.draw(ui::Rect{trackX, listTop, 6.0f, listH, 3.0f, ui::Color::white(look::sheen(0.08f))});
         c.r.draw(ui::Rect{trackX, listTop + travel * std::clamp(frac, 0.0f, 1.0f), 6.0f, barH,
                           3.0f, ui::Color::white(0.45f)});
     }

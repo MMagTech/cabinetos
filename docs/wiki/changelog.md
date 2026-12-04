@@ -4,6 +4,13 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** Dark is darker everywhere, not only behind the menus. The
+  rows, pills, panels and platform tiles drawn over the background go down
+  with it, while the words, the covers and the one you are on stay as
+  clear as before.
+
 ## 2026.12.04.7 {#v2026-12-04-7}
 
 - **Changed:** when games move in a system's grid or in Search's results,

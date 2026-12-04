@@ -81,7 +81,7 @@ void drawPill(Ctx& c, const std::string& label, float x, float y, bool selected,
     if (f > 0.001f)
         c.r.drawGlass(ui::Rect{px, py, w, h, h * 0.5f, ui::Color::white(0)},
                       design::kThinMaterialBlur,
-                      ui::Color::white(f * design::kFocusedTint));
+                      ui::Color::white(look::sheen(f * design::kFocusedTint)));
     // The label does not move when the capsule grows: a focus scale that shoved
     // the words along would make the pair jitter as focus crossed them.
     c.text.draw(c.r, label, x,

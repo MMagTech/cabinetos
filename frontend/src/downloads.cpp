@@ -1,5 +1,6 @@
 #include "downloads.h"
 
+#include "look.h"
 #include "panels.h"
 #include "screenparts.h"
 #include "sound.h"
@@ -380,7 +381,7 @@ void DownloadsPanel::draw(Ctx& c) {
         // In the panel's margin, clear of a focused row, which grows.
         const float tx = px + kPanelW - kPanelPad * 0.35f - kScrollBarW * 0.5f;
         c.r.draw(ui::Rect{tx, trackTop, kScrollBarW, trackH, kScrollBarW * 0.5f,
-                          ui::Color::white(0.14f)});
+                          ui::Color::white(look::sheen(0.14f))});
         const float thumbH = std::max(40.0f, trackH * visible / n);
         const float thumbY = trackTop + (trackH - thumbH) * top_ / std::max(1, n - visible);
         c.r.draw(ui::Rect{tx, thumbY, kScrollBarW, thumbH, kScrollBarW * 0.5f,

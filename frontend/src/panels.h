@@ -103,9 +103,9 @@ inline ui::Rect menuPanel(float x, float y, float w, float h, float a) {
                              fill.g * kOverlayPanelBottomDarken,
                              fill.b * kOverlayPanelBottomDarken,
                              kOverlayPanelFillBottom * a};
-    p.edgeLight = ui::Color::white(kOverlayPanelEdgeLight * a);
+    p.edgeLight = ui::Color::white(look::sheen(kOverlayPanelEdgeLight * a));
     p.border = kOverlayPanelBorder;
-    p.borderColor = ui::Color::white(kOverlayPanelBorderAlpha * a);
+    p.borderColor = ui::Color::white(look::sheen(kOverlayPanelBorderAlpha * a));
     p.shadowBlur = kOverlayPanelShadowBlur;
     p.shadowOffsetY = kOverlayPanelShadowY;
     p.shadowColor = ui::Color::black(kOverlayPanelShadowAlpha * a);
@@ -115,8 +115,8 @@ inline ui::Rect menuPanel(float x, float y, float w, float h, float a) {
 inline ui::Rect menuButton(float x, float y, float w, float h, float radius, float f,
                            float a) {
     ui::Rect b{x, y, w, h, radius,
-               ui::Color::white((kOverlayButtonRestFill +
-                                 f * (kOverlayButtonFocusFill - kOverlayButtonRestFill)) * a)};
+               ui::Color::white(look::sheen((kOverlayButtonRestFill +
+                                 f * (kOverlayButtonFocusFill - kOverlayButtonRestFill)) * a))};
     if (f > 0.0f) {
         b.border = f * kFocusRimWidth;
         b.borderColor = ui::palette::kFocusRim;

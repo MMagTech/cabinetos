@@ -200,6 +200,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [several-people-share-a-console](2026-11-03-several-people-share-a-console.md): a console is shared by a household; choices include playful ones, and any account that is not the owner's is treated as a child's.
 - [kept-mark-is-a-corner-tab](2026-12-04-kept-mark-is-a-corner-tab.md): a downloaded game is marked by a cyan tab in its cover's top-right corner, 80% opaque with a soft shadow, growing with a focused cover.
 - [library-keeps-its-grid-across-tabs](2026-12-04-library-keeps-its-grid-across-tabs.md): a grid left with L1, R1 or the bar opens again on the same game; Back, choosing Library again, an account switch and a restart forget it.
+- [dark-turns-every-surface-down](2026-12-04-dark-turns-every-surface-down.md): in Dark every white surface on every screen is drawn at 55% of its Standard strength by one rule; text, covers and the focus rim keep theirs.
 
 ### The image and updates
 

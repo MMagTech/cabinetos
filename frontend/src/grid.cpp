@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "look.h"
 #include "panels.h"
 #include "screenparts.h"
 #include "sound.h"
@@ -568,12 +569,12 @@ void GridScreen::drawIndex(Ctx& c) {
         c.r.draw(lift);
     }
     c.r.drawGlass(ui::Rect{px, py, panelW, panelH, panelW * 0.5f, ui::Color::white(0)},
-                  design::kRegularMaterialBlur, ui::Color::white(0.14f * a));
+                  design::kRegularMaterialBlur, ui::Color::white(look::sheen(0.14f * a)));
     {
         ui::Rect edge{px, py, panelW, panelH, panelW * 0.5f, ui::Color::white(0)};
         edge.border = design::kOverlayPanelBorder;
-        edge.borderColor = ui::Color::white(design::kOverlayPanelBorderAlpha * a);
-        edge.edgeLight = ui::Color::white(design::kOverlayPanelEdgeLight * 0.6f * a);
+        edge.borderColor = ui::Color::white(look::sheen(design::kOverlayPanelBorderAlpha * a));
+        edge.edgeLight = ui::Color::white(look::sheen(design::kOverlayPanelEdgeLight * 0.6f * a));
         c.r.draw(edge);
     }
 
@@ -581,7 +582,7 @@ void GridScreen::drawIndex(Ctx& c) {
     const float capW = panelW - 2.0f * 14.0f;
     c.r.drawGlass(ui::Rect{cx - capW * 0.5f, midY - capH * 0.5f, capW, capH, capH * 0.5f,
                            ui::Color::white(0)},
-                  design::kThinMaterialBlur, ui::Color::white(design::kFocusedTint * a));
+                  design::kThinMaterialBlur, ui::Color::white(look::sheen(design::kFocusedTint * a)));
 
     const float wave = wave_.value();
     const int n = static_cast<int>(letters_.size());

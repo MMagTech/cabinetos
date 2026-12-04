@@ -8,6 +8,7 @@
 
 #include "controls.h"
 #include "core.h"
+#include "look.h"
 #include "ps2.h"
 #include "quality.h"
 #include "screenfx.h"
@@ -415,9 +416,9 @@ void App::drawPauseMenu(float sc) {
                       panelFill.g * kOverlayPanelBottomDarken,
                       panelFill.b * kOverlayPanelBottomDarken,
                       kOverlayPanelFillBottom * ovl};
-        panel.edgeLight = ui::Color::white(kOverlayPanelEdgeLight * ovl);
+        panel.edgeLight = ui::Color::white(look::sheen(kOverlayPanelEdgeLight * ovl));
         panel.border = kOverlayPanelBorder;
-        panel.borderColor = ui::Color::white(kOverlayPanelBorderAlpha * ovl);
+        panel.borderColor = ui::Color::white(look::sheen(kOverlayPanelBorderAlpha * ovl));
         panel.shadowBlur = kOverlayPanelShadowBlur;
         panel.shadowOffsetY = kOverlayPanelShadowY;
         panel.shadowColor = ui::Color::black(kOverlayPanelShadowAlpha * ovl);
@@ -441,9 +442,9 @@ void App::drawPauseMenu(float sc) {
             // it both shouted and invented a second focus idiom for one
             // screen.
             ui::Rect btn{bx, by, bw, bh, kOverlayButtonRadius,
-                         ui::Color::white(
+                         ui::Color::white(look::sheen(
                              (kOverlayButtonRestFill +
-                              f * (kOverlayButtonFocusFill - kOverlayButtonRestFill)) * rowsA)};
+                              f * (kOverlayButtonFocusFill - kOverlayButtonRestFill)) * rowsA))};
             if (f > 0.0f) {
                 btn.border = f * kFocusRimWidth;
                 // FADED WITH THE PANEL. It was the one part of the menu

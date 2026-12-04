@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <tuple>
 
+#include "look.h"
 #include "screenparts.h"
 #include "sound.h"
 
@@ -467,7 +468,7 @@ void DetailScreen::drawGlass(Ctx& c) {
 
         c.r.drawGlass(ui::Rect{x, ry, w, h, design::kRowRadius, ui::Color::white(0)},
                       design::kRegularMaterialBlur,
-                      ui::Color::white((0.08f + 0.14f * f) * a));
+                      ui::Color::white(look::sheen((0.08f + 0.14f * f) * a)));
 
         // THE ROW IS THE PROGRESS BAR. Not a bar drawn inside the row — the
         // row's own surface fills from the left, so the thing you pressed is
@@ -482,7 +483,7 @@ void DetailScreen::drawGlass(Ctx& c) {
                 // Clipped to the row's own rounded rectangle, so the fill has
                 // the row's corners rather than square ones poking out of them.
                 ui::Rect fill{x, ry, w * frac, h, design::kRowRadius,
-                              ui::Color::white(0.22f * a)};
+                              ui::Color::white(look::sheen(0.22f * a))};
                 c.r.draw(fill);
             }
             char buf[96];
@@ -524,7 +525,7 @@ void DetailScreen::drawGlass(Ctx& c) {
                       ui::Color::black(design::kManualMarkDiscAlpha * a));
         ui::Rect rim = glass;
         rim.border = 1.5f;
-        rim.borderColor = ui::Color::white(design::kManualMarkRimAlpha * a);
+        rim.borderColor = ui::Color::white(look::sheen(design::kManualMarkRimAlpha * a));
         c.r.draw(rim);
         const float m = disc * design::kManualMarkScale;
         ui::Rect book{bookX_ + (disc - m) * 0.5f, bookY_ + (disc - m) * 0.5f + m * 0.03f, m, m,
@@ -546,7 +547,7 @@ void DetailScreen::drawGlass(Ctx& c) {
             c.r.drawGlass(ui::Rect{cx - disc * s * 0.5f, cy - disc * s * 0.5f, disc * s,
                                    disc * s, disc * s * 0.5f, ui::Color::white(0)},
                           design::kRegularMaterialBlur,
-                          ui::Color::white(0.22f * f * a));
+                          ui::Color::white(look::sheen(0.22f * f * a)));
         const float m = favS_ * s;
         ui::Rect mark{cx - m * 0.5f, cy - m * 0.5f, m, m, m * 0.06f, ui::Color::white(0)};
         mark.shape = design::kFavMarkShape;
@@ -574,7 +575,7 @@ void DetailScreen::drawGlass(Ctx& c) {
         if (f > 0.0f)
             c.r.drawGlass(ui::Rect{cx - disc * s * 0.5f, cy - disc * s * 0.5f, disc * s,
                                    disc * s, disc * s * 0.5f, ui::Color::white(0)},
-                          design::kRegularMaterialBlur, ui::Color::white(0.22f * f * da));
+                          design::kRegularMaterialBlur, ui::Color::white(look::sheen(0.22f * f * da)));
         const float m = trophyW_ * s;
         ui::Rect cup{cx - m * 0.5f, cy - m * 0.5f, m, m, 0.0f, ui::Color::white(0)};
         cup.shape = ui::Rect::Shape::Trophy;
@@ -618,7 +619,7 @@ void DetailScreen::drawGlass(Ctx& c) {
             const float cx = x - (w - cardW) * 0.5f;
             const float cy = y - (h - cardH) * 0.5f;
             c.r.drawGlass(ui::Rect{cx, cy, w, h, design::kRowRadius, ui::Color::white(0)},
-                          design::kRegularMaterialBlur, ui::Color::white(0.08f * a));
+                          design::kRegularMaterialBlur, ui::Color::white(look::sheen(0.08f * a)));
             // The whole picture, on a blurred echo of itself, as a cover of
             // an odd shape is drawn: a tall arcade screen keeps its shape and
             // the sides are its own colours rather than bars. The ones not

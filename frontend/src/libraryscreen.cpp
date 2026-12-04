@@ -451,7 +451,7 @@ void LibraryScreen::draw(Ctx& c) {
         // difference a person has to be able to see from a sofa.
         ui::Rect plate{x, y, w, h, design::kTileRadius,
                        t.enterable ? look::surface()
-                                   : ui::Color::white(0.06f)};
+                                   : ui::Color::white(look::sheen(0.06f))};
         // NO RIM: a platform tile is a composite element, art mixed with
         // its own text, and a rectangle drawn round it crosses the text.
         applyArtworkFocus(plate, f, /*rim=*/false);
@@ -476,7 +476,7 @@ void LibraryScreen::draw(Ctx& c) {
             // own colours rather than a flat panel. Clipped to the tile.
             if (img.ready) {
                 c.r.drawTextured(x, y, w, h, img.texture, 0, 0, 1, 1,
-                                 ui::Color{1, 1, 1, 0.35f * img.fade}, false,
+                                 ui::Color{1, 1, 1, look::artFill(0.35f) * img.fade}, false,
                                  design::kBackdropBlur, x, y, w, h,
                                  design::kTileRadius);
             }

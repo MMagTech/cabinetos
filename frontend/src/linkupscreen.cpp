@@ -213,7 +213,7 @@ void LinkUpScreen::drawTile(Ctx& c, const FriendTile& tile, float x, float y, fl
         const bool invite = tile.kind == Status::InvitedYou;
         ui::Rect edge{x, y, w, h, kTileRadius, ui::Color::white(0)};
         edge.border = invite ? 3.0f : 1.5f;
-        edge.borderColor = invite ? ui::palette::kMarqueeAmber : ui::Color::white(0.10f);
+        edge.borderColor = invite ? ui::palette::kMarqueeAmber : ui::Color::white(look::sheen(0.10f));
         c.r.draw(edge);
     }
     if (f > 0.0f) {
@@ -455,7 +455,7 @@ void LinkUpPlayScreen::draw(Ctx& c) {
             const float t = clock_ * 0.4f + static_cast<float>(i) * 0.7f;
             const float bx = 160.0f + static_cast<float>(i) * 200.0f;
             const float by = 520.0f + std::sin(t) * 120.0f;
-            c.r.draw(ui::Rect{bx, by, 90.0f, 90.0f, 14.0f, ui::Color::white(0.05f)});
+            c.r.draw(ui::Rect{bx, by, 90.0f, 90.0f, 14.0f, ui::Color::white(look::sheen(0.05f))});
         }
         centred(title_, ui::TextStyle::LargeTitle, 480.0f, 0.22f);
         centred("The game's picture goes here", ui::TextStyle::Callout, 540.0f, 0.18f);
