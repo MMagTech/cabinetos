@@ -134,9 +134,9 @@ and how he wants it done. This changes rarely. New here? Start at
   2026-11-25).
 - **A step that departs from the routine goes first, in bold,** with why and
   who does the next part. Say what a surprising sight means ("the TV may
-  show no signal; that is expected"). Before a sitting, ask where MMagTech
-  is: over Moonlight from away, a step that turns Remote Play off cannot be
-  done (2026-11-15).
+  show no signal; that is expected"). Before a sitting, ask whether MMagTech
+  is at the TV: from anywhere else, a step that turns Remote Play off cannot
+  be done (2026-11-15).
 - **When MMagTech cannot see the TV,** watch the log and send each step the
   moment its condition is met, in one bold line at the top. Never leave an
   action scheduled on the console that fires after MMagTech has said stop.
@@ -166,8 +166,8 @@ and how he wants it done. This changes rarely. New here? Start at
   and the explanation after (2026-11-28).
 - **Test runs and MMagTech's accounts.** A headless or test run uses a
   scratch home, with no Game events address and no RetroAchievements
-  sign-in. When a test needs real settings it may use MMagTech's
-  RetroAchievements account and set off Game events; say first when one will
+  sign-in. When a test needs real settings it may use a real
+  RetroAchievements sign-in and set off Game events; say first when one will
   (2026-10-20, 2026-11-28).
 - **Password logins are MMagTech's to run.** A test that logs in with a
   password over the network (File access's SFTP) is handed over as the exact
@@ -622,7 +622,7 @@ session controls (MMagTech, 2026-10-20). From now on:
 - **Keep the Mac awake:** both `request_keep_awake` (`session_idle`) and a
   background `caffeinate -i -t 43200`, seen in `pmset -g assertions` before
   going idle. The app's keep-awake alone lets go five minutes after the lead
-  session idles. On battery a closed lid still sleeps: say so. Save findings
+  session idles. Save findings
   to files as they come, and in the morning say plainly what was and was not
   done (2026-09-30, 2026-11-29).
 
