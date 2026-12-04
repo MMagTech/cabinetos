@@ -293,8 +293,11 @@ bool Client::fetchSmartCollections(std::vector<Collection>* out, std::string* er
 // Worth having for three query parameters, and not worth calling a
 // breakthrough. The control was run: a misspelled flag changes nothing, which
 // is the same trap `search_term` had.
-static const char* const kLeanRoms =
-    "&with_filter_values=false&with_rom_id_index=false&with_char_index=false";
+//
+// RomM 5.5.0-beta.2 moved `filter_values` out of /api/roms into a call of its
+// own and dropped `with_filter_values` (rommapp/romm#5786, #779), so two
+// flags are left to send.
+static const char* const kLeanRoms = "&with_rom_id_index=false&with_char_index=false";
 
 std::string Client::encodeQueryValue(const std::string& in) {
     static const char* kHex = "0123456789ABCDEF";
