@@ -1,0 +1,200 @@
+// Four players through each console's own adapter. See multitap.h.
+
+#include "multitap.h"
+
+#include <cstdio>
+
+namespace multitap {
+
+namespace {
+
+// RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, n), as libretro.h makes it.
+constexpr unsigned joypadSubclass(unsigned n) { return ((n + 1) << 8) | 1u; }
+// Snes9x's "Multitap" (libretro/libretro.cpp, RETRO_DEVICE_JOYPAD_MULTITAP).
+constexpr unsigned kSnesMultitap = joypadSubclass(0);
+// FCEUmm's "Gamepad", where its "Auto" is the plain joypad
+// (src/drivers/libretro/libretro.c, RETRO_DEVICE_GAMEPAD).
+constexpr unsigned kNesGamepad = joypadSubclass(1);
+
+const char* systemName(const std::string& core) {
+    if (core == "pcsx_rearmed") return "PlayStation";
+    if (core == "beetle_saturn") return "Saturn";
+    if (core == "snes9x") return "SNES";
+    if (core == "fceumm") return "NES";
+    if (core == "pcsx2") return "PlayStation 2";
+    return nullptr;
+}
+
+// Why the adapter stays out, or null when it goes in.
+const char* whyNot(const Start& s) {
+    if (s.streaming) return "Remote Play is on";
+    if (s.gunGame) return "a light-gun game";
+    if (s.guitar) return "a guitar is seated";
+    if (s.players < 3) return s.players == 1 ? "1 player" : "2 players";
+    return nullptr;
+}
+
+Plan gNow;
+bool gPlaying = false;
+bool gOutForPlayers = false;
+bool gJoinSaid = false;
+
+}  // namespace
+
+bool takesAdapter(const std::string& core) { return systemName(core) != nullptr; }
+
+Plan decide(const Start& s) {
+    Plan p;
+    const char* name = systemName(s.core);
+    if (!name) return p;
+    if (const char* why = whyNot(s)) {
+        p.line = std::string("[multitap] ") + name + ": no adapter, " + why;
+        return p;
+    }
+    if (s.core == "pcsx_rearmed") {
+        p.adapter = "the PlayStation Multitap in port 1";
+        p.options["pcsx_rearmed_multitap"] = "port 1";
+    } else if (s.core == "beetle_saturn") {
+        p.adapter = "the Saturn 6 Player adapter in port 1";
+        p.options["beetle_saturn_multitap_port1"] = "enabled";
+    } else if (s.core == "snes9x") {
+        p.adapter = "the SNES Super Multitap in port 2";
+        p.portDevice[1] = kSnesMultitap;
+    } else if (s.core == "fceumm") {
+        p.adapter = "the NES Four Score";
+        p.portDevice[2] = p.portDevice[3] = kNesGamepad;
+    } else {
+        p.adapter = "the PlayStation 2 Multitap in port 1";
+        p.ps2 = true;
+    }
+    p.line = std::string("[multitap] ") + name + ": " + std::to_string(s.players) +
+             " players, " + p.adapter + "; players 3 and 4 in ports 3 and 4";
+    return p;
+}
+
+const Plan& begin(const Start& start) {
+    gNow = decide(start);
+    gPlaying = true;
+    gOutForPlayers = takesAdapter(start.core) && start.players < 3 && !start.streaming &&
+                     !start.gunGame && !start.guitar;
+    gJoinSaid = false;
+    if (!gNow.line.empty()) std::fprintf(stderr, "%s\n", gNow.line.c_str());
+    return gNow;
+}
+
+void done() {
+    gNow = Plan{};
+    gPlaying = false;
+    gOutForPlayers = false;
+    gJoinSaid = false;
+}
+
+unsigned portDevice(unsigned port) {
+    return gPlaying && port < kPorts ? gNow.portDevice[port] : 0;
+}
+
+void joined(int players) {
+    if (!gOutForPlayers || gJoinSaid || players < 3) return;
+    gJoinSaid = true;
+    std::fprintf(stderr,
+                 "[multitap] player %d joined during the game: the adapter goes in when the "
+                 "game is started again\n",
+                 players);
+}
+
+int test() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    auto start = [](const char* core, int players) {
+        Start s;
+        s.core = core;
+        s.players = players;
+        return s;
+    };
+    // NOTHING GOES IN: the plan is the plain one, every port the usual pad.
+    auto none = [](const Plan& p) {
+        if (!p.adapter.empty() || !p.options.empty() || p.ps2) return false;
+        for (unsigned d : p.portDevice)
+            if (d) return false;
+        return true;
+    };
+    const char* six[] = {"pcsx_rearmed", "beetle_saturn", "snes9x", "fceumm", "pcsx2"};
+
+    std::printf("1 or 2 players, a guitar, a gun, Remote Play: nothing changes\n");
+    for (const char* core : six) {
+        const std::string c = core;
+        check(none(decide(start(core, 1))), (c + ": 1 player, no adapter").c_str());
+        check(none(decide(start(core, 2))), (c + ": 2 players, no adapter").c_str());
+        Start guitar = start(core, 4);
+        guitar.guitar = true;
+        check(none(decide(guitar)), (c + ": 4 players with a guitar, no adapter").c_str());
+        Start gun = start(core, 3);
+        gun.gunGame = true;
+        check(none(decide(gun)), (c + ": a light-gun game with 3 players, no adapter").c_str());
+        Start stream = start(core, 4);
+        stream.streaming = true;
+        check(none(decide(stream)), (c + ": Remote Play with 4 players, no adapter").c_str());
+    }
+
+    std::printf("LinkUp: two players, whatever the TV has on\n");
+    check(none(decide(start("snes9x", 2))), "a LinkUp game counts 2 players, no adapter");
+
+    std::printf("Every other system: nothing, not even a line\n");
+    for (const char* core : {"genesis_plus_gx", "flycast", "mupen64plus", "dolphin", "opera",
+                             "beetle_pce_fast", "mame_libretro", "fbneo_libretro", "picodrive"}) {
+        const Plan p = decide(start(core, 4));
+        check(none(p) && p.line.empty(), (std::string(core) + ": 4 players, untouched").c_str());
+    }
+
+    std::printf("3 or 4 players: the adapter goes in, players 3 and 4 in ports 3 and 4\n");
+    for (int n : {3, 4}) {
+        const std::string four = std::to_string(n) + " players";
+        const Plan ps1 = decide(start("pcsx_rearmed", n));
+        check(ps1.options.size() == 1 && ps1.options.at("pcsx_rearmed_multitap") == "port 1" &&
+                  !ps1.portDevice[0] && !ps1.portDevice[1] && !ps1.portDevice[2] &&
+                  !ps1.portDevice[3] && !ps1.ps2,
+              ("PlayStation, " + four + ": pcsx_rearmed_multitap port 1, the ports as before")
+                  .c_str());
+        const Plan saturn = decide(start("beetle_saturn", n));
+        check(saturn.options.size() == 1 &&
+                  saturn.options.at("beetle_saturn_multitap_port1") == "enabled" &&
+                  !saturn.portDevice[0] && !saturn.portDevice[2] && !saturn.ps2,
+              ("Saturn, " + four + ": beetle_saturn_multitap_port1 enabled").c_str());
+        const Plan snes = decide(start("snes9x", n));
+        check(snes.options.empty() && snes.portDevice[0] == 0 && snes.portDevice[1] == 0x101 &&
+                  snes.portDevice[2] == 0 && snes.portDevice[3] == 0,
+              ("SNES, " + four + ": the Super Multitap (0x101) in port 2, port 1 a pad").c_str());
+        const Plan nes = decide(start("fceumm", n));
+        check(nes.options.empty() && nes.portDevice[0] == 0 && nes.portDevice[1] == 0 &&
+                  nes.portDevice[2] == 0x201 && nes.portDevice[3] == 0x201,
+              ("NES, " + four + ": the Four Score, Gamepad (0x201) in ports 3 and 4").c_str());
+        const Plan ps2 = decide(start("pcsx2", n));
+        check(ps2.ps2 && ps2.options.empty(),
+              ("PlayStation 2, " + four + ": PCSX2's multitap in port 1").c_str());
+    }
+
+    std::printf("The game now playing\n");
+    begin(start("snes9x", 4));
+    check(portDevice(1) == 0x101 && portDevice(0) == 0 && portDevice(7) == 0,
+          "a 4-player SNES game: port 2 is the multitap, no other port changes");
+    done();
+    check(portDevice(1) == 0, "after the game, no port is the adapter's");
+    begin(start("fceumm", 2));
+    check(gOutForPlayers, "a 2-player NES game: a third player joining is said");
+    joined(3);
+    check(gJoinSaid && portDevice(2) == 0, "said once, the adapter still out until a restart");
+    done();
+    Start guitar = start("pcsx2", 2);
+    guitar.guitar = true;
+    begin(guitar);
+    check(!gOutForPlayers, "a guitar game: a third player joining is not said");
+    done();
+
+    std::printf("%s\n", failures ? "multitap test: FAILED" : "multitap test: all ok");
+    return failures ? 1 : 0;
+}
+
+}  // namespace multitap

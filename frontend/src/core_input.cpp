@@ -21,6 +21,7 @@
 #include "libretro.h"
 #include "guitar.h"
 #include "lightgun.h"
+#include "multitap.h"
 #include "ps2.h"
 #include "rumble.h"
 #include "tilt.h"
@@ -93,6 +94,11 @@ std::vector<unsigned> gPortOffers[kMaxPorts];
 
 void forgetPortOffers() {
     for (auto& o : gPortOffers) o.clear();
+}
+
+unsigned padDeviceAt(unsigned port) {
+    const unsigned adapter = multitap::portDevice(port);
+    return adapter ? adapter : gPadDevice;
 }
 
 bool offers(unsigned port, unsigned device) {
@@ -618,6 +624,7 @@ using namespace corestate;
 
 void Core::setPlayers(int n) {
     gPlayers = std::clamp(n, 1, kMaxPorts);
+    if (gameLoaded_) multitap::joined(gPlayers);
     // A player who arrived mid-game: plug their port in now. libretro allows
     // it at any time, and it is what a person plugging a pad into the real
     // machine did. A port that already holds something (a light gun, a real
@@ -630,8 +637,8 @@ void Core::setPlayers(int n) {
         const unsigned p = static_cast<unsigned>(gPadFirstPort) + n;
         if (p >= ports) break;
         if (gPortDevice[p] != RETRO_DEVICE_NONE || (gGunCorePorts >> p) & 1u) continue;
-        g.set_controller_port_device(p, gPadDevice);
-        gPortDevice[p] = gPadDevice;
+        g.set_controller_port_device(p, padDeviceAt(p));
+        gPortDevice[p] = padDeviceAt(p);
         std::fprintf(stderr, "[input] controller plugged into port %u\n", p + 1);
     }
 }

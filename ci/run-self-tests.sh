@@ -56,6 +56,7 @@ TESTS=(
     --first-run-writes
     --accounts-test
     --players-test
+    --multitap-test
     --tilt-test
     --fightstick-test
     --guitar-test

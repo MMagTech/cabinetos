@@ -73,6 +73,9 @@ std::optional<bool> environmentOptions(unsigned cmd, void* data);
 extern int gPlayers;
 extern unsigned gPortDevice[4];
 extern unsigned gPadDevice;
+// What goes into player port `port`: the adapter's device there when one is in
+// (multitap.h), else gPadDevice.
+unsigned padDeviceAt(unsigned port);
 extern unsigned gGunDevice[2];
 extern unsigned gGunPort[2];
 extern unsigned gGunsAtLoad;

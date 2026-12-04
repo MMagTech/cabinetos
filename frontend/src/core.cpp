@@ -2,6 +2,7 @@
 #include "core_state.h"
 #include "cpus.h"
 #include "lightgun.h"
+#include "multitap.h"
 #include "netblock.h"
 #include "ps2.h"
 
@@ -660,7 +661,7 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
                 const bool own = player >= 0 && player < static_cast<int>(players);
                 const bool padBeside = consoleGuns() && static_cast<int>(p) == padBesidePort();
                 tell(p, gun                  ? gun
-                        : own || padBeside ? gPadDevice
+                        : own || padBeside ? padDeviceAt(p)
                                            : RETRO_DEVICE_NONE);
                 if (!gun && padBeside && !own)
                     std::fprintf(stderr, "[input] port %u holds the pad beside the light gun\n",
@@ -756,6 +757,7 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
 }
 
 void Core::unloadGame() {
+    multitap::done();
     rumble::reset();
     tilt::reset();
     // Home is back on every core, whatever happens below (cpus.h).

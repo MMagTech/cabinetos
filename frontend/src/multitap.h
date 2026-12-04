@@ -1,0 +1,88 @@
+// Four players through each console's own adapter (multitap), decided with
+// MMagTech 2026-12-04 (docs/decisions/2026-12-04-four-player-adapters.md).
+//
+// THE SIX SYSTEMS whose real console took four players only through an
+// adapter: PlayStation, PlayStation 2, Saturn, SNES, Genesis and NES. Every
+// other system already takes four players without one, and nothing here
+// touches it.
+//
+// ONE RULE, NO LIST OF GAMES. The adapter goes in only when, as the game
+// starts:
+// - someone is in seat 3 or 4;
+// - no guitar is seated and the game is no light-gun game;
+// - Remote Play is not streaming.
+// Otherwise every port and every option is exactly as before this file. A
+// LinkUp game has two players (players::Seats::count), so it never reaches
+// three. A player who joins mid-game is heard once the game is started again.
+//
+// ONLY EMULATOR SETTINGS CHANGE, never emulator code: a core option for
+// PCSX ReARMed and Beetle Saturn, the device the core offers in a port for
+// Snes9x and FCEUmm, and PCSX2's own multitap setting (frontend/ps2). Read at
+// our pins, 2026-12-04:
+// - PlayStation: pcsx_rearmed_multitap "port 1"; players 1 to 4 read ports 1
+//   to 4. Memory cards are the two of before.
+// - Saturn: beetle_saturn_multitap_port1 "enabled"; the core then names
+//   seven ports, players 1 to 4 in ports 1 to 4.
+// - SNES: the Super Multitap in SNES port 2, as Super Bomberman takes it;
+//   player 1 in port 1, players 2 to 4 in the tap, ports 2 to 4.
+// - NES: the Four Score, FCEUmm's "Gamepad" in ports 3 and 4. Its "Auto",
+//   the plain joypad, is a Four Score player only in a game on FCEUmm's own
+//   list.
+// - PlayStation 2: PCSX2's multitap in port 1 (frontend/ps2).
+//
+// WHAT A REPORT SAYS. Each start of a game on the six says, in one line
+// beginning "[multitap]", whether the adapter went in and why, and where
+// players 3 and 4 are; the diagnostic report keeps every line of a game
+// (cabinetos-report, section_games). A third player arriving mid-game says
+// it is heard after a restart.
+
+#pragma once
+
+#include <map>
+#include <string>
+
+namespace multitap {
+
+constexpr int kPorts = 4;
+
+// What the game starts with (launch.cpp, App::loadLaunchedGame).
+struct Start {
+    std::string core;       // the libretro core's name, or "pcsx2"
+    int players = 1;        // players::count()
+    bool guitar = false;    // a guitar is seated as one of them (guitar::seated)
+    bool gunGame = false;   // a light-gun game (the lists, or PCSX2's own)
+    bool streaming = false; // Remote Play (players::streaming)
+};
+
+// What goes in. `adapter` is empty when nothing does, and then the rest is
+// empty too: every port and option as before.
+struct Plan {
+    std::string adapter;                        // for the log line: "the SNES Super Multitap"
+    std::map<std::string, std::string> options; // core options to set
+    unsigned portDevice[kPorts] = {};           // per port, 0 for the usual pad
+    bool ps2 = false;                           // PCSX2's multitap in port 1
+    std::string line;                           // the "[multitap]" line said
+};
+
+// The rule. No SDL, no core: `--multitap-test` walks every case.
+Plan decide(const Start& start);
+
+// Whether the core is one of the six's.
+bool takesAdapter(const std::string& core);
+
+// THE GAME NOW PLAYING: decides, says the line, and keeps the plan for
+// joined() and portDevice(). `done()` forgets it as the game ends.
+const Plan& begin(const Start& start);
+void done();
+
+// The device for port `port` of the game now playing, or 0 for the usual pad
+// (Core::loadGame, Core::setPlayers).
+unsigned portDevice(unsigned port);
+
+// The players now, each frame of a game: a third or fourth arriving while
+// the adapter is out is said once, heard after a restart.
+void joined(int players);
+
+int test();
+
+}  // namespace multitap

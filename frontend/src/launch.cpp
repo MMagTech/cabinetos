@@ -17,12 +17,14 @@
 #include "dolphinprep.h"
 #include "fightstick.h"
 #include "filesave.h"
+#include "guitar.h"
 #include "gunaim.h"
 #include "library.h"
 #include "lightgun.h"
 #include "lightgun_games.h"
 #include "lindberghprograms.h"
 #include "mamehome.h"
+#include "multitap.h"
 #include "ps2.h"
 #include "quality.h"
 #include "romfile.h"
@@ -575,6 +577,9 @@ struct LaunchContext {
     // its guns in itself (GameSession::gunDevice, gunsByCore).
     unsigned gunDevice = 0;
     bool gunsByCore = false;
+    // A light-gun game by the lists or PCSX2's own (multitap.h keeps the
+    // adapter out of one).
+    bool gunGame = false;
 };
 
 // Picks up a finished job. Loading the game happens HERE, on the frame
@@ -975,6 +980,7 @@ void App::restoreBeforeLoad(LaunchContext& c) {
                                                  launchJob.startedByGun, game.kind);
     c.core.setGuns(guns, gunGame, plugged, lightgun::startAndCoinOnPad(launchJob.coreName),
                    launchJob.startedByGun, !launchJob.arcade);
+    c.gunGame = gunGame;
     c.gunDevice = gunGame ? guns.device[0] : 0;
     c.gunsByCore = guns.corePorts != 0;
     if (c.gunDevice) c.core.addOptionOverrides(lightgun::coreOptions(launchJob.coreName, game));
@@ -1008,6 +1014,17 @@ void App::restoreBeforeLoad(LaunchContext& c) {
 // on the game's screen.
 bool App::loadLaunchedGame(LaunchContext& c) {
     c.core.setPlayers(players::count());
+    // FOUR PLAYERS THROUGH THE CONSOLE'S ADAPTER (multitap.h): on the six
+    // systems that took four only through one, and only with a third player
+    // and no guitar, gun or stream. Anything else changes nothing here.
+    multitap::Start tapStart;
+    tapStart.core = launchJob.coreName;
+    tapStart.players = players::count();
+    for (int p = 0; p < tapStart.players; ++p) tapStart.guitar |= guitar::seated(p) != nullptr;
+    tapStart.gunGame = c.gunGame;
+    tapStart.streaming = players::streaming();
+    const multitap::Plan& tap = multitap::begin(tapStart);
+    if (!tap.options.empty()) c.core.addOptionOverrides(tap.options);
     // A PS2 LIGHT-GUN GAME STARTED WITH A GUN PLUGGED IN AND IN (a gun
     // started it, Core::gunsIn) is drawn by this window, its frames copied
     // back as before #226, so the gun's border goes round the picture as in
