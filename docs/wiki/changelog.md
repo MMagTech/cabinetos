@@ -23,6 +23,10 @@ one you install, so you only ever install the newest.
   (picture, appearance, colour, screen off) and **Sound** (interface
   sounds, the new Sounds row, and the achievement sound). Your settings
   are as they were.
+- **Changed:** in Settings, the highlight is as bright on a row as on a
+  category, the category you are in stays clearly marked while you change
+  its rows, and every move eases in and out, between the list and the
+  rows, row to row and category to category, instead of jumping.
 
 ## 2026.12.04.6 {#v2026-12-04-6}
 
