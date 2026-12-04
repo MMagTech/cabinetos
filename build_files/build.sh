@@ -596,24 +596,6 @@ for unit in cabinetos-update-check.service cabinetos-update-download.service; do
         failed=1
     }
 done
-# cabinetos-update IS LABELLED install_exec_t, bootc's own label, so systemd
-# starts it in install_t, the domain bootc and rpm-ostree update from. A new
-# image's files are labelled by its own SELinux policy, and the running
-# policy refuses a label it does not know unless the writer holds mac_admin,
-# which install_t has. As bin_t the script ran in unconfined_service_t, which
-# has not, and bootc stays in the domain of whatever starts it, so the first
-# base whose policy added a type could not be put in: "fsetxattr
-# (security.selinux): Invalid argument", Fedora 44 to 45, 2026-12-03. Like
-# install-windowsarcadeloader.sh's rule, it lives in the image and a console
-# takes it with the update that carries it.
-semanage fcontext --noreload -a -t install_exec_t /usr/libexec/cabinetos-update
-rm -rf /run/selinux-policy
-if [[ "$(matchpathcon -n /usr/libexec/cabinetos-update)" == *:install_exec_t:* ]]; then
-    log "  ok: cabinetos-update runs in install_t"
-else
-    log "  MISSING: cabinetos-update is not labelled install_exec_t"
-    failed=1
-fi
 
 # THE CONSOLE ITSELF IS CHECKED IN install-frontend.sh's LAST CALL, not here.
 # The frontend, the cores and their files are installed in later layers, after
