@@ -21,7 +21,7 @@ Press the row again to sign out.
 
 - A small card in the top corner says *Achievement unlocked*, with its badge and
   name. It never pauses the game.
-- Settings, Display and Sound, **Achievement sound** sets how loud it is (it
+- Settings, Sound, **Achievement sound** sets how loud it is (it
   appears once you are signed in).
 
 ## On a game's page

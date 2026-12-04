@@ -197,7 +197,7 @@ bool GridScreen::jumpLetter(int dir) {
         return false;
     }
     slot_ = letterFirst_[static_cast<size_t>(want)];
-    sound::play(sound::Cue::Move);
+    sound::play(dir > 0 ? sound::Cue::JumpUp : sound::Cue::JumpDown);
     index_.retarget(1.0f, 0.150f);
     indexHold_ = 1.600f;
     wave_.retarget(static_cast<float>(want), design::kFocusDuration);

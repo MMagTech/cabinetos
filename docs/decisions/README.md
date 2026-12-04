@@ -102,6 +102,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [ps2-widescreen-from-pcsx2s-patches](2026-10-02-ps2-widescreen-from-pcsx2s-patches.md): PCSX2's own widescreen and no-interlacing patches ship on, each only in a game that has one, as the PCSX2 team curates them; no other system's widescreen hacks.
 - [ps2-widescreen-row](2026-10-12-ps2-widescreen-row.md): a PS2 game with a widescreen patch gets Widescreen: On / Off in the pause menu, kept per game, from the next start; no list of good and bad patches.
 - [no-widescreen-in-guncon-2-games](2026-11-28-no-widescreen-in-guncon-2-games.md): a GunCon 2 game never gets PCSX2's widescreen patch nor the row, since the patch widens the picture and not the game's hit test.
+- [sound-themes](2026-12-04-sound-themes.md): a Sounds row offers Clicks or one of five themes that play a tune per screen, each person's like Color, and Sound is a Settings category of its own.
 - [one-sound-rule](2026-11-04-one-sound-rule.md): the screen the picture is on plays the sound, an output that reports a plug takes over, nothing else; one script reads what each output reports, on every PC.
 - [sound-backup-output](2026-10-26-sound-backup-output.md): the image starts pipewire-pulse at login, so a backup output catches the console's sound while the TV's is gone.
 - [games-draw-on-the-screens-gpu](2026-11-06-games-draw-on-the-screens-gpu.md): on a PC with two GPUs, games draw on the one the screen is on, matched by device UUID; one GPU is unchanged; the old order is the fallback.

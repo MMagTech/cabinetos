@@ -260,24 +260,7 @@ void App::buildSettings() {
     // account already asks for the PIN.
     const bool showQuality =
         !accounts::pinIsSet() || accounts::activeId() == accounts::ownerId();
-    cats.push_back({"Display and Sound", {
-        [] {
-            Row r{K::Choice, SetInterfaceSounds, "Interface sounds", "", ""};
-            for (int i = 0; i < sound::kLevelCount; ++i)
-                r.choices.push_back(sound::levelName(static_cast<sound::Level>(i)));
-            r.choice = static_cast<int>(sound::level());
-            return r;
-        }(),
-        // THE ACHIEVEMENT CHIME (#74), its own row and not the clicks'
-        // (MMagTech, 2026-10-06). Only for somebody signed in to
-        // RetroAchievements: nobody else ever hears it.
-        [] {
-            Row r{K::Choice, SetAchievementSound, "Achievement sound", "", ""};
-            for (int i = 0; i < sound::kLevelCount; ++i)
-                r.choices.push_back(sound::levelName(static_cast<sound::Level>(i)));
-            r.choice = static_cast<int>(sound::chimeLevel());
-            return r;
-        }(),
+    cats.push_back({"Display", {
         // Here, not under System: it is about the screen, and it is where a
         // person looks for it. MMagTech, 2026-09-24.
         [&] {
@@ -295,10 +278,6 @@ void App::buildSettings() {
         // menus look. #129 and #75, 2026-09-27. Colour is the signed-in
         // person's; the account chip above already says who that is.
         auto& rows = cats.back().rows;
-        if (!ra::signedIn())
-            rows.erase(std::remove_if(rows.begin(), rows.end(),
-                                      [](const Row& r) { return r.id == SetAchievementSound; }),
-                       rows.end());
         if (showQuality) {
             // NOTHING UNDER IT YET. Once the pause menu has its own row,
             // "Change per game in the pause menu", MMagTech's wording: a
@@ -335,6 +314,38 @@ void App::buildSettings() {
             lookRows.push_back(r);
         }
         rows.insert(at, lookRows.begin(), lookRows.end());
+    }
+
+    // SOUND, A CATEGORY OF ITS OWN once it had three rows (2026-12-04,
+    // docs/decisions/2026-12-04-sound-themes.md): how loud, what it sounds
+    // like, and the achievement chime.
+    cats.push_back({"Sound", {
+        [] {
+            Row r{K::Choice, SetInterfaceSounds, "Interface sounds", "", ""};
+            for (int i = 0; i < sound::kLevelCount; ++i)
+                r.choices.push_back(sound::levelName(static_cast<sound::Level>(i)));
+            r.choice = static_cast<int>(sound::level());
+            return r;
+        }(),
+        // WHAT IT SOUNDS LIKE, under how loud it is: Clicks or a sound theme,
+        // the signed-in person's like Color (sound.h, Style).
+        [] {
+            Row r{K::Choice, SetSoundStyle, "Sounds", "", ""};
+            for (int i = 0; i < sound::kStyleCount; ++i)
+                r.choices.push_back(sound::styleName(static_cast<sound::Style>(i)));
+            r.choice = static_cast<int>(sound::style());
+            return r;
+        }(),
+    }, {}});
+    // THE ACHIEVEMENT CHIME (#74), its own row and not the clicks'
+    // (MMagTech, 2026-10-06). Only for somebody signed in to
+    // RetroAchievements: nobody else ever hears it.
+    if (ra::signedIn()) {
+        Row r{K::Choice, SetAchievementSound, "Achievement sound", "", ""};
+        for (int i = 0; i < sound::kLevelCount; ++i)
+            r.choices.push_back(sound::levelName(static_cast<sound::Level>(i)));
+        r.choice = static_cast<int>(sound::chimeLevel());
+        cats.back().rows.push_back(r);
     }
 
     // THE DRIVES, by MMagTech's names: the main drive is "CabinetOS", any
@@ -685,6 +696,15 @@ void App::applySettingChoice(const screens::Result& res) {
         // The chime itself, at the level just chosen, as the
         // clicks row plays a click.
         sound::playChime();
+    }
+    if (res.value == SetSoundStyle) {
+        const int i = settingsScreen.choiceOf(SetSoundStyle);
+        if (i >= 0 && i < sound::kStyleCount) {
+            const auto st = static_cast<sound::Style>(i);
+            accounts::setSounds(accounts::activeId(), sound::styleWord(st));
+            sound::setStyle(st);
+        }
+        sound::play(sound::Cue::Move);
     }
     if (res.value == SetInterfaceSounds) {
         const int i = settingsScreen.choiceOf(SetInterfaceSounds);

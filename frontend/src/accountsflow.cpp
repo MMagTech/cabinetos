@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "accountremove.h"
+#include "sound.h"
 #include "storage.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -354,6 +355,7 @@ void App::pumpSwitch() {
         // than the colour jumping behind it. A switch that fails puts it
         // back below.
         look::setColour(accountColour(switchPendingId));
+        applyAccountSounds(switchPendingId);
     }
     if (!switchDone) {
         // Two frames at full curtain, so the name is on the television
@@ -393,6 +395,7 @@ void App::pumpSwitch() {
     switchShownAt = 0;
     if (!ok) {
         applyAccountColour(false);
+        applyAccountSounds(accounts::activeId());
         // Back to the panel, saying why, with the old person still in.
         accountsOpen = true;
         barFocused = true;
@@ -613,4 +616,11 @@ void App::pressAddAccount() {
         startAddAccount();
     });
     sound::play(sound::Cue::Activate);
+}
+
+void App::applyAccountSounds(int id) {
+    std::string word;
+    for (const accounts::Account& a : accounts::all())
+        if (a.id == id) word = a.sounds;
+    sound::setStyle(sound::styleFromWord(word));
 }

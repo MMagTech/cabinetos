@@ -12,6 +12,17 @@ one you install, so you only ever install the newest.
   or out, instead of jumping all at once. Every glide on the console is a
   little slower, so it reads as a move.
   ([#781](https://github.com/MMagTech/cabinetos/issues/781))
+- **New:** sound themes. In Settings, **Sound**, the **Sounds** row keeps
+  the clicks you know, or picks a theme: Cosmic, Marimba, Dreamy, Chiptune
+  or Twinkle. A theme plays a little tune as you move around, one note per
+  press, a different tune on each screen, and every other menu sound in
+  the same voice. Press left or right on the row to hear each one. Each
+  person signed in picks their own, like their colour.
+  [Display and Sound](picture.md#sound)
+- **Changed:** Settings' **Display and Sound** is now two: **Display**
+  (picture, appearance, colour, screen off) and **Sound** (interface
+  sounds, the new Sounds row, and the achievement sound). Your settings
+  are as they were.
 
 ## 2026.12.04.6 {#v2026-12-04-6}
 

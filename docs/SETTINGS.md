@@ -30,13 +30,14 @@ status here to Built.
   right, both on screen. Moving through the list changes the right side at
   once. Settings is the one screen allowed to differ from Cabinet's shape.
   **Built.**
-- **Eight categories:** Accounts, Controllers, Network, Streaming,
-  Display and Sound, Storage, System, About. **Built.** Remote Play was
+- **Nine categories:** Accounts, Controllers, Network, Streaming,
+  Display, Sound, Storage, System, About. **Built.** Remote Play was
   added as its own section, a highlight (MMagTech, 2026-10-07, #286).
-  Streaming is that section, shared with LinkUp (#654) so the list stays
-  at eight.
+  Streaming is that section, shared with LinkUp (#654). Sound became its
+  own category once it had three rows (2026-12-04,
+  [decisions/2026-12-04-sound-themes.md](decisions/2026-12-04-sound-themes.md)).
 - **A plain background in the signed-in person's colour, no game art**,
-  because it is a screen of text (Color, under Display and Sound). **Built.**
+  because it is a screen of text (Color, under Display). **Built.**
 - **Every row is built,** except what belongs to a feature that is off, which
   shows only its switch (LinkUp's Server). A row with nothing to do right now
   is dimmed and focus skips it, with no explanation (`Disabled` in `settings.h`; MMagTech:
@@ -139,7 +140,7 @@ status here to Built.
   **Softcore only**: nothing hardcore is built, hidden or otherwise (decided
   2026-10-05). **Built on `retroachievements`, judged on the TV 2026-10-06.**
 - **Background colour per account**, so the console takes on the colour of
-  whoever is signed in: the Color row, under Display and Sound (sixteen
+  whoever is signed in: the Color row, under Display (sixteen
   choices). The boot screen stays purple. **Built, #75 ("Background colour
   per account"), in pull request #131 ("Home fixes, Home in the top bar,
   Appearance and Color").**
@@ -663,7 +664,7 @@ Network, since 2026-11-15.
   hand does not stop play. No "Remote Play in progress" screen (whatever the
   TV shows is what the stream carries), no CEC adapter, no dummy plug.
 
-## Display and Sound
+## Display
 
 - **Picture** (picture quality): Performance, Balanced or Quality for the
   whole console, and a game's pause menu can override it for that game with a
@@ -683,19 +684,9 @@ Network, since 2026-11-15.
   Pink, Sky, Lime, Orange, and the gradients Sunset, Ocean, Aurora and Fire.
   The signed-in person's, stored with their account. Startup and first run stay
   purple. **Built on `home-and-appearance`, #75.**
-- **Interface sounds:** one row changed with left and right: Off, Quiet,
-  Medium, Loud, and remembered in `config/settings.json`. Left and right
-  change it; Back returns to the list. Judged on the TV 2026-09-24.
-  **Built, #62.**
-- **Achievement sound** (#74): the chime with a RetroAchievements unlock, its
-  own row with the same four levels, **not** tied to Interface sounds
-  (MMagTech, 2026-10-06). Shown only to somebody signed in to
-  RetroAchievements. Console-wide, in `config/settings.json`, like Interface
-  sounds. Each step plays the chime at that level. **Built on
-  `retroachievements`, judged on the TV 2026-10-06.**
 - **Turn off screen after:** 10 min, 15 min (to start), 30 min. The screen
   always dims at 5 minutes. Saved in `config/settings.json`. **Built, #71.**
-  Under Display and Sound, not System: it is about the screen. MMagTech,
+  Under Display, not System: it is about the screen. MMagTech,
   2026-09-24, on the TV, which also **dropped Never and 1 hour** (on an OLED
   a lit menu is burn-in; half an hour is long enough) and **the dim at a
   third of the choice** (odd times like 3 min 20 s; 5 minutes is one rule).
@@ -704,6 +695,27 @@ Network, since 2026-11-15.
 - **HDMI-CEC: dropped.** No adapter will be bought to test with, and standby
   already covers what it was for. This reverses the earlier "CEC is a
   requirement".
+
+## Sound
+
+- **Interface sounds:** one row changed with left and right: Off, Quiet,
+  Medium, Loud, and remembered in `config/settings.json`. Left and right
+  change it; Back returns to the list. Judged on the TV 2026-09-24.
+  **Built, #62.**
+- **Sounds:** what the menus sound like, at the Interface sounds level:
+  **Clicks** (to start, the console's sounds as they always were), or a
+  theme, **Cosmic**, **Marimba**, **Dreamy**, **Chiptune** or **Twinkle**.
+  A theme plays a short tune per screen, a note for each move, and every
+  other sound (choose, back, the end of a row, a letter jump, a key) in its
+  own voice. The signed-in person's, stored with their account like Color.
+  Each step plays a sample. A theme's name is one word. Tuned and named by
+  MMagTech on the TV, 2026-12-04.
+- **Achievement sound** (#74): the chime with a RetroAchievements unlock, its
+  own row with the same four levels, **not** tied to Interface sounds
+  (MMagTech, 2026-10-06). Shown only to somebody signed in to
+  RetroAchievements. Console-wide, in `config/settings.json`, like Interface
+  sounds. Each step plays the chime at that level. **Built on
+  `retroachievements`, judged on the TV 2026-10-06.**
 
 ## Storage
 

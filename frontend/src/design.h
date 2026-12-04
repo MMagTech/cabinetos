@@ -585,9 +585,10 @@ constexpr float kStateBlockMinTop = 90.0f;
 constexpr float kRowColumnMaxWidth = 1100.0f;
 
 // SETTINGS IS A SIDE LIST — 2026-09-24, docs/PROJECT.md open question 31.
-// Categories down the left, the chosen one's rows to the right. The list is
-// wide enough for "Display and Sound" at Title 3 with its padding and no
-// wider; the rows keep the settings column's 1100.
+// Categories down the left, the chosen one's rows to the right. The list was
+// made wide enough for "Display and Sound" at Title 3 with its padding, the
+// longest name it has had, and keeps that width; the rows keep the settings
+// column's 1100.
 //
 // Starting values, chosen to be looked at on the television rather than argued
 // from a capture.

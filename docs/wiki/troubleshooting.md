@@ -69,7 +69,7 @@ graphics under Linux:
 ## The screen
 
 - **The TV is black.** The console turned the screen off after the time in
-  Settings, Display and Sound. Press any button; that first press only wakes
+  Settings, Display. Press any button; that first press only wakes
   it, and buttons do nothing for 3 seconds while the picture comes back.
 
 ## Sound

@@ -11,6 +11,7 @@
 #include "core.h"
 #include "lightgun.h"
 #include "powerprofile.h"
+#include "sound.h"
 #include "storage.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -86,6 +87,17 @@ void App::runFrameLoop() {
                                            lightgun::seated() != settingsGunsSeen))
             buildSettings();
 
+        // Each screen has its own tune in a sound theme (sound.h): the pause
+        // menu shares Settings', a grid and Search the Library's.
+        {
+            const Screen h = here();
+            sound::setTune(playing ? sound::Tune::Settings
+                           : h == Screen::Library || h == Screen::Grid || h == Screen::Search
+                               ? sound::Tune::Library
+                           : h == Screen::Settings ? sound::Tune::Settings
+                           : h == Screen::Detail   ? sound::Tune::Page
+                                                   : sound::Tune::Home);
+        }
         repeatHeld(dt);
 
         evictTestHook();
