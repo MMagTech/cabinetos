@@ -380,6 +380,7 @@ void App::playFromState(const screens::Result& res) {
     // another game is downloading cleared that game's picked state, and two
     // picks on a joined download loaded both, one over the other.
     if (!launchById(detailScreen.game().romId)) return;
+    launchJob.startedByPad = lastPressPad;   // a guitar's start (LaunchJob::startedByPad)
     forgetLaunchAsks();
     if (local) {
         pendingStatePath = detailLocalStates[static_cast<size_t>(-res.value) - 1];

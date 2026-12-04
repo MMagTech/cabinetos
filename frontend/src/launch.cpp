@@ -224,6 +224,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     job.corePath = coreDir + "/" + catalog::coreFileName(cov.core);
     job.arcade = cov.arcade;
     job.startedByGun = false;
+    job.startedByPad = 0;
     job.arcadePicked = false;
     job.lightGunGame = false;
     job.homeGun = {};
@@ -753,6 +754,11 @@ bool App::takeFinishedJob() {
         forgetLaunchAsks();
         return false;
     }
+
+    // WHO PRESSED PLAY ORDERS THE SEATS (#782, players::startedBy): a guitar's
+    // press puts the guitars first, before either path below tells an
+    // emulator its ports, in this frame, as the game starts.
+    players::startedBy(launchJob.startedByPad);
 
     // No states and no discs in an emulator run as a program, so Home's
     // Resume on one asked for nothing it can give, even when it starts.

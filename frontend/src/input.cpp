@@ -99,13 +99,16 @@ void App::handleEvent(const SDL_Event& e) {
     if (touched && e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) players::used(e.gaxis.which);
     // WHO PRESSED, for a press that starts a game (refuseStartWithoutController),
     // and for the calibration screen's words (guncalibration.cpp). And
-    // whether a light gun made it, for Play (LaunchJob::startedByGun).
+    // whether a light gun made it, for Play (LaunchJob::startedByGun). And
+    // which controller, for a guitar's start (LaunchJob::startedByPad).
     if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
         lastPressFromGun = lightgun::isGun(e.gbutton.which);
+        lastPressPad = e.gbutton.which;
     } else if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
         lastPressFromRemote = false;
         lastPressFromGun = false;
+        lastPressPad = 0;
     }
     // The power and Sleep keys are never swallowed: on a dark screen
     // they light it AND open the Power menu, which is what the person

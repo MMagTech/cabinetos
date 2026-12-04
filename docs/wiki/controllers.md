@@ -120,6 +120,11 @@ like any pad.
 - **Pause menu:** tap **Home**, in any game.
 - **Turn it on first.** A guitar turned on after the game has started plays
   as a pad until you start the game again.
+- **Start the game with the guitar.** Then the guitar is player 1 for that
+  game, even with other controllers on, and a second guitar is player 2.
+  Guitar Hero only listens to player 1 during a song. Started with any other
+  controller, that controller is player 1, as always. The numbers go back
+  as they were when you leave the game.
 - **Rock Band or Guitar Hero.** PlayStation 3 games see a Rock Band guitar,
   which every Rock Band and every Guitar Hero from World Tour on takes, so
   tilt works in all of them. Guitar Hero III and Guitar Hero: Aerosmith,
