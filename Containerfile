@@ -240,6 +240,13 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/brand-os-release.sh && \
     /ctx/boot-splash.sh
 
+# EVERY FILE A LABEL A FEDORA 44 CONSOLE KNOWS, so a console still on an old
+# updater can put this image in. After every file is in place; the script
+# says why. Its layer changes only when its rules do.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/labels-old-consoles-know.sh
+
 # THE VERSION, IN A LAYER OF ITS OWN, LAST but for the lint. It changes with
 # every image, so anywhere earlier it would drag a layer that did not change
 # into every update. Here it is two small files. The console reads it after
