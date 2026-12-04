@@ -1672,8 +1672,8 @@ are on.
 
 **The core is told a controller is in a port only when a player is there**
 (`Core::setPlayers`), and plugged in mid-game when one arrives. Every port
-a joypad would have Flycast make four VMUs nothing syncs. PlayStation 2's host
-takes two ports, so players 3 and 4 play nothing there (no multitap).
+a joypad would have Flycast make four VMUs nothing syncs. Players 3 and 4 on
+PlayStation 2: [decisions/2026-12-04-four-player-adapters.md](decisions/2026-12-04-four-player-adapters.md).
 
 **A playing pad dropping out pauses the game** (MMagTech, same day).
 
