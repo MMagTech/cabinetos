@@ -7,10 +7,8 @@ one you install, so you only ever install the newest.
 ## Next
 
 - **Fixed:** a system update could fail with "Invalid argument" while
-  writing, when the update moved CabinetOS to a newer Fedora. Install this
-  update before the next one.
+  writing, when the update moved CabinetOS to a newer Fedora.
   ([#785](https://github.com/MMagTech/cabinetos/pull/785))
-
 - **New:** Sinden light guns. Plug in one or two and play the light-gun
   games of the arcade boards and of the home consoles that had guns: NES,
   Master System, Genesis, Sega CD, SNES, Saturn, Dreamcast, 3DO,
