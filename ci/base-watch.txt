@@ -344,8 +344,9 @@ log: Bluetooth is on :: bluetoothctl show | grep -q 'Powered: yes'
 # here. It waits for input when given a command, hence --help alone, timed.
 log: btmgmt, which finds Wii Remotes, is still there :: timeout 5 btmgmt --help 2>&1 | grep -qE '^[[:space:]]+find[[:space:]]' || { echo "btmgmt is missing, or its help no longer lists find"; exit 1; }
 # A real Wii Remote is the Wii bridge's alone because udev reads
-# 99-cabinetos-wii-remote.rules after the base's 92-viia.rules
-# (ublue-os-udev-rules), which opens every hidraw node to everyone. A rule
+# 99-cabinetos-wii-remote.rules after every base rule that touches hidraw
+# nodes (92-viia.rules, which opened every one to everyone, did until the
+# Fedora 45 base). A rule
 # file that sorts after ours and touches hidraw nodes would open the Remote
 # to Dolphin and Cemu again, beside its stand-in, and its Nunchuk would drop
 # off as it did before the bridge (#200). A hidraw line that names another
@@ -363,6 +364,11 @@ log: bluetoothctl still answers in the lines the console reads :: s=$(bluetoothc
 log: The Wii Remote's rule still comes after every rule that opens controller nodes, and the bridge can make its stand-ins :: out=$(for f in $( (ls /usr/lib/udev/rules.d; ls /etc/udev/rules.d 2>/dev/null) | grep '\.rules$' | LC_ALL=C sort -u | LC_ALL=C awk '$0 > "99-cabinetos-wii-remote.rules"'); do for d in /etc/udev/rules.d /usr/lib/udev/rules.d; do [ -e "$d/$f" ] && { awk -v f="$f" '/hidraw/ && !/^[[:space:]]*#/ { if (match($0, /idVendor}=="[0-9a-fA-F]+"/)) { if (tolower(substr($0, RSTART+12, RLENGTH-13)) != "057e") next } print f; exit }' "$d/$f"; break; }; done; done; [ -r /dev/uhid ] && [ -w /dev/uhid ] || echo "the console cannot open /dev/uhid"); [ -z "$out" ] || { echo "$out"; exit 1; }
 tv: A Bluetooth pad: turn on a paired pad; it connects and moves around Home
 tv: Rumble: a game that rumbles still rumbles on that pad
+# The bridge's stand-in, which 72-cabinetos-wii-remote.rules opens to the
+# seat: until the Fedora 45 base a base rule opened it, and when that rule
+# went the frontend could not open any Remote and said nothing. With a Remote
+# on, its stand-in must be readable and writable by the console.
+log: The console can open a Wii Remote's stand-in :: out=$(for h in /sys/class/hidraw/hidraw*; do grep -qx HID_PHYS=cabinetos-wii-bridge "$h/device/uevent" 2>/dev/null || continue; n=/dev/$(basename "$h"); [ -r "$n" ] && [ -w "$n" ] || echo "$n: the console cannot open it"; done); [ -z "$out" ] || { echo "$out"; exit 1; }
 tv: A Wii Remote: it connects, and a Wii game takes it
 # A Sinden light gun is the console's alone (#575): its mouse and keyboard
 # carry LIBINPUT_IGNORE_DEVICE by 72-cabinetos-light-gun.rules, found by the
@@ -380,7 +386,7 @@ ds-inhibit
 bluez
 bluez-*
 libratbag*
-# Bazzite's controller udev rules, 92-viia.rules among them (above).
+# Bazzite's controller udev rules (92-viia.rules was one, until Fedora 45).
 ublue-os-udev-rules
 
 # --- The frontend's own runtime ---------------------------------------------
