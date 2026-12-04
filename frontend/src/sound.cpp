@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <mutex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstdint>
@@ -61,9 +62,52 @@ struct Theme {
 Theme gThemes[5];   // Cosmic, Marimba, Dreamy, Chiptune, Twinkle
 Style gStyle = Style::Clicks;
 size_t gTunePlace[4] = {};
-// What was last pushed, so a new sound mixes over the end of the one still
-// ringing instead of cutting it off or waiting behind it.
-std::vector<int16_t> gLast;
+// THE MIXER. Every sound still ringing, added together when the device asks
+// for more (feed). A new sound joins the ones playing rather than clearing
+// the stream and sending a remixed copy, which put a step in the waveform at
+// every press, heard as static when flipping quickly (MMagTech, 2026-12-04).
+// The voices are built once at start and never change, so a pointer to one
+// is safe on the audio thread.
+struct Playing {
+    const std::vector<int16_t>* pcm;
+    size_t at;
+    float gain;
+};
+std::mutex gMixLock;
+std::vector<Playing> gPlaying;
+constexpr size_t kMaxPlaying = 16;   // a held direction at its fastest
+
+void SDLCALL feed(void*, SDL_AudioStream* stream, int additional, int) {
+    if (additional <= 0) return;
+    static thread_local std::vector<float> mix;
+    static thread_local std::vector<int16_t> out;
+    const size_t n = static_cast<size_t>(additional) / sizeof(int16_t);
+    mix.assign(n, 0.0f);
+    {
+        std::lock_guard<std::mutex> hold(gMixLock);
+        for (Playing& p : gPlaying) {
+            const size_t left = p.pcm->size() - p.at;
+            const size_t take = std::min(left, n);
+            for (size_t i = 0; i < take; ++i)
+                mix[i] += static_cast<float>((*p.pcm)[p.at + i]) * p.gain;
+            p.at += take;
+        }
+        gPlaying.erase(std::remove_if(gPlaying.begin(), gPlaying.end(),
+                                      [](const Playing& p) { return p.at >= p.pcm->size(); }),
+                       gPlaying.end());
+    }
+    out.resize(n);
+    for (size_t i = 0; i < n; ++i) out[i] = static_cast<int16_t>(std::clamp(mix[i], -32767.0f, 32767.0f));
+    SDL_PutAudioStreamData(stream, out.data(), static_cast<int>(n * sizeof(int16_t)));
+}
+
+// Starts a sound now, at this strength, over whatever is still ringing.
+void start(const Voice& v, float gain) {
+    if (v.pcm.empty() || gain <= 0.0f) return;
+    std::lock_guard<std::mutex> hold(gMixLock);
+    if (gPlaying.size() >= kMaxPlaying) gPlaying.erase(gPlaying.begin());
+    gPlaying.push_back({&v.pcm, 0, gain});
+}
 Voice gChime;
 Voice gInvite;
 
@@ -265,8 +309,7 @@ bool init() {
     spec.format = SDL_AUDIO_S16;
     spec.channels = 1;
     spec.freq = kRate;
-    gStream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec,
-                                        nullptr, nullptr);
+    gStream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, feed, nullptr);
     if (!gStream) {
         // Not an error. Say it once and let every play() be a no-op.
         std::fprintf(stderr, "[sound] no audio device, the interface is silent: %s\n",
@@ -435,21 +478,13 @@ Level chimeLevel() { return gChimeLevel; }
 void playChime() {
     const float volume = gLevelVolume[static_cast<int>(gChimeLevel)];
     if (!gReady || volume <= 0.0f || gChime.pcm.empty()) return;
-    // Queued behind whatever click is waiting rather than clearing it, as
-    // play() does: the chime is the one sound here that must not be cut short.
-    // Nothing clicks during play, so in practice nothing is ahead of it.
-    std::vector<int16_t> out(gChime.pcm.size());
-    for (size_t i = 0; i < out.size(); ++i)
-        out[i] = static_cast<int16_t>(static_cast<float>(gChime.pcm[i]) * volume);
-    SDL_PutAudioStreamData(gStream, out.data(), static_cast<int>(out.size() * sizeof(int16_t)));
+    // Mixed with anything else ringing, like every sound, so nothing cuts it short.
+    start(gChime, volume);
 }
 
 void playInvite() {
     if (!gReady || !gEnabled || gVolume <= 0.0f || gInvite.pcm.empty()) return;
-    std::vector<int16_t> out(gInvite.pcm.size());
-    for (size_t i = 0; i < out.size(); ++i)
-        out[i] = static_cast<int16_t>(static_cast<float>(gInvite.pcm[i]) * gVolume);
-    SDL_PutAudioStreamData(gStream, out.data(), static_cast<int>(out.size() * sizeof(int16_t)));
+    start(gInvite, gVolume);
 }
 
 void setEnabled(bool on) { gEnabled = on; }
@@ -459,21 +494,8 @@ void setTune(Tune t) { gTune = t; }
 
 namespace {
 
-// Pushes a sound now, mixed over what is left of the last one.
-void push(const Voice& v, float gain) {
-    const size_t left = static_cast<size_t>(SDL_GetAudioStreamQueued(gStream)) / sizeof(int16_t);
-    const size_t tail = std::min(left, gLast.size());
-    std::vector<int16_t> out(std::max(v.pcm.size(), tail));
-    for (size_t i = 0; i < out.size(); ++i) {
-        float s = 0.0f;
-        if (i < v.pcm.size()) s += static_cast<float>(v.pcm[i]) * gVolume * gain;
-        if (i < tail) s += static_cast<float>(gLast[gLast.size() - tail + i]);
-        out[i] = static_cast<int16_t>(std::clamp(s, -32767.0f, 32767.0f));
-    }
-    SDL_ClearAudioStream(gStream);
-    SDL_PutAudioStreamData(gStream, out.data(), static_cast<int>(out.size() * sizeof(int16_t)));
-    gLast = std::move(out);
-}
+// A cue at the interface level, scaled by `gain`.
+void push(const Voice& v, float gain) { start(v, gVolume * gain); }
 
 const Voice& nextNote(const Theme& theme, bool fast) {
     const std::vector<int>& tune = kTunes[static_cast<int>(gTune)];
