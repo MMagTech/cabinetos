@@ -88,7 +88,37 @@ void Seats::setInGame(bool on) {
     if (on && !inGame_)
         for (Seat& s : seats_) s.used = false;
     inGame_ = on;
-    if (!on) closeUp();
+    if (on) return;
+    closeUp();
+    // THE NUMBERS AS THEY WERE before a guitar's start, by each pad's place
+    // then; a pad that came during the game after them, in its order.
+    if (before_.empty()) return;
+    auto rank = [&](const Seat& s) {
+        for (size_t i = 0; i < before_.size(); ++i)
+            if (s.id == before_[i].id || (!s.key.empty() && s.key == before_[i].key)) return i;
+        return before_.size();
+    };
+    std::stable_sort(seats_.begin(), seats_.end(),
+                     [&](const Seat& a, const Seat& b) { return rank(a) < rank(b); });
+    before_.clear();
+}
+
+bool Seats::guitarsFirst(uint32_t starter, const std::function<bool(uint32_t)>& isGuitar) {
+    const int first = seatOf(starter);
+    if (first < 0 || !isGuitar(starter)) return false;
+    std::vector<Seat> order{seats_[static_cast<size_t>(first)]};
+    for (int pass = 0; pass < 2; ++pass)
+        for (size_t i = 0; i < seats_.size(); ++i) {
+            const Seat& s = seats_[i];
+            const bool guitar = s.id != 0 && isGuitar(s.id);
+            if (static_cast<int>(i) != first && guitar == (pass == 0)) order.push_back(s);
+        }
+    const bool moved = !std::equal(order.begin(), order.end(), seats_.begin(),
+                                   [](const Seat& a, const Seat& b) { return a.id == b.id; });
+    if (!moved) return false;
+    if (before_.empty()) before_ = seats_;
+    seats_ = std::move(order);
+    return true;
 }
 
 void Seats::use(uint32_t id) {
@@ -349,10 +379,17 @@ void removed(SDL_JoystickID id) {
 
 void setInGame(bool on) {
     if (!on) gHoldTwo = false;
-    if (gSeats.inGame() == on) return;
+    // A guitar's order is put back even for a game that never got going.
+    const bool putBack = !on && (gSeats.reordered() || gRemote.reordered());
+    if (gSeats.inGame() == on && !putBack) return;
     gSeats.setInGame(on);
     gRemote.setInGame(on);
     changed(on ? "game started" : "game ended", 0);
+}
+
+void startedBy(SDL_JoystickID starter) {
+    if (active().guitarsFirst(starter, [](uint32_t id) { return guitar(id) != nullptr; }))
+        changed("a guitar started the game, guitars first", starter);
 }
 
 bool swap(int a, int b) {
@@ -598,6 +635,63 @@ int test() {
         s.remove(2);
         check(s.add(5, "k5") == 1 && !s.used(5),
               "a fifth pad taking a used pad's held seat is not used");
+    }
+    // A GAME STARTED WITH A GUITAR (#782): every guitar first, the one that
+    // started it player 1, and the numbers back as they were after.
+    {
+        auto isGuitar = [](uint32_t id) { return id >= 50 && id < 60; };
+        Seats s;
+        s.add(10, "pad");
+        s.add(50, "guitar");
+        check(s.guitarsFirst(50, isGuitar) && s.playerOf(50) == 0 && s.playerOf(10) == 1,
+              "a controller then a guitar, started with the guitar: the guitar is player 1");
+        s.setInGame(true);
+        s.remove(10);
+        check(s.add(20, "pad") == 1, "in that game the controller going off comes back as player 2");
+        s.setInGame(false);
+        check(s.playerOf(20) == 0 && s.playerOf(50) == 1 && !s.reordered(),
+              "and when the game ends the numbers are back as they were");
+        check(!s.guitarsFirst(20, isGuitar) && s.playerOf(20) == 0 && !s.reordered(),
+              "started with the controller: nothing changes, it stays player 1");
+    }
+    {
+        auto isGuitar = [](uint32_t id) { return id >= 50 && id < 60; };
+        Seats s;
+        s.add(50, "guitar");
+        check(!s.guitarsFirst(50, isGuitar) && s.playerOf(50) == 0, "a guitar alone is player 1, nothing moved");
+        s.add(10, "pad");
+        check(!s.guitarsFirst(10, isGuitar) && s.playerOf(10) == 1,
+              "a guitar then a controller, started with the controller: the guitar stays player 1");
+        Seats none;
+        none.add(10, "a");
+        none.add(11, "b");
+        check(!none.guitarsFirst(11, isGuitar) && none.playerOf(11) == 1,
+              "with no guitar on, a start by player 2's pad changes nothing");
+    }
+    {
+        auto isGuitar = [](uint32_t id) { return id >= 50 && id < 60; };
+        Seats s;
+        s.add(10, "pad");
+        s.add(51, "g1");
+        s.add(11, "pad2");
+        s.add(52, "g2");
+        check(s.guitarsFirst(52, isGuitar) && s.idOf(0) == 52 && s.idOf(1) == 51 && s.idOf(2) == 10 &&
+                  s.idOf(3) == 11,
+              "two guitars and two controllers, started with the second guitar: it, the other guitar, then the "
+              "controllers in their order");
+        s.setInGame(true);
+        s.setInGame(false);
+        check(s.idOf(0) == 10 && s.idOf(1) == 51 && s.idOf(2) == 11 && s.idOf(3) == 52,
+              "and all four numbers back after");
+    }
+    {
+        auto isGuitar = [](uint32_t id) { return id >= 50 && id < 60; };
+        Seats s;
+        s.add(10, "pad");
+        s.add(50, "guitar");
+        s.guitarsFirst(50, isGuitar);
+        s.setInGame(false);
+        check(s.playerOf(10) == 0 && !s.reordered(), "a game that never got going puts the numbers back too");
     }
 
     std::printf("\n%s\n", failures ? "FAILED" : "all passed");

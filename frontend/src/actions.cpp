@@ -47,7 +47,7 @@ void App::apply(const screens::Result& res) {
             break;
         case screens::Action::OpenTile: {
             if (linkupGalleryOpenTile(res)) break;
-            openTile(res);
+            openTile(res, /*quiet=*/false);
             break;
         }
         case screens::Action::SwitchAccount: {
@@ -111,6 +111,7 @@ void App::apply(const screens::Result& res) {
             // start (LaunchJob::startedByGun).
             if (launchById(res.value)) {
                 launchJob.startedByGun = lastPressFromGun;
+                launchJob.startedByPad = lastPressPad;
                 if (lastPressFromGun) std::fprintf(stderr, "[launch] started by a light gun\n");
             }
             break;

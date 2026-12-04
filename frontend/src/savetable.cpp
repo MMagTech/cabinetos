@@ -321,9 +321,9 @@ SaveForm saveForm(const char* core, const std::string& slug) {
     const std::string name = manifestName(core);
     // Sigil's spelling where it differs from this console's name for the
     // core (the Layouts table of Sigil's platforms page, at the commit RomM
-    // 5.5.0-alpha.2 builds in). Xbox and Xbox 360 have no row there yet;
-    // `xemu` and `xenia_edge` are the ids of the rows waiting in Sigil
-    // (argosy-sigil#25 to #27).
+    // 5.5.0-beta.2 and beta.3 build in). Sigil has rows for Xbox (`xemu`) and
+    // Xbox 360 (`xenia_edge`) since argosy-sigil#25 to #27; RomM's side,
+    // rommapp/romm#5646 and #5647, is not in a release yet.
     struct { const char* core; const char* sigil; } kNames[] = {
         {"beetle_saturn", "mednafen_saturn"}, {"beetle_ngp", "mednafen_ngp"},
         {"beetle_pce_fast", "mednafen_pce_fast"}, {"beetle_vb", "mednafen_vb"},

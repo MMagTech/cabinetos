@@ -26,7 +26,8 @@ void drawPill(Ctx& c, const std::string& label, float x, float y, bool selected,
 std::vector<std::string> wrapTwoLines(ui::TextRenderer& text, const std::string& s,
                                       ui::TextStyle style, float sc, float width);
 void applyArtworkFocus(ui::Rect& rect, float f, bool rim);
-void drawKeptMark(Ctx& c, const design::Card& card, float x, float y, float w, float radius);
+void drawKeptMark(Ctx& c, const design::Card& card, float x, float y, float w, float radius,
+                  float f);
 void drawTick(Ctx& c, float x, float cy, float size, bool on, float a);
 void drawCover(Ctx& c, const design::Card& card, float x, float y, float w, float h,
                float radius, float f, bool rim, bool large = false);

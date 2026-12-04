@@ -158,6 +158,11 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   is still on, and gets it back when it returns (known by its serial, the
   Bluetooth address). **If every pad goes off, the first one back is player
   1.** Leaving the game closes up any number still held.
+- **A game started with a guitar puts the guitars first** (#782, MMagTech
+  2026-12-04): the guitar that pressed Play is player 1, any other guitar
+  next, then the other controllers. Guitar Hero hears only player 1 in a
+  song. Started with anything else, or with no guitar on, nothing changes.
+  The numbers go back as they were when the game ends.
 - **One row, "Controllers", "3 connected" (or "None"), opening a panel**,
   as Wii Remotes does (MMagTech on the TV, 2026-10-10: three pads, a row
   each, filled the page and a fourth pushed Rumble and the shortcuts off

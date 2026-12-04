@@ -46,8 +46,9 @@ graphics under Linux:
   from Flathub on the first boot with internet (RomM alone is not enough), and
   try again every six hours.
   Leave the console on and connected.
-- **A Wii or Wii U game is greyed.** It needs a Wii Remote (pair one) or the Wii
-  U GamePad (not supported). *Needs MotionPlus* means it requires MotionPlus,
+- **A Wii or Wii U game is greyed.** It needs a Wii Remote: *Turn on a Wii
+  Remote* means press a button on yours, *Needs a Wii Remote* means pair one.
+  Or it needs the Wii U GamePad (not supported). *Needs MotionPlus* means it requires MotionPlus,
   which works only on TechKen Remotes here, not on Nintendo's own; see
   [Wii Remotes](controllers.md#wii-remotes).
 - **The top bar says *Offline*.** The server cannot be reached. Games on the

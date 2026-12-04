@@ -6,12 +6,38 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Changed:** a Wii game that needs a Wii Remote is greyed whenever no
+  Remote is on, not only before the first one is paired, and lights up as
+  soon as you turn one on. It says *Turn on a Wii Remote*, or *Needs a Wii
+  Remote* when none is paired. A game started with the Remote off could not
+  see it come on. Wii games you can play with a Classic Controller or a
+  GameCube pad, like Mario Kart Wii, never grey.
+  ([#781](https://github.com/MMagTech/cabinetos/issues/781))
+- **Fixed:** Search said *Nothing matches* for a game its system shows
+  greyed, such as a light-gun game with no gun plugged in. Search now finds
+  it, greyed and saying why.
+  ([#758](https://github.com/MMagTech/cabinetos/issues/758))
+- **Fixed:** Wii Remotes connected but the console ignored them: no W1 in
+  the top bar, no player light, and Wii games that need a Remote stayed
+  dimmed. It started with the update that moved CabinetOS to Fedora 45.
+- **Fixed:** a guitar did nothing in the song when another controller was
+  on and player 1. A game started with a guitar now makes that guitar
+  player 1, and a second guitar player 2, until the game ends. Started with
+  any other controller, nothing changes.
+  ([#782](https://github.com/MMagTech/cabinetos/issues/782))
 - **Changed:** Switch and Xbox games run on newer builds of their
   emulators' support files and graphics driver. The emulators themselves
   are the same versions, and saves carry over. The first time you play each
   Switch or Xbox game after this update, it may stutter for a moment while
   its shaders are prepared again.
   ([#778](https://github.com/MMagTech/cabinetos/issues/778))
+- **Changed:** a downloaded game is now marked by a small cyan tab in its
+  cover's top-right corner instead of a dot, and it no longer looks smaller
+  on the game you are on.
+- **Changed:** leaving a system's or a collection's games with L1, R1 or the
+  top bar no longer loses your place: the Library opens them again, on the
+  same game, when you come back. **B** out of them, or a change of account,
+  starts the Library at its list as before.
 - **Fixed:** a system update could fail with "Invalid argument" while
   writing, when the update moved CabinetOS to a newer Fedora.
   ([#785](https://github.com/MMagTech/cabinetos/pull/785))

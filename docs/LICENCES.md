@@ -298,7 +298,7 @@ its `VERSION`. It is the library RetroArch, Dolphin and PCSX2 use.
 
 **Sigil** (github.com/rommapp/argosy-sigil, MPL 2.0) is compiled into the
 frontend for Switch saves (#346): the copy in `frontend/third_party/sigil/`,
-unmodified, at commit `85f88a85b7e8` (the one RomM builds in), with its
+unmodified, at commit `a82df252bc48` (the one RomM builds in), with its
 `LICENSE` and `licenses/` beside it, and the parts of the two libraries it
 carries that its build compiles, each with its licence: libchdr (BSD
 3-clause) and, inside it, zlib (zlib licence), zstd (BSD 3-clause), the LZMA

@@ -210,31 +210,36 @@ constexpr float kRestArtDim = 0.22f;
 // to be judged on the television.
 constexpr float kUnavailableDim = 0.60f;
 
-// THE KEPT MARK — new 2026-09-21.
+// THE KEPT MARK: a game already on this console. New 2026-09-21 as a cyan
+// dot; a corner tab since 2026-12-04 (docs/decisions/, "Kept mark is a
+// corner tab").
 //
 // MMagTech asked for the grid to say which games are already on the machine.
-// It is the one thing on that screen that was a product gap rather than
-// polish: "Download and keep" is a deliberate storage act with a whole design
-// behind it, the grid is where a person chooses, and the grid could not say.
+// "Download and keep" is a deliberate storage act, the grid is where a person
+// chooses, and the grid could not say.
 //
-// A DOT AND NOT A WORD. A label on every kept cover is a second caption on a
+// A MARK AND NOT A WORD. A label on every kept cover is a second caption on a
 // screen that already has one per game, and it says the same thing twelve
 // times. A mark is read once and learned; the launch screen still says
 // "Remove download" in words, which is where the meaning is taught.
 //
-// NOT A GLYPH EITHER, and that is a fact about the machine rather than a
-// preference: the UI font is Noto Sans, whose SemiBold face carries no check,
-// no arrow and no play triangle — those come from the CJK fallback, which is
-// a font that may not be installed on every image this ever runs on. A mark
-// drawn from the renderer's own rounded rectangle cannot go missing.
+// NOT A GLYPH EITHER: the UI font has no check, arrow or play triangle of its
+// own, so the tab is drawn by the renderer (ui::Rect::Shape::Corner) and
+// cannot go missing.
 //
-// The accent, because this is the one place in the product that has wanted an
-// accent colour: docs/PROJECT.md lists `accent` as "to be chosen" and cyan as
-// the candidate. A dark ring under it so it reads on pale artwork as well as
-// dark.
-constexpr float kKeptMarkSize = 22.0f;
-constexpr float kKeptMarkInset = 12.0f;
-constexpr float kKeptMarkRing = 3.0f;
+// A CORNER TAB AND NOT A DOT. On the television a dot in a cover's top right
+// read as a notification ("something new here"), not as "this one is yours".
+// A tab folded into the corner reads as part of the cover.
+//
+// Its side is a share of the cover's width, so it grows with a focused cover,
+// plus the focus rim's width times focus, because the rim is drawn over it.
+// Cyan, the accent, a little see-through, with a soft shadow rather than a
+// hard dark edge so it still shows on busy, colourful artwork. Judged on the
+// A9, 2026-12-04.
+constexpr float kKeptMarkShare = 34.0f / 240.0f;
+constexpr float kKeptMarkAlpha = 0.8f;
+constexpr float kKeptMarkShadowBlur = 10.0f;
+constexpr float kKeptMarkShadowAlpha = 0.6f;
 
 // THE FAVOURITE MARK beside a game's title (#267): the capitals' height times
 // this, and how much it grows when focused (a small target grows more than a

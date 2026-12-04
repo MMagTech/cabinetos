@@ -2,7 +2,10 @@
 
 The top bar has **Home**, **Library**, **Search**, [LinkUp](linkup.md) where it
 is on, and **Settings**, with the signed-in person on the right. **L1** and
-**R1** move between them from anywhere.
+**R1** move between them from anywhere. Leave a system's or a collection's
+games with L1 or R1 and the Library opens them again, on the same game, when
+you come back; **B** out of them, or a change of account, starts the Library
+at its list again.
 
 ## Home
 
@@ -13,7 +16,7 @@ is on, and **Settings**, with the signed-in person on the right. **L1** and
   the system has them.
 - **Favorites**: the games you gave a heart. It only appears once there is one.
 - The focused game's cover fills the background.
-- A small cyan dot on a cover means the game is downloaded.
+- A small cyan tab in a cover's top-right corner means the game is downloaded.
 
 Every other cover opens the game's page.
 
@@ -49,8 +52,8 @@ open it a minute or more later.
 
 Games are in RomM's title order. **L2** and **R2** jump to the previous or
 next letter, and the index on the right shows where you are. Games that need a
-controller nobody has paired (a Wii Remote, a Wii U GamePad) are greyed and
-listed last.
+controller that is not there (a Wii Remote switched off or never paired, a
+light gun, a Wii U GamePad) are greyed, say why, and are listed last.
 
 Two games with the same name show the tags from their file names after the
 name, such as *(USA) (Rev 1)*; see [Your RomM server](romm.md). In the Arcade
@@ -78,7 +81,9 @@ tile, the line names each game's folder after its name, such as
 ## Search
 
 Type on the on-screen keyboard and results appear as you go. **Start** (or
-**done**) moves into the results; **B** goes back to Home.
+**done**) moves into the results; **B** goes back to Home. A game its
+system's grid shows greyed is found too, greyed last and saying why, and opens
+the same page.
 
 ## Offline
 

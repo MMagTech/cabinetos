@@ -373,6 +373,7 @@ void App::pumpSwitch() {
         if (switchOk) {
             stack.clear();
             stack.push_back(Screen::Home);
+            keptGridQuery.clear();
         }
     }
     // THE NAME STAYS UP LONG ENOUGH TO READ. A switch usually takes a

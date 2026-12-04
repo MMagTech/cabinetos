@@ -54,7 +54,9 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 
 ### Controls
 
-- [wii-remote-outside-wii-games](2026-10-24-wii-remote-outside-wii-games.md): a Wii Remote starts only Wii games, holding HOME on one opens the pause menu in every game, and a game's line says *Needs a controller* or *Needs a Wii Remote* when the controller it needs is off.
+- [wii-remote-outside-wii-games](2026-10-24-wii-remote-outside-wii-games.md): a Wii Remote starts only Wii games, holding HOME on one opens the pause menu in every game, and a game's line says *Needs a controller* when only Remotes are on.
+- [wii-remote-games-grey-while-off](2026-12-04-wii-remote-games-grey-while-off.md): a Wii game that needs a Wii Remote is greyed whenever no Remote is on and lights up as one comes on, saying *Turn on a Wii Remote* or *Needs a Wii Remote*.
+- [search-follows-the-tile](2026-12-04-search-follows-the-tile.md): Search finds a game its system's grid shows greyed, greyed and saying why, rather than leaving it out.
 - [fight-stick-layout](2026-10-24-fight-stick-layout.md): the 8BitDo Arcade Stick over Bluetooth plays arcade games with a fixed fight-stick layout, and every other pad as before.
 - [windows-arcade-pad-layout](2026-11-27-windows-arcade-pad-layout.md): in a Windows arcade game whose profile lays out no pad, a pad gets buttons 1 to 4 on A, B, X and Y and 5 to 8 on L1, R1, L2 and R2, as in the other arcade games; a known fight stick and a game's own layout are left as the loader has them.
 - [guitars-on-ps2-and-ps3](2026-11-20-guitars-on-ps2-and-ps3.md): a controller that says it is a guitar plays every PS2 and PS3 game as one, RPCS3's Rock Band guitar for every PS3 game but Guitar Hero III and Aerosmith, which get its Guitar Hero guitar, and every other system and pad as before.
@@ -194,6 +196,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [game-events](2026-11-15-game-events.md): the console sends what is happening in a game to one app at home, at an address the owner types and only while it is on their own network, and that app does the rest; no Discord, switches or QR code on the console.
 - [settings-rows-glide](2026-11-28-settings-rows-glide.md): a Settings row or a panel's answer that comes or goes glides as Home's rows do, what stayed sliding and what came or went fading, the rows above a change in Settings never moving and a panel growing about its middle.
 - [several-people-share-a-console](2026-11-03-several-people-share-a-console.md): a console is shared by a household; choices include playful ones, and any account that is not the owner's is treated as a child's.
+- [kept-mark-is-a-corner-tab](2026-12-04-kept-mark-is-a-corner-tab.md): a downloaded game is marked by a cyan tab in its cover's top-right corner, 80% opaque with a soft shadow, growing with a focused cover.
+- [library-keeps-its-grid-across-tabs](2026-12-04-library-keeps-its-grid-across-tabs.md): a grid left with L1, R1 or the bar opens again on the same game; Back, choosing Library again, an account switch and a restart forget it.
 
 ### The image and updates
 
