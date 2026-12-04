@@ -135,6 +135,9 @@ private:
     bool hasFocus_ = true;
     design::Animated appear_;
     design::Animated focus_;
+    // 1 while focus is on the category list, 0 while it is in the rows: the
+    // selected category's focused glass and its quiet ground cross-fade on it.
+    design::Animated inList_;
     design::Animated scroll_;
     design::Animated paneChange_;
     ui::QrTexture qr_;

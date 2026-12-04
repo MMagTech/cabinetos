@@ -183,6 +183,10 @@ constexpr float kGlideDuration = 0.450f;
 // that stops competing with the cursor.
 constexpr float kSelectedTint = 0.30f;
 constexpr float kFocusedTint = 0.55f;
+// Settings' selected category while focus is in its rows: white at 0.38, up
+// from 0.18, which on the lighter top of the background read as a smudge
+// (MMagTech on the TV, 2026-12-04, over 0.30 and 0.55).
+constexpr float kSettingsGroundTint = 0.38f;
 
 // UNFOCUSED ARTWORK SITS BACK — new 2026-09-21.
 //

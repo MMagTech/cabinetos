@@ -4,6 +4,12 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** in Settings, the category you are in stays clearly marked
+  while you change its rows, and the mark eases in and out as you move
+  between the list and the rows, instead of jumping.
+
 ## 2026.12.04.6 {#v2026-12-04-6}
 
 - **Changed:** a Wii game that needs a Wii Remote is greyed whenever no

@@ -185,6 +185,8 @@ void SettingsScreen::setHasFocus(bool on) {
 void SettingsScreen::tick(float dt) {
     appear_.tick(dt);
     focus_.tick(dt);
+    inList_.retarget(row_ < 0 && hasFocus_ ? 1.0f : 0.0f, design::kFocusDuration);
+    inList_.tick(dt);
     scroll_.tick(dt);
     paneChange_.tick(dt);
     glide_.tick(dt);
@@ -321,26 +323,30 @@ void SettingsScreen::drawGlass(Ctx& c) {
     // are on the right is full white with a quiet ground under it; the one
     // the cursor is on gets the focused tint and grows a little. Walking into
     // the rows leaves the ground, so which category you are in survives focus
-    // leaving the list.
+    // leaving the list. The two cross-fade as focus walks in and out (inList_),
+    // where they used to swap in one frame.
     const float itemH = c.text.lineHeight(ui::TextStyle::Title3, c.sc) +
                         design::kSettingsListPadY * 2.0f;
     float y = top;
+    const float inList = inList_.value();
     for (int i = 0; i < static_cast<int>(cats_.size()); ++i) {
         const bool selected = (i == cat_);
-        const bool focused = selected && row_ < 0 && hasFocus_;
-        const float ff = focused ? f : 0.0f;
+        // In the list, the cursor's own grow (f); walking into the rows, the
+        // glass eases out with inList rather than with f, which starts again
+        // from nothing at every move.
+        const float ff = !(selected && hasFocus_) ? 0.0f : row_ < 0 ? f * inList : inList;
         const float s = 1.0f + ff * (design::kRowFocusScale - 1.0f);
         const float w0 = design::kSettingsListWidth;
         const float w = w0 * s, h = itemH * s;
         const float x = design::settingsListX() - (w - w0) * 0.5f;
         const float iy = y - (h - itemH) * 0.5f;
-        if (focused)
+        if (ff > 0.0f)
             c.r.drawGlass(ui::Rect{x, iy, w, h, design::kRowRadius, ui::Color::white(0)},
                           design::kRegularMaterialBlur,
                           ui::Color::white(design::kFocusedTint * ff));
-        else if (selected && hasFocus_)
+        if (selected && hasFocus_ && inList < 1.0f)
             c.r.draw(ui::Rect{x, iy, w, h, design::kRowRadius,
-                              ui::Color::white(design::kSelectedTint * 0.6f)});
+                              ui::Color::white(design::kSettingsGroundTint * (1.0f - inList))});
         c.text.draw(c.r, cats_[i].name, design::kContentInset,
                     iy + design::kSettingsListPadY * s +
                         c.text.ascent(ui::TextStyle::Title3, c.sc),
