@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "glide.h"
 #include "screens.h"
 
 namespace screens {
@@ -105,6 +106,12 @@ private:
     float resultsBottom_ = ui::kCanvasHeight;
     bool keysUp_ = true;
     design::Animated scroll_;
+    // The row glides from what it showed to what it shows (glideFrom): a new
+    // answer as the person types, or the same games regrouped as a controller
+    // comes or goes. Places are in covers; the draw scales them by its pitch.
+    glide::Glide glide_;
+    std::vector<int> wasResults_;
+    void glideFrom(std::vector<int> wasResults);
 };
 
 }  // namespace screens

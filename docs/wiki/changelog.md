@@ -4,6 +4,15 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** when games move in a system's grid or in Search's results,
+  because a Wii Remote or a light gun came or went or because you typed
+  another letter, they glide to their new places and their grey fades in
+  or out, instead of jumping all at once. Every glide on the console is a
+  little slower, so it reads as a move.
+  ([#781](https://github.com/MMagTech/cabinetos/issues/781))
+
 ## 2026.12.04.6 {#v2026-12-04-6}
 
 - **Changed:** a Wii game that needs a Wii Remote is greyed whenever no

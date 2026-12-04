@@ -152,6 +152,12 @@ void App::runFrameLoop() {
         for (auto& c : cards) {
             c.focus.tick(dt);
             c.press.tick(dt);
+            // The grey of a greyed card fades with the glide that moves it.
+            const float grey = c.unavailable.empty() ? 0.0f : 1.0f;
+            if (!c.greySeen) c.grey.settle(grey);
+            else c.grey.retarget(grey, design::kGlideDuration);
+            c.greySeen = true;
+            c.grey.tick(dt);
         }
         for (int r = 0; r < 2; ++r) {
             for (auto& a : slotFocus[r]) a.tick(dt);

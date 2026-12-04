@@ -250,8 +250,10 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     // GREYED: a game this console cannot play until a controller is paired.
     // Held back whether focused or not, so focus lands on it and it still
     // reads as unavailable; its name says why.
-    if (!card.unavailable.empty())
-        c.r.draw(ui::Rect{x, y, w, h, radius, ui::Color::black(design::kUnavailableDim)});
+    if (card.grey.value() > 0.0f || (!card.greySeen && !card.unavailable.empty()))
+        c.r.draw(ui::Rect{x, y, w, h, radius,
+                          ui::Color::black(design::kUnavailableDim *
+                                           (card.greySeen ? card.grey.value() : 1.0f))});
     // Only over something drawn on the panel: the panel's own rim is the
     // same rim, and a second one on bare panel is a brighter edge.
     if (f > 0.0f && rim && (!key.empty() || !card.unavailable.empty())) {

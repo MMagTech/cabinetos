@@ -158,9 +158,11 @@ struct HeldRepeat {
 // in the capsule long enough to be read before the next one arrives.
 constexpr float kLetterRepeat = 0.280f;
 constexpr float kPressDuration = 0.120f;
-// A row or a grid gliding to what RomM's changes made of it (glide.h, #730):
-// slow enough to be seen to move, ease-in-out.
-constexpr float kGlideDuration = 0.450f;
+// A row or a grid gliding to what RomM's changes made of it (glide.h, #730),
+// or to a controller coming or going (#781): slow enough to be seen to move,
+// ease-in-out. 0.45 read as a little quick on the TV; MMagTech chose 0.52
+// over 0.6 by eye, 2026-12-04.
+constexpr float kGlideDuration = 0.520f;
 
 // SELECTION IS NOT FOCUS, and both are visible at once. A selected switcher
 // pill is tinted white 35%; a focused one is tinted white 25% and scaled. A

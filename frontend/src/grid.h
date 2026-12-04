@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "glide.h"
 #include "screens.h"
 
 namespace screens {
@@ -87,6 +88,9 @@ private:
     bool loadingMore_ = false;
     int columns() const;
     float coverWidth() const;
+    // Where the cover in this slot sits, from the top left of the covers,
+    // whatever the grid has scrolled to.
+    glide::Point place(int slot) const;
 
     int letterOf(int slot) const;
     // The letter index, from cards_ (open, reorder).
@@ -117,6 +121,9 @@ private:
     // gliding from one letter to the next rather than snapping, so a held
     // trigger reads as a swell rolling down the alphabet.
     design::Animated wave_;
+    // A reorder gliding (reorder): the list it had, for the games that left.
+    glide::Glide glide_;
+    std::vector<int> wasCards_;
 };
 
 // WHERE A DIRECTION TAKES FOCUS IN A GRID OF GAMES, `count` games `cols` to
