@@ -3,6 +3,9 @@
 
 #include "ps2.h"
 
+// The one player-to-slot table, which the library goes by too. No PCSX2 in it.
+#include "../ps2/CabinetPS2Slots.h"
+
 #include "lightgun.h"
 #include "netblock.h"
 #include "rumble.h"
@@ -61,6 +64,9 @@ struct Api {
     // Optional: a guitar in a port (guitar.h). A library without it plays
     // DualShock 2s in both.
     void     (*setGuitar)(unsigned, int) = nullptr;
+    // Optional: four players through the multitap (multitap.h). A library
+    // without it plays two.
+    void     (*setMultitap)(int) = nullptr;
     // Optional: light guns (#575). A library without them plays its gun games
     // with pads only.
     int      (*gunGame)(const char*) = nullptr;
@@ -80,7 +86,8 @@ static_assert(lightgun::kTrigger == 1u << 0 && lightgun::kSecond == 1u << 1 &&
                   lightgun::kRight == 1u << 8,
               "a gun's buttons as frontend/ps2/CabinetPS2Host.h numbers them");
 
-bool gGuitar[2] = {false, false};
+bool gGuitar[CabinetPS2::kPlayers] = {};
+bool gMultitap = false;
 
 bool gWindowed = false;
 bool gPaused = false;
@@ -153,6 +160,8 @@ bool ps2::load(const std::string& soPath) {
         reinterpret_cast<decltype(gApi.setDiscCode)>(dlsym(gHandle, "cps2_set_disc_code"));
     gApi.setGuitar =
         reinterpret_cast<decltype(gApi.setGuitar)>(dlsym(gHandle, "cps2_set_guitar"));
+    gApi.setMultitap =
+        reinterpret_cast<decltype(gApi.setMultitap)>(dlsym(gHandle, "cps2_set_multitap"));
     gApi.gunGame = reinterpret_cast<decltype(gApi.gunGame)>(dlsym(gHandle, "cps2_gun_game"));
     gApi.setGuns = reinterpret_cast<decltype(gApi.setGuns)>(dlsym(gHandle, "cps2_set_guns"));
     gApi.plugGun = reinterpret_cast<decltype(gApi.plugGun)>(dlsym(gHandle, "cps2_plug_gun"));
@@ -215,17 +224,31 @@ std::string ps2::stoppedWhy() {
     return why ? why : "";
 }
 
+bool ps2::setMultitap(bool on) {
+    if (on && !gApi.setMultitap)
+        std::fprintf(stderr, "[ps2] this library has no multitap: players 3 and 4 are not heard\n");
+    gMultitap = on && gApi.setMultitap;
+    // Every guitar is told again after this, for each player the game hears.
+    for (bool& g : gGuitar) g = false;
+    if (gApi.setMultitap) gApi.setMultitap(gMultitap ? 1 : 0);
+    return gMultitap;
+}
+
+int ps2::players() { return static_cast<int>(CabinetPS2::PlayerCount(gMultitap)); }
+
 bool ps2::setGuitar(int port, bool on) {
-    if (port < 0 || port > 1) return false;
+    if (port < 0 || port >= players()) return false;
     if (on && !gApi.setGuitar)
-        std::fprintf(stderr, "[ps2] this library has no guitar: port %d plays a DualShock 2\n", port + 1);
+        std::fprintf(stderr, "[ps2] this library has no guitar: player %d plays a DualShock 2\n", port + 1);
     gGuitar[port] = on && gApi.setGuitar;
     if (gApi.setGuitar) gApi.setGuitar(static_cast<unsigned>(port), gGuitar[port] ? 1 : 0);
-    if (gGuitar[port]) std::fprintf(stderr, "[ps2] port %d holds a guitar\n", port + 1);
+    if (gGuitar[port]) std::fprintf(stderr, "[ps2] player %d holds a guitar\n", port + 1);
     return gGuitar[port];
 }
 
-bool ps2::guitar(int port) { return port >= 0 && port < 2 && gGuitar[port]; }
+bool ps2::guitar(int port) {
+    return port >= 0 && port < static_cast<int>(CabinetPS2::kPlayers) && gGuitar[port];
+}
 
 bool ps2::gunGame(const std::string& discCode) {
     return gHandle && gApi.gunGame && !discCode.empty() && gApi.gunGame(discCode.c_str()) != 0;
@@ -347,6 +370,142 @@ int ps2::widescreenTest() {
     return failures ? 1 : 0;
 }
 
+namespace {
+
+// pollRumble's loop, with the library's motors and rumble::set as parameters,
+// so the self-test can stand both in. Each player the game hears, by player:
+// the library turns a player into a slot (cps2_get_rumble).
+void pollRumbleWith(void (*getRumble)(unsigned, float*, float*),
+                    void (*set)(unsigned, unsigned, uint16_t)) {
+    for (unsigned port = 0; port < static_cast<unsigned>(ps2::players()); ++port) {
+        float large = 0, small = 0;
+        getRumble(port, &large, &small);
+        auto level = [](float v) {
+            return static_cast<uint16_t>(v <= 0 ? 0 : v >= 1 ? 65535 : v * 65535.0f);
+        };
+        set(port, 0, level(large));
+        set(port, 1, level(small));
+    }
+}
+
+}  // namespace
+
+int ps2::multitapTest() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    using CabinetPS2::kNoSlot;
+    using CabinetPS2::PadSetting;
+    using CabinetPS2::SlotOf;
+
+    // A setting as text, "Pad1 Type=DualShock2", so a list compares whole.
+    auto lines = [](const std::vector<PadSetting>& list) {
+        std::vector<std::string> out;
+        for (const PadSetting& s : list)
+            out.push_back(s.section + " " + s.key + "=" +
+                          (s.boolean ? (s.flag ? "true" : "false") : s.text));
+        return out;
+    };
+    auto dualShock = [](const char* section) {
+        const std::string p = section;
+        return std::vector<std::string>{p + " Type=DualShock2", p + " AnalogLight=true",
+                                        p + " AnalogAuto=true"};
+    };
+    auto join = [](std::initializer_list<std::vector<std::string>> parts) {
+        std::vector<std::string> out;
+        for (const auto& part : parts) out.insert(out.end(), part.begin(), part.end());
+        return out;
+    };
+    const bool none[CabinetPS2::kPlayers] = {};
+    const bool guitar1[CabinetPS2::kPlayers] = {true, false, false, false};
+    const bool guitar2[CabinetPS2::kPlayers] = {false, true, false, false};
+
+    // The library stood in: its multitap, its guitars, and its motors, which
+    // it keeps by slot and hands over by player (cps2_get_rumble).
+    static int tapTold = -1;
+    static std::vector<unsigned> guitarsTold;
+    static float motors[CabinetPS2::kSlots][2];
+    static std::vector<std::string> sent;
+    const Api saved = gApi;
+    gApi.setMultitap = [](int on) { tapTold = on; };
+    gApi.setGuitar = [](unsigned port, int on) {
+        if (on) guitarsTold.push_back(port);
+    };
+    auto getRumble = [](unsigned player, float* large, float* small) {
+        const unsigned slot = SlotOf(player, gMultitap);
+        *large = slot < CabinetPS2::kSlots ? motors[slot][0] : 0.0f;
+        *small = slot < CabinetPS2::kSlots ? motors[slot][1] : 0.0f;
+    };
+    auto set = [](unsigned port, unsigned motor, uint16_t level) {
+        sent.push_back(std::to_string(port) + "." + std::to_string(motor) + "=" +
+                       std::to_string(level));
+    };
+    for (unsigned slot = 0; slot < CabinetPS2::kSlots; ++slot) {
+        motors[slot][0] = 1.0f;
+        motors[slot][1] = slot == 0 ? 0.0f : 1.0f;
+    }
+
+    std::printf("Without the multitap: everything as before four players\n");
+    check(setMultitap(false) == false && tapTold == 0 && players() == 2,
+          "the library is told no multitap; the game hears 2 players");
+    check(SlotOf(0, false) == 0 && SlotOf(1, false) == 1 && SlotOf(2, false) == kNoSlot &&
+              SlotOf(3, false) == kNoSlot,
+          "players 1 and 2 in slots 0 and 1, players 3 and 4 in none");
+    check(lines(CabinetPS2::PadSettings(false, none, "Guitar", "None")) ==
+              join({dualShock("Pad1"), dualShock("Pad2")}),
+          "PCSX2 is given [Pad1] and [Pad2] as before, no MultitapPort1, [Pad3] to [Pad5] untouched");
+    check(lines(CabinetPS2::PadSettings(false, guitar1, "Guitar", "None")) ==
+              join({{"Pad1 Type=Guitar"}, dualShock("Pad2")}),
+          "a guitar for player 1: [Pad1] the guitar, [Pad2] as before");
+    check(lines(CabinetPS2::PadSettings(false, guitar2, "Guitar", "None")) ==
+              join({dualShock("Pad1"), {"Pad2 Type=Guitar"}}),
+          "a guitar for player 2: [Pad2] the guitar, [Pad1] as before");
+    guitarsTold.clear();
+    check(setGuitar(1, true) && guitar(1) && guitarsTold == std::vector<unsigned>{1},
+          "a guitar for player 2 is told for player 2");
+    check(!setGuitar(2, true) && !guitar(2) && guitarsTold.size() == 1,
+          "a guitar for player 3 has no slot and is not told");
+    sent.clear();
+    pollRumbleWith(getRumble, set);
+    check(sent == std::vector<std::string>{"0.0=65535", "0.1=0", "1.0=65535", "1.1=65535"},
+          "rumble: ports 0 and 1 only, from slots 0 and 1");
+
+    std::printf("With the multitap in port 1\n");
+    check(setMultitap(true) && tapTold == 1 && players() == 4 && !guitar(1),
+          "the library is told; the game hears 4 players; the last game's guitar is gone");
+    check(SlotOf(0, true) == 0 && SlotOf(1, true) == 2 && SlotOf(2, true) == 3 &&
+              SlotOf(3, true) == 4 && SlotOf(4, true) == kNoSlot,
+          "players 1 to 4 in slots 0, 2, 3, 4");
+    check(lines(CabinetPS2::PadSettings(true, none, "Guitar", "None")) ==
+              join({{"Pad MultitapPort1=true"}, dualShock("Pad1"), dualShock("Pad3"),
+                    dualShock("Pad4"), dualShock("Pad5"), {"Pad2 Type=None"}}),
+          "MultitapPort1 on, [Pad1] [Pad3] [Pad4] [Pad5] DualShock 2s in analog, [Pad2] none");
+    sent.clear();
+    motors[2][0] = 0.5f;
+    motors[3][1] = 0.0f;
+    motors[1][0] = motors[1][1] = 0.25f;
+    pollRumbleWith(getRumble, set);
+    check(sent == std::vector<std::string>{"0.0=65535", "0.1=0", "1.0=32767", "1.1=65535",
+                                           "2.0=65535", "2.1=0", "3.0=65535", "3.1=65535"},
+          "rumble: players 1 to 4 from slots 0, 2, 3, 4, port 2's slot unheard");
+    guitarsTold.clear();
+    check(setGuitar(3, true) && guitar(3) && guitarsTold == std::vector<unsigned>{3},
+          "player 4 has a slot, so a guitar there would be told");
+
+    std::printf("A library older than four players\n");
+    gApi.setMultitap = nullptr;
+    check(!setMultitap(true) && players() == 2 && !guitar(3),
+          "no multitap asked of it: 2 players, as before");
+
+    gApi = saved;
+    gMultitap = false;
+    for (bool& g : gGuitar) g = false;
+    std::printf("%s\n", failures ? "PS2 multitap test FAILED" : "PS2 multitap test passed");
+    return failures ? 1 : 0;
+}
+
 bool ps2::setWindow(const std::string& display, unsigned long window, unsigned width,
                     unsigned height) {
     gWindowed = false;
@@ -411,15 +570,7 @@ void ps2::setPad(int port, uint32_t buttons, float leftX, float leftY, float rig
 
 void ps2::pollRumble() {
     if (!gHandle || !gApi.getRumble) return;
-    for (unsigned port = 0; port < 2; ++port) {
-        float large = 0, small = 0;
-        gApi.getRumble(port, &large, &small);
-        auto level = [](float v) {
-            return static_cast<uint16_t>(v <= 0 ? 0 : v >= 1 ? 65535 : v * 65535.0f);
-        };
-        rumble::set(port, 0, level(large));
-        rumble::set(port, 1, level(small));
-    }
+    pollRumbleWith(gApi.getRumble, rumble::set);
 }
 
 bool ps2::takeFrame(const uint32_t** pixels, unsigned& width, unsigned& height) {

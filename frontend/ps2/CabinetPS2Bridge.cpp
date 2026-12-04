@@ -22,6 +22,7 @@
 // lets frontend/src/core.cpp treat PlayStation 2 as one more thing it loads.
 
 #include "CabinetPS2Host.h"
+#include "CabinetPS2Slots.h"
 
 #include <atomic>
 #include <cstring>
@@ -42,9 +43,15 @@ namespace
 	// Set and read on the frontend's thread, just before cps2_start.
 	std::string s_disc_code;
 
-	// Which port holds a guitar for the next start, set by cps2_set_guitar.
+	// Which player holds a guitar for the next start, set by cps2_set_guitar.
 	// Set and read on the frontend's thread, just before cps2_start.
-	bool s_guitar[2] = {false, false};
+	bool s_guitar[CabinetPS2::kPlayers] = {};
+
+	// PCSX2's multitap in port 1 for the next start, set by
+	// cps2_set_multitap; and for the game now running, which cps2_get_rumble
+	// goes by. Both on the frontend's thread.
+	bool s_multitap = false;
+	bool s_multitap_now = false;
 
 	// Which USB port holds a GunCon 2 for the next start, set by
 	// cps2_set_guns. Set and read on the frontend's thread, just before
@@ -59,8 +66,9 @@ namespace
 	std::vector<int16_t> s_audio;
 
 	// What each DualShock 2 was last asked to do with its motors, 0 to 1,
-	// large then small. Written on PCSX2's CPU thread, read by the frontend's.
-	std::atomic<float> s_motor[2][2];
+	// large then small, by PCSX2's unified slot. Written on PCSX2's CPU
+	// thread, read by the frontend's.
+	std::atomic<float> s_motor[CabinetPS2::kSlots][2];
 } // namespace
 
 // RUMBLE, WITHOUT PATCHING PCSX2 (#149). Every pad type with motors reports
@@ -69,12 +77,11 @@ namespace
 // time instead: compile.sh links with --wrap for its mangled name, which
 // sends every call from the pad code here. The real function is not called;
 // with no bindings it would do nothing. `pad_index` is PCSX2's unified slot,
-// 0 and 1 for the two ports without a multitap, which is all this host
-// offers (CabinetPS2::SetPad).
+// 0 to 7 (CabinetPS2Slots.h); cps2_get_rumble turns a player into one.
 extern "C" void __wrap__ZN12InputManager24SetPadVibrationIntensityEjff(
 	unsigned pad_index, float large_or_single, float small)
 {
-	if (pad_index >= 2)
+	if (pad_index >= CabinetPS2::kSlots)
 		return;
 	s_motor[pad_index][0].store(large_or_single);
 	s_motor[pad_index][1].store(small);
@@ -103,14 +110,16 @@ int cps2_start(const char* disc, const char* bios_dir, const char* memcards_dir,
 	config.anisotropy = anisotropy;
 	config.fast_boot = fast_boot != 0;
 	config.widescreen = s_widescreen.load();
-	config.guitar[0] = s_guitar[0];
-	config.guitar[1] = s_guitar[1];
+	for (unsigned player = 0; player < CabinetPS2::kPlayers; player++)
+		config.guitar[player] = s_guitar[player];
+	config.multitap = s_multitap;
 	config.gun[0] = s_gun[0];
 	config.gun[1] = s_gun[1];
 	config.stop_after = 0;
 
 	s_error.clear();
 	s_started.store(true);
+	s_multitap_now = s_multitap;
 
 	s_vm_thread = std::thread([config] {
 		std::string error;
@@ -160,6 +169,7 @@ void cps2_set_paused(int paused)
 	CabinetPS2::SetPaused(paused != 0);
 }
 
+// Player `port`'s pad, 0 for player 1 (CabinetPS2::SetPad).
 void cps2_set_pad(unsigned port, uint32_t buttons, float left_x, float left_y, float right_x, float right_y,
 	float left_trigger, float right_trigger)
 {
@@ -174,11 +184,13 @@ void cps2_set_pad(unsigned port, uint32_t buttons, float left_x, float left_y, f
 	CabinetPS2::SetPad(port, pad);
 }
 
-// The motors of the pad in `port`, 0 to 1, as the game last set them.
+// The motors of player `port`'s pad, 0 for player 1, 0 to 1, as the game
+// last set them; 0 for a player with no slot in the game now running.
 void cps2_get_rumble(unsigned port, float* large, float* small)
 {
-	*large = port < 2 ? s_motor[port][0].load() : 0.0f;
-	*small = port < 2 ? s_motor[port][1].load() : 0.0f;
+	const unsigned slot = CabinetPS2::SlotOf(port, s_multitap_now);
+	*large = slot < CabinetPS2::kSlots ? s_motor[slot][0].load() : 0.0f;
+	*small = slot < CabinetPS2::kSlots ? s_motor[slot][1].load() : 0.0f;
 }
 
 // Lends the newest frame if there is one newer than `since`. The pointer stays
@@ -221,13 +233,22 @@ void cps2_set_disc_code(const char* code)
 	s_disc_code = code ? code : "";
 }
 
-// A guitar in `port`, 0 or 1, for the next cps2_start, or a DualShock 2 with
-// `on` 0; a DualShock 2 until told (frontend/src/guitar.h). Optional for the
-// frontend: an older library lacks it and plays DualShock 2s.
+// A guitar for player `port`, 0 for player 1, for the next cps2_start, or a
+// DualShock 2 with `on` 0; a DualShock 2 until told (frontend/src/guitar.h).
+// Optional for the frontend: an older library lacks it and plays DualShock 2s.
 void cps2_set_guitar(unsigned port, int on)
 {
-	if (port < 2)
+	if (port < CabinetPS2::kPlayers)
 		s_guitar[port] = on != 0;
+}
+
+// PCSX2's multitap in port 1 for the next cps2_start, players 1 to 4 in its
+// slots A to D (CabinetPS2Slots.h), or none with `on` 0; none until told, and
+// told before every start (frontend/src/multitap.h). Optional for the
+// frontend: an older library lacks it and plays two players.
+void cps2_set_multitap(int on)
+{
+	s_multitap = on != 0;
 }
 
 // LIGHT GUNS (#575, CabinetPS2Gun.cpp), each optional for the frontend: an

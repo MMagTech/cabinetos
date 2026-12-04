@@ -364,6 +364,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return mamehome::test();
         } else if (SDL_strcmp(argv[i], "--ps2-widescreen-test") == 0) {
             return ps2::widescreenTest();
+        } else if (SDL_strcmp(argv[i], "--ps2-multitap-test") == 0) {
+            return ps2::multitapTest();
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

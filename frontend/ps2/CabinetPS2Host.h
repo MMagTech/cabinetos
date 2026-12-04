@@ -25,6 +25,8 @@
 #include <string>
 #include <vector>
 
+#include "CabinetPS2Slots.h"
+
 namespace CabinetPS2
 {
 	struct Config
@@ -115,9 +117,15 @@ namespace CabinetPS2
 		/// one (#217). On unless the player turned it off for this game in
 		/// the pause menu (#368).
 		bool widescreen = true;
-		/// Which of the two ports holds a guitar rather than a DualShock 2,
-		/// from the player holding one as the game starts (frontend/src/guitar.h).
-		bool guitar[2] = {false, false};
+		/// Which players hold a guitar rather than a DualShock 2, from the
+		/// guitar seated as the game starts (frontend/src/guitar.h). Each is in
+		/// its player's slot (CabinetPS2Slots.h).
+		bool guitar[kPlayers] = {};
+
+		/// PCSX2's multitap in port 1, for four players (frontend/src/
+		/// multitap.h): players 1 to 4 in its slots A to D, port 2 empty.
+		/// Off, players 1 and 2 are in ports 1 and 2 as before.
+		bool multitap = false;
 
 		/// Which of the two USB ports holds a GunCon 2 (CabinetPS2Gun.cpp):
 		/// in a gun game (IsGunGame), each port whose gun is plugged in as
@@ -208,9 +216,11 @@ namespace CabinetPS2
 		float leftTrigger = 0, rightTrigger = 0;
 	};
 
-	/// Hands a controller's state to the running game. Safe from any thread;
-	/// it is applied on PCSX2's own CPU thread between frames.
-	void SetPad(unsigned port, const Pad& pad);
+	/// Hands player `player`'s controller (0 is player 1) to the running
+	/// game. Safe from any thread; it is applied on PCSX2's own CPU thread
+	/// between frames, in that player's slot, and not at all for a player
+	/// with none (CabinetPS2Slots.h).
+	void SetPad(unsigned player, const Pad& pad);
 
 	/// A LIGHT GUN, AS THE GUNCON 2 IN A USB PORT (#575, CabinetPS2Gun.cpp),
 	/// in the shape the frontend already works out for every emulator

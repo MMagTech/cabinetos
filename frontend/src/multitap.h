@@ -79,6 +79,10 @@ void done();
 // (Core::loadGame, Core::setPlayers).
 unsigned portDevice(unsigned port);
 
+// Whether PCSX2's multitap goes in for the game now playing
+// (Core::startPs2Game).
+bool ps2();
+
 // The players now, each frame of a game: a third or fourth arriving while
 // the adapter is out is said once, heard after a restart.
 void joined(int players);

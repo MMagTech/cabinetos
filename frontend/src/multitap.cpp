@@ -93,6 +93,8 @@ unsigned portDevice(unsigned port) {
     return gPlaying && port < kPorts ? gNow.portDevice[port] : 0;
 }
 
+bool ps2() { return gPlaying && gNow.ps2; }
+
 void joined(int players) {
     if (!gOutForPlayers || gJoinSaid || players < 3) return;
     gJoinSaid = true;
