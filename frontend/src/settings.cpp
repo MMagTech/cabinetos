@@ -187,6 +187,27 @@ void SettingsScreen::tick(float dt) {
     focus_.tick(dt);
     inList_.retarget(row_ < 0 && hasFocus_ ? 1.0f : 0.0f, design::kFocusDuration);
     inList_.tick(dt);
+    if (cat_ != lastCat_) {
+        leftRow_ = -1;
+        if (lastCat_ >= 0 && row_ < 0) {
+            leftCat_ = lastCat_;
+            leftCatFade_.from = leftCatFade_.to = 1.0f;
+            leftCatFade_.elapsed = leftCatFade_.duration;
+            leftCatFade_.retarget(0.0f, design::kFocusDuration);
+        }
+    } else if (row_ != lastRow_ || hasFocus_ != lastFocus_) {
+        if (lastRow_ >= 0 && lastFocus_) {
+            leftRow_ = lastRow_;
+            leftFade_.from = leftFade_.to = 1.0f;
+            leftFade_.elapsed = leftFade_.duration;
+            leftFade_.retarget(0.0f, design::kFocusDuration);
+        }
+    }
+    lastCat_ = cat_;
+    lastRow_ = row_;
+    lastFocus_ = hasFocus_;
+    leftFade_.tick(dt);
+    leftCatFade_.tick(dt);
     scroll_.tick(dt);
     paneChange_.tick(dt);
     glide_.tick(dt);
@@ -334,7 +355,11 @@ void SettingsScreen::drawGlass(Ctx& c) {
         // In the list, the cursor's own grow (f); walking into the rows, the
         // glass eases out with inList rather than with f, which starts again
         // from nothing at every move.
-        const float ff = !(selected && hasFocus_) ? 0.0f : row_ < 0 ? f * inList : inList;
+        const bool leaving = i == leftCat_ && !selected && hasFocus_;
+        const float ff = leaving                    ? leftCatFade_.value() * inList
+                         : !(selected && hasFocus_) ? 0.0f
+                         : row_ < 0                 ? f * inList
+                                                    : inList;
         const float s = 1.0f + ff * (design::kRowFocusScale - 1.0f);
         const float w0 = design::kSettingsListWidth;
         const float w = w0 * s, h = itemH * s;
@@ -343,7 +368,7 @@ void SettingsScreen::drawGlass(Ctx& c) {
         if (ff > 0.0f)
             c.r.drawGlass(ui::Rect{x, iy, w, h, design::kRowRadius, ui::Color::white(0)},
                           design::kRegularMaterialBlur,
-                          ui::Color::white(design::kFocusedTint * ff));
+                          ui::Color::white(design::kSettingsFocusTint * ff));
         if (selected && hasFocus_ && inList < 1.0f)
             c.r.draw(ui::Rect{x, iy, w, h, design::kRowRadius,
                               ui::Color::white(design::kSettingsGroundTint * (1.0f - inList))});
@@ -351,7 +376,10 @@ void SettingsScreen::drawGlass(Ctx& c) {
                     iy + design::kSettingsListPadY * s +
                         c.text.ascent(ui::TextStyle::Title3, c.sc),
                     ui::TextStyle::Title3,
-                    ui::Color::white(selected ? 1.0f : 0.60f), c.sc);
+                    ui::Color::white(selected ? (row_ < 0 && hasFocus_ ? 0.60f + 0.40f * f : 1.0f)
+                                     : leaving  ? 0.60f + 0.40f * leftCatFade_.value()
+                                                : 0.60f),
+                    c.sc);
         y += itemH + design::kSettingsListGap;
     }
 
@@ -379,11 +407,12 @@ void SettingsScreen::drawGlass(Ctx& c) {
     if (std::fabs(want - scroll_.to) > 0.5f) scroll_.retarget(want, design::kFocusDuration);
 
     // One row, its top at `rowTop` on screen.
-    auto drawRow = [&](const SettingsRow& row, float rowTop, float alpha, bool focused) {
+    auto drawRow = [&](const SettingsRow& row, float rowTop, float alpha, bool focused,
+                       float leaving = 0.0f) {
         c.r.setContentAlpha(a * alpha);
         const float rh = rowHeight(c, row);
         const bool on = focused && hasFocus_;
-        const float rf = on ? f : 0.0f;
+        const float rf = on ? f : leaving;
         const bool dimmed = row.kind == Kind::Disabled;
         const float s = 1.0f + rf * (design::kRowFocusScale - 1.0f);
         const float w = pw * s, h = rh * s;
@@ -395,7 +424,8 @@ void SettingsScreen::drawGlass(Ctx& c) {
         // reads as one list.
         c.r.drawGlass(ui::Rect{x, ry, w, h, design::kRowRadius, ui::Color::white(0)},
                       design::kRegularMaterialBlur,
-                      ui::Color::white(dimmed ? 0.04f : 0.08f + 0.14f * rf));
+                      ui::Color::white(dimmed ? 0.04f
+                                              : 0.08f + (design::kSettingsFocusTint - 0.08f) * rf));
 
         const float textA = dimmed ? design::kSettingsUnbuiltAlpha : 1.0f;
         const bool chevron = row.kind == Kind::Action;
@@ -504,8 +534,9 @@ void SettingsScreen::drawGlass(Ctx& c) {
                 const glide::Look moving = glide_.look(i);
                 if (pass != (moving.coming ? 0 : 1)) continue;
                 drawnY_[i] = at[i] + moving.dy;
+                const bool left = static_cast<int>(i) == leftRow_ && static_cast<int>(i) != row_;
                 drawRow(list[i], top - scrollY + drawnY_[i], alpha * moving.alpha,
-                        static_cast<int>(i) == focusRow);
+                        static_cast<int>(i) == focusRow, left ? leftFade_.value() : 0.0f);
             }
     };
     // A CATEGORY WITH A QR CODE (How to's Wiki): its rows as any other
