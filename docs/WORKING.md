@@ -271,118 +271,6 @@ setups, not his. Check the running machine before theorising, and say what is
 verified and what is assumed. **Use the `MMagTech` handle, never a personal
 name**: the repo is public.
 
-### Replies
-
-- **Short.** A few sentences: the answer or recommendation first, then only
-  what MMagTech has to decide or do, and one question at the end. Say yes or
-  no to the question asked before any caution. No headings, file names or
-  function names in a chat reply; the detail goes in the pull request, the
-  issue or the notes (2026-09-16 to 2026-11-24).
-- **One example, no table.** A result or test report opens with what a
-  person does and what they see, one concrete example per point, then
-  whether it works. A feature plan in chat says in four or five lines what
-  MMagTech gets and does; the file-by-file plan goes in the plan file. When
-  MMagTech is confused, tell it as a story of what a person does and sees,
-  and give the check that proves it, never "trust me" (2026-11-19 to
-  2026-11-25, #181).
-- **Overwhelm means explain more simply, never decide instead.** Give one
-  example of how a player meets it and the two outcomes side by side
-  (2026-11-17, 2026-11-20).
-- **Times in MMagTech's local time, never UTC.** Convert GitHub's, `date
-  -u`'s and the usage card's times. Read the clock with `date`; never
-  estimate it (2026-10-14).
-- **Name systems, never "cores".** A plan or answer about which emulators a
-  change touches lists every system by its console name: what moves and
-  what does not, the left-out ones first (#661, 2026-11-10).
-- **No "workaround".** Say what is wrong and what the fix is; a measure
-  carried until upstream fixes it is a stand-in (2026-11-06).
-- **No chat quotes in public text.** Decision files, CONTRIBUTING.md, issues
-  and pull request bodies state a rule and its reason in the project's own
-  voice. Attribution such as "(MMagTech, 2026-10-30)" is fine; MMagTech's
-  chat words in quotation marks are not. Older quotes stay until a change
-  touches them (2026-10-30).
-- **Show the exact wording of a rule before it goes into a tracked doc.**
-  "It should be a rule" is not approval of a session's wording. Show the
-  text, mark anything beyond MMagTech's own words, and wait for a yes
-  (PR #550, 2026-10-21).
-
-### Questions and goes
-
-- **A question is not a go.** A question can arrive without its question
-  mark, and an odd word is read by context (say in one line how it was
-  read). A thought, a question, a line ending in
-  "yes?" or a word that starts a question ("Yeah, and then...") is answered,
-  in a few plain lines with a view, the downsides and the cost, and nothing
-  starts. A reply that mixes a yes with another wish is a question back.
-  Nothing that spends the allowance or acts outside the conversation (a
-  session, a build, a post, a push) starts on a line that could be a
-  question (2026-10-12, 2026-10-25, 2026-11-04, 2026-11-17, 2026-11-20,
-  2026-11-26).
-- **One go is enough.** Once MMagTech has said what experience is wanted and
-  the fix is understood, build it. A clarifying question is not a no: answer
-  it in two or three lines and carry on. A merge still waits for its own go
-  (#296, 2026-10-08).
-- **Decisions one at a time.** Each in its own turn: what it is, what
-  happens today, every real option with what it costs (the ones a Linux
-  person finds obvious too), the session's pick with its downside, and one
-  question. A question that may be answered from a phone leads with the
-  pick and one line of why, so "yes" is enough. Never add an option to a
-  question already asked. A request for many things is done, then brought
-  back one piece per turn. Merges, deletes and pushes can go as a short
-  list of yes or no questions; a feature's design is talked through
-  (2026-10-04, 2026-10-14, 2026-10-19, 2026-11-22, 2026-11-26).
-- **Give an opinion, and say first whether you agree.** For every request or
-  idea, say in one line whether you agree, why, and the downside, before
-  building; push back after research, not before it. Record an idea only once
-  MMagTech confirms it in words. For a plan MMagTech shares, say whether its
-  goals are right, name the one or two changes that matter, then make one
-  plan with steps and one yes or no; never hand it back as a menu. Say
-  plainly when you were wrong (2026-09-24, 2026-10-10, 2026-10-11,
-  2026-10-17, 2026-11-03).
-- **When MMagTech starts reasoning about behaviour, stop building and
-  talk.** A design change is talked through before it is made. A recorded
-  line MMagTech says was never theirs is replaced, not defended
-  (2026-11-17, 2026-11-19).
-- **Stay on the path MMagTech set.** Name a side effect in one line and carry
-  on; do not drift into designing the next thing (2026-10-22). Never swap in
-  a demo for what was asked: when the real thing is bigger than a session,
-  say so and ask (2026-09-21).
-- **A fault MMagTech points out gets an answer and options, not a fix.** A
-  fix starts on MMagTech's word, unless it is a plain bug in work already
-  approved (2026-11-28).
-
-### What is the session's call, and what is asked
-
-- **The session's:** build, CI and code structure (file names, header
-  splits, caching), said with the reason in the pull request (2026-10-12,
-  2026-10-16); what goes in the diagnostic report, recorded on the issue
-  (#195, 2026-10-10); small interaction details inside a settled feature
-  (which button cancels, a sound, a focus default), written down as the
-  build session's call for MMagTech to judge on the TV (2026-10-25);
-  constants, written down as a starting value; a choice that keeps a
-  player's save or progress over one that loses it, said after in one line
-  (2026-11-20); and a fix the feature cannot work without, said in a line
-  (#575, 2026-11-29).
-- **MMagTech's:** everything else, technical questions included. A hand-over
-  covers only what was handed over in words. A change that reaches beyond it
-  (every game, every core) is asked, with the session's view, and a rule in
-  code that reaches beyond the feature is named when it is written, with
-  what RetroArch does. Asked why a question is asked, answer the why in one
-  line; never switch to deciding (2026-10-20, 2026-11-15, 2026-11-17). A
-  real trade-off (two outcomes a player could each prefer) comes as one
-  example and a two-column table.
-- **A recorded decision is settled.** A brief, a decision file or MMagTech's
-  answer on an issue binds. An easier path that runs, or a working
-  prototype, is no authority to change route. Before presenting a design,
-  trace each part to where MMagTech said it; an unanswered proposal is not a
-  decision, and any change is named as one. A recorded choice whose main
-  alternative was never named to MMagTech is not settled: put it back. Read
-  an issue's comments before calling anything on it open (2026-09-21 to
-  2026-10-04).
-- **Before closing an issue or ruling something out on a doubtful remark,**
-  lay out the cheapest real option, its cost and risk, and ask (#361,
-  2026-10-12; #762, 2026-11-27).
-
 ### Before building
 
 - **Walk the scenarios.** List the four to six things a real person will do
@@ -485,12 +373,6 @@ name**: the repo is public.
   issues; lessons to docs/lessons/ (2026-09-27). A plan holds only the
   current plan: when a decision changes it, delete what it replaces in the
   same edit; the why goes in a decision file (2026-11-04).
-- **Deleting MMagTech's data.** Say "I will delete X (names, where); nothing
-  else" and wait for a yes to that sentence. Never ask a two-way question
-  that one word answers both ways. A general "delete what can go" covers only
-  what was listed as a plain yes. A file that cannot be used today is not
-  junk (2026-10-05, 2026-11-25).
-
 ## Other projects and players
 
 - **Prove whose fault it is before naming another project.** Read its code,
@@ -513,15 +395,6 @@ name**: the repo is public.
   as open items. A game booting is not a test. AI use is said plainly. A
   session may post it under MMagTech's account once MMagTech has seen the
   whole set and given the go at that moment (2026-11-17).
-- **Messages in MMagTech's voice** are short and casual: "I", never "we"
-  (CabinetOS is one person), ordinary words, one short paragraph per point,
-  no numbered lists, and never a claim that MMagTech wrote the code. Players
-  and contributors are self-hosters: use the real terms and answer only the
-  one or two things that would trip them. To other projects' developers:
-  thanks first, offers rather than asks, never a demand about their release.
-  On another project's issue MMagTech is a bystander: say who MMagTech is and
-  what was found. Say what help covers; never plead (2026-11-01 to
-  2026-11-28).
 - **No back-and-forth with reporters.** A reporter who confirms or answers
   needs no reply. When the fix ships, one closing comment: the version, what
   happens now, thanks, and reopen if still wrong after updating, shown to
@@ -537,26 +410,6 @@ name**: the repo is public.
   the values, and name who was hit. Take the file off before a note draws
   eyes to it; posting and editing others' issues wait for the go
   (2026-10-30).
-
-## Judging looks
-
-- **One small group at a time.** Two to four screens, one question, delete
-  what MMagTech turned down, then the next group; never a long gallery. When
-  unsure of a direction, sketch many variations, MMagTech picks numbers, and
-  only those are built for the TV (2026-11-05, 2026-11-06).
-- **Keep every version.** After a bad reaction the new attempt is a new file
-  (v1, v2), shown beside the old one (2026-10-27). A picked look is not
-  changed without saying so first, with the reason.
-- **At a screen review, a question is answered in chat.** A screen changes
-  only when MMagTech says to change it (2026-11-06). When MMagTech is stuck
-  on what feels off, offer one concrete change and try it; "seems off" after
-  wording fixes means looking for the cause under the words.
-- **Say the TV will go dark before each redeploy,** and start the build on
-  the screen MMagTech is on.
-- **At a sitting, how something works gets a line or two;** the deeper how
-  goes on a list for a separate talk, with what it costs to maintain.
-- **Fade the background over a whole picture,** never stacked shapes one by
-  one, which show through each other.
 
 ## Keeping the cost down
 
@@ -619,13 +472,6 @@ session controls (MMagTech, 2026-10-20). From now on:
   finish plus a margin; on waking, treat a session stuck on a prompt as
   finished (2026-10-19). A timed turn cannot start a session: say "a card
   will be waiting" (2026-10-15).
-- **Keep the Mac awake:** both `request_keep_awake` (`session_idle`) and a
-  background `caffeinate -i -t 43200`, seen in `pmset -g assertions` before
-  going idle. The app's keep-awake alone lets go five minutes after the lead
-  session idles. Save findings
-  to files as they come, and in the morning say plainly what was and was not
-  done (2026-09-30, 2026-11-29).
-
 ## Patches to an emulator's code
 
 MMagTech's rule of 2026-10-20, for any change to an emulator's own source (a

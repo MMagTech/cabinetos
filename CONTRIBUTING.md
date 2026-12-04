@@ -890,39 +890,28 @@ here, not reworded; follow the link for the full text.
 
 ### Written here later (MMagTech, each with its date)
 
+Rules first written here; a rule that was a choice between real options is a
+decision file, named beside it.
+
 - **Exceptions to the fixed-places rule are the maintainer's (2026-11-14).**
   The rule is strict on purpose; one exception is never an argument for
   another.
-- **The console changes a person's own data, never the library
-  (2026-11-20).** It asks RomM for no write access to games, platforms or
-  firmware (`kScopes`, `frontend/src/romm_pairing.cpp`), and never
-  `me.write`, which would let it mint tokens and approve pairings. It never
-  lends one person's sign-in to another's play: on a family console most
-  people are not RomM admins. A design that writes a game's details to RomM is out.
-- **Ask RomM only for a small gap (2026-10-14, #383).** When RomM almost has
-  what a feature needs (stored but not sent, sent but not documented), ask
-  RomM and leave that piece out until RomM ships it, noted on our issue as
-  waiting on RomM. Build no stand-in. A new feature for RomM is not asked
-  for.
-- **A library laid out outside RomM's documentation is not accounted for
-  (2026-10-12, 2026-11-25).** The console reads only RomM's API, so every
-  layout RomM documents looks the same to it. A report from another layout is
-  pointed at RomM's folder-structure page; no console code is added for it.
-  A question is settled by RomM's own mark on a file (`game`, `update`,
-  `dlc`); taking a file RomM marks `update` or `dlc` as the game is a bug
-  (#749).
+- **The console changes a person's own data, never the library**, and never
+  asks RomM for `me.write`
+  (`docs/decisions/2026-11-20-the-console-never-alters-the-library.md`).
+- **Ask RomM only for a small gap**; build no stand-in
+  (`docs/decisions/2026-10-14-ask-romm-only-for-small-gaps.md`).
+- **A library laid out outside RomM's documentation is not accounted for**;
+  RomM's mark on a file settles what it is
+  (`docs/decisions/2026-11-25-a-library-outside-romms-docs.md`).
 - **RomM's words for RomM's things (2026-11-17).** Docs and screens call a
   RomM feature by the label RomM's website shows (RomM's own
   English locale files at its release tag), such as Channel and Snapshot,
   never a word of our own.
-- **Every image format RomM accepts is shown (2026-10-13, #341).** A cover
-  RomM shows and the console leaves blank is a console fault. Support RomM's
-  whole list (`ALLOWED_IMAGE_EXTENSIONS`; animated images show their first
-  frame), check it again when RomM updates, and do the same for any other
-  media RomM serves.
-- **Resume starts from the newest state (2026-11-26),** on CabinetOS and
-  Cabinet Go alike: an arcade game's only save is its board's memory, so
-  Resume from the save would start it fresh.
+- **Every image format RomM accepts is shown**
+  (`docs/decisions/2026-10-13-every-image-format-romm-accepts.md`).
+- **Resume starts from the newest state**, on CabinetOS and Cabinet Go alike
+  (`docs/decisions/2026-11-26-resume-from-the-newest-state.md`).
 - **Proven on one console, written for any (2026-10-09).** CabinetOS is
   tested on the reference console only. Code detects the machine at run time
   and assumes nothing of the A9; it uses only what the machine reports, such
@@ -937,11 +926,8 @@ here, not reworded; follow the link for the full text.
   switch is needed, the pull request says which and why.
 - **A feature is argued from one console in a home (2026-11-23, #730).**
   Never justify a feature by a second console in the same home.
-- **Several people share a console (2026-09-27, 2026-11-03).** A set of
-  choices (looks, sounds, themes) includes a few playful ones beside the
-  tasteful ones. A "child account" is any account that is not the owner's;
-  the console has no child marker, so another adult needing the PIN is the
-  rule, not a downside.
+- **Several people share a console**
+  (`docs/decisions/2026-11-03-several-people-share-a-console.md`).
 - **The admin does the technical side; the player finds it easy
   (2026-10-27).** The person who sets up RomM can follow a rule. Anything a
   player at the TV would have to understand (emulator names, romset
@@ -974,18 +960,12 @@ here, not reworded; follow the link for the full text.
   tables and dialogs on a computer; a tab bar and sheets on a phone), never
   the TV's rows and sizes. It looks made by CabinetOS, and its look is put to
   MMagTech.
-- **Steam's own settings are honoured (2026-10-12, #290).** The console's
-  screens stay at 60 Hz, but a mode chosen inside Steam is Steam's. A Steam
-  display fault is fixed by making the chosen mode work, or keeping a player
-  from being stuck, never by taking the choice away.
-- **Wii is played with Wii Remotes, officially the TechKen copies through
-  the Wii bridge (2026-10-02, 2026-10-22).** No controller's gyro stands in
-  for a Remote. Nintendo's own Remotes and other copies may work but get no
-  fixes and no promises (#552). Wii gun games use the Remotes' pointer
-  (2026-11-29).
-- **Wii U gets reported bugs only (2026-10-22).** Player 1 is the GamePad in
-  every Wii U game; players 2 and up are Pro Controllers. The GamePad's own
-  screen and touch (#555) are not reopened unless MMagTech does.
+- **Steam's own settings are honoured**
+  (`docs/decisions/2026-10-12-steam-settings-are-honoured.md`).
+- **Wii is played with Wii Remotes**
+  (`docs/decisions/2026-10-22-wii-played-with-wii-remotes.md`).
+- **Wii U gets reported bugs only**
+  (`docs/decisions/2026-10-22-wii-u-reported-bugs-only.md`).
 - **A new kind of input device follows the controllers' rules
   (2026-11-28):** its numbering, a seat kept during a game, closing up outside
   one, a swap only while both are in (`players.cpp`). Its design is checked
@@ -996,21 +976,14 @@ here, not reworded; follow the link for the full text.
 - **No standing diagnostics (2026-10-06).** Timing lines and raised log
   levels added to chase a fault come out before the testing image, or sit
   behind a switch. The few event lines that show a feature worked stay.
-- **A file's length is not the test (2026-11-15).** What matters is whether
-  everything in a file belongs to one job. A line count is at most a sign to
-  look; `ci/check-long-files.sh` stays as it is.
-- **A feature ships whole (2026-11-03).** Each piece of a feature is in or
-  out, never "later" or "a first version". Docs never call a shipped thing
-  new, early or a first version: they say what it does (2026-11-12).
-- **An alpha may break a setup for a cleaner design (2026-10-24).** While
-  CabinetOS is an alpha, a design that breaks players' existing folders,
-  saves or states is allowed when the result is cleaner: the pull request and
-  the changelog name the break once. A tester on a testing image stays there
-  until the release; going back is possible but not supported (2026-11-22).
-- **Offline is for a server that is down, and for games downloaded ahead
-  (2026-11-14).** Away from home a player has the games chosen before
-  leaving, their newest saves, and saves going up later. Browsing or
-  downloading the rest of the library away from home is not a goal.
+- **A file's length is not the test**
+  (`docs/decisions/2026-11-15-a-files-length-is-not-the-test.md`).
+- **A feature ships whole**
+  (`docs/decisions/2026-11-03-a-feature-ships-whole.md`).
+- **An alpha may break a setup for a cleaner design**
+  (`docs/decisions/2026-10-24-an-alpha-may-break-a-setup.md`).
+- **Offline is for a server that is down, and for games downloaded ahead**
+  (`docs/decisions/2026-11-14-offline-is-for-a-down-server.md`).
 - **The wiki holds rules for every game, not tips for one (2026-11-30,
   #575).** A game appears only as an example of a rule. The wiki says a
   feature works with another app, service or device only when it was run end

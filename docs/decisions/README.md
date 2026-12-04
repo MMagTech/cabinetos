@@ -92,6 +92,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [ds-3ds-screen-view](2026-10-26-ds-3ds-screen-view.md): L3 shows a DS or 3DS game's top screen alone, the bottom alone, then both, and the DS's lid moves to R2.
 - [controls-guide-is-a-pdf](2026-10-27-controls-guide-is-a-pdf.md): the printable one-page controls guide is a PDF on the wiki, made from an HTML file beside it.
 - [a-wake-is-not-a-choice](2026-10-27-a-wake-is-not-a-choice.md): the presses that come with a wake do nothing in a menu: the first on a dimmed screen, and every press for 3 seconds after the screen was off, after Sleep and after a device starts streaming.
+- [wii-played-with-wii-remotes](2026-10-22-wii-played-with-wii-remotes.md): Wii games are played with Wii Remotes, the TechKen copies officially; no gyro stands in, and Wii gun games use the Remotes' pointer.
+- [wii-u-reported-bugs-only](2026-10-22-wii-u-reported-bugs-only.md): player 1 is the GamePad in every Wii U game, and Wii U work goes no further than a reported bug.
 
 ### Sound and display
 
@@ -103,6 +105,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [games-draw-on-the-screens-gpu](2026-11-06-games-draw-on-the-screens-gpu.md): on a PC with two GPUs, games draw on the one the screen is on, matched by device UUID; one GPU is unchanged; the old order is the fallback.
 - [glow-always-on-at-strong](2026-10-04-glow-always-on-at-strong.md): the glow in the bars around a game is always on at Strong, with no setting.
 - [a-look-gets-the-picture-at-its-size](2026-11-28-a-look-gets-the-picture-at-its-size.md): a screen look is never handed a picture larger than the space it draws into; a side that would shrink is made that size first, by the Plain look's own scaling, and a side drawn larger is left as it comes.
+- [steam-settings-are-honoured](2026-10-12-steam-settings-are-honoured.md): a mode chosen inside Steam is Steam's; a Steam display fault is fixed by making that mode work, never by taking the choice away.
 
 ### LinkUp
 
@@ -173,6 +176,12 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [tokens-owed-a-revoke](2026-11-22-tokens-owed-a-revoke.md): a token the console is done with is owed a revoke on the disk and revokes itself once nothing uses it; Sign out gives each one try.
 - [channels-on-every-file](2026-11-20-channels-on-every-file.md): a game's channels are listed on every one of its files in one request, a push names its channel's own file, and RomM's file for new channels is used only for a new one.
 - [a-press-writes-off-the-frame-thread](2026-11-24-a-press-writes-off-the-frame-thread.md): Save state and Screenshot take the state and the frame, and workers write the files, the picture and the marker while the game runs; said once on the drive, finished as the game is left.
+- [every-image-format-romm-accepts](2026-10-13-every-image-format-romm-accepts.md): the console shows every image format RomM accepts, checked again when RomM updates.
+- [ask-romm-only-for-small-gaps](2026-10-14-ask-romm-only-for-small-gaps.md): when RomM almost has what a feature needs, RomM is asked and that piece waits; no stand-in, and no new features asked of RomM.
+- [offline-is-for-a-down-server](2026-11-14-offline-is-for-a-down-server.md): offline is for a server that is down and for games downloaded ahead; browsing the rest of the library away from home is not a goal.
+- [the-console-never-alters-the-library](2026-11-20-the-console-never-alters-the-library.md): the console asks RomM for no write access to the library and never for `me.write`; it changes only a person's own data.
+- [a-library-outside-romms-docs](2026-11-25-a-library-outside-romms-docs.md): a library laid out outside RomM's documentation is not accounted for; RomM's own mark on a file settles what it is.
+- [resume-from-the-newest-state](2026-11-26-resume-from-the-newest-state.md): Resume starts a game from its newest state, on CabinetOS and Cabinet Go alike.
 
 ### Screens and settings
 
@@ -184,6 +193,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [tailscale-own-switch](2026-11-15-tailscale-own-switch.md): Tailscale is its own switch in Network, apart from Remote Play, and runs whenever it is on; the update turns off a Tailscale whose row read Off.
 - [game-events](2026-11-15-game-events.md): the console sends what is happening in a game to one app at home, at an address the owner types and only while it is on their own network, and that app does the rest; no Discord, switches or QR code on the console.
 - [settings-rows-glide](2026-11-28-settings-rows-glide.md): a Settings row or a panel's answer that comes or goes glides as Home's rows do, what stayed sliding and what came or went fading, the rows above a change in Settings never moving and a panel growing about its middle.
+- [several-people-share-a-console](2026-11-03-several-people-share-a-console.md): a console is shared by a household; choices include playful ones, and any account that is not the owner's is treated as a child's.
 
 ### The image and updates
 
@@ -213,9 +223,12 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [controller-list-on-report](2026-11-14-controller-list-on-report.md): the controller list is updated to the community's newest by hand, when a player reports a pad the console does not know, not on a schedule.
 - [romm-api-checked-against-a-copy](2026-11-22-romm-api-checked-against-a-copy.md): what the client sends and reads is a list, held on every pull request to a cut copy of RomM's own API description at the tested release, and each month to RomM's newest.
 - [memory-check-on-testing-pushes](2026-11-22-memory-check-on-testing-pushes.md): the self-tests run under AddressSanitizer on each push to testing, beside the image build, never on pull requests, with its library added in the job and not to the builder's recipe.
+- [a-files-length-is-not-the-test](2026-11-15-a-files-length-is-not-the-test.md): a file is judged by whether it does one job, not by its length; no new line-count threshold.
 
 ### How we work
 
 - [comments-and-docs-held-by-a-check](2026-11-03-comments-and-docs-held-by-a-check.md): comments and docs are kept true by a CI check on what each pull request touches and a read-only skill, not by a new rule.
 - [declined-patch-gets-no-issue](2026-11-01-declined-patch-gets-no-issue.md): a patch upstream declined, or one for no upstream fault, has no open issue; its row in docs/ARCHITECTURE.md section 8, its decision file and its recipe are its record.
 - [wiki-side-list-groups](2026-10-29-wiki-side-list-groups.md): the wiki's side list has five groups, Set it up, Playing, Systems, Settings and Help, each with one rule for what goes in it.
+- [an-alpha-may-break-a-setup](2026-10-24-an-alpha-may-break-a-setup.md): while CabinetOS is an alpha, a cleaner design may break existing setups, named once in the pull request and the changelog.
+- [a-feature-ships-whole](2026-11-03-a-feature-ships-whole.md): each piece of a feature is in or out, never "later", and docs never call a shipped thing new or a first version.
