@@ -4,6 +4,30 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.04.7 {#v2026-12-04-7}
+
+- **Changed:** when games move in a system's grid or in Search's results,
+  because a Wii Remote or a light gun came or went or because you typed
+  another letter, they glide to their new places and their grey fades in
+  or out, instead of jumping all at once. Every glide on the console is a
+  little slower, so it reads as a move.
+  ([#781](https://github.com/MMagTech/cabinetos/issues/781))
+- **New:** sound themes. In Settings, **Sound**, the **Sounds** row keeps
+  the clicks you know, or picks a theme: Cosmic, Marimba, Dreamy, Chiptune
+  or Twinkle. A theme plays a little tune as you move around, one note per
+  press, a different tune on each screen, and every other menu sound in
+  the same voice. Press left or right on the row to hear each one. Each
+  person signed in picks their own, like their colour.
+  [Display and Sound](picture.md#sound)
+- **Changed:** Settings' **Display and Sound** is now two: **Display**
+  (picture, appearance, colour, screen off) and **Sound** (interface
+  sounds, the new Sounds row, and the achievement sound). Your settings
+  are as they were.
+- **Changed:** in Settings, the highlight is as bright on a row as on a
+  category, the category you are in stays clearly marked while you change
+  its rows, and every move eases in and out, between the list and the
+  rows, row to row and category to category, instead of jumping.
+
 ## 2026.12.04.6 {#v2026-12-04-6}
 
 - **Changed:** a Wii game that needs a Wii Remote is greyed whenever no

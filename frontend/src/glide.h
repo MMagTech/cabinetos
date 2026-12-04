@@ -4,7 +4,8 @@
 // came, or jumped past another, fades in at its new place; what went, or
 // jumped, fades out at the one it had. Home's rows, the Library's tiles, and
 // the rows of Settings and of a panel (SettingsScreen::setCategories,
-// ChoiceScreen::replace).
+// ChoiceScreen::replace), a grid of games (GridScreen::reorder, #781) and
+// Search's results (SearchScreen::glideFrom).
 //
 // It says only where each thing is drawn meanwhile, and which thing is which
 // (follow). What changed, and where the highlight goes, are libraryrefresh.h's
@@ -34,9 +35,12 @@ class Glide {
 public:
     // `from[i]` is where in `was` the i-th thing now is found, -1 for one that
     // was not there. The places are the content's own, whatever it has
-    // scrolled to.
+    // scrolled to. A thing that moved onto another line fades, as one that
+    // would cross the whole screen; with `acrossLines` it slides there
+    // instead, for a grid of games, where most of a reorder is a cover
+    // stepping back or on a place or two past the end of its row.
     void start(const std::vector<int>& from, const std::vector<Point>& was,
-               const std::vector<Point>& now);
+               const std::vector<Point>& now, bool acrossLines = false);
     void stop();
     void tick(float dt);
     bool going() const { return clock_.elapsed < clock_.duration; }

@@ -146,7 +146,7 @@ struct App {
     // Integer scaling for a game's picture: OFF by default since 2026-09-21,
     // so every system fills the height. See the draw site for what that trades.
     bool integerScaling = false;
-    // INTERFACE SOUNDS, Settings' row in Display and Sound (SetInterfaceSounds).
+    // INTERFACE SOUNDS, Settings' row in Sound (SetInterfaceSounds).
     // MMagTech: *"a navigation sound of some sort would be nice and later we
     // have the option in settings to turn it off."*
     // --ui-sound overrides the saved level for this run only, for tests.
@@ -1556,6 +1556,8 @@ struct App {
     bool wantDark();
     static look::Colour accountColour(int id);
     void applyAccountColour(bool instant);
+    // The sound theme of the person with this id (accounts::Account::sounds).
+    static void applyAccountSounds(int id);
     bool switchAccount(int id, std::string* why);
 
     // ADDING SOMEBODY, ON A CLIENT OF ITS OWN.
@@ -1753,7 +1755,7 @@ struct App {
     // way. The button named is the one set for the pad in hand.
     void openHowTo();
     static constexpr const char* kWikiUrl = wikiqr::kUrl;
-    // Settings > Display and Sound > Dark hours: From and Until, and the hours
+    // Settings > Display > Dark hours: From and Until, and the hours
     // of each. Set where it is opened; it reopens itself after an hour is set.
     void darkHoursPanel(int focus);
     void choiceOutcome(screens::ChoiceScreen::Outcome o);

@@ -158,9 +158,11 @@ struct HeldRepeat {
 // in the capsule long enough to be read before the next one arrives.
 constexpr float kLetterRepeat = 0.280f;
 constexpr float kPressDuration = 0.120f;
-// A row or a grid gliding to what RomM's changes made of it (glide.h, #730):
-// slow enough to be seen to move, ease-in-out.
-constexpr float kGlideDuration = 0.450f;
+// A row or a grid gliding to what RomM's changes made of it (glide.h, #730),
+// or to a controller coming or going (#781): slow enough to be seen to move,
+// ease-in-out. 0.45 read as a little quick on the TV; MMagTech chose 0.52
+// over 0.6 by eye, 2026-12-04.
+constexpr float kGlideDuration = 0.520f;
 
 // SELECTION IS NOT FOCUS, and both are visible at once. A selected switcher
 // pill is tinted white 35%; a focused one is tinted white 25% and scaled. A
@@ -183,6 +185,14 @@ constexpr float kGlideDuration = 0.450f;
 // that stops competing with the cursor.
 constexpr float kSelectedTint = 0.30f;
 constexpr float kFocusedTint = 0.55f;
+// Settings' selected category while focus is in its rows: white at 0.38, up
+// from 0.18, which on the lighter top of the background read as a smudge
+// (MMagTech on the TV, 2026-12-04, over 0.30 and 0.55).
+constexpr float kSettingsGroundTint = 0.38f;
+// Focus in Settings, on a category and on a row alike, so focus does not seem
+// to dim as it walks from the list into the rows (it was 0.55 on a category
+// and 0.22 on a row). MMagTech agreed one strength on the TV, 2026-12-04.
+constexpr float kSettingsFocusTint = 0.35f;
 
 // UNFOCUSED ARTWORK SITS BACK — new 2026-09-21.
 //
@@ -583,9 +593,10 @@ constexpr float kStateBlockMinTop = 90.0f;
 constexpr float kRowColumnMaxWidth = 1100.0f;
 
 // SETTINGS IS A SIDE LIST — 2026-09-24, docs/PROJECT.md open question 31.
-// Categories down the left, the chosen one's rows to the right. The list is
-// wide enough for "Display and Sound" at Title 3 with its padding and no
-// wider; the rows keep the settings column's 1100.
+// Categories down the left, the chosen one's rows to the right. The list was
+// made wide enough for "Display and Sound" at Title 3 with its padding, the
+// longest name it has had, and keeps that width; the rows keep the settings
+// column's 1100.
 //
 // Starting values, chosen to be looked at on the television rather than argued
 // from a capture.

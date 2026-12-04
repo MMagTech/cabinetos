@@ -35,11 +35,22 @@ void GridScreen::open(std::string title, LineNames names, std::vector<int> cards
     appear_.retarget(1.0f, 0.280f);
     scroll_.retarget(0.0f, 0.0f);
     scroll_.elapsed = scroll_.duration;
+    glide_.stop();
+    wasCards_.clear();
 }
 
 void GridScreen::reorder(std::vector<int> cards, const std::vector<design::Card>& all) {
     const int was = focusedCard();
+    std::vector<int> wasCards = std::move(cards_);
     cards_ = std::move(cards);
+    const std::vector<int> from = glide::follow(wasCards, cards_, [](int a, int b) { return a == b; });
+    if (glide::moved(from, wasCards.size())) {
+        std::vector<glide::Point> at, now;
+        for (size_t k = 0; k < wasCards.size(); ++k) at.push_back(place(static_cast<int>(k)));
+        for (size_t i = 0; i < cards_.size(); ++i) now.push_back(place(static_cast<int>(i)));
+        glide_.start(from, at, now, /*acrossLines=*/true);
+        wasCards_ = std::move(wasCards);
+    }
     const auto it = std::find(cards_.begin(), cards_.end(), was);
     slot_ = it != cards_.end() ? static_cast<int>(it - cards_.begin())
                                : std::clamp(slot_, 0, std::max(0, static_cast<int>(cards_.size()) - 1));
@@ -139,6 +150,14 @@ int GridScreen::columns() const {
     return std::max(1, n);
 }
 
+glide::Point GridScreen::place(int slot) const {
+    const int cols = columns();
+    const float cw = coverWidth();
+    const float rowPitch = cw * 4.0f / 3.0f + design::kGridCaptionGap + design::kGridRowSpacing;
+    return {static_cast<float>(slot % cols) * (cw + design::kGridColumnSpacing),
+            static_cast<float>(slot / cols) * rowPitch};
+}
+
 float GridScreen::coverWidth() const {
     const float usable = ui::kCanvasWidth - design::kLibraryInset * 2.0f;
     const int n = columns();
@@ -178,7 +197,7 @@ bool GridScreen::jumpLetter(int dir) {
         return false;
     }
     slot_ = letterFirst_[static_cast<size_t>(want)];
-    sound::play(sound::Cue::Move);
+    sound::play(dir > 0 ? sound::Cue::JumpUp : sound::Cue::JumpDown);
     index_.retarget(1.0f, 0.150f);
     indexHold_ = 1.600f;
     wave_.retarget(static_cast<float>(want), design::kFocusDuration);
@@ -190,6 +209,8 @@ void GridScreen::tick(float dt, Ctx& c) {
     scroll_.tick(dt);
     index_.tick(dt);
     wave_.tick(dt);
+    glide_.tick(dt);
+    if (!glide_.going()) wasCards_.clear();
     // It stays up while it is being used and goes when it is not.
     if (indexHold_ > 0.0f) {
         indexHold_ -= dt;
@@ -351,20 +372,40 @@ void GridScreen::draw(Ctx& c) {
         scroll_.retarget(want, design::kFocusDuration);
     const float scroll = scroll_.value();
 
-    for (int pass = 0; pass < 2; ++pass) {
+    // What left the list fades out where it was, under what moves over it.
+    for (const int k : glide_.leaving()) {
+        const int idx = k < static_cast<int>(wasCards_.size()) ? wasCards_[static_cast<size_t>(k)] : -1;
+        if (idx < 0 || idx >= static_cast<int>(cards.size())) continue;
+        const glide::Point p = place(k);
+        const float by = gridTop + p.y - scroll;
+        if (by + ch < -rowPitch || by > ui::kCanvasHeight + rowPitch) continue;
+        c.r.setContentAlpha(appear * glide_.leavingAlpha());
+        drawCover(c, cards[idx], design::kLibraryInset + p.x, by, cw, ch, design::kGridCoverRadius,
+                  0.0f, /*rim=*/true);
+    }
+    c.r.setContentAlpha(appear);
+
+    // Under the rest, the covers coming into their places, which the others
+    // slide off; the focused one on top.
+    const bool gliding = glide_.going();
+    for (int pass = 0; pass < 3; ++pass) {
         for (int i = 0; i < count; ++i) {
             const bool isFocused = (i == slot_);
-            if ((pass == 0) == isFocused) continue;
+            const glide::Look moving = glide_.look(static_cast<size_t>(i));
+            if (pass != (isFocused ? 2 : moving.coming ? 0 : 1)) continue;
             const int idx = cards_[i];
             if (idx < 0 || idx >= static_cast<int>(cards.size())) continue;
 
-            const int col = i % cols;
-            const int r = i / cols;
-            const float bx = design::kLibraryInset +
-                             static_cast<float>(col) * (cw + design::kGridColumnSpacing);
-            const float by = gridTop + static_cast<float>(r) * rowPitch - scroll;
+            const glide::Point at = place(i);
+            const float bx = design::kLibraryInset + at.x + moving.dx;
+            const float by = gridTop + at.y + moving.dy - scroll;
             if (by + ch < -rowPitch) continue;
-            if (by > ui::kCanvasHeight + rowPitch) break;
+            // In order, the rest are further down; while they glide, one
+            // further down may be passing up through the screen.
+            if (by > ui::kCanvasHeight + rowPitch) {
+                if (gliding) continue;
+                break;
+            }
 
             Card& card = cards[idx];
             card.focus.retarget(isFocused ? 1.0f : 0.0f, design::kFocusDuration);
@@ -388,7 +429,7 @@ void GridScreen::draw(Ctx& c) {
                 const float t = std::clamp((shown - 0.15f) / 0.7f, 0.0f, 1.0f);
                 row = t * t * (3.0f - 2.0f * t);
             }
-            c.r.setContentAlpha(appear * row);
+            c.r.setContentAlpha(appear * row * moving.alpha);
             drawCover(c, card, x, y, w, h, design::kGridCoverRadius * s, f, /*rim=*/true);
             c.r.setContentAlpha(appear);
             // NO CAPTION HERE. The focused card's title is drawn once, beside

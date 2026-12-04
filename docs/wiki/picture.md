@@ -1,6 +1,6 @@
 # Display and Sound
 
-![Display and Sound in Settings](../media/settings-display.webp)
+![Display in Settings](../media/settings-display.webp)
 
 ## Resolution
 
@@ -10,7 +10,7 @@ its own shape, with a soft glow in the bars at the sides.
 
 ## Picture level
 
-Settings, Display and Sound, **Picture**: **Performance**, **Balanced** or
+Settings, Display, **Picture**: **Performance**, **Balanced** or
 **Quality**, for every game on the console. Performance draws each system at its
 own resolution, Balanced at about 1080p, Quality at about 4K.
 
@@ -118,7 +118,7 @@ Three systems have a row of their own in the pause menu:
 
 <video src="../media/colours.mp4" poster="../media/colours-poster.webp" controls muted loop playsinline preload="none"></video>
 
-Settings, Display and Sound, **Color**: Purple, Blue, Teal, Green, Amber, Red,
+Settings, Display, **Color**: Purple, Blue, Teal, Green, Amber, Red,
 Wine, Graphite, and the bright ones, Pink, Sky, Lime, Orange, and the
 gradients, Sunset, Ocean, Aurora and Fire. Press Left and Right to change it;
 the console fades to it as you go.
@@ -158,7 +158,15 @@ the PC's own speaker or jack plays instead.
 The volume is the TV's. The volume keys on a keyboard change it too, and it
 goes back to full each time the console starts.
 
+In Settings, **Sound**:
+
 - **Interface sounds**: Off, Quiet, Medium or Loud, for the menu sounds.
+- **Sounds**: what the menu sounds are. **Clicks**, or a theme: **Cosmic**,
+  **Marimba**, **Dreamy**, **Chiptune** or **Twinkle**. A theme plays a
+  little tune as you move around, one note per press, fast or slow as you
+  go, a different tune on each screen. Press left or right on the row to
+  hear each one. It is yours: everyone signed in to the console picks their
+  own, like their colour.
 - **Achievement sound**: the same, for the chime when you unlock an
   achievement. It shows once you are signed in to
   [RetroAchievements](achievements.md).

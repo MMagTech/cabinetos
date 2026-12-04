@@ -31,6 +31,8 @@ void SearchScreen::open() {
     focused_ = false;
     scroll_.from = scroll_.to = 0.0f;
     scroll_.elapsed = scroll_.duration;
+    glide_.stop();
+    wasResults_.clear();
 }
 
 void SearchScreen::setQuery(const std::string& q) {
@@ -65,11 +67,26 @@ void SearchScreen::setFailed(const std::string& why) {
     slot_ = 0;
 }
 
+// The row glides from what it showed to what it shows now: games in both
+// slide, new ones fade in, gone ones fade out (glide.h).
+void SearchScreen::glideFrom(std::vector<int> wasResults) {
+    const std::vector<int> from =
+        glide::follow(wasResults, results_, [](int a, int b) { return a == b; });
+    if (!glide::moved(from, wasResults.size())) return;
+    std::vector<glide::Point> at, now;
+    for (size_t k = 0; k < wasResults.size(); ++k) at.push_back({static_cast<float>(k), 0.0f});
+    for (size_t i = 0; i < results_.size(); ++i) now.push_back({static_cast<float>(i), 0.0f});
+    glide_.start(from, at, now);
+    wasResults_ = std::move(wasResults);
+}
+
 void SearchScreen::replaceResults(std::vector<int> results, int total) {
     if (state_ != State::Results && state_ != State::NoMatches) return;
     const int was = focusedCard();
+    std::vector<int> wasResults = std::move(results_);
     results_ = std::move(results);
     total_ = total;
+    glideFrom(std::move(wasResults));
     state_ = results_.empty() ? State::NoMatches : State::Results;
     const auto it = std::find(results_.begin(), results_.end(), was);
     slot_ = it != results_.end()
@@ -83,7 +100,9 @@ void SearchScreen::setResults(const std::string& forQuery, std::vector<int> resu
     // can land out of order, and showing the results for "mar" under a box
     // that now reads "mario" is the failure this guard exists for.
     if (forQuery != query_) return;
+    std::vector<int> wasResults = std::move(results_);
     results_ = std::move(results);
+    glideFrom(std::move(wasResults));
     resultsFor_ = forQuery;
     total_ = total;
     failure_.clear();
@@ -94,6 +113,8 @@ void SearchScreen::setResults(const std::string& forQuery, std::vector<int> resu
 
 void SearchScreen::tick(float dt, Ctx& c) {
     scroll_.tick(dt);
+    glide_.tick(dt);
+    if (!glide_.going()) wasResults_.clear();
     // The results' lift and press: the frame loop ticks every card once
     // (frame.cpp, #484, HOME-06), as GridScreen::tick says.
 }
@@ -187,8 +208,6 @@ void SearchScreen::draw(Ctx& c) {
                         LineNames::System, c.on, x, y, roomW, 0.60f);
     }
 
-    if (results_.empty()) return;
-
     // One row, scrolling sideways under the focus. A grid would need the height
     // the keyboard is standing on.
     const float pitch = cw + design::kShelfSpacing;
@@ -202,16 +221,30 @@ void SearchScreen::draw(Ctx& c) {
         scroll_.retarget(want, design::kFocusDuration);
     const float scroll = scroll_.value();
 
-    for (int pass = 0; pass < 2; ++pass) {
+    // What left fades out where it was, under what moves over it.
+    const float whole = c.r.contentAlpha();
+    for (const int k : glide_.leaving()) {
+        const int idx = k < static_cast<int>(wasResults_.size()) ? wasResults_[static_cast<size_t>(k)] : -1;
+        if (idx < 0 || idx >= static_cast<int>(c.cards->size())) continue;
+        const float bx = design::kContentInset + static_cast<float>(k) * pitch - scroll;
+        if (bx + cw < -pitch || bx > ui::kCanvasWidth + pitch) continue;
+        c.r.setContentAlpha(whole * glide_.leavingAlpha());
+        drawCover(c, (*c.cards)[static_cast<size_t>(idx)], bx, coversTop, cw, ch,
+                  design::kGridCoverRadius, 0.0f, /*rim=*/true);
+    }
+    c.r.setContentAlpha(whole);
+    if (results_.empty()) return;
+    for (int pass = 0; pass < 3; ++pass) {
         for (size_t i = 0; i < results_.size(); ++i) {
             const bool isFocused = focused_ && static_cast<int>(i) == slot_;
-            if ((pass == 0) == isFocused) continue;
+            const glide::Look moving = glide_.look(i);
+            if (pass != (isFocused ? 2 : moving.coming ? 0 : 1)) continue;
             const int idx = results_[i];
             if (idx < 0 || idx >= static_cast<int>(c.cards->size())) continue;
             const float bx = design::kContentInset +
-                             static_cast<float>(i) * pitch - scroll;
-            if (bx + cw < -pitch) continue;
-            if (bx > ui::kCanvasWidth + pitch) break;
+                             (static_cast<float>(i) + moving.dx) * pitch - scroll;
+            if (bx + cw < -pitch || bx > ui::kCanvasWidth + pitch) continue;
+            c.r.setContentAlpha(whole * moving.alpha);
 
             design::Card& card = (*c.cards)[static_cast<size_t>(idx)];
             card.focus.retarget(isFocused ? 1.0f : 0.0f, design::kFocusDuration);
@@ -222,6 +255,7 @@ void SearchScreen::draw(Ctx& c) {
                       design::kGridCoverRadius * s, f, /*rim=*/true);
         }
     }
+    c.r.setContentAlpha(whole);
 }
 
 }  // namespace screens

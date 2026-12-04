@@ -83,6 +83,10 @@ struct Card {
     std::string tagLabel;
     Animated focus;
     Animated press;
+    // The grey of a greyed card, 0 to 1, fading as a controller comes or
+    // goes, with the glide that moves the card (frame.cpp ticks it).
+    Animated grey;
+    bool greySeen = false;
 };
 
 // THE SAME GAME TWICE IN ONE LIST (#383, PROJECT.md question 48): another

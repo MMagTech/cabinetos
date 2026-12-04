@@ -993,6 +993,7 @@ void App::applyStartColour() {
     darkFrom = savedHour("dark_from", 20);
     darkUntil = savedHour("dark_until", 7);
     applyAccountColour(true);
+    applyAccountSounds(accounts::activeId());
     if (lookColour) look::setColour(look::colourFromWord(lookColour), true);
     if (lookDark) appearance = look::Appearance::Dark;
     look::setDark(wantDark(), true);

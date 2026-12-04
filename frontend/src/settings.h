@@ -135,6 +135,18 @@ private:
     bool hasFocus_ = true;
     design::Animated appear_;
     design::Animated focus_;
+    // 1 while focus is on the category list, 0 while it is in the rows: the
+    // selected category's focused glass and its quiet ground cross-fade on it.
+    design::Animated inList_;
+    // The row focus just left, fading out as the next one fades in, so a
+    // row's highlight never snaps off; -1 for none. Noticed by tick.
+    int leftRow_ = -1;
+    design::Animated leftFade_;
+    // The same for the category focus just left in the list.
+    int leftCat_ = -1;
+    design::Animated leftCatFade_;
+    int lastRow_ = -1, lastCat_ = -1;
+    bool lastFocus_ = false;
     design::Animated scroll_;
     design::Animated paneChange_;
     ui::QrTexture qr_;

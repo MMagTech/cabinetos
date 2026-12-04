@@ -58,7 +58,7 @@ Offset pixelShift(double seconds, float scale, double everySeconds = kShiftEvery
 // question singled out as worse than a menu.
 //
 // THE BLANK IS A SETTING NOW, "Turn off screen after" (docs/SETTINGS.md,
-// Display and Sound): 10, 15 or 30 minutes. THE DIM IS FIXED AT 5 MINUTES,
+// Display): 10, 15 or 30 minutes. THE DIM IS FIXED AT 5 MINUTES,
 // whatever the choice. It was a third of the choice for a day, which gave
 // times like 3 min 20 s; MMagTech: "the numbers seem weirdly determined". One
 // rule a person can predict, and an early dim is the better burn-in guard.
@@ -160,7 +160,7 @@ constexpr int kAxisDeadzone = 12000;   // of 32767
 
 }  // namespace idle
 
-// TURN OFF SCREEN AFTER, docs/SETTINGS.md, Display and Sound. Saved as the word in
+// TURN OFF SCREEN AFTER, docs/SETTINGS.md, Display. Saved as the word in
 // config/settings.json; the frame loop hands the seconds to idle::Watch.
 // The starting value is 15 minutes, what the console did before there
 // was a choice. NO "NEVER" AND NO HOUR: both were built and dropped the

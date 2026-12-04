@@ -11,6 +11,7 @@
 #include "core.h"
 #include "lightgun.h"
 #include "powerprofile.h"
+#include "sound.h"
 #include "storage.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -86,6 +87,17 @@ void App::runFrameLoop() {
                                            lightgun::seated() != settingsGunsSeen))
             buildSettings();
 
+        // Each screen has its own tune in a sound theme (sound.h): the pause
+        // menu shares Settings', a grid and Search the Library's.
+        {
+            const Screen h = here();
+            sound::setTune(playing ? sound::Tune::Settings
+                           : h == Screen::Library || h == Screen::Grid || h == Screen::Search
+                               ? sound::Tune::Library
+                           : h == Screen::Settings ? sound::Tune::Settings
+                           : h == Screen::Detail   ? sound::Tune::Page
+                                                   : sound::Tune::Home);
+        }
         repeatHeld(dt);
 
         evictTestHook();
@@ -152,6 +164,12 @@ void App::runFrameLoop() {
         for (auto& c : cards) {
             c.focus.tick(dt);
             c.press.tick(dt);
+            // The grey of a greyed card fades with the glide that moves it.
+            const float grey = c.unavailable.empty() ? 0.0f : 1.0f;
+            if (!c.greySeen) c.grey.settle(grey);
+            else c.grey.retarget(grey, design::kGlideDuration);
+            c.greySeen = true;
+            c.grey.tick(dt);
         }
         for (int r = 0; r < 2; ++r) {
             for (auto& a : slotFocus[r]) a.tick(dt);
