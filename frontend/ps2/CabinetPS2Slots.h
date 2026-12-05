@@ -8,7 +8,7 @@
 // PCSX2's UNIFIED SLOTS (SIO/Sio.cpp, sioConvertPortAndSlotToPad, at our pin
 // v2.8.2): 0 and 1 are ports 1 and 2; 2 to 4 are port 1's multitap B to D; 5
 // to 7 are port 2's. Slots 2 to 7 are forced NotConnected while their tap is
-// off (Pad::LoadConfig).
+// off (PCSX2's Pad::LoadConfig).
 //
 // - WITHOUT THE TAPS: players 1 and 2 in slots 0 and 1, exactly as before
 //   four players (frontend/src/multitap.h). Players 3 and 4 have no slot.
