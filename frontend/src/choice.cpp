@@ -57,14 +57,30 @@ void ChoiceScreen::open(std::string title, std::string detail,
     stepDir_ = 0;
     slot_ = options_.empty() ? 0 : std::clamp(focus, 0, static_cast<int>(options_.size()) - 1);
     top_ = std::max(0, slot_ - (kMaxVisible - 1));
+    scrollFresh_ = true;
     appear_.smooth = false;
     appear_.from = appear_.to = 0.0f;
     appear_.elapsed = 0.0f;
     appear_.retarget(1.0f, kAppear);
     focus_.settle(1.0f);
+    left_.reset(slot_);
 }
 
 int ChoiceScreen::fit() const { return fit_ > 0 ? fit_ : kMaxVisible; }
+
+// WHERE THE LIST IS SCROLLED TO, in answers: top_ eased over the focus's own
+// duration, so a list past its window glides a row as focus moves, as
+// Settings and the library do. It jumped a whole row at once. Called by the
+// draw, after the draw has settled top_ for this frame.
+float ChoiceScreen::scrolled() {
+    if (scrollFresh_) {
+        scrollFresh_ = false;
+        scroll_.settle(static_cast<float>(top_));
+    } else {
+        scroll_.retarget(static_cast<float>(top_), design::kFocusDuration);
+    }
+    return scroll_.value();
+}
 
 // GOING IN, THE MENU'S ROWS GO AT ONCE AS THE LEVEL'S FADE IN. COMING
 // BACK, ONE AFTER THE OTHER: the level's rows fade out over the first half
@@ -155,9 +171,11 @@ void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::st
         if (options_[i] == was) slot_ = i;
     if (focus >= 0 && !options_.empty())
         slot_ = std::min(focus, static_cast<int>(options_.size()) - 1);
+    left_.reset(slot_);
     top_ = std::clamp(top_, 0, std::max(0, static_cast<int>(options_.size()) - fit()));
     if (slot_ < top_) top_ = slot_;
     if (slot_ >= top_ + fit()) top_ = slot_ - fit() + 1;
+    scrollFresh_ = true;
 }
 
 void ChoiceScreen::setDisabled(std::vector<bool> disabled) {
@@ -172,6 +190,7 @@ void ChoiceScreen::setDisabled(std::vector<bool> disabled) {
         }
     }
     top_ = std::max(0, slot_ - (kMaxVisible - 1));
+    scrollFresh_ = true;
 }
 
 ChoiceScreen::Outcome ChoiceScreen::key(Nav n) {
@@ -241,6 +260,8 @@ void ChoiceScreen::tick(float dt) {
     titleChange_ = std::min(titleChange_ + dt, 10.0f);
     appear_.tick(dt);
     focus_.tick(dt);
+    scroll_.tick(dt);
+    left_.track(slot_, dt);
     glide_.tick(dt);
     if (!glideNext_ && !glide_.going()) {
         wasOptions_.clear();
@@ -271,14 +292,22 @@ void ChoiceScreen::drawMenuRows(Ctx& c, float a) {
     if (slot_ >= top_ + fit_) top_ = slot_ - fit_ + 1;
     const TextStyle st = TextStyle::Title3;
     const float f = focus_.value();
+    const float sv = scrolled();
+    // Rows sliding past the window's ends are cut at them, a few pixels
+    // out so a focused row's growth still shows (achlist.cpp).
+    const float listTop = py + 32.0f;
+    const float listH = fit_ * (rowH + gap) - gap;
+    const bool clip = n > fit_;
+    if (clip) c.r.setScissor(0, listTop - 8.0f, W, listH + 16.0f);
     c.r.setContentAlpha(a);
-    for (int i = top_; i < std::min(n, top_ + fit_); ++i) {
+    const int from = std::max(0, static_cast<int>(sv));
+    for (int i = from; i < std::min(n, from + fit_ + 1); ++i) {
         const bool on = i == slot_;
-        const float fi = on ? f : 0.0f;
+        const float fi = on ? f : left_.of(i);
         const float s = 1.0f + fi * (design::kOverlayFocusScale - 1.0f);
         const float bw = (panelW_ - 64.0f) * s, bh = rowH * s;
         const float bx = px + (panelW_ - bw) * 0.5f;
-        const float by = py + 32.0f + static_cast<float>(i - top_) * (rowH + gap) - (bh - rowH) * 0.5f;
+        const float by = listTop + (static_cast<float>(i) - sv) * (rowH + gap) - (bh - rowH) * 0.5f;
         c.r.draw(design::menuButton(bx, by, bw, bh, design::kOverlayButtonRadius, fi, 1.0f));
         const std::string value =
             i < static_cast<int>(values_.size()) ? values_[i] : std::string();
@@ -288,7 +317,7 @@ void ChoiceScreen::drawMenuRows(Ctx& c, float a) {
         const float lw = c.text.measure(t, st, sc);
         c.text.draw(c.r, t, bx + (bw - lw) * 0.5f, base, st,
                     design::menuLabel(fi, isDisabled(i) ? 0.35f : 1.0f), sc);
-        if (i == stepper_ && on) {
+        if (i == stepper_ && fi > 0.0f) {
             const char* back = "\xE2\x80\xB9";
             const char* fwd = "\xE2\x80\xBA";
             const float aw = c.text.measure(fwd, st, sc);
@@ -298,6 +327,7 @@ void ChoiceScreen::drawMenuRows(Ctx& c, float a) {
                         ui::Color::white((canRight_ ? 0.70f : 0.18f) * fi), sc);
         }
     }
+    if (clip) c.r.clearScissor();
     c.r.setContentAlpha(1.0f);
 }
 
@@ -361,9 +391,10 @@ void ChoiceScreen::draw(Ctx& c) {
     Frame frame{panelW, rowW, kPanelPad + titleH + detailH + 36.0f,
                 prompt || busy_ ? kButtonH
                                 : shown * kButtonH + std::max(0, shown - 1) * kButtonGap};
+    const float sv = scrolled();
     std::vector<glide::Point> at;
     for (int i = 0; i < n; ++i)
-        at.push_back({0.0f, static_cast<float>(i - top_) * (kButtonH + kButtonGap)});
+        at.push_back({0.0f, (static_cast<float>(i) - sv) * (kButtonH + kButtonGap)});
     if (glideNext_) {
         glideNext_ = false;
         std::vector<glide::Point> was;
@@ -462,12 +493,13 @@ void ChoiceScreen::draw(Ctx& c) {
     const float bx = (W - rw) * 0.5f;
     // One answer, its top at `rowTop`.
     auto drawAnswer = [&](const std::string& option, const std::string& value, bool greyed,
-                          bool on, bool stepper, float rowTop, float alpha) {
+                          bool on, bool stepper, float rowTop, float alpha, float left) {
         c.r.setContentAlpha(a * alpha);
-        const float s = on ? 1.0f + (kFocusScale - 1.0f) * f : 1.0f;
+        const float ff = on ? f : left;
+        const float s = 1.0f + (kFocusScale - 1.0f) * ff;
         const float dw = rw * s, dh = kButtonH * s;
         const float dx = bx - (dw - rw) * 0.5f, dy = rowTop - (dh - kButtonH) * 0.5f;
-        const float bf = on ? f : 0.0f;
+        const float bf = ff;
         c.r.draw(design::menuButton(dx, dy, dw, dh, kButtonRadius * s, bf, 1.0f));
         const float base = dy + dh * 0.5f + c.text.ascent(TextStyle::Title3, sc) * 0.40f;
         // A LIST (answers with values) reads left to right, "name ... state",
@@ -482,17 +514,18 @@ void ChoiceScreen::draw(Ctx& c) {
         if (!value.empty()) {
             float vx = dx + dw - 24.0f - vw;
             // THE STEPPER'S ARROWS, as a Settings choice row draws them: only
-            // under focus, dim at an end (settings.cpp).
-            if (stepper && on) {
+            // under focus, dim at an end, the value sliding aside as they
+            // fade in and back as they fade out (settings.cpp).
+            if (stepper && ff > 0.0f) {
                 const char* back = "\xE2\x80\xB9";
                 const char* fwd = "\xE2\x80\xBA";
                 const float aw = c.text.measure(fwd, TextStyle::Callout, sc);
-                vx -= aw + 14.0f;
-                c.text.draw(c.r, fwd, dx + dw - 24.0f - aw, base, TextStyle::Callout,
-                            ui::Color::white((canRight_ ? 0.70f : 0.18f) * f), sc);
+                vx -= (aw + 14.0f) * ff;
+                c.text.draw(c.r, fwd, dx + dw - 24.0f - aw * ff, base, TextStyle::Callout,
+                            ui::Color::white((canRight_ ? 0.70f : 0.18f) * ff), sc);
                 const float bw = c.text.measure(back, TextStyle::Callout, sc);
                 c.text.draw(c.r, back, vx - 14.0f - bw, base, TextStyle::Callout,
-                            ui::Color::white((canLeft_ ? 0.70f : 0.18f) * f), sc);
+                            ui::Color::white((canLeft_ ? 0.70f : 0.18f) * ff), sc);
             }
             c.text.draw(c.r, value, vx, base, TextStyle::Callout,
                         ui::Color::white(0.60f * la), sc);
@@ -506,7 +539,9 @@ void ChoiceScreen::draw(Ctx& c) {
     // as far as it is inside, as a row still arriving shows only as far as
     // the panel has grown.
     auto inView = [&](float top) { return top + kButtonH >= -8.0f && top <= listH + 8.0f; };
-    const bool clip = grows_ || glide_.going();
+    // A list past its window is cut at the window's ends too, for the rows
+    // sliding through them as it scrolls.
+    const bool clip = grows_ || glide_.going() || n > shown;
     const float clipTop = y - 8.0f, clipBottom = y + listH + 8.0f;
     if (clip) c.r.setScissor(0, clipTop, W, clipBottom - clipTop);
     // AN ANSWER IS WORDS ON THE PANEL, WITH NOTHING UNDER THEM TO HIDE WHAT
@@ -538,7 +573,7 @@ void ChoiceScreen::draw(Ctx& c) {
             drawUncovered(wasY_[w], [&] {
                 drawAnswer(wasOptions_[w], valueOf(wasValues_, w),
                            w < wasDisabled_.size() && wasDisabled_[w], false, false, y + wasY_[w],
-                           glide_.leavingAlpha());
+                           glide_.leavingAlpha(), 0.0f);
             });
     }
     drawnY_.assign(static_cast<size_t>(n), 0.0f);
@@ -551,7 +586,8 @@ void ChoiceScreen::draw(Ctx& c) {
             if (!inView(top)) continue;
             auto draw = [&] {
                 drawAnswer(options_[static_cast<size_t>(i)], valueOf(values_, static_cast<size_t>(i)),
-                           isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha);
+                           isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha,
+                           left_.of(i));
             };
             if (moving.coming) drawUncovered(top, draw);
             else draw();

@@ -164,26 +164,18 @@ constexpr float kPressDuration = 0.120f;
 // over 0.6 by eye, 2026-12-04.
 constexpr float kGlideDuration = 0.520f;
 
-// SELECTION IS NOT FOCUS, and both are visible at once. A selected switcher
-// pill is tinted white 35%; a focused one is tinted white 25% and scaled. A
-// controller UI where focus can move away from the current selection has to
-// show both or the person loses their place.
-// THE CURSOR IS THE STRONGEST THING ON THE BAR, AND IT WAS THE PALEST.
+// SELECTION IS NOT FOCUS, and both are visible at once, on the top bar: the
+// destination you are in (selected) and the one the cursor is on (focused).
+// A controller UI where focus can move away from the current selection has to
+// show both or the person loses their place, and only focus says "A goes
+// here", so after L1 or R1 the bar shows selection alone.
 //
-// These were 0.35 selected against 0.25 focused — so the destination you are
-// STANDING IN was drawn more solidly than the one the cursor is ON, which is
-// backwards, and both were a white wash on a purple gradient. MMagTech,
-// 2026-09-22: *"the pill that highlights them is a bit too light."*
-//
-// It is also the answer to a complaint recorded a day earlier and left open:
-// *"0.35 against 0.25 is a difference you can measure and can barely see from
-// a sofa."* Two tints ten points apart cannot say two different things.
-//
-// Focus is now unmistakable and selection is a quiet ground under it. The gap
-// is 22 points rather than 10, and the hierarchy is the right way round. Both
-// still get full-white text, so selection is never invisible — it is the pill
-// that stops competing with the cursor.
-constexpr float kSelectedTint = 0.30f;
+// Focus is the stronger: 0.35 selected against 0.25 focused had it backwards
+// (MMagTech, 2026-09-22: *"the pill that highlights them is a bit too
+// light."*). Selection went to 0.30, then up to 0.40 on 2026-12-04: at 0.30,
+// and less in Dark, where you were after L1 or R1 could not be seen from the
+// sofa (MMagTech on the TV). 15 points below focus still reads as second.
+constexpr float kSelectedTint = 0.40f;
 constexpr float kFocusedTint = 0.55f;
 // Settings' selected category while focus is in its rows: white at 0.38, up
 // from 0.18, which on the lighter top of the background read as a smudge

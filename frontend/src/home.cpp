@@ -504,8 +504,10 @@ void App::drawHome(float dt, float sc) {
         // The A is drawn as a button badge, the way consoles prompt. It
         // dims while focus is up in the bar, where A means something else.
         const bool on = !barFocused && !accountsOpen;
+        homePromptLit.retarget(on ? 1.0f : 0.0f, kFocusDuration);
+        homePromptLit.tick(dt);
         drawPressPrompt(renderer, text, sc, "Press", "to open the Library",
                         ty + text.lineHeight(ui::TextStyle::Title2, sc) * 0.9f + 96.0f,
-                        on ? 1.0f : 0.45f);
+                        0.45f + 0.55f * homePromptLit.value());
     }
 }

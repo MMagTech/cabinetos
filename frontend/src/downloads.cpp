@@ -82,6 +82,7 @@ void DownloadsPanel::open(std::vector<DownloadItem> items) {
     // On the first system, not on Remove all: the harmless row.
     row_ = listCount() > 0 ? actionCount() : 0;
     top_ = 0;
+    scrollFresh_ = true;
     appear_.from = appear_.to = 0.0f;
     appear_.elapsed = 0.0f;
     appear_.retarget(1.0f, kAppear);
@@ -110,6 +111,7 @@ bool DownloadsPanel::replace(std::vector<DownloadItem> items) {
         row_ = actionCount() + std::clamp(at, 0, listCount() - 1);
     }
     scrollToFocus();
+    scrollFresh_ = true;
     return true;
 }
 
@@ -122,6 +124,7 @@ void DownloadsPanel::openSystem(int index) {
     ticked_.clear();
     row_ = 0;
     top_ = 0;
+    scrollFresh_ = true;
 }
 
 int DownloadsPanel::actionCount() const { return system_ < 0 ? 1 : 2; }
@@ -258,6 +261,7 @@ DownloadsPanel::Outcome DownloadsPanel::key(Nav n) {
                 row_ = actionCount() + was;
                 top_ = 0;
                 scrollToFocus();
+                scrollFresh_ = true;
                 focus_.settle(1.0f);
                 return Outcome::None;
             }
@@ -269,6 +273,8 @@ DownloadsPanel::Outcome DownloadsPanel::key(Nav n) {
 void DownloadsPanel::tick(float dt) {
     appear_.tick(dt);
     focus_.tick(dt);
+    scroll_.tick(dt);
+    left_.track((system_ + 1) * 100000 + row_, dt);
 }
 
 void DownloadsPanel::draw(Ctx& c) {
@@ -320,10 +326,10 @@ void DownloadsPanel::draw(Ctx& c) {
     auto drawRow = [&](int row, float ry, const std::string& label, const std::string& value,
                        bool enabled, int tick) {
         const bool on = row == row_;
-        const float s = on ? 1.0f + (kFocusScale - 1.0f) * f : 1.0f;
+        const float bf = on ? f : left_.of((system_ + 1) * 100000 + row);
+        const float s = 1.0f + (kFocusScale - 1.0f) * bf;
         const float dw = rowW * s, dh = kRowH * s;
         const float dx = bx - (dw - rowW) * 0.5f, dy = ry - (dh - kRowH) * 0.5f;
-        const float bf = on ? f : 0.0f;
         c.r.draw(design::menuButton(dx, dy, dw, dh, kRowRadius * s, bf, enabled ? 1.0f : 0.5f));
         const float base = dy + dh * 0.5f + c.text.ascent(TextStyle::Title3, sc) * 0.40f;
         float lx = dx + 24.0f;
@@ -354,11 +360,26 @@ void DownloadsPanel::draw(Ctx& c) {
     }
     const float listTop = y + actions * (kRowH + kRowGap) + kSplitGap;
 
-    // THE LIST, scrolled under them.
+    // THE LIST, scrolled under them. It glides a row as focus moves, as
+    // Settings and the library do, and the rows sliding past the window's
+    // ends are cut at them, a few pixels out so a focused row's growth still
+    // shows (achlist.cpp). It jumped a whole row at once.
     const int visible = kSlots - actions;
     const int n = listCount();
-    float ry = listTop;
-    for (int li = top_; li < std::min(n, top_ + visible); ++li) {
+    if (scrollFresh_) {
+        scrollFresh_ = false;
+        scroll_.settle(static_cast<float>(top_));
+    } else {
+        scroll_.retarget(static_cast<float>(top_), design::kFocusDuration);
+    }
+    const float sv = scroll_.value();
+    const float windowH = visible * kRowH + (visible - 1) * kRowGap;
+    const bool clip = n > visible;
+    if (clip) c.r.setScissor(0, listTop - 8.0f, W, windowH + 16.0f);
+    const int from = std::max(0, static_cast<int>(sv));
+    for (int li = from; li < std::min(n, from + visible + 1); ++li) {
+        const float ry = listTop + (static_cast<float>(li) - sv) * (kRowH + kRowGap);
+        if (ry > listTop + windowH + 8.0f) break;
         const int row = actions + li;
         if (system_ < 0) {
             const System& s = systems_[li];
@@ -370,8 +391,8 @@ void DownloadsPanel::draw(Ctx& c) {
             if (!it.drive.empty()) value += " \xC2\xB7 " + it.drive;
             drawRow(row, ry, it.title, value, true, ticked_.count(it.romId) ? 1 : 0);
         }
-        ry += kRowH + kRowGap;
     }
+    if (clip) c.r.clearScissor();
 
     // WHERE IN A LONG LIST, a thin bar at the panel's right edge. Without it
     // the eighth row looks like the last one.
@@ -383,7 +404,7 @@ void DownloadsPanel::draw(Ctx& c) {
         c.r.draw(ui::Rect{tx, trackTop, kScrollBarW, trackH, kScrollBarW * 0.5f,
                           ui::Color::white(look::sheen(0.14f))});
         const float thumbH = std::max(40.0f, trackH * visible / n);
-        const float thumbY = trackTop + (trackH - thumbH) * top_ / std::max(1, n - visible);
+        const float thumbY = trackTop + (trackH - thumbH) * sv / std::max(1, n - visible);
         c.r.draw(ui::Rect{tx, thumbY, kScrollBarW, thumbH, kScrollBarW * 0.5f,
                           ui::Color::white(0.75f)});
     }
