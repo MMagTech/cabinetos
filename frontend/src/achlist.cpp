@@ -96,15 +96,19 @@ void AchievementList::draw(Ctx& c) {
             y + c.text.ascent(TextStyle::Callout, sc), TextStyle::Callout, 0.60f);
     y += lineH + 32.0f;
 
-    // The rows, scrolled smoothly between whole rows and clipped to the list.
+    // The rows, scrolled smoothly between whole rows and CUT AT THE LIST'S
+    // EDGES: a row going out slides under the header or the panel's foot.
+    // Faded alone, it was drawn whole over "0 of 47 unlocked" and in the
+    // margin below (MMagTech on the TV, 2026-12-05).
     const float listTop = y;
+    c.r.setScissor(px, listTop, kPanelW, listH);
     const float offset = scroll_.value() * (kRowH + kRowGap);
     const float rowX = px + kPanelPad, rowW = kPanelW - kPanelPad * 2 - 24.0f;
     const int first = std::max(0, static_cast<int>(scroll_.value()) - 1);
     for (int i = first; i < n && i <= first + shown_ + 2; ++i) {
         const float ry = listTop + i * (kRowH + kRowGap) - offset;
         if (ry + kRowH <= listTop - 1.0f || ry >= listTop + listH + 1.0f) continue;
-        // A row half out of the list fades rather than being cut through.
+        // A row part out of the list also fades as it goes.
         float vis = 1.0f;
         if (ry < listTop) vis = std::max(0.0f, 1.0f - (listTop - ry) / kRowH);
         if (ry + kRowH > listTop + listH) vis = std::max(0.0f, 1.0f - (ry + kRowH - listTop - listH) / kRowH);
@@ -142,6 +146,7 @@ void AchievementList::draw(Ctx& c) {
                     ry + kRowH * 0.5f + c.text.ascent(TextStyle::Callout, sc) * 0.4f,
                     TextStyle::Callout, ui::Color::white((it.unlocked ? 0.70f : 0.40f) * vis), sc);
     }
+    c.r.clearScissor();
 
     // WHERE IN THE LIST, when it is longer than the panel: a thin bar on the
     // right, the length of what is in view.

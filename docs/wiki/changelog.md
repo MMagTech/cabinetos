@@ -20,6 +20,9 @@ one you install, so you only ever install the newest.
   the small menus, and the rows of the account list and the achievements
   list show their boxes again, and the button you are on is lighter than
   the rest instead of darker.
+- **Fixed:** scrolling a game's achievements, a row going out of the list
+  slides under its top and bottom edges instead of showing over the count
+  above it or in the margin below.
 
 ## 2026.12.05 {#v2026-12-05}
 
