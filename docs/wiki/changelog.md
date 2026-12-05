@@ -4,6 +4,34 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** in Settings, a setting you change with left and right no
+  longer jumps sideways as its arrows come and go. Its value slides over
+  as the arrows fade in, and slides back as they fade out.
+- **Changed:** the button or row you move off now fades back instead of
+  dropping its highlight at once: in the pause and Power menus, the menus
+  that open over a screen, Downloads, the account list, LinkUp, the
+  Library's Platforms and Collections, and a game's page. The top bar's
+  highlight and Home's "Press A" prompt ease in and out too.
+- **Changed:** the top bar marks the screen you are on more clearly when
+  you switch screens with the shoulder buttons.
+- **Fixed:** in Dark, the PIN pad's keys, the buttons of the pause menu and
+  the small menus, and the rows of the account list and the achievements
+  list show their boxes again, and the button you are on is lighter than
+  the rest instead of darker.
+- **Fixed:** scrolling a game's achievements, a row going out of the list
+  slides under its top and bottom edges instead of showing over the count
+  above it or in the margin below.
+- **Changed:** the long lists in the menus that open over a screen (Wi-Fi
+  networks, the dark hours, credits, removing an account, changing a disc),
+  Downloads, and first-time setup's lists now glide a row as you move,
+  like Settings and the Library, instead of jumping. First-time setup's
+  list also stays where it is when you go down to its buttons.
+- **Fixed:** first-time setup no longer stays on "Looking for networks…"
+  forever on a console whose Wi-Fi takes longer than eight seconds to
+  scan. It threw each scan's results away as it started the next.
+
 ## 2026.12.05 {#v2026-12-05}
 
 - **New:** four players on PS1, PS2, Saturn, SNES and NES. Turn on a third

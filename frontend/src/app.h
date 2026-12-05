@@ -582,6 +582,12 @@ struct App {
     const char* kBarLabels[BarCount] = { "Home", "Library", "Search", "LinkUp", "Settings", "Account" };
     // How many of those draw as labelled capsules. The chip draws itself.
     static constexpr int kBarCapsules = BarAccount;
+    // Each capsule's focus and selection, easing in and out as everywhere
+    // else (App::drawBar). They used to switch in one frame.
+    design::Animated barFocusLook[kBarCapsules], barSelectLook[kBarCapsules];
+    // Home's "Press A to open the Library", lit unless focus is in the bar
+    // (App::drawHome); it eases rather than dropping in one frame.
+    design::Animated homePromptLit;
     // LinkUp's place in the bar, opening and closing (App::linkupBarRoomNow).
     design::Animated linkupBarRoom;
     bool linkupBarRoomSet = false;
@@ -1274,6 +1280,7 @@ struct App {
     int overlaySlot = 0;
     design::Animated overlayFade;
     design::Animated overlayFocus;
+    design::LeftFocus overlayLeft;  // the button the menu's focus just left
     enum OverlayItem { OvResume = 0, OvSaveState, OvLoadState, OvScreenshot, OvChoice, OvExit,
                        OvDisc, OvControls, OvCount };
     const char* kOverlayLabels[OvCount] = {

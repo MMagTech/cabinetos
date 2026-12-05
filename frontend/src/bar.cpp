@@ -188,6 +188,15 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             const float fade = i == BarLinkUp ? linkupBarFade(linkupRoom) : 1.0f;
             const bool on = barFocused && barSlot == i;
             const bool sel = (i == selected);
+            barFocusLook[i].retarget(on ? 1.0f : 0.0f, kFocusDuration);
+            barSelectLook[i].retarget(sel ? 1.0f : 0.0f, kFocusDuration);
+            barFocusLook[i].tick(dt);
+            barSelectLook[i].tick(dt);
+            const float fl = barFocusLook[i].value();
+            const float sl = barSelectLook[i].value();
+            // The pill's tint: the selected one's, rising to the focused
+            // one's as focus arrives.
+            const float tint = kSelectedTint * sl + (kFocusedTint - kSelectedTint * sl) * fl;
             // Greyed in place while the console cannot reach its RomM server, so
             // the bar's items do not move when the server drops or comes back.
             const bool greyed = i == BarLinkUp && linkupOffline();
@@ -196,13 +205,9 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             // system's two tints. A cyan underline under the selected one
             // was tried on 2026-09-21 and withdrawn the same minute —
             // MMagTech, looking at it: *"nevermind drop that looks bad."*
-            //
-            // The objection it was answering is still open and written down
-            // here rather than lost: 0.35 against 0.25 is a difference you
-            // can measure and can barely see from a sofa, so which
-            // destination you are standing in is weakly said. Whatever
-            // answers it next, it is not a second colour on the bar.
-            if (on || sel) {
+            // What it was answering, where you are being weakly said, was
+            // answered by a stronger selected tint instead (design.h).
+            if (tint > 0.0f) {
                 // Treatment 2, the text-control one, the same as Resume: a
                 // tinted pill rather than a scale, because a destination
                 // growing would shove its neighbours along.
@@ -225,11 +230,11 @@ void App::drawBar(bool gameUp, float sc, float dt) {
                 const float ph = barHeight - kBarPillInsetY * 2.0f;
                 renderer.draw(ui::Rect{bx - kBarPillPadX, barTop + kBarPillInsetY,
                                        w + kBarPillPadX * 2.0f, ph, ph * 0.5f,
-                                       ui::Color::white(look::sheen((on ? kFocusedTint
-                                                                         : kSelectedTint) * fade))});
+                                       ui::Color::white(look::sheen(tint * fade))});
             }
             text.draw(renderer, kBarLabels[i], bx, barBaseline, ui::TextStyle::Callout,
-                      ui::Color::white((greyed ? kSettingsUnbuiltAlpha : on || sel ? 1.0f : 0.65f) * fade), sc);
+                      ui::Color::white((greyed ? kSettingsUnbuiltAlpha
+                                               : 0.65f + 0.35f * std::max(fl, sl)) * fade), sc);
             bx += (w + kBarItemGap) * (i == BarLinkUp ? linkupRoom : 1.0f);
         }
 

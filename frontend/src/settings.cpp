@@ -454,14 +454,16 @@ void SettingsScreen::drawGlass(Ctx& c) {
         // A CHOICE ROW UNDER FOCUS shows which way it can still go, an arrow
         // either side of the value. Unfocused it reads like any other value,
         // because the arrows only mean something when left and right do.
+        // The room the right arrow takes grows and shrinks with the focus, so
+        // the value slides aside as the arrow fades in and back as it fades
+        // out; taking the whole room at once made the value jump.
         if (choice && rf > 0.0f) {
             const float aw = c.text.measure(kChevron, ui::TextStyle::Callout, c.sc);
             const bool canRight = pick + 1 < static_cast<int>(row.choices.size());
-            right -= aw;
-            c.text.draw(c.r, kChevron, right, titleBase, ui::TextStyle::Callout,
+            c.text.draw(c.r, kChevron, right - aw * rf, titleBase, ui::TextStyle::Callout,
                         ui::Color::white((canRight ? kChoiceArrowOn : kChoiceArrowOff) * rf),
                         c.sc);
-            right -= kChoiceArrowGap;
+            right -= (aw + kChoiceArrowGap) * rf;
         }
         if (!value.empty()) {
             right -= valueW;
@@ -471,19 +473,18 @@ void SettingsScreen::drawGlass(Ctx& c) {
         }
         if (choice && rf > 0.0f) {
             const float aw = c.text.measure(kChevronBack, ui::TextStyle::Callout, c.sc);
-            right += 24.0f - kChoiceArrowGap;
-            right -= aw;
-            c.text.draw(c.r, kChevronBack, right, titleBase, ui::TextStyle::Callout,
+            c.text.draw(c.r, kChevronBack, right + 24.0f - kChoiceArrowGap - aw, titleBase,
+                        ui::TextStyle::Callout,
                         ui::Color::white((pick > 0 ? kChoiceArrowOn : kChoiceArrowOff) * rf),
                         c.sc);
-            right -= 24.0f;
+            right -= (aw + kChoiceArrowGap) * rf;
         }
 
         const float textX = x + design::kRowPadX;
         const float titleMax = std::max(0.0f, right - textX);
         c.text.draw(c.r, c.text.truncate(row.title, ui::TextStyle::Title3, c.sc, titleMax),
                     textX, titleBase, ui::TextStyle::Title3,
-                    ui::Color::white((on ? 1.0f : 0.92f) * textA), c.sc);
+                    ui::Color::white((0.92f + 0.08f * rf) * textA), c.sc);
         if (!row.detail.empty()) {
             const float detailBase = ry + design::kRowPadY * s +
                                      c.text.lineHeight(ui::TextStyle::Title3, c.sc) +

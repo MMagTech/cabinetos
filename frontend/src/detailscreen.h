@@ -220,6 +220,12 @@ private:
     float rowsX_ = 0, rowsY_ = 0, rowsW_ = 0;
     int slot_ = 0;
     design::Animated focus_;
+    // What focus just left: the heart 0, the cup 1, a row 100 + its index,
+    // a saved state 1000 + its index (focusKey()).
+    design::LeftFocus left_;
+    int focusKey() const {
+        return onFav_ ? 0 : onTrophy_ ? 1 : inStates_ ? 1000 + stateSlot_ : 100 + slot_;
+    }
     design::Animated appear_;
     // RomM's parts of the page (the facts line, the save on Play, Continue
     // from) share one fade, started when they arrive or after kDetailsWait.
