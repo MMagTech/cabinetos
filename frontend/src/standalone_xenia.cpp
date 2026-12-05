@@ -57,7 +57,7 @@ struct XexIds {
 };
 
 // The execution info (title, media) and a patch's "to, from" versions of the
-// XEX at `at`.
+// XEX at `at`; true when it has either. Fields it lacks are left as they were.
 bool readXex(std::ifstream& in, uint64_t at, XexIds* out) {
     unsigned char h[0x18];
     if (!readAt(in, at, h, sizeof h) || std::memcmp(h, "XEX2", 4) != 0) return false;
@@ -74,6 +74,7 @@ bool readXex(std::ifstream& in, uint64_t at, XexIds* out) {
         } else if (key == 0x5FF && readAt(in, at + value, v, 12)) {
             out->to = be32(v + 4);
             out->from = be32(v + 8);
+            found = true;
         }
     }
     return found;
@@ -164,7 +165,9 @@ bool readPackage(const std::string& path, Package* out) {
             const std::string name(reinterpret_cast<const char*>(&t[e]), len);
             if (name.size() < 5 || name.compare(name.size() - 5, 5, ".xexp") != 0) continue;
             const uint32_t start = t[e + 0x2F] | t[e + 0x30] << 8 | t[e + 0x31] << 16;
-            XexIds x;
+            // Some patches carry no execution info (Gears of War 2's): the
+            // package header's title and media stand in for it.
+            XexIds x = out->ids;
             if (!readXex(in, stfsBlock(start), &x)) return false;
             out->ids = x;
             return true;
@@ -210,7 +213,12 @@ void linkExtras(const std::string& entryPath, const std::string& content) {
     for (const std::string& f : listDir(entryPath + "/update")) {
         Package p;
         const std::string path = entryPath + "/update/" + f;
-        if (f[0] == '.' || !readPackage(path, &p) || p.kind != 0xB0000) continue;
+        if (f[0] == '.') continue;
+        if (!readPackage(path, &p) || p.kind != 0xB0000) {
+            std::fprintf(stderr, "[x360] update %s: not an update package the console can read, left out\n",
+                         f.c_str());
+            continue;
+        }
         const bool fits = !known || (p.ids.title == ids.title &&
                                      (p.ids.media == 0 || ids.media == 0 || p.ids.media == ids.media));
         std::fprintf(stderr, "[x360] update %s: title %s media %s, version %08X%s\n", f.c_str(),
