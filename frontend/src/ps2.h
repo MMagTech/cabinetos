@@ -105,12 +105,23 @@ void setPaused(bool paused);
 void setPad(int port, uint32_t buttons, float leftX, float leftY, float rightX, float rightY,
             float leftTrigger, float rightTrigger);
 
-// A GUITAR IN `port` (guitar.h), 0 or 1, for the next startGame: PCSX2 is
-// told the port holds its guitar rather than a DualShock 2, and setPad is
-// then handed the guitar's state (guitar::ps2State). False, and a DualShock
-// 2 in the port, when the library is older than this.
+// FOUR PLAYERS THROUGH PCSX2'S MULTITAPS, ONE IN EACH PORT (multitap.h), for
+// the next startGame: players 1 to 4 in port 1's slots A to D, and players 2
+// to 4 in port 2's A to C as well, since games differ on the port
+// (frontend/ps2/CabinetPS2Slots.h). Off, players 1 and 2 are in ports 1 and
+// 2 as before. Told before every start. False, and two players, when the
+// library is older than this.
+bool setMultitap(bool on);
+// How many players the game now running hears: 2, or 4 with the multitaps.
+int players();
+
+// A GUITAR FOR PLAYER `port` (guitar.h), 0 for player 1, for the next
+// startGame: PCSX2 is told that player's slot holds its guitar rather than a
+// DualShock 2, and setPad is then handed the guitar's state
+// (guitar::ps2State). False, and a DualShock 2, when the library is older
+// than this or the player has no slot.
 bool setGuitar(int port, bool on);
-// Whether the game now running was told `port` holds a guitar.
+// Whether the game now running was told player `port` holds a guitar.
 bool guitar(int port);
 
 // LIGHT GUNS (#575, lightgun.h): a Sinden gun is the PlayStation 2's GunCon
@@ -137,6 +148,10 @@ bool gunPicture(float out[4]);
 // --ps2-widescreen-test: widescreenFor's rule, with a stand-in for PCSX2's
 // GunCon 2 table, in a scratch folder of its own.
 int widescreenTest();
+
+// --ps2-multitap-test: the player-to-slot table, PCSX2's pad settings and
+// the rumble asked for, without the multitaps and with them, the library stood in.
+int multitapTest();
 
 // Hands what the game last asked of each DualShock 2's motors to rumble.h.
 // Once a frame; PCSX2 runs on its own thread, so this is read, not told.

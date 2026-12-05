@@ -24,6 +24,7 @@
 #include "guncamera.h"
 #include "lightgun.h"
 #include "mamehome.h"
+#include "multitap.h"
 #include "ps2.h"
 #include "files.h"
 #include "firstrun.h"
@@ -323,6 +324,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             playersTestMode = true;
         } else if (SDL_strcmp(argv[i], "--tilt-test") == 0) {
             return tilt::test();
+        } else if (SDL_strcmp(argv[i], "--multitap-test") == 0) {
+            return multitap::test();
         } else if (SDL_strcmp(argv[i], "--motion-device-test") == 0) {
             return cab::vpad::motionTest();
         } else if (SDL_strcmp(argv[i], "--arcade-pad-test") == 0) {
@@ -361,6 +364,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return mamehome::test();
         } else if (SDL_strcmp(argv[i], "--ps2-widescreen-test") == 0) {
             return ps2::widescreenTest();
+        } else if (SDL_strcmp(argv[i], "--ps2-multitap-test") == 0) {
+            return ps2::multitapTest();
         } else if (SDL_strcmp(argv[i], "--arcade-settings-test") == 0) {
             return arcadesettings::test();
         } else if (SDL_strcmp(argv[i], "--arcade-match-test") == 0) {

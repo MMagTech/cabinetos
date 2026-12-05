@@ -56,6 +56,7 @@ TESTS=(
     --first-run-writes
     --accounts-test
     --players-test
+    --multitap-test
     --tilt-test
     --fightstick-test
     --guitar-test
@@ -65,6 +66,7 @@ TESTS=(
     --gun-camera-test
     --mame-home-test
     --ps2-widescreen-test
+    --ps2-multitap-test
     --arcade-pad-test
     --arcade-settings-test
     --arcade-match-test

@@ -41,6 +41,8 @@ it was used in that game, the game pauses until any pad resumes it. A
 controller nobody touched in the game can go to sleep, or be switched off
 with its Home button, without pausing it.
 
+On PS1, PS2, Saturn, SNES and NES, players 3 and 4 only work in games made for more than two players, as on the real console. If a controller doesn't work in a game, turn off every controller except the two playing, and restart the game.
+
 Settings, Controllers, **Controllers** lists each controller with its player.
 Press one for:
 

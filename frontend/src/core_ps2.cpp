@@ -11,6 +11,7 @@
 #include <string>
 
 #include "guitar.h"
+#include "multitap.h"
 #include "ps2.h"
 
 namespace cab {
@@ -58,9 +59,13 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
     const std::string biosDir = systemDir;
     const std::string scratchDir = saveDir + "/pcsx2-scratch";
 
+    // FOUR PLAYERS THROUGH A MULTITAP IN EACH PORT when multitap::begin put them
+    // in for this game (multitap.h); otherwise two players, as before.
+    ps2::setMultitap(multitap::ps2());
     // A GUITAR'S PORT HOLDS A GUITAR for the whole game (guitar.h): the seats
-    // as the game starts.
-    for (int port = 0; port < 2; ++port) ps2::setGuitar(port, guitar::seated(port) != nullptr);
+    // as the game starts, for each player the game hears.
+    for (int port = 0; port < ps2::players(); ++port)
+        ps2::setGuitar(port, guitar::seated(port) != nullptr);
 
     // LIGHT GUNS (#575): in a light-gun game, a GunCon 2 in the USB port of
     // each gun plugged in now, gun 1 in port 1 and gun 2 in port 2

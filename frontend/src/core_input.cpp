@@ -21,6 +21,7 @@
 #include "libretro.h"
 #include "guitar.h"
 #include "lightgun.h"
+#include "multitap.h"
 #include "ps2.h"
 #include "rumble.h"
 #include "tilt.h"
@@ -93,6 +94,11 @@ std::vector<unsigned> gPortOffers[kMaxPorts];
 
 void forgetPortOffers() {
     for (auto& o : gPortOffers) o.clear();
+}
+
+unsigned padDeviceAt(unsigned port) {
+    const unsigned adapter = multitap::portDevice(port);
+    return adapter ? adapter : gPadDevice;
 }
 
 bool offers(unsigned port, unsigned device) {
@@ -317,7 +323,11 @@ const char* padIdName(unsigned id) {
 void inputPoll(void) {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
+    // The console's second socket with the adapter in, player 2's copy
+    // (multitap.h); any other port is itself.
+    if (const int copy = multitap::copyOf(port); copy >= 0) port = static_cast<unsigned>(copy);
     if (port >= kMaxPorts) return 0;
+    multitap::read(port);
     const PadState& pad = padAt(port);
     if (device == RETRO_DEVICE_JOYPAD) {
         // A LIGHT GUN'S PRESSES ON A PAD: gun 1's on the pad beside it
@@ -520,6 +530,8 @@ std::optional<bool> environmentInput(unsigned cmd, void* data) {
             // the pad in that port (playerAt), and to none in a light gun's.
             static_cast<retro_rumble_interface*>(data)->set_rumble_state =
                 [](unsigned port, enum retro_rumble_effect effect, uint16_t strength) {
+                    if (const int copy = multitap::copyOf(port); copy >= 0)
+                        port = static_cast<unsigned>(copy);
                     const int player = playerAt(port);
                     if (player >= 0)
                         rumble::set(static_cast<unsigned>(player),
@@ -618,6 +630,7 @@ using namespace corestate;
 
 void Core::setPlayers(int n) {
     gPlayers = std::clamp(n, 1, kMaxPorts);
+    if (gameLoaded_) multitap::joined(gPlayers);
     // A player who arrived mid-game: plug their port in now. libretro allows
     // it at any time, and it is what a person plugging a pad into the real
     // machine did. A port that already holds something (a light gun, a real
@@ -630,8 +643,8 @@ void Core::setPlayers(int n) {
         const unsigned p = static_cast<unsigned>(gPadFirstPort) + n;
         if (p >= ports) break;
         if (gPortDevice[p] != RETRO_DEVICE_NONE || (gGunCorePorts >> p) & 1u) continue;
-        g.set_controller_port_device(p, gPadDevice);
-        gPortDevice[p] = gPadDevice;
+        g.set_controller_port_device(p, padDeviceAt(p));
+        gPortDevice[p] = padDeviceAt(p);
         std::fprintf(stderr, "[input] controller plugged into port %u\n", p + 1);
     }
 }
