@@ -110,8 +110,10 @@ void AchievementList::draw(Ctx& c) {
         if (ry + kRowH > listTop + listH) vis = std::max(0.0f, 1.0f - (ry + kRowH - listTop - listH) / kRowH);
         const ra::Achievement& it = list_.items[static_cast<size_t>(i)];
         const float on = it.unlocked ? 1.0f : 0.0f;
+        // A row's box keeps its strength in Dark, as every box on a panel
+        // does (panels.h, menuButton): turned down it was gone.
         c.r.draw(ui::Rect{rowX, ry, rowW, kRowH, 16.0f,
-                          ui::Color::white(look::sheen((0.04f + 0.04f * on) * vis))});
+                          ui::Color::white((0.04f + 0.04f * on) * vis)});
         const float bx = rowX + 14.0f, by = ry + (kRowH - kBadge) * 0.5f;
         const std::string& badge = it.unlocked || it.lockedBadgeUrl.empty() ? it.badgeUrl
                                                                             : it.lockedBadgeUrl;

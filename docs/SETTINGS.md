@@ -678,7 +678,8 @@ Network, since 2026-11-15.
 - **Appearance:** Standard, Dark or Scheduled, the console's, in
   `config/settings.json`. Dark turns the menus down, never the game: the
   background, and every surface on it to 55% by one rule (`look::sheen`),
-  with text, covers, focus and the small panels' button boxes as they are.
+  with text, covers, focus and the boxes of a panel's buttons and rows as
+  they are.
   Scheduled adds one **Dark hours** row (8 PM to 7 AM to start) that opens
   the question panel: From and Until, then the hours. **Built on
   `home-and-appearance`, #129.**

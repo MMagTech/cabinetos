@@ -107,9 +107,10 @@ inline ui::Rect menuPanel(float x, float y, float w, float h, float a) {
     return p;
 }
 // A button on it; `f` is focus, 0 to 1. Focus is the rim, as everywhere.
-// THE BOX KEEPS ITS STRENGTH IN DARK, the one surface `sheen` does not turn
-// down: at 6% white, turned down it was gone, and a PIN pad read as loose
-// numbers (MMagTech on the TV, 2026-12-04). AND NO SHADOW UNDER FOCUS: the
+// THE BOX KEEPS ITS STRENGTH IN DARK, as every box on a panel does (the
+// account and achievements lists' rows too): `sheen` does not turn it down.
+// At 6% white, turned down it was gone, and a PIN pad read as loose numbers
+// (MMagTech on the TV, 2026-12-04). AND NO SHADOW UNDER FOCUS: the
 // box is see-through, so a shadow under it showed through and made the
 // focused button darker than the rest.
 inline ui::Rect menuButton(float x, float y, float w, float h, float radius, float f,

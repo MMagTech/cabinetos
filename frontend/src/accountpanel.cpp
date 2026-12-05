@@ -153,12 +153,14 @@ void AccountScreen::draw(Ctx& c) {
         // and the others' names dimmed. It was a 20% wash on a panel already
         // tinted 10%, with every name equally bright. MMagTech, 2026-09-24:
         // *"a bit too dim and i cant make out who is selected if anything"*.
+        // The box keeps its strength in Dark, as every box on a panel does
+        // (panels.h, menuButton).
         const float gs = 1.0f + f * (design::kRowFocusScale - 1.0f);
         const float rw0 = w - 16.0f;
         const float rw = rw0 * gs, rh = rowH * gs;
         const float rx = x + 8.0f - (rw - rw0) * 0.5f;
         c.r.draw(ui::Rect{rx, y - (rh - rowH) * 0.5f, rw, rh, design::kRowRadius,
-                          ui::Color::white(look::sheen((0.04f + (design::kFocusedTint - 0.04f) * f) * a))});
+                          ui::Color::white((0.04f + (design::kFocusedTint - 0.04f) * f) * a)});
         const float nameA = 0.70f + 0.30f * f;
 
         if (isAddRow(i)) {
