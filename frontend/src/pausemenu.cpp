@@ -441,28 +441,10 @@ void App::drawPauseMenu(float sc) {
                              (bh - kOverlayButtonHeight) * 0.5f;
 
             // FOCUS IS A RIM, the same one every card and pill in this
-            // console uses. See panels.h — a light-filled bar was tried and
-            // it both shouted and invented a second focus idiom for one
-            // screen.
-            ui::Rect btn{bx, by, bw, bh, kOverlayButtonRadius,
-                         ui::Color::white(look::sheen(
-                             (kOverlayButtonRestFill +
-                              f * (kOverlayButtonFocusFill - kOverlayButtonRestFill)) * rowsA))};
-            if (f > 0.0f) {
-                btn.border = f * kFocusRimWidth;
-                // FADED WITH THE PANEL. It was the one part of the menu
-                // that did not follow the fade, so the focus rim arrived at
-                // full strength on the first frame, floating over a panel
-                // that had not faded in yet — MMagTech on the Power menu,
-                // 2026-09-22: *"it opens in pieces."*
-                btn.borderColor = ui::palette::kFocusRim;
-                btn.borderColor.a *= rowsA;
-                btn.shadowBlur = kOverlayButtonFocusShadowBlur;
-                btn.shadowOffsetY = kOverlayButtonFocusShadowY;
-                btn.shadowColor =
-                    ui::Color::black(kOverlayButtonFocusShadowAlpha * f * rowsA);
-            }
-            renderer.draw(btn);
+            // console uses: panels.h's button, faded with the panel's rows
+            // so the rim never arrives before the panel (MMagTech on the
+            // Power menu, 2026-09-22: *"it opens in pieces."*).
+            renderer.draw(design::menuButton(bx, by, bw, bh, kOverlayButtonRadius, f, rowsA));
 
             const char* label = ovLabel(i);
             // CHANGE DISC WITH ITS VALUE, written as a choice row is

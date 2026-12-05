@@ -34,6 +34,7 @@
 // drawn on it kept their light-mode brightness. MMagTech, 2026-12-04, in Dark
 // with Pink: *"it's dark mode... I don't feel like it's truly representing
 // dark"*, and not only in Settings: *"even the library, the platform views"*.
+// One exception: the small panels' button boxes (panels.h, menuButton).
 //
 // NOT HERE: the startup screen and first run stay purple. Before anybody has
 // signed in there is nobody's colour to use, and the startup screen is the

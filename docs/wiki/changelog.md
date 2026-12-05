@@ -14,6 +14,9 @@ one you install, so you only ever install the newest.
   that open over a screen, Downloads, the account list, LinkUp, the
   Library's Platforms and Collections, and a game's page. The top bar's
   highlight and Home's "Press A" prompt ease in and out too.
+- **Fixed:** in Dark, the PIN pad's keys and the buttons of the pause menu
+  and the small menus show their boxes again, and the button you are on is
+  lighter than the rest instead of darker.
 
 ## 2026.12.05 {#v2026-12-05}
 
