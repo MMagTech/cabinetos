@@ -23,6 +23,11 @@ one you install, so you only ever install the newest.
 - **Fixed:** scrolling a game's achievements, a row going out of the list
   slides under its top and bottom edges instead of showing over the count
   above it or in the margin below.
+- **Changed:** the long lists in the menus that open over a screen (Wi-Fi
+  networks, the dark hours, credits, removing an account, changing a disc),
+  Downloads, and first-time setup's lists now glide a row as you move,
+  like Settings and the Library, instead of jumping. First-time setup's
+  list also stays where it is when you go down to its buttons.
 
 ## 2026.12.05 {#v2026-12-05}
 

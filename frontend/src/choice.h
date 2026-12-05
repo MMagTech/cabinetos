@@ -170,7 +170,11 @@ public:
     Outcome key(Nav n);
     void tick(float dt);
     // For a capture: the resting frame.
-    void settle() { appear_.settle(1.0f); focus_.settle(1.0f); }
+    void settle() {
+        appear_.settle(1.0f);
+        focus_.settle(1.0f);
+        scroll_.settle(static_cast<float>(top_));
+    }
     void draw(Ctx& c);
 
 private:
@@ -206,6 +210,12 @@ private:
     }
     int slot_ = 0;
     int top_ = 0;              // first answer shown, once there are too many
+    // top_ eased, as every list that scrolls glides (settings.cpp, achlist.cpp).
+    // A panel that opens or changes its answers starts where it is
+    // (scrollFresh_); only a move glides.
+    design::Animated scroll_;
+    bool scrollFresh_ = true;
+    float scrolled();
     design::Animated appear_;
     design::Animated focus_;
     design::LeftFocus left_;  // the answer focus just left
