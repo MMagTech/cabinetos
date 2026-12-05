@@ -6,7 +6,7 @@
 namespace CabinetPS2
 {
 	// Hands PCSX2 the pads the frontend last set, each player's in its slot
-	// with the multitap in port 1 or without (CabinetPS2Slots.h). On PCSX2's
+	// and its mirror, with the multitaps or without (CabinetPS2Slots.h). On PCSX2's
 	// CPU thread only: the first call in Host::PumpMessagesOnCPUThread, before
 	// the stop and pause handling.
 	void ApplyPads(bool multitap);

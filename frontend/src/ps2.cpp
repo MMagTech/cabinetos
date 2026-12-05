@@ -397,6 +397,7 @@ int ps2::multitapTest() {
         if (!ok) ++failures;
     };
     using CabinetPS2::kNoSlot;
+    using CabinetPS2::MirrorOf;
     using CabinetPS2::PadSetting;
     using CabinetPS2::SlotOf;
 
@@ -422,8 +423,9 @@ int ps2::multitapTest() {
     const bool guitar1[CabinetPS2::kPlayers] = {true, false, false, false};
     const bool guitar2[CabinetPS2::kPlayers] = {false, true, false, false};
 
-    // The library stood in: its multitap, its guitars, and its motors, which
-    // it keeps by slot and hands over by player (cps2_get_rumble).
+    // The library stood in: its multitaps, its guitars, and its motors, which
+    // it keeps by slot and hands over by player, the stronger of the player's
+    // slot and its mirror (cps2_get_rumble).
     static int tapTold = -1;
     static std::vector<unsigned> guitarsTold;
     static float motors[CabinetPS2::kSlots][2];
@@ -434,9 +436,12 @@ int ps2::multitapTest() {
         if (on) guitarsTold.push_back(port);
     };
     auto getRumble = [](unsigned player, float* large, float* small) {
-        const unsigned slot = SlotOf(player, gMultitap);
-        *large = slot < CabinetPS2::kSlots ? motors[slot][0] : 0.0f;
-        *small = slot < CabinetPS2::kSlots ? motors[slot][1] : 0.0f;
+        *large = *small = 0.0f;
+        for (const unsigned slot : {SlotOf(player, gMultitap), MirrorOf(player, gMultitap)}) {
+            if (slot >= CabinetPS2::kSlots) continue;
+            if (motors[slot][0] > *large) *large = motors[slot][0];
+            if (motors[slot][1] > *small) *small = motors[slot][1];
+        }
     };
     auto set = [](unsigned port, unsigned motor, uint16_t level) {
         sent.push_back(std::to_string(port) + "." + std::to_string(motor) + "=" +
@@ -447,19 +452,21 @@ int ps2::multitapTest() {
         motors[slot][1] = slot == 0 ? 0.0f : 1.0f;
     }
 
-    std::printf("Without the multitap: everything as before four players\n");
+    std::printf("Without the multitaps: everything as before four players\n");
     check(setMultitap(false) == false && tapTold == 0 && players() == 2,
           "the library is told no multitap; the game hears 2 players");
     check(SlotOf(0, false) == 0 && SlotOf(1, false) == 1 && SlotOf(2, false) == kNoSlot &&
-              SlotOf(3, false) == kNoSlot,
-          "players 1 and 2 in slots 0 and 1, players 3 and 4 in none");
-    check(lines(CabinetPS2::PadSettings(false, none, "Guitar", "None")) ==
+              SlotOf(3, false) == kNoSlot && MirrorOf(0, false) == kNoSlot &&
+              MirrorOf(1, false) == kNoSlot && MirrorOf(2, false) == kNoSlot &&
+              MirrorOf(3, false) == kNoSlot,
+          "players 1 and 2 in slots 0 and 1, players 3 and 4 in none, nobody in two");
+    check(lines(CabinetPS2::PadSettings(false, none, "Guitar")) ==
               join({dualShock("Pad1"), dualShock("Pad2")}),
-          "PCSX2 is given [Pad1] and [Pad2] as before, no MultitapPort1, [Pad3] to [Pad5] untouched");
-    check(lines(CabinetPS2::PadSettings(false, guitar1, "Guitar", "None")) ==
+          "PCSX2 is given [Pad1] and [Pad2] as before, no Multitap key, [Pad3] to [Pad8] untouched");
+    check(lines(CabinetPS2::PadSettings(false, guitar1, "Guitar")) ==
               join({{"Pad1 Type=Guitar"}, dualShock("Pad2")}),
           "a guitar for player 1: [Pad1] the guitar, [Pad2] as before");
-    check(lines(CabinetPS2::PadSettings(false, guitar2, "Guitar", "None")) ==
+    check(lines(CabinetPS2::PadSettings(false, guitar2, "Guitar")) ==
               join({dualShock("Pad1"), {"Pad2 Type=Guitar"}}),
           "a guitar for player 2: [Pad2] the guitar, [Pad1] as before");
     guitarsTold.clear();
@@ -472,24 +479,32 @@ int ps2::multitapTest() {
     check(sent == std::vector<std::string>{"0.0=65535", "0.1=0", "1.0=65535", "1.1=65535"},
           "rumble: ports 0 and 1 only, from slots 0 and 1");
 
-    std::printf("With the multitap in port 1\n");
+    std::printf("With a multitap in each port\n");
     check(setMultitap(true) && tapTold == 1 && players() == 4 && !guitar(1),
           "the library is told; the game hears 4 players; the last game's guitar is gone");
     check(SlotOf(0, true) == 0 && SlotOf(1, true) == 2 && SlotOf(2, true) == 3 &&
               SlotOf(3, true) == 4 && SlotOf(4, true) == kNoSlot,
-          "players 1 to 4 in slots 0, 2, 3, 4");
-    check(lines(CabinetPS2::PadSettings(true, none, "Guitar", "None")) ==
-              join({{"Pad MultitapPort1=true"}, dualShock("Pad1"), dualShock("Pad3"),
-                    dualShock("Pad4"), dualShock("Pad5"), {"Pad2 Type=None"}}),
-          "MultitapPort1 on, [Pad1] [Pad3] [Pad4] [Pad5] DualShock 2s in analog, [Pad2] none");
+          "players 1 to 4 in slots 0, 2, 3, 4, port 1's tap");
+    check(MirrorOf(0, true) == kNoSlot && MirrorOf(1, true) == 1 && MirrorOf(2, true) == 5 &&
+              MirrorOf(3, true) == 6 && MirrorOf(4, true) == kNoSlot,
+          "players 2 to 4 in slots 1, 5, 6 as well, port 2's tap; player 1 in one slot");
+    check(lines(CabinetPS2::PadSettings(true, none, "Guitar")) ==
+              join({{"Pad MultitapPort1=true", "Pad MultitapPort2=true"}, dualShock("Pad1"),
+                    dualShock("Pad3"), dualShock("Pad2"), dualShock("Pad4"), dualShock("Pad6"),
+                    dualShock("Pad5"), dualShock("Pad7")}),
+          "both Multitap keys on, [Pad1] to [Pad7] DualShock 2s in analog, [Pad8] untouched");
     sent.clear();
-    motors[2][0] = 0.5f;
-    motors[3][1] = 0.0f;
-    motors[1][0] = motors[1][1] = 0.25f;
+    for (auto& m : motors) m[0] = m[1] = 0.0f;
+    motors[0][0] = 1.0f;   // player 1, port 1's tap
+    motors[2][0] = 0.5f;   // player 2, shaken in port 1's tap (SmackDown's layout)
+    motors[5][1] = 1.0f;   // player 3, shaken in port 2's tap (Def Jam's layout)
+    motors[4][0] = 0.25f;  // player 4, shaken in both: the stronger
+    motors[6][0] = 1.0f;
+    motors[7][0] = motors[7][1] = 1.0f;  // nobody's slot
     pollRumbleWith(getRumble, set);
-    check(sent == std::vector<std::string>{"0.0=65535", "0.1=0", "1.0=32767", "1.1=65535",
-                                           "2.0=65535", "2.1=0", "3.0=65535", "3.1=65535"},
-          "rumble: players 1 to 4 from slots 0, 2, 3, 4, port 2's slot unheard");
+    check(sent == std::vector<std::string>{"0.0=65535", "0.1=0", "1.0=32767", "1.1=0",
+                                           "2.0=0", "2.1=65535", "3.0=65535", "3.1=0"},
+          "rumble: each player from its slot or its mirror, whichever the game shakes");
     guitarsTold.clear();
     check(setGuitar(3, true) && guitar(3) && guitarsTold == std::vector<unsigned>{3},
           "player 4 has a slot, so a guitar there would be told");

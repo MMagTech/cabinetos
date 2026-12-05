@@ -3,8 +3,8 @@
 // their translation into a DualShock 2's inputs, or a guitar's in a port that
 // holds one (ApplyPads, on PCSX2's CPU thread, first thing in
 // Host::PumpMessagesOnCPUThread). The pads are not reset between games, on
-// purpose. Each player's pad goes to that player's slot, by the one table in
-// CabinetPS2Slots.h. Moved out of CabinetPS2Host.cpp in the restructure
+// purpose. Each player's pad goes to that player's slot and its mirror, by
+// the one table in CabinetPS2Slots.h. Moved out of CabinetPS2Host.cpp in the restructure
 // (#398).
 
 #include "CabinetPS2Pad.h"
@@ -93,6 +93,49 @@ namespace
 		}
 		::Pad::SetControllerState(port, PadGuitar::Inputs::WHAMMY, pad.leftTrigger * 0.5f);
 	}
+	// One slot's pad: a DualShock 2's inputs, or a guitar's in a slot that
+	// holds one.
+	void ApplyTo(u32 port, const CabinetPS2::Pad& pad)
+	{
+		if (const PadBase* held = ::Pad::GetPad(static_cast<u8>(port));
+			held && held->GetType() == ::Pad::ControllerType::Guitar)
+		{
+			ApplyGuitar(port, pad);
+			return;
+		}
+
+		for (int i = 0; i < 16; i++)
+		{
+			// L2 and R2 come from the analogue channel instead, below. A
+			// digital press still registers, because the frontend sets the
+			// trigger to 1.0 when the button is down — `PadState` says so.
+			if (i == 12 || i == 13)
+				continue;
+			const bool down = ((pad.buttons >> i) & 1u) != 0;
+			::Pad::SetControllerState(port, static_cast<u32>(kRetroToPS2[i]), down ? 1.0f : 0.0f);
+		}
+
+		::Pad::SetControllerState(port, PadDualshock2::Inputs::PAD_L2, pad.leftTrigger);
+		::Pad::SetControllerState(port, PadDualshock2::Inputs::PAD_R2, pad.rightTrigger);
+
+		// PCSX2 splits every stick axis into two half-axes, each 0..1,
+		// rather than one signed value. So each of the four numbers the
+		// frontend sends becomes a pair, and exactly one of each pair is
+		// non-zero.
+		static constexpr int kAxis[4][2] = {
+			{PadDualshock2::Inputs::PAD_L_LEFT, PadDualshock2::Inputs::PAD_L_RIGHT},
+			{PadDualshock2::Inputs::PAD_L_UP, PadDualshock2::Inputs::PAD_L_DOWN},
+			{PadDualshock2::Inputs::PAD_R_LEFT, PadDualshock2::Inputs::PAD_R_RIGHT},
+			{PadDualshock2::Inputs::PAD_R_UP, PadDualshock2::Inputs::PAD_R_DOWN},
+		};
+		const float sticks[4] = {pad.leftX, pad.leftY, pad.rightX, pad.rightY};
+		for (int a = 0; a < 4; a++)
+		{
+			const float v = sticks[a];
+			::Pad::SetControllerState(port, static_cast<u32>(kAxis[a][0]), v < 0.0f ? -v : 0.0f);
+			::Pad::SetControllerState(port, static_cast<u32>(kAxis[a][1]), v > 0.0f ? v : 0.0f);
+		}
+	}
 } // namespace
 
 namespace CabinetPS2
@@ -111,47 +154,9 @@ namespace CabinetPS2
 
 		for (unsigned player = 0; player < PlayerCount(multitap); player++)
 		{
-			const u32 port = SlotOf(player, multitap);
-			const CabinetPS2::Pad& pad = pads[player];
-
-			if (const PadBase* held = ::Pad::GetPad(static_cast<u8>(port));
-				held && held->GetType() == ::Pad::ControllerType::Guitar)
-			{
-				ApplyGuitar(port, pad);
-				continue;
-			}
-
-			for (int i = 0; i < 16; i++)
-			{
-				// L2 and R2 come from the analogue channel instead, below. A
-				// digital press still registers, because the frontend sets the
-				// trigger to 1.0 when the button is down — `PadState` says so.
-				if (i == 12 || i == 13)
-					continue;
-				const bool down = ((pad.buttons >> i) & 1u) != 0;
-				::Pad::SetControllerState(port, static_cast<u32>(kRetroToPS2[i]), down ? 1.0f : 0.0f);
-			}
-
-			::Pad::SetControllerState(port, PadDualshock2::Inputs::PAD_L2, pad.leftTrigger);
-			::Pad::SetControllerState(port, PadDualshock2::Inputs::PAD_R2, pad.rightTrigger);
-
-			// PCSX2 splits every stick axis into two half-axes, each 0..1,
-			// rather than one signed value. So each of the four numbers the
-			// frontend sends becomes a pair, and exactly one of each pair is
-			// non-zero.
-			static constexpr int kAxis[4][2] = {
-				{PadDualshock2::Inputs::PAD_L_LEFT, PadDualshock2::Inputs::PAD_L_RIGHT},
-				{PadDualshock2::Inputs::PAD_L_UP, PadDualshock2::Inputs::PAD_L_DOWN},
-				{PadDualshock2::Inputs::PAD_R_LEFT, PadDualshock2::Inputs::PAD_R_RIGHT},
-				{PadDualshock2::Inputs::PAD_R_UP, PadDualshock2::Inputs::PAD_R_DOWN},
-			};
-			const float sticks[4] = {pad.leftX, pad.leftY, pad.rightX, pad.rightY};
-			for (int a = 0; a < 4; a++)
-			{
-				const float v = sticks[a];
-				::Pad::SetControllerState(port, static_cast<u32>(kAxis[a][0]), v < 0.0f ? -v : 0.0f);
-				::Pad::SetControllerState(port, static_cast<u32>(kAxis[a][1]), v > 0.0f ? v : 0.0f);
-			}
+			for (const unsigned slot : {SlotOf(player, multitap), MirrorOf(player, multitap)})
+				if (slot != kNoSlot)
+					ApplyTo(slot, pads[player]);
 		}
 	}
 } // namespace CabinetPS2

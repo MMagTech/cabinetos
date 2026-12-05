@@ -122,9 +122,11 @@ namespace CabinetPS2
 		/// its player's slot (CabinetPS2Slots.h).
 		bool guitar[kPlayers] = {};
 
-		/// PCSX2's multitap in port 1, for four players (frontend/src/
-		/// multitap.h): players 1 to 4 in its slots A to D, port 2 empty.
-		/// Off, players 1 and 2 are in ports 1 and 2 as before.
+		/// PCSX2's multitaps, one in each port, for four players
+		/// (frontend/src/multitap.h): players 1 to 4 in port 1's slots A to
+		/// D, and players 2 to 4 in port 2's A to C as well
+		/// (CabinetPS2Slots.h). Off, players 1 and 2 are in ports 1 and 2 as
+		/// before.
 		bool multitap = false;
 
 		/// Which of the two USB ports holds a GunCon 2 (CabinetPS2Gun.cpp):
@@ -218,8 +220,8 @@ namespace CabinetPS2
 
 	/// Hands player `player`'s controller (0 is player 1) to the running
 	/// game. Safe from any thread; it is applied on PCSX2's own CPU thread
-	/// between frames, in that player's slot, and not at all for a player
-	/// with none (CabinetPS2Slots.h).
+	/// between frames, in that player's slot and its mirror, and not at all
+	/// for a player with none (CabinetPS2Slots.h).
 	void SetPad(unsigned player, const Pad& pad);
 
 	/// A LIGHT GUN, AS THE GUNCON 2 IN A USB PORT (#575, CabinetPS2Gun.cpp),

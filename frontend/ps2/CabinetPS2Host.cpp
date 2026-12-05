@@ -766,14 +766,13 @@ static bool RunOnCPUThread(const CabinetPS2::Config& config, std::string* error)
 	// type changes (LoadConfig in SIO/Pad/Pad.cpp), so a port goes back to a
 	// DualShock 2 at the next game without a guitar.
 	//
-	// FOUR PLAYERS THROUGH THE MULTITAP IN PORT 1 (frontend/src/multitap.h):
-	// each player's slot is CabinetPS2Slots.h's, and without the tap these
-	// are the settings of before, key for key. PCSX2 makes the pads of port
-	// 1 again when the tap goes in or out (LoadConfig), so the next game
-	// without it has players 1 and 2 in ports 1 and 2 again.
+	// FOUR PLAYERS THROUGH A MULTITAP IN EACH PORT (frontend/src/multitap.h):
+	// each player's slots are CabinetPS2Slots.h's, and without the taps these
+	// are the settings of before, key for key. PCSX2 makes a port's pads
+	// again when its tap goes in or out (LoadConfig), so the next game
+	// without them has players 1 and 2 in ports 1 and 2 again.
 	for (const CabinetPS2::PadSetting& s : CabinetPS2::PadSettings(config.multitap, config.guitar,
-			 Pad::GetControllerInfo(Pad::ControllerType::Guitar)->name,
-			 Pad::GetControllerInfo(Pad::ControllerType::NotConnected)->name))
+			 Pad::GetControllerInfo(Pad::ControllerType::Guitar)->name))
 	{
 		if (s.boolean)
 			s_settings.SetBoolValue(s.section.c_str(), s.key.c_str(), s.flag);
@@ -781,7 +780,7 @@ static bool RunOnCPUThread(const CabinetPS2::Config& config, std::string* error)
 			s_settings.SetStringValue(s.section.c_str(), s.key.c_str(), s.text.c_str());
 	}
 	if (config.multitap)
-		std::fprintf(stderr, "[ps2] the multitap in port 1: players 1 to 4 in its slots A to D, port 2 empty\n");
+		std::fprintf(stderr, "[ps2] a multitap in each port: players 1 to 4 in 1A to 1D, players 2 to 4 in 2A to 2C as well\n");
 
 	// A GUNCON 2 IN EACH USB PORT WITH A GUN (CabinetPS2Gun.cpp), and none in
 	// any other: SetDefaultSettings above left both ports empty.

@@ -59,7 +59,7 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
     const std::string biosDir = systemDir;
     const std::string scratchDir = saveDir + "/pcsx2-scratch";
 
-    // FOUR PLAYERS THROUGH THE MULTITAP IN PORT 1 when multitap::begin put it
+    // FOUR PLAYERS THROUGH A MULTITAP IN EACH PORT when multitap::begin put them
     // in for this game (multitap.h); otherwise two players, as before.
     ps2::setMultitap(multitap::ps2());
     // A GUITAR'S PORT HOLDS A GUITAR for the whole game (guitar.h): the seats

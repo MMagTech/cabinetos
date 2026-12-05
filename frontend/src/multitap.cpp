@@ -64,7 +64,7 @@ Plan decide(const Start& s) {
         p.adapter = "the NES Four Score";
         p.portDevice[2] = p.portDevice[3] = kNesGamepad;
     } else {
-        p.adapter = "the PlayStation 2 Multitap in port 1";
+        p.adapter = "a PlayStation 2 Multitap in each port";
         p.ps2 = true;
     }
     p.line = std::string("[multitap] ") + name + ": " + std::to_string(s.players) +
@@ -175,7 +175,7 @@ int test() {
               ("NES, " + four + ": the Four Score, Gamepad (0x201) in ports 3 and 4").c_str());
         const Plan ps2 = decide(start("pcsx2", n));
         check(ps2.ps2 && ps2.options.empty(),
-              ("PlayStation 2, " + four + ": PCSX2's multitap in port 1").c_str());
+              ("PlayStation 2, " + four + ": PCSX2's multitaps").c_str());
     }
 
     std::printf("The game now playing\n");

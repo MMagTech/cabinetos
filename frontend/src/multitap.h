@@ -28,7 +28,8 @@
 // - NES: the Four Score, FCEUmm's "Gamepad" in ports 3 and 4. Its "Auto",
 //   the plain joypad, is a Four Score player only in a game on FCEUmm's own
 //   list.
-// - PlayStation 2: PCSX2's multitap in port 1 (frontend/ps2).
+// - PlayStation 2: PCSX2's multitaps, one in each port, players 2 to 4 in
+//   both, since its games differ on the port (frontend/ps2/CabinetPS2Slots.h).
 //
 // WHAT A REPORT SAYS. Each start of a game on the six says, in one line
 // beginning "[multitap]", whether the adapter went in and why, and where
@@ -60,7 +61,7 @@ struct Plan {
     std::string adapter;                        // for the log line: "the SNES Super Multitap"
     std::map<std::string, std::string> options; // core options to set
     unsigned portDevice[kPorts] = {};           // per port, 0 for the usual pad
-    bool ps2 = false;                           // PCSX2's multitap in port 1
+    bool ps2 = false;                           // PCSX2's multitaps, one in each port
     std::string line;                           // the "[multitap]" line said
 };
 
@@ -79,7 +80,7 @@ void done();
 // (Core::loadGame, Core::setPlayers).
 unsigned portDevice(unsigned port);
 
-// Whether PCSX2's multitap goes in for the game now playing
+// Whether PCSX2's multitaps go in for the game now playing
 // (Core::startPs2Game).
 bool ps2();
 

@@ -24,6 +24,7 @@
 #include "CabinetPS2Host.h"
 #include "CabinetPS2Slots.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <string>
@@ -47,7 +48,7 @@ namespace
 	// Set and read on the frontend's thread, just before cps2_start.
 	bool s_guitar[CabinetPS2::kPlayers] = {};
 
-	// PCSX2's multitap in port 1 for the next start, set by
+	// PCSX2's multitaps for the next start, set by
 	// cps2_set_multitap; and for the game now running, which cps2_get_rumble
 	// goes by. Both on the frontend's thread.
 	bool s_multitap = false;
@@ -188,9 +189,16 @@ void cps2_set_pad(unsigned port, uint32_t buttons, float left_x, float left_y, f
 // last set them; 0 for a player with no slot in the game now running.
 void cps2_get_rumble(unsigned port, float* large, float* small)
 {
-	const unsigned slot = CabinetPS2::SlotOf(port, s_multitap_now);
-	*large = slot < CabinetPS2::kSlots ? s_motor[slot][0].load() : 0.0f;
-	*small = slot < CabinetPS2::kSlots ? s_motor[slot][1].load() : 0.0f;
+	*large = *small = 0.0f;
+	// The stronger of the player's slot and its mirror: a game shakes the
+	// one it reads.
+	for (const unsigned slot : {CabinetPS2::SlotOf(port, s_multitap_now), CabinetPS2::MirrorOf(port, s_multitap_now)})
+	{
+		if (slot >= CabinetPS2::kSlots)
+			continue;
+		*large = std::max(*large, s_motor[slot][0].load());
+		*small = std::max(*small, s_motor[slot][1].load());
+	}
 }
 
 // Lends the newest frame if there is one newer than `since`. The pointer stays
@@ -242,8 +250,8 @@ void cps2_set_guitar(unsigned port, int on)
 		s_guitar[port] = on != 0;
 }
 
-// PCSX2's multitap in port 1 for the next cps2_start, players 1 to 4 in its
-// slots A to D (CabinetPS2Slots.h), or none with `on` 0; none until told, and
+// PCSX2's multitaps for the next cps2_start, one in each port, players 1 to
+// 4 in their slots (CabinetPS2Slots.h), or none with `on` 0; none until told, and
 // told before every start (frontend/src/multitap.h). Optional for the
 // frontend: an older library lacks it and plays two players.
 void cps2_set_multitap(int on)

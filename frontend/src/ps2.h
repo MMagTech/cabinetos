@@ -105,13 +105,14 @@ void setPaused(bool paused);
 void setPad(int port, uint32_t buttons, float leftX, float leftY, float rightX, float rightY,
             float leftTrigger, float rightTrigger);
 
-// FOUR PLAYERS THROUGH PCSX2'S MULTITAP IN PORT 1 (multitap.h), for the next
-// startGame: players 1 to 4 in its slots A to D, port 2 empty
+// FOUR PLAYERS THROUGH PCSX2'S MULTITAPS, ONE IN EACH PORT (multitap.h), for
+// the next startGame: players 1 to 4 in port 1's slots A to D, and players 2
+// to 4 in port 2's A to C as well, since games differ on the port
 // (frontend/ps2/CabinetPS2Slots.h). Off, players 1 and 2 are in ports 1 and
 // 2 as before. Told before every start. False, and two players, when the
 // library is older than this.
 bool setMultitap(bool on);
-// How many players the game now running hears: 2, or 4 with the multitap.
+// How many players the game now running hears: 2, or 4 with the multitaps.
 int players();
 
 // A GUITAR FOR PLAYER `port` (guitar.h), 0 for player 1, for the next
@@ -149,7 +150,7 @@ bool gunPicture(float out[4]);
 int widescreenTest();
 
 // --ps2-multitap-test: the player-to-slot table, PCSX2's pad settings and
-// the rumble asked for, without the multitap and with it, the library stood in.
+// the rumble asked for, without the multitaps and with them, the library stood in.
 int multitapTest();
 
 // Hands what the game last asked of each DualShock 2's motors to rumble.h.
