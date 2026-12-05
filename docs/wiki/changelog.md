@@ -4,6 +4,18 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.05.3 {#v2026-12-05-3}
+
+- **Fixed:** in four-player Saturn games, player 2 no longer also counts as
+  a fifth player, so a game that lists who is plugged in no longer gives
+  player 2 two characters. The console's Saturn adapter now sits in the
+  second controller socket, and four controllers are exactly four players.
+- **New:** four players on Genesis, in the games the console knows take
+  Sega's Team Player or EA's 4 Way Play. Turn on a third and a fourth
+  controller before you start the game. Any other Genesis game plays as
+  before, with two, and more games are added as they are tried. See
+  [Controllers](controllers.md#players).
+
 ## 2026.12.05.2 {#v2026-12-05-2}
 
 - **Fixed:** in Settings, a setting you change with left and right no

@@ -230,6 +230,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     job.arcadePicked = false;
     job.lightGunGame = false;
     job.homeGun = {};
+    job.fourPlayerAdapter.clear();
     job.coreChanged = false;
     job.romPath.clear();
     job.discs.clear();
@@ -1014,11 +1015,14 @@ void App::restoreBeforeLoad(LaunchContext& c) {
 // on the game's screen.
 bool App::loadLaunchedGame(LaunchContext& c) {
     c.core.setPlayers(players::count());
-    // FOUR PLAYERS THROUGH THE CONSOLE'S ADAPTER (multitap.h): on the five
+    // FOUR PLAYERS THROUGH THE CONSOLE'S ADAPTER (multitap.h): on the six
     // systems that took four only through one, and only with a third player
-    // and no guitar, gun or stream. Anything else changes nothing here.
+    // and no guitar, gun or stream, and on Genesis a game on the list.
+    // Anything else changes nothing here.
     multitap::Start tapStart;
     tapStart.core = launchJob.coreName;
+    tapStart.platform = launchJob.platformSlug;
+    tapStart.listed = launchJob.fourPlayerAdapter;
     tapStart.players = players::count();
     for (int p = 0; p < tapStart.players; ++p) tapStart.guitar |= guitar::seated(p) != nullptr;
     tapStart.gunGame = c.gunGame;
