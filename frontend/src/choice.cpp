@@ -482,13 +482,14 @@ void ChoiceScreen::draw(Ctx& c) {
         if (!value.empty()) {
             float vx = dx + dw - 24.0f - vw;
             // THE STEPPER'S ARROWS, as a Settings choice row draws them: only
-            // under focus, dim at an end (settings.cpp).
+            // under focus, dim at an end, the value sliding aside as they
+            // fade in rather than jumping (settings.cpp).
             if (stepper && on) {
                 const char* back = "\xE2\x80\xB9";
                 const char* fwd = "\xE2\x80\xBA";
                 const float aw = c.text.measure(fwd, TextStyle::Callout, sc);
-                vx -= aw + 14.0f;
-                c.text.draw(c.r, fwd, dx + dw - 24.0f - aw, base, TextStyle::Callout,
+                vx -= (aw + 14.0f) * f;
+                c.text.draw(c.r, fwd, dx + dw - 24.0f - aw * f, base, TextStyle::Callout,
                             ui::Color::white((canRight_ ? 0.70f : 0.18f) * f), sc);
                 const float bw = c.text.measure(back, TextStyle::Callout, sc);
                 c.text.draw(c.r, back, vx - 14.0f - bw, base, TextStyle::Callout,
