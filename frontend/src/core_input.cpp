@@ -327,6 +327,7 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     // (multitap.h); any other port is itself.
     if (const int copy = multitap::copyOf(port); copy >= 0) port = static_cast<unsigned>(copy);
     if (port >= kMaxPorts) return 0;
+    multitap::read(port);
     const PadState& pad = padAt(port);
     if (device == RETRO_DEVICE_JOYPAD) {
         // A LIGHT GUN'S PRESSES ON A PAD: gun 1's on the pad beside it

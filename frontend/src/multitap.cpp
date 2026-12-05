@@ -38,6 +38,7 @@ Plan gNow;
 bool gPlaying = false;
 bool gOutForPlayers = false;
 bool gJoinSaid = false;
+unsigned gReadSaid = 0;  // ports 3 and 4 already said read, one bit each
 
 }  // namespace
 
@@ -81,6 +82,7 @@ const Plan& begin(const Start& start) {
     gOutForPlayers = takesAdapter(start.core) && start.players < 3 && !start.streaming &&
                      !start.gunGame && !start.guitar;
     gJoinSaid = false;
+    gReadSaid = 0;
     if (!gNow.line.empty()) std::fprintf(stderr, "%s\n", gNow.line.c_str());
     return gNow;
 }
@@ -90,6 +92,7 @@ void done() {
     gPlaying = false;
     gOutForPlayers = false;
     gJoinSaid = false;
+    gReadSaid = 0;
 }
 
 unsigned portDevice(unsigned port) {
@@ -105,6 +108,14 @@ int copyOf(unsigned port) {
 bool tellPortsAfterState() { return gPlaying && gNow.secondSocket >= 0 && gNow.core == "beetle_saturn"; }
 
 bool ps2() { return gPlaying && gNow.ps2; }
+
+void read(unsigned port) {
+    if (!gPlaying || gNow.core != "pcsx_rearmed" || (port != 2 && port != 3) ||
+        (gReadSaid >> port) & 1u)
+        return;
+    gReadSaid |= 1u << port;
+    std::fprintf(stderr, "[multitap] the game reads player %u's port\n", port + 1);
+}
 
 void joined(int players) {
     if (!gOutForPlayers || gJoinSaid || players < 3) return;
@@ -201,6 +212,20 @@ int test() {
           "a 4-player SNES game: port 2 is the multitap, no other port changes");
     done();
     check(portDevice(1) == 0, "after the game, no port is the adapter's");
+    begin(start("pcsx_rearmed", 4));
+    read(2);
+    read(2);
+    read(3);
+    check(gReadSaid == 0b1100u, "PlayStation: player 3's and player 4's ports said read, once each");
+    done();
+    begin(start("pcsx_rearmed", 2));
+    read(2);
+    check(gReadSaid == 0, "PlayStation without the adapter: nothing said read");
+    done();
+    begin(start("snes9x", 4));
+    read(2);
+    check(gReadSaid == 0, "SNES, whose core reads every port: nothing said read");
+    done();
     begin(start("pcsx_rearmed", 3));
     check(copyOf(4) == 1 && copyOf(1) < 0 && copyOf(3) < 0,
           "a 3-player PlayStation game: port 5 answers as player 2's pad");

@@ -41,7 +41,13 @@
 // beginning "[multitap]", whether the adapter went in and why, and where
 // players 3 and 4 are; the diagnostic report keeps every line of a game
 // (cabinetos-report, section_games). A third player arriving mid-game says
-// it is heard after a restart.
+// it is heard after a restart. On PlayStation, the first time the game reads
+// player 3's or player 4's port it says so once (read): PCSX ReARMed reads
+// the tap's other pads only when the game asks for them (libpcsxcore/pad.c,
+// PAD1_startPoll), so a report of "player 3 does nothing" with no such line
+// is a game that never looked there, not a controller fault. The other cores
+// read every port every frame, and PCSX2 reads its pads inside itself, so
+// they have no such line.
 
 #pragma once
 
@@ -101,6 +107,10 @@ bool tellPortsAfterState();
 // Whether PCSX2's multitaps go in for the game now playing
 // (Core::startPs2Game).
 bool ps2();
+
+// The core read port `port` (Core's inputState): on PlayStation, with the
+// adapter in, said once for player 3's and once for player 4's.
+void read(unsigned port);
 
 // The players now, each frame of a game: a third or fourth arriving while
 // the adapter is out is said once, heard after a restart.
