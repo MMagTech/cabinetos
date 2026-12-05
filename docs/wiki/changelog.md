@@ -4,6 +4,13 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** in four-player Saturn games, player 2 no longer also counts as
+  a fifth player. Saturn Bomberman gave player 2 two Bombermen; the
+  console's Saturn adapter now sits in the second controller socket, so
+  four controllers are exactly four players.
+
 ## 2026.12.05 {#v2026-12-05}
 
 - **New:** four players on PS1, PS2, Saturn, SNES and NES. Turn on a third

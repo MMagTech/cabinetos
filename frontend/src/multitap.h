@@ -22,13 +22,13 @@
 // our pins, 2026-12-04:
 // - PlayStation: pcsx_rearmed_multitap "port 1"; players 1 to 4 read ports 1
 //   to 4. Memory cards are the two of before.
-// - Saturn: beetle_saturn_multitap_port1 "enabled"; the core then names
-//   seven ports, players 1 to 4 in ports 1 to 4.
-// - PLAYER 2 IS ALSO IN THE CONSOLE'S SECOND SOCKET on both, as on PS2: with
-//   the adapter in port 1 the core reads that socket from another port
-//   (PCSX ReARMed's 5th, libretro/pad.c PAD2_startPoll; Beetle Saturn's 7th,
-//   mednafen/ss/smpc.c MapPorts), so a two-player game started with a third
-//   controller on still hears player 2 there (secondSocket, copyOf).
+// - PLAYER 2 IS ALSO IN THE CONSOLE'S SECOND SOCKET there, as on PS2: with
+//   the adapter in port 1 the core reads that socket from its 5th port
+//   (libretro/pad.c PAD2_startPoll), so a two-player game started with a
+//   third controller on still hears player 2 there (secondSocket, copyOf).
+// - Saturn: beetle_saturn_multitap_port2 "enabled", the adapter in the
+//   second socket; player 1 in port 1, players 2 to 4 in the tap, ports 2 to
+//   4, so no copy is needed (why not port 1: the decision file).
 // - SNES: the Super Multitap in SNES port 2, as Super Bomberman takes it;
 //   player 1 in port 1, players 2 to 4 in the tap, ports 2 to 4.
 // - NES: the Four Score, FCEUmm's "Gamepad" in ports 3 and 4. Its "Auto",
@@ -94,15 +94,15 @@ void done();
 // (Core::loadGame, Core::setPlayers).
 unsigned portDevice(unsigned port);
 
+// Whether each port must be told again what it holds after a state loads:
+// Beetle Saturn puts back the devices a state was made with (input.c at our
+// pin, input_StateActionDevices), so a state made before player 4 joined
+// would empty player 4's port (Core::loadState).
+bool tellPortsAfterState();
+
 // The port whose pad and rumble are player 2's copy (Plan::secondSocket) in
 // the game now playing: 1, player 2's own port; or -1 for any other port.
 int copyOf(unsigned port);
-
-// Whether each port must be told again what it holds after a state loads:
-// Beetle Saturn puts back the devices a state was made with (input.c at our
-// pin, input_StateActionDevices), so a state made with two players would
-// empty the second socket that holds player 2's copy (Core::loadState).
-bool tellPortsAfterState();
 
 // Whether PCSX2's multitaps go in for the game now playing
 // (Core::startPs2Game).

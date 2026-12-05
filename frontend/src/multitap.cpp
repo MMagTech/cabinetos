@@ -57,9 +57,8 @@ Plan decide(const Start& s) {
         p.options["pcsx_rearmed_multitap"] = "port 1";
         p.secondSocket = 4;
     } else if (s.core == "beetle_saturn") {
-        p.adapter = "the Saturn 6 Player adapter in port 1";
-        p.options["beetle_saturn_multitap_port1"] = "enabled";
-        p.secondSocket = 6;
+        p.adapter = "the Saturn 6 Player adapter in port 2";
+        p.options["beetle_saturn_multitap_port2"] = "enabled";
     } else if (s.core == "snes9x") {
         p.adapter = "the SNES Super Multitap in port 2";
         p.portDevice[1] = kSnesMultitap;
@@ -105,7 +104,7 @@ int copyOf(unsigned port) {
                : -1;
 }
 
-bool tellPortsAfterState() { return gPlaying && gNow.secondSocket >= 0 && gNow.core == "beetle_saturn"; }
+bool tellPortsAfterState() { return gPlaying && gNow.core == "beetle_saturn"; }
 
 bool ps2() { return gPlaying && gNow.ps2; }
 
@@ -174,14 +173,14 @@ int test() {
         check(none(p) && p.line.empty(), (std::string(core) + ": 4 players, untouched").c_str());
     }
 
-    auto saturnSecond = [&](int n) { return decide(start("beetle_saturn", n)).secondSocket; };
     std::printf("3 or 4 players: the adapter goes in, players 3 and 4 in ports 3 and 4\n");
     for (int n : {3, 4}) {
         const std::string four = std::to_string(n) + " players";
         const Plan ps1 = decide(start("pcsx_rearmed", n));
-        check(ps1.secondSocket == 4 && saturnSecond(n) == 6 && decide(start("snes9x", n)).secondSocket < 0 &&
+        check(ps1.secondSocket == 4 && decide(start("beetle_saturn", n)).secondSocket < 0 &&
+                  decide(start("snes9x", n)).secondSocket < 0 &&
                   decide(start("fceumm", n)).secondSocket < 0,
-              ("PlayStation and Saturn, " + four + ": player 2 also in the second socket (ports 5 and 7)")
+              ("PlayStation alone, " + four + ": player 2 also in the second socket (port 5)")
                   .c_str());
         check(ps1.options.size() == 1 && ps1.options.at("pcsx_rearmed_multitap") == "port 1" &&
                   !ps1.portDevice[0] && !ps1.portDevice[1] && !ps1.portDevice[2] &&
@@ -190,9 +189,11 @@ int test() {
                   .c_str());
         const Plan saturn = decide(start("beetle_saturn", n));
         check(saturn.options.size() == 1 &&
-                  saturn.options.at("beetle_saturn_multitap_port1") == "enabled" &&
-                  !saturn.portDevice[0] && !saturn.portDevice[2] && !saturn.ps2,
-              ("Saturn, " + four + ": beetle_saturn_multitap_port1 enabled").c_str());
+                  saturn.options.count("beetle_saturn_multitap_port2") &&
+                  saturn.options.at("beetle_saturn_multitap_port2") == "enabled" &&
+                  !saturn.portDevice[0] && !saturn.portDevice[1] && !saturn.portDevice[2] &&
+                  !saturn.portDevice[3] && !saturn.ps2,
+              ("Saturn, " + four + ": beetle_saturn_multitap_port2 enabled, port 1 a pad").c_str());
         const Plan snes = decide(start("snes9x", n));
         check(snes.options.empty() && snes.portDevice[0] == 0 && snes.portDevice[1] == 0x101 &&
                   snes.portDevice[2] == 0 && snes.portDevice[3] == 0,
@@ -234,13 +235,15 @@ int test() {
     begin(start("pcsx_rearmed", 2));
     check(copyOf(4) < 0, "a 2-player PlayStation game: port 5 is nobody's, as before");
     done();
-    begin(start("beetle_saturn", 3));
-    check(copyOf(6) == 1 && tellPortsAfterState(),
-          "a 3-player Saturn game: port 7 is player 2's, told again after a state loads");
+    begin(start("beetle_saturn", 4));
+    bool noCopy = true;
+    for (unsigned port = 0; port < 8; ++port)
+        if (copyOf(port) >= 0) noCopy = false;
+    check(noCopy && tellPortsAfterState(),
+          "a 4-player Saturn game: no port is a copy of player 2, every port told again after a state");
     done();
     begin(start("beetle_saturn", 2));
-    check(copyOf(6) < 0 && !tellPortsAfterState(),
-          "a 2-player Saturn game: port 7 is nobody's, nothing told after a state, as before");
+    check(!tellPortsAfterState(), "a 2-player Saturn game: nothing told after a state, as before");
     done();
     begin(start("pcsx_rearmed", 4));
     check(!tellPortsAfterState(), "PlayStation: nothing told again after a state");
