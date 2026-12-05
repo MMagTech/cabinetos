@@ -3,6 +3,12 @@
 #include "multitap.h"
 
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <mutex>
+#include <sstream>
+
+#include "lightgun_games.h"
 
 namespace multitap {
 
@@ -15,14 +21,61 @@ constexpr unsigned kSnesMultitap = joypadSubclass(0);
 // FCEUmm's "Gamepad", where its "Auto" is the plain joypad
 // (src/drivers/libretro/libretro.c, RETRO_DEVICE_GAMEPAD).
 constexpr unsigned kNesGamepad = joypadSubclass(1);
+// Genesis Plus GX's 3-button 4 Way Play and Team Player (libretro/libretro.c,
+// RETRO_DEVICE_MDPAD_3B_WAYPLAY and _TEAMPLAYER).
+constexpr unsigned kWayPlay = joypadSubclass(3);
+constexpr unsigned kTeamPlayer = joypadSubclass(5);
 
-const char* systemName(const std::string& core) {
-    if (core == "pcsx_rearmed") return "PlayStation";
-    if (core == "beetle_saturn") return "Saturn";
-    if (core == "snes9x") return "SNES";
-    if (core == "fceumm") return "NES";
-    if (core == "pcsx2") return "PlayStation 2";
+constexpr const char* kListEnv = "CABINETOS_FOUR_PLAYER_GAMES";
+constexpr const char* kListPath = "/usr/share/cabinetos/four-player-games.txt";
+
+const char* systemName(const Start& s) {
+    if (s.core == "pcsx_rearmed") return "PlayStation";
+    if (s.core == "beetle_saturn") return "Saturn";
+    if (s.core == "snes9x") return "SNES";
+    if (s.core == "fceumm") return "NES";
+    if (s.core == "pcsx2") return "PlayStation 2";
+    if (s.core == "genesis_plus_gx" && s.platform == "genesis") return "Genesis";
     return nullptr;
+}
+
+bool adapterWord(const std::string& w) {
+    return w == "4wayplay" || w == "teamplayer1" || w == "teamplayer2";
+}
+
+// "<slug> crc:<crc32> <adapter> <name>" per line, by "<slug> crc:<crc32>".
+using List = std::map<std::string, std::string>;
+void parse(std::istream& in, List& l) {
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream words(line);
+        std::string slug, key, adapter;
+        if (words >> slug >> key >> adapter && adapterWord(adapter)) l[slug + " " + key] = adapter;
+    }
+}
+
+const List& list() {
+    static List l;
+    static std::once_flag once;
+    std::call_once(once, [] {
+        const char* env = std::getenv(kListEnv);
+        const std::string path = env && *env ? env : kListPath;
+        std::ifstream in(path);
+        if (!in) {
+            std::fprintf(stderr, "[multitap] no list of four-player games at %s; Genesis keeps two players\n",
+                         path.c_str());
+            return;
+        }
+        parse(in, l);
+        std::fprintf(stderr, "[multitap] %zu four-player games in the list\n", l.size());
+    });
+    return l;
+}
+
+bool listNames(const List& l, const std::string& slug) {
+    const auto it = l.lower_bound(slug + " ");
+    return it != l.end() && it->first.rfind(slug + " ", 0) == 0;
 }
 
 // Why the adapter stays out, or null when it goes in.
@@ -40,16 +93,31 @@ bool gOutForPlayers = false;
 bool gJoinSaid = false;
 unsigned gReadSaid = 0;  // ports 3 and 4 already said read, one bit each
 
+// Whether the game would take its adapter with four players.
+bool takesAdapter(const Start& s) {
+    return systemName(s) != nullptr && (s.core != "genesis_plus_gx" || adapterWord(s.listed));
+}
+
 }  // namespace
 
-bool takesAdapter(const std::string& core) { return systemName(core) != nullptr; }
+std::string listed(const std::string& platformSlug, const std::string& path) {
+    const List& l = list();
+    if (!listNames(l, platformSlug)) return {};
+    const std::string key = lightgun::cartridgeFingerprint(platformSlug, path);
+    const auto it = key.empty() ? l.end() : l.find(platformSlug + " " + key);
+    return it == l.end() ? std::string() : it->second;
+}
 
 Plan decide(const Start& s) {
     Plan p;
-    const char* name = systemName(s.core);
+    const char* name = systemName(s);
     if (!name) return p;
     if (const char* why = whyNot(s)) {
         p.line = std::string("[multitap] ") + name + ": no adapter, " + why;
+        return p;
+    }
+    if (!takesAdapter(s)) {
+        p.line = std::string("[multitap] ") + name + ": no adapter, not on the list of four-player games";
         return p;
     }
     if (s.core == "pcsx_rearmed") {
@@ -65,6 +133,15 @@ Plan decide(const Start& s) {
     } else if (s.core == "fceumm") {
         p.adapter = "the NES Four Score";
         p.portDevice[2] = p.portDevice[3] = kNesGamepad;
+    } else if (s.listed == "4wayplay") {
+        p.adapter = "EA's 4 Way Play";
+        p.portDevice[0] = p.portDevice[1] = kWayPlay;
+    } else if (s.listed == "teamplayer1") {
+        p.adapter = "Sega's Team Player in port 1";
+        p.portDevice[0] = kTeamPlayer;
+    } else if (s.listed == "teamplayer2") {
+        p.adapter = "Sega's Team Player in port 2";
+        p.portDevice[1] = kTeamPlayer;
     } else {
         p.adapter = "a PlayStation 2 Multitap in each port";
         p.ps2 = true;
@@ -78,7 +155,7 @@ Plan decide(const Start& s) {
 const Plan& begin(const Start& start) {
     gNow = decide(start);
     gPlaying = true;
-    gOutForPlayers = takesAdapter(start.core) && start.players < 3 && !start.streaming &&
+    gOutForPlayers = takesAdapter(start) && start.players < 3 && !start.streaming &&
                      !start.gunGame && !start.guitar;
     gJoinSaid = false;
     gReadSaid = 0;
@@ -173,6 +250,98 @@ int test() {
         check(none(p) && p.line.empty(), (std::string(core) + ": 4 players, untouched").c_str());
     }
 
+    std::printf("The Genesis's core on the Master System, Game Gear and Sega CD: untouched\n");
+    for (const char* slug : {"sms", "gamegear", "segacd", ""}) {
+        Start s = start("genesis_plus_gx", 4);
+        s.platform = slug;
+        s.listed = "teamplayer2";
+        const Plan p = decide(s);
+        check(none(p) && p.line.empty(),
+              (std::string("genesis_plus_gx on \"") + slug + "\", 4 players: untouched").c_str());
+    }
+
+    std::printf("Genesis: only a game on the list, and as the list says\n");
+    auto genesis = [&](int players, const char* adapter) {
+        Start s = start("genesis_plus_gx", players);
+        s.platform = "genesis";
+        s.listed = adapter;
+        return s;
+    };
+    for (const char* word : {"4wayplay", "teamplayer1", "teamplayer2"}) {
+        const std::string w = word;
+        check(none(decide(genesis(1, word))), (w + ", 1 player: no adapter").c_str());
+        check(none(decide(genesis(2, word))), (w + ", 2 players: no adapter").c_str());
+        Start g = genesis(4, word);
+        g.guitar = true;
+        check(none(decide(g)), (w + ", 4 players with a guitar: no adapter").c_str());
+        g = genesis(3, word);
+        g.gunGame = true;
+        check(none(decide(g)), (w + ", a light-gun game with 3 players: no adapter").c_str());
+        g = genesis(4, word);
+        g.streaming = true;
+        check(none(decide(g)), (w + ", Remote Play with 4 players: no adapter").c_str());
+    }
+    {
+        const Plan off = decide(genesis(4, ""));
+        check(none(off) && off.line.find("not on the list") != std::string::npos,
+              "a Genesis game not on the list, 4 players: no adapter, and the line says why");
+        check(none(decide(genesis(4, "teamplayer3"))), "a word the list does not know: no adapter");
+        for (int n : {3, 4}) {
+            const std::string four = std::to_string(n) + " players";
+            const Plan wp = decide(genesis(n, "4wayplay"));
+            check(wp.options.empty() && wp.portDevice[0] == 0x401 && wp.portDevice[1] == 0x401 &&
+                      !wp.portDevice[2] && !wp.portDevice[3] && wp.secondSocket < 0,
+                  ("Genesis 4wayplay, " + four + ": the 4 Way Play (0x401) in ports 1 and 2").c_str());
+            const Plan t1 = decide(genesis(n, "teamplayer1"));
+            check(t1.options.empty() && t1.portDevice[0] == 0x601 && !t1.portDevice[1] &&
+                      !t1.portDevice[2] && !t1.portDevice[3] && t1.secondSocket < 0,
+                  ("Genesis teamplayer1, " + four + ": the Team Player (0x601) in port 1").c_str());
+            const Plan t2 = decide(genesis(n, "teamplayer2"));
+            check(t2.options.empty() && !t2.portDevice[0] && t2.portDevice[1] == 0x601 &&
+                      !t2.portDevice[2] && !t2.portDevice[3] && t2.secondSocket < 0,
+                  ("Genesis teamplayer2, " + four + ": port 1 a pad, the Team Player in port 2").c_str());
+        }
+    }
+    {
+        List l;
+        std::istringstream text(
+            "# a comment\n"
+            "genesis crc:0000aaaa 4wayplay A Game (USA)\n"
+            "genesis crc:0000bbbb teamplayer2 Another (Europe)\n"
+            "genesis crc:0000cccc sixplayer Not A Word\n"
+            "genesis crc:0000dddd\n");
+        parse(text, l);
+        check(l.size() == 2 && l.at("genesis crc:0000aaaa") == "4wayplay" &&
+                  l.at("genesis crc:0000bbbb") == "teamplayer2",
+              "the list read: two good lines kept, an unknown word and a short line left out");
+        check(listNames(l, "genesis") && !listNames(l, "gen") && !listNames(l, "sms"),
+              "the list names Genesis games and no other system's");
+    }
+    if (std::ifstream shipped("data/four-player-games.txt"); shipped) {
+        std::string line;
+        int lines = 0;
+        bool genesisOnly = true;
+        std::stringstream all;
+        while (std::getline(shipped, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            ++lines;
+            // As cartridgeFingerprint writes it: eight lower-case hex digits,
+            // or the game never matches and silently keeps two players.
+            bool written = line.rfind("genesis crc:", 0) == 0 && line.size() > 20 && line[20] == ' ';
+            for (size_t i = 12; written && i < 20; ++i)
+                written = (line[i] >= '0' && line[i] <= '9') || (line[i] >= 'a' && line[i] <= 'f');
+            genesisOnly &= written;
+            all << line << "\n";
+        }
+        List real;
+        parse(all, real);
+        check(lines > 0 && static_cast<int>(real.size()) == lines && genesisOnly,
+              ("the shipped list: " + std::to_string(lines) +
+               " Genesis games, each fingerprint as the console writes it, every line read, none twice").c_str());
+    } else {
+        std::printf("  --    the shipped list is not at data/four-player-games.txt from here\n");
+    }
+
     std::printf("3 or 4 players: the adapter goes in, players 3 and 4 in ports 3 and 4\n");
     for (int n : {3, 4}) {
         const std::string four = std::to_string(n) + " players";
@@ -252,6 +421,12 @@ int test() {
     check(gOutForPlayers, "a 2-player NES game: a third player joining is said");
     joined(3);
     check(gJoinSaid && portDevice(2) == 0, "said once, the adapter still out until a restart");
+    done();
+    begin(genesis(2, ""));
+    check(!gOutForPlayers, "a 2-player Genesis game not on the list: a third player joining is not said");
+    done();
+    begin(genesis(2, "teamplayer1"));
+    check(gOutForPlayers, "a 2-player Genesis game on the list: a third player joining is said");
     done();
     Start guitar = start("pcsx2", 2);
     guitar.guitar = true;

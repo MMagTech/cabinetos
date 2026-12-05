@@ -10,6 +10,11 @@ one you install, so you only ever install the newest.
   a fifth player. Saturn Bomberman gave player 2 two Bombermen; the
   console's Saturn adapter now sits in the second controller socket, so
   four controllers are exactly four players.
+- **New:** four players on Genesis, in the games the console knows take
+  Sega's Team Player or EA's 4 Way Play. Turn on a third and a fourth
+  controller before you start the game. Any other Genesis game plays as
+  before, with two, and more games are added as they are tried. See
+  [Controllers](controllers.md#players).
 
 ## 2026.12.05 {#v2026-12-05}
 
