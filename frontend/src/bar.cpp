@@ -192,8 +192,8 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             barSelectLook[i].retarget(sel ? 1.0f : 0.0f, kFocusDuration);
             barFocusLook[i].tick(dt);
             barSelectLook[i].tick(dt);
-            const float fl = design::tryoutOldFocus() ? (on ? 1.0f : 0.0f) : barFocusLook[i].value();
-            const float sl = design::tryoutOldFocus() ? (sel ? 1.0f : 0.0f) : barSelectLook[i].value();
+            const float fl = barFocusLook[i].value();
+            const float sl = barSelectLook[i].value();
             // The pill's tint: the selected one's, rising to the focused
             // one's as focus arrives.
             const float tint = kSelectedTint * sl + (kFocusedTint - kSelectedTint * sl) * fl;
@@ -205,12 +205,8 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             // system's two tints. A cyan underline under the selected one
             // was tried on 2026-09-21 and withdrawn the same minute —
             // MMagTech, looking at it: *"nevermind drop that looks bad."*
-            //
-            // The objection it was answering is still open and written down
-            // here rather than lost: 0.35 against 0.25 is a difference you
-            // can measure and can barely see from a sofa, so which
-            // destination you are standing in is weakly said. Whatever
-            // answers it next, it is not a second colour on the bar.
+            // What it was answering, where you are being weakly said, was
+            // answered by a stronger selected tint instead (design.h).
             if (tint > 0.0f) {
                 // Treatment 2, the text-control one, the same as Resume: a
                 // tinted pill rather than a scale, because a destination

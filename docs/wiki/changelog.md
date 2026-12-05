@@ -14,6 +14,8 @@ one you install, so you only ever install the newest.
   that open over a screen, Downloads, the account list, LinkUp, the
   Library's Platforms and Collections, and a game's page. The top bar's
   highlight and Home's "Press A" prompt ease in and out too.
+- **Changed:** the top bar marks the screen you are on more clearly when
+  you switch screens with the shoulder buttons.
 - **Fixed:** in Dark, the PIN pad's keys, the buttons of the pause menu and
   the small menus, and the rows of the account list and the achievements
   list show their boxes again, and the button you are on is lighter than

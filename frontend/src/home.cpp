@@ -506,9 +506,8 @@ void App::drawHome(float dt, float sc) {
         const bool on = !barFocused && !accountsOpen;
         homePromptLit.retarget(on ? 1.0f : 0.0f, kFocusDuration);
         homePromptLit.tick(dt);
-        const float lit = design::tryoutOldFocus() ? (on ? 1.0f : 0.0f) : homePromptLit.value();
         drawPressPrompt(renderer, text, sc, "Press", "to open the Library",
                         ty + text.lineHeight(ui::TextStyle::Title2, sc) * 0.9f + 96.0f,
-                        0.45f + 0.55f * lit);
+                        0.45f + 0.55f * homePromptLit.value());
     }
 }

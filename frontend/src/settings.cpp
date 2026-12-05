@@ -484,8 +484,7 @@ void SettingsScreen::drawGlass(Ctx& c) {
         const float titleMax = std::max(0.0f, right - textX);
         c.text.draw(c.r, c.text.truncate(row.title, ui::TextStyle::Title3, c.sc, titleMax),
                     textX, titleBase, ui::TextStyle::Title3,
-                    ui::Color::white((design::tryoutOldFocus() ? (on ? 1.0f : 0.92f)
-                                                               : 0.92f + 0.08f * rf) * textA), c.sc);
+                    ui::Color::white((0.92f + 0.08f * rf) * textA), c.sc);
         if (!row.detail.empty()) {
             const float detailBase = ry + design::kRowPadY * s +
                                      c.text.lineHeight(ui::TextStyle::Title3, c.sc) +
