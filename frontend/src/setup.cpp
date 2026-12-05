@@ -1048,6 +1048,22 @@ void Flow::pumpJobs() {
         changed = true;
     }
 
+    // A FINISHED SCAN IS COLLECTED BEFORE ANOTHER MAY START. Starting one
+    // empties the last one's result (job.h), so with the retry below first, a
+    // scan that took longer than the empty list's 8 s retry was thrown away
+    // every time: the A9's take about 8 s, and first run said "Looking for
+    // networks…" forever (2026-12-05).
+    if (std::vector<net::Network> found; scanJob_.take(&found, &err, &ok)) {
+        scanFailed_ = !ok;
+        if (ok) {
+            networks_ = std::move(found);
+        } else {
+            notice_ = err;
+            noticeIsError_ = true;
+        }
+        changed = true;
+    }
+
     // A SCAN IS STARTED BY WHAT THE SCREEN NEEDS, NOT BY ARRIVING AT A STEP.
     //
     // This was driven from `enterStep` alone, and the cable being unplugged is
@@ -1093,17 +1109,6 @@ void Flow::pumpJobs() {
     if (const int pads = SDL_HasGamepad() ? 1 : 0; pads != facts_.gamepadCount) {
         facts_.gamepadCount = pads;
         machine_.update(facts_);
-        changed = true;
-    }
-
-    if (std::vector<net::Network> found; scanJob_.take(&found, &err, &ok)) {
-        scanFailed_ = !ok;
-        if (ok) {
-            networks_ = std::move(found);
-        } else {
-            notice_ = err;
-            noticeIsError_ = true;
-        }
         changed = true;
     }
 

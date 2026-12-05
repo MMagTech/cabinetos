@@ -28,6 +28,9 @@ one you install, so you only ever install the newest.
   Downloads, and first-time setup's lists now glide a row as you move,
   like Settings and the Library, instead of jumping. First-time setup's
   list also stays where it is when you go down to its buttons.
+- **Fixed:** first-time setup no longer stays on "Looking for networks…"
+  forever on a console whose Wi-Fi takes longer than eight seconds to
+  scan. It threw each scan's results away as it started the next.
 
 ## 2026.12.05 {#v2026-12-05}
 
