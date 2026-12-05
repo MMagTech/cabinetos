@@ -1,17 +1,18 @@
 // Four players through each console's own adapter (multitap), decided with
 // MMagTech 2026-12-04 (docs/decisions/2026-12-04-four-player-adapters.md).
 //
-// THE FIVE SYSTEMS whose real console took four players only through an
-// adapter: PlayStation, PlayStation 2, Saturn, SNES and NES. Every other
-// system already takes four players without one, or (Genesis, for now) keeps
-// its two, and nothing here touches it. Genesis waits because its games take
-// two different adapters, and Sega's in either port (the decision file).
+// THE SIX SYSTEMS whose real console took four players only through an
+// adapter: PlayStation, PlayStation 2, Saturn, SNES, NES and Genesis. Every
+// other system already takes four players without one, and nothing here
+// touches it, nor the Master System, Game Gear or Sega CD on the Genesis's
+// core.
 //
-// ONE RULE, NO LIST OF GAMES. The adapter goes in only when, as the game
-// starts:
+// ONE RULE, AND ON GENESIS A LIST. The adapter goes in only when, as the
+// game starts:
 // - someone is in seat 3 or 4;
 // - no guitar is seated and the game is no light-gun game;
 // - Remote Play is not streaming.
+// - on Genesis, the game is on the list of four-player games (listed).
 // Otherwise every port and every option is exactly as before this file. A
 // LinkUp game has two players (players::Seats::count), so it never reaches
 // three. A player who joins mid-game is heard once the game is started again.
@@ -36,8 +37,23 @@
 //   list.
 // - PlayStation 2: PCSX2's multitaps, one in each port, players 2 to 4 in
 //   both, since its games differ on the port (frontend/ps2/CabinetPS2Slots.h).
+// - GENESIS BY THE LIST, since its games take two adapters, EA's 4 Way Play
+//   and Sega's Team Player, and the Team Player in either socket, and the
+//   wrong one stalls or freezes a game. /usr/share/cabinetos/four-player-games.txt
+//   (frontend/data) names each game by its cartridge's fingerprint, as the
+//   light gun list does (lightgun_games.h, cartridgeFingerprint), and which
+//   adapter it takes; each line was tried on the console before it went in.
+//   A game not on it keeps its two players. Genesis Plus GX's own devices:
+//   "4wayplay" its 4 Way Play (0x401) in both ports, "teamplayer1" and
+//   "teamplayer2" its Team Player (0x601) in port 1 or port 2. It numbers
+//   the players in order through what is plugged in (libretro.c,
+//   osd_input_update_internal_bitmasks), so players 1 to 4 are ports 1 to 4
+//   with each. The 4 Way Play's and a first-socket Team Player's pads are
+//   3-button; with the Team Player in the second socket the core leaves the
+//   pads to the cartridge's own header (input.c, input_init). Each game on
+//   the list was tried as it runs here.
 //
-// WHAT A REPORT SAYS. Each start of a game on the five says, in one line
+// WHAT A REPORT SAYS. Each start of a game on the six says, in one line
 // beginning "[multitap]", whether the adapter went in and why, and where
 // players 3 and 4 are; the diagnostic report keeps every line of a game
 // (cabinetos-report, section_games). A third player arriving mid-game says
@@ -61,6 +77,8 @@ constexpr int kPorts = 4;
 // What the game starts with (launch.cpp, App::loadLaunchedGame).
 struct Start {
     std::string core;       // the libretro core's name, or "pcsx2"
+    std::string platform;   // RomM's platform slug: "genesis", not "sms" or "segacd"
+    std::string listed;     // the list's adapter for the game (listed), or empty
     int players = 1;        // players::count()
     bool guitar = false;    // a guitar is seated as one of them (guitar::seated)
     bool gunGame = false;   // a light-gun game (the lists, or PCSX2's own)
@@ -82,8 +100,11 @@ struct Plan {
 // The rule. No SDL, no core: `--multitap-test` walks every case.
 Plan decide(const Start& start);
 
-// Whether the core is one of the five's.
-bool takesAdapter(const std::string& core);
+// THE LIST'S ADAPTER FOR A GAME: "4wayplay", "teamplayer1" or "teamplayer2"
+// for the cartridge in `path` when the list names it on `platformSlug`, else
+// empty. Reads the cartridge, so on the launch's worker (launch_routes.cpp).
+// The list is read on first use; CABINETOS_FOUR_PLAYER_GAMES names another.
+std::string listed(const std::string& platformSlug, const std::string& path);
 
 // THE GAME NOW PLAYING: decides, says the line, and keeps the plan for
 // joined() and portDevice(). `done()` forgets it as the game ends.

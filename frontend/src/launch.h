@@ -141,6 +141,11 @@ struct LaunchJob {
     // (lightgun_games.h): its gun, and the list's other words for it. Empty
     // for an arcade game and every home game not on the list.
     lightgun::HomeGame homeGun;
+    // THE ADAPTER THE LIST OF FOUR-PLAYER GAMES NAMES for it, by what its
+    // file holds (multitap.h, listed), set as the worker finishes: a Genesis
+    // game's "4wayplay", "teamplayer1" or "teamplayer2"; empty for every
+    // game not on it.
+    std::string fourPlayerAdapter;
     // STARTED BY A LIGHT GUN: the press on Play that started the game came
     // from a gun (App::lastPressFromGun; a gun's presses in the menus carry
     // its own pad id, lightgun::isGun). Whoever starts a home light-gun game

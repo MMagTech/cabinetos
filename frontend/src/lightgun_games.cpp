@@ -759,6 +759,12 @@ std::string segaDiscCode(const std::string& platformSlug, const uint8_t* sector,
     return {};
 }
 
+std::string cartridgeFingerprint(const std::string& platformSlug, const std::string& path) {
+    if (!cartridgeSystem(platformSlug) || path.empty()) return {};
+    const std::vector<uint8_t> rom = cartridge(path);
+    return rom.empty() ? std::string() : "crc:" + hex8(cartridgeCrc(platformSlug, rom));
+}
+
 HomeGame homeGame(const std::string& platformSlug, const std::string& path, int romId) {
     const List& l = list();
     if (path.empty() || !l.slugs.count(platformSlug)) return {};
@@ -772,8 +778,8 @@ HomeGame homeGame(const std::string& platformSlug, const std::string& path, int 
         if (it != l.games.end()) found = &it->second;
     };
     if (cartridgeSystem(platformSlug)) {
-        if (const std::vector<uint8_t> rom = cartridge(file); !rom.empty())
-            ask("crc:" + hex8(cartridgeCrc(platformSlug, rom)));
+        if (const std::string key = cartridgeFingerprint(platformSlug, file); !key.empty())
+            ask(key);
     } else {
         if (const std::string code = productCode(platformSlug, file); !code.empty())
             ask("serial:" + serialKey(platformSlug, code));

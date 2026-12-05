@@ -82,6 +82,12 @@ struct HomeGame {
 // was read. Read on first use, from whichever thread asks first.
 HomeGame homeGame(const std::string& platformSlug, const std::string& path, int romId);
 
+// THE FINGERPRINT A CARTRIDGE IS LISTED BY, "crc:1a2b3c4d": the CRC32 of the
+// ROM in `path`, read as homeGame reads it (cartridgeCrc). Empty for a file
+// that cannot be read or a platform that is no cartridge system. The list of
+// four-player games knows a Genesis game by it too (multitap.h, listed).
+std::string cartridgeFingerprint(const std::string& platformSlug, const std::string& path);
+
 // A product code as the list writes it: upper-case letters and digits, and on
 // a Sega disc ("segacd", "saturn", "dc") without a leading "MK", which Sega's
 // own discs carry and Redump leaves off the American box's code.

@@ -219,6 +219,11 @@ log "installed the Wii U controller list ($(grep -vc '^#' /usr/share/cabinetos/w
 # tools/light-gun-games.py; frontend/src/lightgun_games.h reads it).
 install -D -m 0644 /ctx/frontend-data/light-gun-games.txt /usr/share/cabinetos/light-gun-games.txt
 log "installed the home light-gun list ($(grep -vc '^#' /usr/share/cabinetos/light-gun-games.txt) fingerprints)"
+# Which Genesis games take four players through which adapter, by what their
+# cartridges hold (frontend/src/multitap.h reads it; kept by hand, each line
+# tried on the console).
+install -D -m 0644 /ctx/frontend-data/four-player-games.txt /usr/share/cabinetos/four-player-games.txt
+log "installed the four-player list ($(grep -vc '^#' /usr/share/cabinetos/four-player-games.txt) games)"
 # FinalBurn Neo's list of where each game keeps its high scores (#608), beside
 # its core, where a launch links it from (frontend/src/launch.cpp). In this
 # small layer and not the cores': adding it there would have every console

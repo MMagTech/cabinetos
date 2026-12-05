@@ -31,6 +31,7 @@
 #include "library.h"
 #include "lightgun.h"
 #include "lindberghprograms.h"
+#include "multitap.h"
 #include "ncch.h"
 #include "romfile.h"
 #include "romm.h"
@@ -211,12 +212,14 @@ static bool pickArcade(LaunchJob& job, const std::string& fileName, const arcade
 // no image at all.
 //
 // A HOME GAME THAT TAKES A LIGHT GUN is known here, by what the file it is
-// handed holds (#575, lightgun_games.h).
+// handed holds (#575, lightgun_games.h), and a Genesis game that takes four
+// players through an adapter (multitap.h, listed).
 static void finish(LaunchJob& job, romm::Client& client, const storage::User& user) {
     if (cancelled(job)) return;
     if (!job.arcade) {
         job.homeGun = lightgun::homeGame(job.platformSlug, job.romPath, job.romId);
         job.lightGunGame = job.homeGun.listed();
+        job.fourPlayerAdapter = multitap::listed(job.platformSlug, job.romPath);
     }
     if (job.arcade && !job.arcadePicked && endsWithNoCase(job.romPath, ".bin")) {
         const std::string file = baseName(job.romPath);
