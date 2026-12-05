@@ -1014,7 +1014,7 @@ void App::restoreBeforeLoad(LaunchContext& c) {
 // on the game's screen.
 bool App::loadLaunchedGame(LaunchContext& c) {
     c.core.setPlayers(players::count());
-    // FOUR PLAYERS THROUGH THE CONSOLE'S ADAPTER (multitap.h): on the six
+    // FOUR PLAYERS THROUGH THE CONSOLE'S ADAPTER (multitap.h): on the five
     // systems that took four only through one, and only with a third player
     // and no guitar, gun or stream. Anything else changes nothing here.
     multitap::Start tapStart;
@@ -1034,6 +1034,7 @@ bool App::loadLaunchedGame(LaunchContext& c) {
         openPs2Window();
     if (!c.core.loadGame(c.romForCore, storage::biosDir(), c.saveDir)) {
         closePs2Window();
+        multitap::done();
         // AND SAY IT ON THE SCREEN, NOT ONLY TO STDERR — 2026-09-21.
         //
         // MMagTech: *"dreamcast game downloaded and didnt auto launch and

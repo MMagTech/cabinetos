@@ -323,6 +323,9 @@ const char* padIdName(unsigned id) {
 void inputPoll(void) {}
 
 int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
+    // The console's second socket with the adapter in, player 2's copy
+    // (multitap.h); any other port is itself.
+    if (const int copy = multitap::copyOf(port); copy >= 0) port = static_cast<unsigned>(copy);
     if (port >= kMaxPorts) return 0;
     const PadState& pad = padAt(port);
     if (device == RETRO_DEVICE_JOYPAD) {
@@ -526,6 +529,8 @@ std::optional<bool> environmentInput(unsigned cmd, void* data) {
             // the pad in that port (playerAt), and to none in a light gun's.
             static_cast<retro_rumble_interface*>(data)->set_rumble_state =
                 [](unsigned port, enum retro_rumble_effect effect, uint16_t strength) {
+                    if (const int copy = multitap::copyOf(port); copy >= 0)
+                        port = static_cast<unsigned>(copy);
                     const int player = playerAt(port);
                     if (player >= 0)
                         rumble::set(static_cast<unsigned>(player),

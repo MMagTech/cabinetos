@@ -658,7 +658,10 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
                 }
                 const unsigned gun = gunDeviceAtLoad(p);
                 const int player = static_cast<int>(p) - gPadFirstPort;
-                const bool own = player >= 0 && player < static_cast<int>(players);
+                // Player 2's copy in the console's second socket counts as a
+                // player's port (multitap.h, copyOf).
+                const bool own = (player >= 0 && player < static_cast<int>(players)) ||
+                                 multitap::copyOf(p) >= 0;
                 const bool padBeside = consoleGuns() && static_cast<int>(p) == padBesidePort();
                 tell(p, gun                  ? gun
                         : own || padBeside ? padDeviceAt(p)

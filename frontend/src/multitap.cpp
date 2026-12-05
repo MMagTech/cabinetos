@@ -54,9 +54,11 @@ Plan decide(const Start& s) {
     if (s.core == "pcsx_rearmed") {
         p.adapter = "the PlayStation Multitap in port 1";
         p.options["pcsx_rearmed_multitap"] = "port 1";
+        p.secondSocket = 4;
     } else if (s.core == "beetle_saturn") {
         p.adapter = "the Saturn 6 Player adapter in port 1";
         p.options["beetle_saturn_multitap_port1"] = "enabled";
+        p.secondSocket = 6;
     } else if (s.core == "snes9x") {
         p.adapter = "the SNES Super Multitap in port 2";
         p.portDevice[1] = kSnesMultitap;
@@ -93,6 +95,12 @@ unsigned portDevice(unsigned port) {
     return gPlaying && port < kPorts ? gNow.portDevice[port] : 0;
 }
 
+int copyOf(unsigned port) {
+    return gPlaying && gNow.secondSocket >= 0 && port == static_cast<unsigned>(gNow.secondSocket)
+               ? 1
+               : -1;
+}
+
 bool ps2() { return gPlaying && gNow.ps2; }
 
 void joined(int players) {
@@ -118,7 +126,8 @@ int test() {
     };
     // NOTHING GOES IN: the plan is the plain one, every port the usual pad.
     auto none = [](const Plan& p) {
-        if (!p.adapter.empty() || !p.options.empty() || p.ps2) return false;
+        if (!p.adapter.empty() || !p.options.empty() || p.ps2 || p.secondSocket >= 0)
+            return false;
         for (unsigned d : p.portDevice)
             if (d) return false;
         return true;
@@ -151,10 +160,15 @@ int test() {
         check(none(p) && p.line.empty(), (std::string(core) + ": 4 players, untouched").c_str());
     }
 
+    auto saturnSecond = [&](int n) { return decide(start("beetle_saturn", n)).secondSocket; };
     std::printf("3 or 4 players: the adapter goes in, players 3 and 4 in ports 3 and 4\n");
     for (int n : {3, 4}) {
         const std::string four = std::to_string(n) + " players";
         const Plan ps1 = decide(start("pcsx_rearmed", n));
+        check(ps1.secondSocket == 4 && saturnSecond(n) == 6 && decide(start("snes9x", n)).secondSocket < 0 &&
+                  decide(start("fceumm", n)).secondSocket < 0,
+              ("PlayStation and Saturn, " + four + ": player 2 also in the second socket (ports 5 and 7)")
+                  .c_str());
         check(ps1.options.size() == 1 && ps1.options.at("pcsx_rearmed_multitap") == "port 1" &&
                   !ps1.portDevice[0] && !ps1.portDevice[1] && !ps1.portDevice[2] &&
                   !ps1.portDevice[3] && !ps1.ps2,
@@ -184,6 +198,14 @@ int test() {
           "a 4-player SNES game: port 2 is the multitap, no other port changes");
     done();
     check(portDevice(1) == 0, "after the game, no port is the adapter's");
+    begin(start("pcsx_rearmed", 3));
+    check(copyOf(4) == 1 && copyOf(1) < 0 && copyOf(3) < 0,
+          "a 3-player PlayStation game: port 5 answers as player 2's pad");
+    done();
+    check(copyOf(4) < 0, "after it, port 5 is nobody's");
+    begin(start("pcsx_rearmed", 2));
+    check(copyOf(4) < 0, "a 2-player PlayStation game: port 5 is nobody's, as before");
+    done();
     begin(start("fceumm", 2));
     check(gOutForPlayers, "a 2-player NES game: a third player joining is said");
     joined(3);

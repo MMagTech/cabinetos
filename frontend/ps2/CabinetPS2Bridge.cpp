@@ -98,6 +98,13 @@ int cps2_start(const char* disc, const char* bios_dir, const char* memcards_dir,
 {
 	if (s_started.load())
 		return 0;
+	// Every motor at rest: a slot the last game left shaking would otherwise
+	// shake a player through the copy in the other tap (CabinetPS2Slots.h).
+	for (auto& motor : s_motor)
+	{
+		motor[0].store(0.0f);
+		motor[1].store(0.0f);
+	}
 
 	CabinetPS2::Config config;
 	config.disc_path = disc ? disc : "";

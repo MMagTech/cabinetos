@@ -24,6 +24,11 @@
 //   to 4. Memory cards are the two of before.
 // - Saturn: beetle_saturn_multitap_port1 "enabled"; the core then names
 //   seven ports, players 1 to 4 in ports 1 to 4.
+// - PLAYER 2 IS ALSO IN THE CONSOLE'S SECOND SOCKET on both, as on PS2: with
+//   the adapter in port 1 the core reads that socket from another port
+//   (PCSX ReARMed's 5th, libretro/pad.c PAD2_startPoll; Beetle Saturn's 7th,
+//   mednafen/ss/smpc.c MapPorts), so a two-player game started with a third
+//   controller on still hears player 2 there (secondSocket, copyOf).
 // - SNES: the Super Multitap in SNES port 2, as Super Bomberman takes it;
 //   player 1 in port 1, players 2 to 4 in the tap, ports 2 to 4.
 // - NES: the Four Score, FCEUmm's "Gamepad" in ports 3 and 4. Its "Auto",
@@ -63,6 +68,7 @@ struct Plan {
     std::map<std::string, std::string> options; // core options to set
     unsigned portDevice[kPorts] = {};           // per port, 0 for the usual pad
     bool ps2 = false;                           // PCSX2's multitaps, one in each port
+    int secondSocket = -1;                      // the port player 2 is copied to, or -1
     std::string line;                           // the "[multitap]" line said
 };
 
@@ -80,6 +86,10 @@ void done();
 // The device for port `port` of the game now playing, or 0 for the usual pad
 // (Core::loadGame, Core::setPlayers).
 unsigned portDevice(unsigned port);
+
+// The port whose pad and rumble are player 2's copy (Plan::secondSocket) in
+// the game now playing: 1, player 2's own port; or -1 for any other port.
+int copyOf(unsigned port);
 
 // Whether PCSX2's multitaps go in for the game now playing
 // (Core::startPs2Game).
