@@ -62,6 +62,7 @@ void ChoiceScreen::open(std::string title, std::string detail,
     appear_.elapsed = 0.0f;
     appear_.retarget(1.0f, kAppear);
     focus_.settle(1.0f);
+    left_.reset(slot_);
 }
 
 int ChoiceScreen::fit() const { return fit_ > 0 ? fit_ : kMaxVisible; }
@@ -155,6 +156,7 @@ void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::st
         if (options_[i] == was) slot_ = i;
     if (focus >= 0 && !options_.empty())
         slot_ = std::min(focus, static_cast<int>(options_.size()) - 1);
+    left_.reset(slot_);
     top_ = std::clamp(top_, 0, std::max(0, static_cast<int>(options_.size()) - fit()));
     if (slot_ < top_) top_ = slot_;
     if (slot_ >= top_ + fit()) top_ = slot_ - fit() + 1;
@@ -241,6 +243,7 @@ void ChoiceScreen::tick(float dt) {
     titleChange_ = std::min(titleChange_ + dt, 10.0f);
     appear_.tick(dt);
     focus_.tick(dt);
+    left_.track(slot_, dt);
     glide_.tick(dt);
     if (!glideNext_ && !glide_.going()) {
         wasOptions_.clear();
@@ -274,7 +277,7 @@ void ChoiceScreen::drawMenuRows(Ctx& c, float a) {
     c.r.setContentAlpha(a);
     for (int i = top_; i < std::min(n, top_ + fit_); ++i) {
         const bool on = i == slot_;
-        const float fi = on ? f : 0.0f;
+        const float fi = on ? f : left_.of(i);
         const float s = 1.0f + fi * (design::kOverlayFocusScale - 1.0f);
         const float bw = (panelW_ - 64.0f) * s, bh = rowH * s;
         const float bx = px + (panelW_ - bw) * 0.5f;
@@ -288,7 +291,7 @@ void ChoiceScreen::drawMenuRows(Ctx& c, float a) {
         const float lw = c.text.measure(t, st, sc);
         c.text.draw(c.r, t, bx + (bw - lw) * 0.5f, base, st,
                     design::menuLabel(fi, isDisabled(i) ? 0.35f : 1.0f), sc);
-        if (i == stepper_ && on) {
+        if (i == stepper_ && fi > 0.0f) {
             const char* back = "\xE2\x80\xB9";
             const char* fwd = "\xE2\x80\xBA";
             const float aw = c.text.measure(fwd, st, sc);
@@ -462,12 +465,13 @@ void ChoiceScreen::draw(Ctx& c) {
     const float bx = (W - rw) * 0.5f;
     // One answer, its top at `rowTop`.
     auto drawAnswer = [&](const std::string& option, const std::string& value, bool greyed,
-                          bool on, bool stepper, float rowTop, float alpha) {
+                          bool on, bool stepper, float rowTop, float alpha, float left) {
         c.r.setContentAlpha(a * alpha);
-        const float s = on ? 1.0f + (kFocusScale - 1.0f) * f : 1.0f;
+        const float ff = on ? f : left;
+        const float s = 1.0f + (kFocusScale - 1.0f) * ff;
         const float dw = rw * s, dh = kButtonH * s;
         const float dx = bx - (dw - rw) * 0.5f, dy = rowTop - (dh - kButtonH) * 0.5f;
-        const float bf = on ? f : 0.0f;
+        const float bf = ff;
         c.r.draw(design::menuButton(dx, dy, dw, dh, kButtonRadius * s, bf, 1.0f));
         const float base = dy + dh * 0.5f + c.text.ascent(TextStyle::Title3, sc) * 0.40f;
         // A LIST (answers with values) reads left to right, "name ... state",
@@ -483,17 +487,17 @@ void ChoiceScreen::draw(Ctx& c) {
             float vx = dx + dw - 24.0f - vw;
             // THE STEPPER'S ARROWS, as a Settings choice row draws them: only
             // under focus, dim at an end, the value sliding aside as they
-            // fade in rather than jumping (settings.cpp).
-            if (stepper && on) {
+            // fade in and back as they fade out (settings.cpp).
+            if (stepper && ff > 0.0f) {
                 const char* back = "\xE2\x80\xB9";
                 const char* fwd = "\xE2\x80\xBA";
                 const float aw = c.text.measure(fwd, TextStyle::Callout, sc);
-                vx -= (aw + 14.0f) * f;
-                c.text.draw(c.r, fwd, dx + dw - 24.0f - aw * f, base, TextStyle::Callout,
-                            ui::Color::white((canRight_ ? 0.70f : 0.18f) * f), sc);
+                vx -= (aw + 14.0f) * ff;
+                c.text.draw(c.r, fwd, dx + dw - 24.0f - aw * ff, base, TextStyle::Callout,
+                            ui::Color::white((canRight_ ? 0.70f : 0.18f) * ff), sc);
                 const float bw = c.text.measure(back, TextStyle::Callout, sc);
                 c.text.draw(c.r, back, vx - 14.0f - bw, base, TextStyle::Callout,
-                            ui::Color::white((canLeft_ ? 0.70f : 0.18f) * f), sc);
+                            ui::Color::white((canLeft_ ? 0.70f : 0.18f) * ff), sc);
             }
             c.text.draw(c.r, value, vx, base, TextStyle::Callout,
                         ui::Color::white(0.60f * la), sc);
@@ -539,7 +543,7 @@ void ChoiceScreen::draw(Ctx& c) {
             drawUncovered(wasY_[w], [&] {
                 drawAnswer(wasOptions_[w], valueOf(wasValues_, w),
                            w < wasDisabled_.size() && wasDisabled_[w], false, false, y + wasY_[w],
-                           glide_.leavingAlpha());
+                           glide_.leavingAlpha(), 0.0f);
             });
     }
     drawnY_.assign(static_cast<size_t>(n), 0.0f);
@@ -552,7 +556,8 @@ void ChoiceScreen::draw(Ctx& c) {
             if (!inView(top)) continue;
             auto draw = [&] {
                 drawAnswer(options_[static_cast<size_t>(i)], valueOf(values_, static_cast<size_t>(i)),
-                           isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha);
+                           isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha,
+                           left_.of(i));
             };
             if (moving.coming) drawUncovered(top, draw);
             else draw();

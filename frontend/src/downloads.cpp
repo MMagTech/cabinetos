@@ -269,6 +269,7 @@ DownloadsPanel::Outcome DownloadsPanel::key(Nav n) {
 void DownloadsPanel::tick(float dt) {
     appear_.tick(dt);
     focus_.tick(dt);
+    left_.track((system_ + 1) * 100000 + row_, dt);
 }
 
 void DownloadsPanel::draw(Ctx& c) {
@@ -320,10 +321,10 @@ void DownloadsPanel::draw(Ctx& c) {
     auto drawRow = [&](int row, float ry, const std::string& label, const std::string& value,
                        bool enabled, int tick) {
         const bool on = row == row_;
-        const float s = on ? 1.0f + (kFocusScale - 1.0f) * f : 1.0f;
+        const float bf = on ? f : left_.of((system_ + 1) * 100000 + row);
+        const float s = 1.0f + (kFocusScale - 1.0f) * bf;
         const float dw = rowW * s, dh = kRowH * s;
         const float dx = bx - (dw - rowW) * 0.5f, dy = ry - (dh - kRowH) * 0.5f;
-        const float bf = on ? f : 0.0f;
         c.r.draw(design::menuButton(dx, dy, dw, dh, kRowRadius * s, bf, enabled ? 1.0f : 0.5f));
         const float base = dy + dh * 0.5f + c.text.ascent(TextStyle::Title3, sc) * 0.40f;
         float lx = dx + 24.0f;

@@ -298,6 +298,7 @@ void App::toggleOverlay(SDL_JoystickID opener) {
         pauseItems.push_back(OvExit);
     }
     overlaySlot = 0;
+    overlayLeft.reset(overlaySlot);
     overlayFade.retarget(overlayOpen ? 1.0f : 0.0f, overlayFadeSeconds);
     overlayFocus.retarget(1.0f, kOverlayFocusDuration);
     overlayFocus.elapsed = kOverlayFocusDuration;
@@ -333,6 +334,7 @@ void App::remotePlayHandover() {
         if (remoteOnlyHere() && has) pauseItems.erase(pauseItems.begin());
         else if (!remoteOnlyHere() && !has) pauseItems.insert(pauseItems.begin(), OvResume);
         overlaySlot = 0;
+        overlayLeft.reset(overlaySlot);
     }
 }
 
@@ -349,6 +351,7 @@ float App::pauseMenuHeight() {
 void App::tickPauseMenu(float dt) {
     overlayFade.tick(dt);
     overlayFocus.tick(dt);
+    overlayLeft.track(overlaySlot, dt, kOverlayFocusDuration);
 }
 
 // The overlay's scrim belongs to the WORLD, not to the overlay, so it
@@ -426,7 +429,7 @@ void App::drawPauseMenu(float sc) {
 
         for (int i = 0; i < ovN && rowsA > 0.001f; ++i) {
             const bool on = (i == overlaySlot);
-            const float f = on ? overlayFocus.value() : 0.0f;
+            const float f = on ? overlayFocus.value() : overlayLeft.of(i);
             // 1.04, the pause menu's own tier. A full-width button growing
             // a cover's tenth would run into its neighbours.
             const float sc2 = 1.0f + f * (kOverlayFocusScale - 1.0f);

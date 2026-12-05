@@ -581,7 +581,9 @@ void LibraryScreen::drawGlass(Ctx& c) {
         return;
     }
     for (int i = 0; i < (platformsOnly_ ? 1 : 2); ++i) {
-        const float f = (row_ == 0 && slot_ == i) ? pillFocus_[i].value() : 0.0f;
+        // Each pill's own focus, which eases out when focus leaves it. Only
+        // the focused one's used to be drawn, so the one left dropped at once.
+        const float f = pillFocus_[i].value();
         drawPill(c, kLabels[i], x, y, tab_ == i, f);
         x += pillWidth(c.text, kLabels[i], c.sc) + design::kPillGap;
     }

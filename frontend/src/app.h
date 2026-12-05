@@ -1274,6 +1274,7 @@ struct App {
     int overlaySlot = 0;
     design::Animated overlayFade;
     design::Animated overlayFocus;
+    design::LeftFocus overlayLeft;  // the button the menu's focus just left
     enum OverlayItem { OvResume = 0, OvSaveState, OvLoadState, OvScreenshot, OvChoice, OvExit,
                        OvDisc, OvControls, OvCount };
     const char* kOverlayLabels[OvCount] = {

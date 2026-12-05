@@ -56,6 +56,7 @@ void PinScreen::open(Mode mode, std::string title, std::string detail) {
     message_.clear();
     row_ = 0;
     col_ = 0;
+    left_.reset(0);
     shake_ = 0.0f;
     appear_.from = appear_.to = 0.0f;
     appear_.elapsed = 0.0f;
@@ -172,6 +173,7 @@ void PinScreen::tick(float dt) {
     if (deleteHold_.due(dt)) deleteOne();
     appear_.tick(dt);
     focus_.tick(dt);
+    left_.track(row_ * 3 + col_, dt);
     shake_ = std::max(0.0f, shake_ - dt);
     if (lockLeft_ > 0.0f) {
         lockLeft_ = std::max(0.0f, lockLeft_ - dt);
@@ -268,10 +270,10 @@ void PinScreen::draw(Ctx& c) {
             const float x = padX + col * (kKeyW + kKeyGap);
             const float ky = y + r * (kKeyH + kKeyGap);
             const bool focused = (r == row_ && col == col_);
-            const float s = focused ? 1.0f + (kKeyFocusScale - 1.0f) * f : 1.0f;
+            const float kf = focused ? f : left_.of(r * 3 + col);
+            const float s = 1.0f + (kKeyFocusScale - 1.0f) * kf;
             const float dw = kKeyW * s, dh = kKeyH * s;
             const float dx = x - (dw - kKeyW) * 0.5f, dy = ky - (dh - kKeyH) * 0.5f;
-            const float kf = focused ? f : 0.0f;
             c.r.draw(design::menuButton(dx, dy, dw, dh, kKeyRadius * s, kf, 1.0f));
             const bool action = isCancel(r, col) || isDelete(r, col);
             const TextStyle st = action ? TextStyle::Callout : TextStyle::Title3;

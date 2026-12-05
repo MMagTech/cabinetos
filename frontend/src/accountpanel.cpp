@@ -32,6 +32,7 @@ int AccountScreen::firstSelectable() const {
 
 void AccountScreen::open() {
     slot_ = firstSelectable();
+    left_.reset(slot_);
     notice_.clear();
     appear_.retarget(0.0f, 0.0f);
     appear_.retarget(1.0f, 0.24f);
@@ -42,6 +43,7 @@ void AccountScreen::setNotice(std::string s) { notice_ = std::move(s); }
 
 void AccountScreen::tick(float dt) {
     focus_.tick(dt);
+    left_.track(slot_, dt);
     appear_.tick(dt);
 }
 
@@ -146,7 +148,7 @@ void AccountScreen::draw(Ctx& c) {
 
     for (int i = 0; i < rows; ++i) {
         const bool on = (i == slot_);
-        const float f = on ? focus_.value() : 0.0f;
+        const float f = on ? focus_.value() : left_.of(i);
         // THE FOCUSED ROW AT THE DESIGN SYSTEM'S FOCUSED TINT, grown a little,
         // and the others' names dimmed. It was a 20% wash on a panel already
         // tinted 10%, with every name equally bright. MMagTech, 2026-09-24:

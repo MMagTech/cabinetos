@@ -105,6 +105,9 @@ private:
     bool removingAll_ = false;
     design::Animated appear_;
     design::Animated focus_;
+    // The row focus just left, keyed by level and row so a row of the list
+    // you came from never fades in the one you are in.
+    design::LeftFocus left_;
 };
 
 }  // namespace screens

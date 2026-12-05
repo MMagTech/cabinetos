@@ -208,6 +208,7 @@ private:
     int top_ = 0;              // first answer shown, once there are too many
     design::Animated appear_;
     design::Animated focus_;
+    design::LeftFocus left_;  // the answer focus just left
 
     // ---- The answers gliding to a change (replace, glide.h) ----
     // The panel's size and where its answers start in it, as last drawn and

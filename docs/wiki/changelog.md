@@ -9,6 +9,10 @@ one you install, so you only ever install the newest.
 - **Fixed:** in Settings, a setting you change with left and right no
   longer jumps sideways as its arrows come and go. Its value slides over
   as the arrows fade in, and slides back as they fade out.
+- **Changed:** the button or row you move off now fades back instead of
+  dropping its highlight at once: in the pause and Power menus, the menus
+  that open over a screen, Downloads, the account list, the PIN pad,
+  LinkUp, the Library's Platforms and Collections, and a game's page.
 
 ## 2026.12.05 {#v2026-12-05}
 
