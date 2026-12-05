@@ -4,6 +4,16 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** four players on PS1, PS2, Saturn, SNES and NES. Turn on a third
+  and a fourth controller before you start the game, and the console plugs
+  in that system's own 4-player adapter, so players 3 and 4 play in games
+  made for more than two. With one or two controllers on, a guitar, a light
+  gun or Remote Play, nothing changes. A player who joins during a game
+  plays once the game is started again. See
+  [Controllers](controllers.md#players).
+
 ## 2026.12.04.8 {#v2026-12-04-8}
 
 - **Changed:** Dark is darker everywhere, not only behind the menus. The
