@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "design.h"
 
@@ -58,6 +59,13 @@ struct Animated {
     }
 };
 
+// TRY-OUT ONLY, NEVER MERGED: CABINETOS_TRYOUT_OLD_FOCUS set draws the item
+// you leave as before LeftFocus, so the TV can show old and new in turn.
+inline bool tryoutOldFocus() {
+    static const bool old = std::getenv("CABINETOS_TRYOUT_OLD_FOCUS") != nullptr;
+    return old;
+}
+
 // THE ITEM FOCUS JUST LEFT, fading out while the new one fades in. A list's
 // focus animation starts again from nothing at every move, so drawing only
 // the focused item with it dropped the one you left in a single frame.
@@ -76,7 +84,10 @@ struct LeftFocus {
         last_ = now;
         fade_.tick(dt);
     }
-    float of(int i) const { return i == left_ && i != last_ ? fade_.value() : 0.0f; }
+    float of(int i) const {
+        if (tryoutOldFocus()) return 0.0f;
+        return i == left_ && i != last_ ? fade_.value() : 0.0f;
+    }
     void reset(int now) {
         last_ = now;
         left_ = -1;
