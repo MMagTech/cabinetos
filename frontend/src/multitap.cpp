@@ -69,6 +69,7 @@ Plan decide(const Start& s) {
         p.adapter = "a PlayStation 2 Multitap in each port";
         p.ps2 = true;
     }
+    p.core = s.core;
     p.line = std::string("[multitap] ") + name + ": " + std::to_string(s.players) +
              " players, " + p.adapter + "; players 3 and 4 in ports 3 and 4";
     return p;
@@ -100,6 +101,8 @@ int copyOf(unsigned port) {
                ? 1
                : -1;
 }
+
+bool tellPortsAfterState() { return gPlaying && gNow.secondSocket >= 0 && gNow.core == "beetle_saturn"; }
 
 bool ps2() { return gPlaying && gNow.ps2; }
 
@@ -205,6 +208,17 @@ int test() {
     check(copyOf(4) < 0, "after it, port 5 is nobody's");
     begin(start("pcsx_rearmed", 2));
     check(copyOf(4) < 0, "a 2-player PlayStation game: port 5 is nobody's, as before");
+    done();
+    begin(start("beetle_saturn", 3));
+    check(copyOf(6) == 1 && tellPortsAfterState(),
+          "a 3-player Saturn game: port 7 is player 2's, told again after a state loads");
+    done();
+    begin(start("beetle_saturn", 2));
+    check(copyOf(6) < 0 && !tellPortsAfterState(),
+          "a 2-player Saturn game: port 7 is nobody's, nothing told after a state, as before");
+    done();
+    begin(start("pcsx_rearmed", 4));
+    check(!tellPortsAfterState(), "PlayStation: nothing told again after a state");
     done();
     begin(start("fceumm", 2));
     check(gOutForPlayers, "a 2-player NES game: a third player joining is said");

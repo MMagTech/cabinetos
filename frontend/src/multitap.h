@@ -69,6 +69,7 @@ struct Plan {
     unsigned portDevice[kPorts] = {};           // per port, 0 for the usual pad
     bool ps2 = false;                           // PCSX2's multitaps, one in each port
     int secondSocket = -1;                      // the port player 2 is copied to, or -1
+    std::string core;                           // the core it is for, when one goes in
     std::string line;                           // the "[multitap]" line said
 };
 
@@ -90,6 +91,12 @@ unsigned portDevice(unsigned port);
 // The port whose pad and rumble are player 2's copy (Plan::secondSocket) in
 // the game now playing: 1, player 2's own port; or -1 for any other port.
 int copyOf(unsigned port);
+
+// Whether each port must be told again what it holds after a state loads:
+// Beetle Saturn puts back the devices a state was made with (input.c at our
+// pin, input_StateActionDevices), so a state made with two players would
+// empty the second socket that holds player 2's copy (Core::loadState).
+bool tellPortsAfterState();
 
 // Whether PCSX2's multitaps go in for the game now playing
 // (Core::startPs2Game).
