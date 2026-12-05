@@ -98,7 +98,6 @@ private:
     float lockLeft_ = 0.0f;
     design::Animated appear_;
     design::Animated focus_;
-    design::LeftFocus left_;  // the key focus just left, as row * 3 + column
     float shake_ = 0.0f;       // seconds of shake left
     design::HeldRepeat deleteHold_;
 };

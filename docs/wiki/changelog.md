@@ -11,8 +11,9 @@ one you install, so you only ever install the newest.
   as the arrows fade in, and slides back as they fade out.
 - **Changed:** the button or row you move off now fades back instead of
   dropping its highlight at once: in the pause and Power menus, the menus
-  that open over a screen, Downloads, the account list, the PIN pad,
-  LinkUp, the Library's Platforms and Collections, and a game's page.
+  that open over a screen, Downloads, the account list, LinkUp, the
+  Library's Platforms and Collections, and a game's page. The top bar's
+  highlight and Home's "Press A" prompt ease in and out too.
 
 ## 2026.12.05 {#v2026-12-05}
 
