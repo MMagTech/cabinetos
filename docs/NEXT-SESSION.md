@@ -140,9 +140,11 @@ RomM: keep test launches under a minute, or have his go.
 - **Filed, not scheduled:** #675, "Arcade: a Naomi or Atomiswave game with
   a plain joystick moves only on the d-pad", the fix agreed in principle on
   2026-10-28 and written on the issue. #181, "Updates and DLC as separate
-  files in RomM (Switch, PS3, Xbox 360)", is built on the local branch
-  `claude/updates-dlc-181`, not pushed; MMagTech says when it goes to
-  testing.
+  files in RomM (Switch, PS3, Xbox 360)", is on testing as 2026.12.06.2
+  (pull request #809), waiting for MMagTech's checks on the TV: Rage Swarm
+  (the one real Switch update), Rock Band 3's songs, Xbox 360 DLC in
+  Pinball FX2 or Skullgirls, and one plain game on each of Eden, RPCS3 and
+  Xenia.
 - **With the next real core change:** the comments #490, "Code comments
   that say what the code no longer does, and machine details left in
   comments", left in the core and PCSX2 build files and `core*.cpp`, kept

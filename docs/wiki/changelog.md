@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.06.2 {#v2026-12-06-2}
 
 - **New:** Switch, PlayStation 3 and Xbox 360 games play with their
   updates and DLC. Put them on your server in the game's folder, in an
