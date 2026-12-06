@@ -134,10 +134,6 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             screens::setCoverMode(mode);
             images.setOrdered(mode == screens::CoverMode::Sharp);
             std::fprintf(stderr, "[covers] covers %s\n", m);
-        } else if (SDL_strcmp(argv[i], "--cover-stand-in") == 0 && i + 1 < argc) {
-            // TRY-OUT: on or off.
-            screens::setCoverStandIn(SDL_strcmp(argv[++i], "off") != 0);
-            std::fprintf(stderr, "[covers] stand-in %s\n", argv[i]);
         } else if (SDL_strcmp(argv[i], "--few-covers") == 0 && i + 1 < argc) {
             // TRY-OUT: one game in N keeps its cover, as a new player's library.
             screens::setFewCovers(SDL_atoi(argv[++i]));

@@ -16,9 +16,10 @@
 // platform, forgotten with its game, evicted with the rest. The game's page
 // and the room behind it still draw the large cover under its own key.
 //
-// THE STAND-IN. While a tile's cover is being made, the small cover may
-// stand in for it if it is on the drive already: never fetched for that.
-// `standInKey` names it; a stand-in key is read from the drive or not at all.
+// NO STAND-IN. The small cover drawn from the drive while a sharp one was
+// fetched was tried and measured on the A9 (2026-12-06): blank tiles 41.0%
+// of a fast scroll with it, 41.2% without, and 27 covers seen going from soft
+// to sharp in six seconds, which reads as a fault.
 
 #pragma once
 
@@ -47,16 +48,12 @@ using Fetch = std::function<std::vector<uint8_t>(const std::string& path)>;
 // the large one is a RomM cover, else the small one as it is (the stand-in
 // library's files, a cover with no large one).
 std::string tileFor(const std::string& small, const std::string& large);
-// The small cover, from the drive only, standing in while a tile's is made.
-// Empty when there is no small cover.
-std::string standInKey(const std::string& small);
 
-// Whether a key is one of this file's: a tile or a stand-in.
+// Whether a key is a tile's.
 bool owns(const std::string& key);
-// The bytes for one of this file's keys: a tile from the drive, or made from
-// the large cover (from the drive if the game's page kept it, else fetched),
-// shrunk, saved and returned; a stand-in from the drive or nothing. Safe on
-// the image cache's workers.
+// A tile's bytes: from the drive, or made from the large cover (from the
+// drive if the game's page kept it, else fetched), shrunk, saved and
+// returned. Safe on the image cache's workers.
 std::vector<uint8_t> load(const std::string& key, const Fetch& fetch);
 
 // --- Fetched ahead -----------------------------------------------------------

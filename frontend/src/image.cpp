@@ -239,8 +239,6 @@ void ImageCache::pump(float dt) {
     for (auto& [key, e] : entries_) {
         if (e.image.ready && e.image.fade < 1.0f) {
             e.image.fade = std::min(1.0f, e.image.fade + dt / kFadeDuration);
-        } else if (!e.image.ready && !e.image.failed) {
-            e.image.waited += dt;
         }
     }
 

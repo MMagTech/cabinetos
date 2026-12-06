@@ -595,7 +595,7 @@ int filesTest() {
 
     // 5b. A tile's cover (covertiles.h): the large one shrunk once and kept
     // under a name of its own, read from the drive after; the small one when
-    // the large will not do; a stand-in from the drive only.
+    // the large will not do.
     {
         auto png = [](unsigned w, unsigned h) {
             std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 200), out;
@@ -640,13 +640,6 @@ int filesTest() {
         const std::string tile6 = covertiles::tileFor({}, game("6"));
         check(ui::decodeImage(covertiles::load(tile6, fetch), rgba, w, h) && w == 162 && h == 216,
               "the small cover makes the tile when the large one is missing");
-        asked = 0;
-        check(covertiles::load(covertiles::standInKey(romm::coverOfSize(
-                                   game("7"), romm::CoverSize::Big, romm::CoverSize::Small)),
-                               fetch)
-                      .empty() &&
-                  asked == 0,
-              "a stand-in not on the drive is not fetched");
     }
 
     // 6. A game's archive keeps its folders (FILES-07): two members with one

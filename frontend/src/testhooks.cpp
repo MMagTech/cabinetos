@@ -331,8 +331,8 @@ void App::coverMeterHook(float dt) {
     static int phase = 0;   // 0 settling, 1 holding, 2 after, 3 done
     static float phaseAt = 0.0f;
     // After the direction is let go: how long until no tile on the screen is
-    // blank, and until none is soft either. -1 while not yet.
-    static float fullAfter = -1.0f, sharpAfter = -1.0f;
+    // blank. -1 while not yet.
+    static float fullAfter = -1.0f;
     const float ms = dt * 1000.0f;
     started += dt;
     for (Sum* s : {&second, &hold}) {
@@ -346,25 +346,20 @@ void App::coverMeterHook(float dt) {
     const screens::CoverMeter t = screens::takeCoverMeter();
     for (Sum* s : {&second, &hold}) {
         s->tiles.arrived += t.arrived;
-        s->tiles.swaps += t.swaps;
         s->tiles.longestBlank = std::max(s->tiles.longestBlank, t.longestBlank);
-        s->tiles.longestSoft = std::max(s->tiles.longestSoft, t.longestSoft);
         s->tiles.tileFrames += t.tileFrames;
         s->tiles.blankFrames += t.blankFrames;
-        s->tiles.softFrames += t.softFrames;
     }
     auto line = [&](const char* what, const Sum& s) {
         const float tf = static_cast<float>(std::max(1, s.tiles.tileFrames));
         std::fprintf(stderr,
                      "[covers] %s %.1f MB (peak %.1f), %d waiting, %d dropped; frames %d, worst "
-                     "%.1f ms, %d over 20 ms, %d over 34 ms; tiles blank %.1f%%, soft %.1f%%; "
-                     "%d came in on screen, longest blank %.2f s; %d soft-to-sharp, longest "
-                     "soft %.2f s\n",
+                     "%.1f ms, %d over 20 ms, %d over 34 ms; tiles blank %.1f%%; "
+                     "%d came in on screen, longest blank %.2f s\n",
                      what, images.bytesResident() / 1048576.0, s.peakMB, images.pendingCount(),
                      images.droppedCount() - s.dropped0, s.frames, s.worst, s.over20, s.over34,
                      100.0f * static_cast<float>(s.tiles.blankFrames) / tf,
-                     100.0f * static_cast<float>(s.tiles.softFrames) / tf, s.tiles.arrived,
-                     s.tiles.longestBlank, s.tiles.swaps, s.tiles.longestSoft);
+                     s.tiles.arrived, s.tiles.longestBlank);
     };
     since += dt;
     if (since >= 1.0f) {
@@ -396,15 +391,11 @@ void App::coverMeterHook(float dt) {
         phaseAt = started;
     } else if (phase == 2) {
         if (fullAfter < 0.0f && t.blankFrames == 0) fullAfter = started - phaseAt;
-        if (sharpAfter < 0.0f && t.blankFrames == 0 && t.softFrames == 0)
-            sharpAfter = started - phaseAt;
     }
     if (phase == 2 && started - phaseAt >= 4.0f) {
         line("hold test total", hold);
-        std::fprintf(stderr, "[covers] hold test: after letting go, every tile had a cover in %s, "
-                             "a sharp one in %s\n",
-                     fullAfter < 0.0f ? "over 4 s" : (std::to_string(fullAfter).substr(0, 4) + " s").c_str(),
-                     sharpAfter < 0.0f ? "over 4 s" : (std::to_string(sharpAfter).substr(0, 4) + " s").c_str());
+        std::fprintf(stderr, "[covers] hold test: after letting go, every tile had its cover in %s\n",
+                     fullAfter < 0.0f ? "over 4 s" : (std::to_string(fullAfter).substr(0, 4) + " s").c_str());
         phase = 3;
         running = false;
     }

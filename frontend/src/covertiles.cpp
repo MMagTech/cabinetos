@@ -13,8 +13,6 @@
 namespace covertiles {
 namespace {
 
-const std::string kStandIn = "standin:";
-
 // Good enough that a tile shows no blocks on a 4K panel; about 60 KB a cover.
 constexpr int kQuality = 90;
 
@@ -66,16 +64,9 @@ std::string tileFor(const std::string& small, const std::string& large) {
     return small.empty() ? large : small;
 }
 
-std::string standInKey(const std::string& small) {
-    if (romm::coverOfSize(small, romm::CoverSize::Small, romm::CoverSize::Small).empty())
-        return {};
-    return kStandIn + small;
-}
-
-bool owns(const std::string& key) { return isTile(key) || key.rfind(kStandIn, 0) == 0; }
+bool owns(const std::string& key) { return isTile(key); }
 
 std::vector<uint8_t> load(const std::string& key, const Fetch& fetch) {
-    if (key.rfind(kStandIn, 0) == 0) return covercache::read(key.substr(kStandIn.size()));
     if (!isTile(key)) return {};
     std::vector<uint8_t> have = covercache::read(key);
     if (!have.empty()) return have;

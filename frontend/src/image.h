@@ -55,10 +55,6 @@ struct Image {
     // content. Art arriving over a network is the common case and it must
     // never snap in.
     float fade = 0.0f;
-    // Seconds since it was asked for, while it is not here yet. A cover that
-    // has waited a moment is being fetched, not read from the drive, and may
-    // have a stand-in drawn under it (screens::drawCover).
-    float waited = 0.0f;
 
     float aspect() const {
         return height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;

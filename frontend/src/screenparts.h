@@ -36,8 +36,7 @@ void drawCover(Ctx& c, const design::Card& card, float x, float y, float w, floa
 // scroll turns back.
 void wantCover(Ctx& c, const design::Card& card);
 
-// TRY-OUT, for judging on the television (--cover-look, --cover-stand-in,
-// --few-covers): what a tile shows before its cover is in, or with none.
+// TRY-OUT, for judging on the television (--cover-look, --few-covers): what a tile shows before its cover is in, or with none.
 enum class CoverLook {
     Today,     // the title's own bright colour (colorForTitle at 45%, 62%)
     Quiet,     // one quiet tone, the menus' own surface (look::surface)
@@ -45,9 +44,6 @@ enum class CoverLook {
     MadeUp,    // Quiet while loading; with no cover, DarkHue with its name
 };
 void setCoverLook(CoverLook l);
-// Whether the small cover stands in, from the drive, while the sharp one
-// is fetched (covertiles.h).
-void setCoverStandIn(bool on);
 // TRY-OUT, for measuring old against new on the A9 (--covers before|big):
 // Before draws the small cover in first-come order as until 2026-12, Big the
 // large one as it is (what --big-covers showed), Sharp this change.
@@ -59,16 +55,13 @@ CoverMode coverMode();
 void setFewCovers(int every);
 
 // MEASURED ONLY WITH --cover-meter: what the covers on the screen did since
-// the last take. A cover that came in while its tile was on the screen, and
-// the longest any tile was blank first; a small cover that stood in and was
-// then replaced while on the screen (a visible soft-to-sharp change), and the
-// longest one stood in.
+// the last take: a cover that came in while its tile was on the screen, the
+// longest any tile was blank first, and of the tiles drawn each frame how
+// many were blank.
 struct CoverMeter {
     int arrived = 0;
     float longestBlank = 0.0f;
-    int swaps = 0;
-    float longestSoft = 0.0f;
-    int tileFrames = 0, blankFrames = 0, softFrames = 0;
+    int tileFrames = 0, blankFrames = 0;
 };
 void setCoverMeter(bool on);
 CoverMeter takeCoverMeter();

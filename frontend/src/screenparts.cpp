@@ -229,25 +229,18 @@ namespace {
 
 CoverMode gMode = CoverMode::Sharp;
 CoverLook gLook = CoverLook::Today;
-bool gStandIn = true;
 int gFewCovers = 0;
 bool gMeterOn = false;
 CoverMeter gMeter;
-
-// A cover not in after this long is being fetched, not read from the drive:
-// a stand-in under it then. Sooner, and a cover the drive gives in a frame or
-// two would be drawn soft for those frames and then sharp.
-constexpr float kStandInAfter = 0.10f;
 
 // One tile's state on the screen, by its key, for the meter.
 struct Track {
     Uint64 seen = 0;        // ms
     Uint64 blankSince = 0;  // ms, 0 when not blank
-    Uint64 softSince = 0;   // ms, 0 when no stand-in shows
 };
 std::unordered_map<std::string, Track> gTracks;
 
-void meter(const std::string& key, bool sharp, bool soft) {
+void meter(const std::string& key, bool in) {
     const Uint64 now = SDL_GetTicks();
     // Tiles scrolled away are forgotten, not counted: nobody saw them come in.
     static Uint64 swept = 0;
@@ -259,7 +252,7 @@ void meter(const std::string& key, bool sharp, bool soft) {
     Track& t = gTracks[key];
     t.seen = now;
     ++gMeter.tileFrames;
-    if (!sharp && !soft) {
+    if (!in) {
         ++gMeter.blankFrames;
         if (!t.blankSince) t.blankSince = now;
     } else if (t.blankSince) {
@@ -267,15 +260,6 @@ void meter(const std::string& key, bool sharp, bool soft) {
         gMeter.longestBlank =
             std::max(gMeter.longestBlank, static_cast<float>(now - t.blankSince) / 1000.0f);
         t.blankSince = 0;
-    }
-    if (soft) {
-        ++gMeter.softFrames;
-        if (!t.softSince) t.softSince = now;
-    } else if (t.softSince) {
-        if (sharp) ++gMeter.swaps;
-        gMeter.longestSoft =
-            std::max(gMeter.longestSoft, static_cast<float>(now - t.softSince) / 1000.0f);
-        t.softSince = 0;
     }
 }
 
@@ -315,16 +299,23 @@ void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h, fl
     const ui::Color bandColour = mix(darkHue(card), ui::Color{0, 0, 0, 1}, 0.30f);
     c.r.draw(ui::Rect{x, y + h - band, w, band, radius, bandColour});
     c.r.draw(ui::Rect{x, y + h - band, w, std::min(radius, band), 0.0f, bandColour});
-    const float pad = 18.0f * k;
-    const std::vector<std::string> lines =
-        wrapTwoLines(c.text, card.title, ui::TextStyle::Title3, c.sc * k, w - pad * 2.0f);
-    const float lh = c.text.lineHeight(ui::TextStyle::Title3, c.sc * k);
+    const float pad = 16.0f * k;
+    // Up to three lines of the name, the third cut short with an ellipsis.
+    const ui::TextStyle st = ui::TextStyle::Callout;
+    const float room = w - pad * 2.0f;
+    std::vector<std::string> lines = ui::wrap(c.text, card.title, st, c.sc * k, room);
+    if (lines.size() > 3) {
+        std::string rest = lines[2];
+        for (size_t i = 3; i < lines.size(); ++i) rest += " " + lines[i];
+        lines.resize(3);
+        lines[2] = c.text.truncate(rest, st, c.sc * k, room);
+    }
+    const float lh = c.text.lineHeight(st, c.sc * k);
     float base = y + (h - band) * 0.5f - lh * static_cast<float>(lines.size()) * 0.5f +
-                 c.text.ascent(ui::TextStyle::Title3, c.sc * k);
+                 c.text.ascent(st, c.sc * k);
     for (const std::string& l : lines) {
-        const float lw = c.text.measure(l, ui::TextStyle::Title3, c.sc * k);
-        c.text.draw(c.r, l, x + (w - lw) * 0.5f, base, ui::TextStyle::Title3,
-                    ui::Color::white(0.92f), c.sc * k);
+        const float lw = c.text.measure(l, st, c.sc * k);
+        c.text.draw(c.r, l, x + (w - lw) * 0.5f, base, st, ui::Color::white(0.92f), c.sc * k);
         base += lh;
     }
     if (!card.platform.empty()) {
@@ -349,7 +340,6 @@ std::string tileKey(const Card& card) {
 void setCoverMode(CoverMode m) { gMode = m; }
 CoverMode coverMode() { return gMode; }
 void setCoverLook(CoverLook l) { gLook = l; }
-void setCoverStandIn(bool on) { gStandIn = on; }
 void setFewCovers(int every) { gFewCovers = std::max(0, every); }
 void setCoverMeter(bool on) { gMeterOn = on; }
 CoverMeter takeCoverMeter() { return std::exchange(gMeter, CoverMeter{}); }
@@ -382,22 +372,6 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     const ui::Image* img = key.empty() ? nullptr : &c.images.get(key, want);
     const bool none = !img || img->failed;
 
-    // THE SMALL COVER STANDING IN, from the drive, while the sharp one is
-    // fetched; asked for only once the sharp one has waited a moment, and
-    // kept under it while it fades in.
-    const ui::Image* stand = nullptr;
-    if (sharp && gStandIn && img && !img->failed && !(img->ready && img->fade >= 1.0f)) {
-        const std::string sk = covertiles::standInKey(card.cover);
-        if (!sk.empty() && sk != key) {
-            if (!img->ready && img->waited >= kStandInAfter) {
-                const ui::Image& s = c.images.get(sk, want);
-                if (s.ready) stand = &s;
-            } else {
-                stand = c.images.held(sk);
-            }
-        }
-    }
-
     ui::Rect panel{x, y, w, h, radius, placeholder(card, none)};
     applyArtworkFocus(panel, f, rim);
     c.r.draw(panel);
@@ -406,11 +380,9 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     if (img) {
         if (const ui::Image* under = coverUnder(c.images, *img, was))
             ui::drawImage(c.r, *under, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
-        else if (stand)
-            ui::drawImage(c.r, *stand, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
         ui::drawImage(c.r, *img, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
         if (gMeterOn && !large && onScreen && !img->failed)
-            meter(key, img->ready, stand != nullptr && !(img->ready && img->fade >= 1.0f));
+            meter(key, img->ready);
     }
     // Unfocused artwork sits back. See design::kRestArtDim.
     if ((img || madeUp) && f < 1.0f)
