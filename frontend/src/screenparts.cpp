@@ -227,9 +227,6 @@ std::string roomCover(ui::ImageCache& images, const Card& card) {
 
 namespace {
 
-CoverMode gMode = CoverMode::Sharp;
-CoverLook gLook = CoverLook::Today;
-int gFewCovers = 0;
 bool gMeterOn = false;
 CoverMeter gMeter;
 
@@ -263,46 +260,27 @@ void meter(const std::string& key, bool in) {
     }
 }
 
-uint32_t titleHash(const std::string& title) {
-    uint32_t h = 2166136261u;
-    for (unsigned char ch : title) { h ^= ch; h *= 16777619u; }
-    return h;
+// A tile with no picture on it, before its cover is in or with none: the
+// menus' panel colour a step lighter, so it follows the player's colour and
+// Dark (look.h) and every game's is the same. Each title's own bright colour
+// (design::colorForTitle) was what a tile showed until 2026-12; MMagTech did
+// not like the rainbow it made of a shelf.
+ui::Color blankTile() {
+    const ui::Color s = look::surface();
+    constexpr float kLift = 0.07f;
+    return ui::Color{s.r + (1.0f - s.r) * kLift, s.g + (1.0f - s.g) * kLift,
+                     s.b + (1.0f - s.b) * kLift, 1.0f};
 }
 
-ui::Color mix(ui::Color a, ui::Color b, float t) {
-    return ui::Color{a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1.0f};
-}
-
-ui::Color darkHue(const Card& card) {
-    return mix(design::colorForTitle(card.title, 0.40f, 0.34f), look::surface(), 0.35f);
-}
-
-// What a tile shows under its cover: before the cover is in, and with none.
-ui::Color placeholder(const Card& card, bool none) {
-    switch (gLook) {
-        case CoverLook::Today: return card.art;
-        case CoverLook::Quiet: return look::surface();
-        case CoverLook::DarkHue: return darkHue(card);
-        case CoverLook::MadeUp: return none ? darkHue(card) : look::surface();
-    }
-    return card.art;
-}
-
-// A made-up cover for a game with none: its name, and its system on a band
-// across the foot. No stripes (MMagTech, 2026-12-06).
-void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h, float radius) {
+// A made-up cover for a game with none: its name in the middle, its system
+// small at the foot. Drawn only once the cover is known to be missing, never
+// while it loads, so a tile never shows text and then a picture over it.
+void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h) {
     const float k = w / design::kShelfCoverWidth;   // the shelf's size is 1
-    // The band square along its top and rounded with the tile below: a
-    // rounded box, and a square one over its top corners, in one opaque
-    // colour so the two do not show where they overlap.
-    const float band = h * 0.16f;
-    const ui::Color bandColour = mix(darkHue(card), ui::Color{0, 0, 0, 1}, 0.30f);
-    c.r.draw(ui::Rect{x, y + h - band, w, band, radius, bandColour});
-    c.r.draw(ui::Rect{x, y + h - band, w, std::min(radius, band), 0.0f, bandColour});
     const float pad = 16.0f * k;
+    const float room = w - pad * 2.0f;
     // Up to three lines of the name, the third cut short with an ellipsis.
     const ui::TextStyle st = ui::TextStyle::Callout;
-    const float room = w - pad * 2.0f;
     std::vector<std::string> lines = ui::wrap(c.text, card.title, st, c.sc * k, room);
     if (lines.size() > 3) {
         std::string rest = lines[2];
@@ -311,41 +289,32 @@ void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h, fl
         lines[2] = c.text.truncate(rest, st, c.sc * k, room);
     }
     const float lh = c.text.lineHeight(st, c.sc * k);
-    float base = y + (h - band) * 0.5f - lh * static_cast<float>(lines.size()) * 0.5f +
+    float base = y + h * 0.5f - lh * static_cast<float>(lines.size()) * 0.5f +
                  c.text.ascent(st, c.sc * k);
     for (const std::string& l : lines) {
         const float lw = c.text.measure(l, st, c.sc * k);
         c.text.draw(c.r, l, x + (w - lw) * 0.5f, base, st, ui::Color::white(0.92f), c.sc * k);
         base += lh;
     }
-    if (!card.platform.empty()) {
-        const std::string sys = c.text.truncate(card.platform, ui::TextStyle::Caption1, c.sc * k,
-                                                w - pad * 2.0f);
-        const float sw = c.text.measure(sys, ui::TextStyle::Caption1, c.sc * k);
-        const float ch = c.text.capHeight(ui::TextStyle::Caption1, c.sc * k);
-        c.text.draw(c.r, sys, x + (w - sw) * 0.5f, y + h - band * 0.5f + ch * 0.5f,
-                    ui::TextStyle::Caption1, ui::Color::white(0.70f), c.sc * k);
-    }
+    if (card.platform.empty()) return;
+    const ui::TextStyle sst = ui::TextStyle::Caption1;
+    const std::string sys = c.text.truncate(card.platform, sst, c.sc * k, room);
+    const float sw = c.text.measure(sys, sst, c.sc * k);
+    c.text.draw(c.r, sys, x + (w - sw) * 0.5f, y + h - pad * 1.5f, sst, ui::Color::white(0.55f),
+                c.sc * k);
 }
 
 // A tile's key, or empty for a game drawn as having no cover.
 std::string tileKey(const Card& card) {
-    if (gFewCovers > 0 && titleHash(card.title) % static_cast<uint32_t>(gFewCovers) != 0)
-        return {};
     return covertiles::tileFor(card.cover, card.coverLarge);
 }
 
 }  // namespace
 
-void setCoverMode(CoverMode m) { gMode = m; }
-CoverMode coverMode() { return gMode; }
-void setCoverLook(CoverLook l) { gLook = l; }
-void setFewCovers(int every) { gFewCovers = std::max(0, every); }
 void setCoverMeter(bool on) { gMeterOn = on; }
 CoverMeter takeCoverMeter() { return std::exchange(gMeter, CoverMeter{}); }
 
 void wantCover(Ctx& c, const Card& card) {
-    if (gMode != CoverMode::Sharp) return;
     const std::string key = tileKey(card);
     if (!key.empty()) c.images.get(key, ui::Want::Ahead);
 }
@@ -357,26 +326,23 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     // Everything else draws the tile's cover, the large one shrunk to the most
     // a tile shows (covertiles.h), which is what the shelves, a grid and
     // Search drew RomM's 162x216 thumbnail for until 2026-12.
-    const bool sharp = !large && gMode == CoverMode::Sharp;
-    const bool big = (large || gMode == CoverMode::Big) && !card.coverLarge.empty();
-    std::string key = sharp ? tileKey(card) : big ? card.coverLarge : card.cover;
-    if (!sharp && !large && gFewCovers > 0 && tileKey(card).empty()) key.clear();
-    const std::string was = sharp ? covertiles::tileFor(card.coverWas, card.coverLargeWas)
-                            : big ? card.coverLargeWas
-                                  : card.coverWas;
+    const bool big = large && !card.coverLarge.empty();
+    const std::string key = large ? (big ? card.coverLarge : card.cover) : tileKey(card);
+    const std::string was = large ? (big ? card.coverLargeWas : card.coverWas)
+                                  : covertiles::tileFor(card.coverWas, card.coverLargeWas);
     // Drawn wholly off the screen (a shelf's and a grid's margin, so a cover
     // has started before it slides in) is ahead, not shown.
     const bool onScreen =
         x + w > 0.0f && x < ui::kCanvasWidth && y + h > 0.0f && y < ui::kCanvasHeight;
-    const ui::Want want = !sharp ? ui::Want::Keep : onScreen ? ui::Want::Shown : ui::Want::Ahead;
+    const ui::Want want = large ? ui::Want::Keep : onScreen ? ui::Want::Shown : ui::Want::Ahead;
     const ui::Image* img = key.empty() ? nullptr : &c.images.get(key, want);
     const bool none = !img || img->failed;
 
-    ui::Rect panel{x, y, w, h, radius, placeholder(card, none)};
+    ui::Rect panel{x, y, w, h, radius, blankTile()};
     applyArtworkFocus(panel, f, rim);
     c.r.draw(panel);
-    const bool madeUp = none && gLook == CoverLook::MadeUp;
-    if (madeUp) drawMadeUp(c, card, x, y, w, h, radius);
+    const bool madeUp = none;
+    if (madeUp) drawMadeUp(c, card, x, y, w, h);
     if (img) {
         if (const ui::Image* under = coverUnder(c.images, *img, was))
             ui::drawImage(c.r, *under, x, y, w, h, ui::Fit::Fill, 1.0f, radius);

@@ -116,27 +116,6 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             }
             std::fprintf(stderr, "[home] bar top %.0f height %.0f gap %.0f\n",
                          barTop, barHeight, barGapBelow);
-        } else if (SDL_strcmp(argv[i], "--cover-look") == 0 && i + 1 < argc) {
-            // TRY-OUT: today, quiet, darkhue, madeup (screens::CoverLook).
-            const char* l = argv[++i];
-            screens::setCoverLook(SDL_strcmp(l, "quiet") == 0     ? screens::CoverLook::Quiet
-                                  : SDL_strcmp(l, "darkhue") == 0 ? screens::CoverLook::DarkHue
-                                  : SDL_strcmp(l, "madeup") == 0  ? screens::CoverLook::MadeUp
-                                                                  : screens::CoverLook::Today);
-            std::fprintf(stderr, "[covers] look %s\n", l);
-        } else if (SDL_strcmp(argv[i], "--covers") == 0 && i + 1 < argc) {
-            // TRY-OUT, for measuring: before (as until 2026-12), big (the
-            // large cover as it is), sharp (this change).
-            const char* m = argv[++i];
-            const screens::CoverMode mode = SDL_strcmp(m, "before") == 0 ? screens::CoverMode::Before
-                                            : SDL_strcmp(m, "big") == 0  ? screens::CoverMode::Big
-                                                                         : screens::CoverMode::Sharp;
-            screens::setCoverMode(mode);
-            images.setOrdered(mode == screens::CoverMode::Sharp);
-            std::fprintf(stderr, "[covers] covers %s\n", m);
-        } else if (SDL_strcmp(argv[i], "--few-covers") == 0 && i + 1 < argc) {
-            // TRY-OUT: one game in N keeps its cover, as a new player's library.
-            screens::setFewCovers(SDL_atoi(argv[++i]));
         } else if (SDL_strcmp(argv[i], "--cover-meter") == 0) {
             coverMeter = true;
             screens::setCoverMeter(true);

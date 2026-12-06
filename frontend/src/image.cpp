@@ -196,7 +196,7 @@ void ImageCache::orderQueue() {
 
 void ImageCache::pump(float dt) {
     ++frame_;
-    if (ordered_) orderQueue();
+    orderQueue();
 
     std::deque<Decoded> ready;
     {

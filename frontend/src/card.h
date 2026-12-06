@@ -111,14 +111,14 @@ inline bool hasTwin(const std::vector<Card>& pool, const std::vector<int>& list,
 
 // A stable colour for a card with no art, from its title. Better than one grey
 // for everything: a shelf of coverless games stays distinguishable, and the
-// same game is the same colour every time the library is opened. `s` and `v`
-// are its saturation and brightness; the hue comes from the title.
-inline ui::Color colorForTitle(const std::string& title, float s = 0.45f, float v = 0.62f) {
+// same game is the same colour every time the library is opened.
+inline ui::Color colorForTitle(const std::string& title) {
     uint32_t h = 2166136261u;
     for (unsigned char c : title) { h ^= c; h *= 16777619u; }
     // Fixed saturation and value, hue from the hash: keeps every generated
     // colour inside the design system's range instead of producing mud.
     const float hue = static_cast<float>(h % 360u);
+    const float s = 0.45f, v = 0.62f;
     const float c2 = v * s;
     const float x = c2 * (1.0f - std::fabs(std::fmod(hue / 60.0f, 2.0f) - 1.0f));
     const float m = v - c2;

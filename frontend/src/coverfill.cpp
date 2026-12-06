@@ -145,8 +145,7 @@ void App::drainCovers() {
 // any cover asked for is still waiting, so what is on the screen is never
 // behind it. The shelves first, then every game in the library's order.
 void App::pumpCoversAhead() {
-    coversAhead.hold(playing || standaloneRun.active() || images.pendingCount() > 0 ||
-                     screens::coverMode() != screens::CoverMode::Sharp);
+    coversAhead.hold(playing || standaloneRun.active() || images.pendingCount() > 0);
     if (cards.size() == coversAheadOffered) return;
     coversAheadOffered = cards.size();
     std::vector<std::string> keys;

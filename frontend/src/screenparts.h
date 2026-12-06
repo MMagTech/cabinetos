@@ -36,24 +36,6 @@ void drawCover(Ctx& c, const design::Card& card, float x, float y, float w, floa
 // scroll turns back.
 void wantCover(Ctx& c, const design::Card& card);
 
-// TRY-OUT, for judging on the television (--cover-look, --few-covers): what a tile shows before its cover is in, or with none.
-enum class CoverLook {
-    Today,     // the title's own bright colour (colorForTitle at 45%, 62%)
-    Quiet,     // one quiet tone, the menus' own surface (look::surface)
-    DarkHue,   // the title's colour, dark and greyed, toward that surface
-    MadeUp,    // Quiet while loading; with no cover, DarkHue with its name
-};
-void setCoverLook(CoverLook l);
-// TRY-OUT, for measuring old against new on the A9 (--covers before|big):
-// Before draws the small cover in first-come order as until 2026-12, Big the
-// large one as it is (what --big-covers showed), Sharp this change.
-enum class CoverMode { Sharp, Before, Big };
-void setCoverMode(CoverMode m);
-CoverMode coverMode();
-// Every game but one in `every` drawn as if it had no cover: a library as a
-// new player's may be. 0 is off.
-void setFewCovers(int every);
-
 // MEASURED ONLY WITH --cover-meter: what the covers on the screen did since
 // the last take: a cover that came in while its tile was on the screen, the
 // longest any tile was blank first, and of the tiles drawn each frame how

@@ -110,9 +110,6 @@ public:
     // being decoded, waiting to upload, or still fading in. Unlike
     // pendingCount it sees the ones a worker is holding. Frame thread only.
     int settlingCount() const;
-    // TRY-OUT (--covers before|big): the queue left first in, first out, as
-    // until 2026-12, for measuring old against new.
-    void setOrdered(bool on) { ordered_ = on; }
     // Pictures taken off the queue unloaded since the start, scrolled past
     // before their turn (Want::Shown, Want::Ahead).
     int droppedCount() const { return dropped_; }
@@ -160,7 +157,6 @@ private:
     size_t residentBytes_ = 0;
     uint64_t frame_ = 0;
     int dropped_ = 0;
-    bool ordered_ = true;
 };
 
 // Draws a picture into a box, honouring the fit and the fade. The odd-aspect
