@@ -47,8 +47,9 @@ roms/ps3/Rock Band 3/
         UP8802-BLUS30463_00-RBSONGPACK000001.rap
 ```
 
-- **The names do not matter.** The console reads each file to see which
-  game, which edition and which version it is.
+- **The names do not matter,** except a PlayStation 3 licence's (below).
+  The console reads each file to see which game, which edition and which
+  version it is.
 - **The newest update and every DLC.** The console always uses the newest
   update made for the game and every DLC. There is no setting: if it is in
   RomM, it is used.
@@ -56,8 +57,12 @@ roms/ps3/Rock Band 3/
   files rather than one bundle: a bundle replaced by a newer one is a
   different file, and RomM no longer connects the game to its saves until
   the old one is back.
-- **PlayStation 3:** put each DLC's `.rap` licence beside it in `dlc`. A
-  disc game keeps its `.iso`; its updates and DLC install beside it.
+- **PlayStation 3:** put each DLC's `.rap` licence beside it in `dlc`, and
+  never rename it. A licence holds nothing that says which DLC it unlocks,
+  so RPCS3 matches it by its name, the DLC's content ID
+  (`UP8802-BLUS30463_00-RBSONGPACK000001.rap`); a renamed one leaves the
+  DLC locked. A disc game keeps its `.iso`; its updates and DLC install
+  beside it.
 
 ## Saves
 
