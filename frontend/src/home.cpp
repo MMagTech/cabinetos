@@ -138,6 +138,7 @@ void App::activateHome() {
         if (launchById(cards[heroIndex].id)) {
             forgetLaunchAsks();
             pendingResume = true;
+            launchJob.startedByPad = lastPressPad;   // it leads the game (players::startedBy)
         }
         return;
     }

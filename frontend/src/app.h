@@ -723,6 +723,8 @@ struct App {
     LinkupSide linkupSide = LinkupSide::None;
     std::string linkupGuestId;
     int linkupGameId = 0;
+    // The controller that picked it, player 1 in it (linkupPickedGame).
+    SDL_JoystickID linkupLead = 0;
     bool linkupJoined = false;
     bool linkupStreamUp = false;
     bool linkupGameAsked = false;
@@ -974,8 +976,8 @@ struct App {
     // and a gun's press on Play starts its game as a gun's
     // (LaunchJob::startedByGun).
     bool lastPressFromGun = false;
-    // And the controller itself, 0 for a key or a click: a guitar's press on
-    // Play starts its game with the guitars first (LaunchJob::startedByPad).
+    // And the controller itself, 0 for a key or a click: whoever presses Play
+    // leads the game (LaunchJob::startedByPad).
     SDL_JoystickID lastPressPad = 0;
 
 
@@ -2401,6 +2403,8 @@ struct App {
     // and all, and started again on that disc. Play carries on from it too,
     // which is the way back to disc 1 for a postgame (#162).
     int relaunchRomId = 0;
+    // And it starts again led by the controller that was player 1 in it.
+    SDL_JoystickID relaunchLead = 0;
     void startOverOnDisc(int n);
     // THE DISC RIG'S STATE (#162, --disc-script). A test instrument: empty,
     // and nothing here runs.
