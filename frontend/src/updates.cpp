@@ -6,7 +6,10 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <ctime>
+#include <sstream>
 
+#include "fileio.h"
 #include "storage.h"
 
 namespace updates {
@@ -66,6 +69,30 @@ void say(const std::string& entry, const std::string& file, const std::string& w
     game = game.substr(game.find_last_of('/') + 1);
     std::fprintf(stderr, "[updates] %s | %s%s%s\n", game.c_str(), file.c_str(),
                  file.empty() ? "" : " | ", what.c_str());
+}
+
+void noteSaveUpdate(const std::string& saveDir, const std::string& what) {
+    const std::string path = saveDir + "/.cabinetos-update";
+    const std::vector<uint8_t> had = cab::readBytes(path);
+    std::vector<std::string> lines;
+    std::istringstream in(std::string(had.begin(), had.end()));
+    for (std::string l; std::getline(in, l);)
+        if (!l.empty()) lines.push_back(l);
+    // A game that never had an update gets no note at all.
+    if (lines.empty() && what.rfind("no update", 0) == 0) return;
+    // "YYYY-MM-DD HH:MM " is 17 characters; the rest is what.
+    if (!lines.empty() && lines.back().size() > 17 && lines.back().substr(17) == what) return;
+    char when[32];
+    const std::time_t now = std::time(nullptr);
+    std::tm tm{};
+    localtime_r(&now, &tm);
+    std::strftime(when, sizeof when, "%Y-%m-%d %H:%M ", &tm);
+    lines.push_back(when + what);
+    if (lines.size() > 20) lines.erase(lines.begin(), lines.end() - 20);
+    std::string text;
+    for (const std::string& l : lines) text += l + "\n";
+    storage::makeDirs(saveDir);
+    cab::writeBytes(path, text);
 }
 
 }  // namespace updates

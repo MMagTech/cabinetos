@@ -189,8 +189,9 @@ std::string hex8(uint32_t v) {
 // LINKS to the files in the game's folder: Xenia follows them (measured
 // 2026-11-24), and the save walk skips links (dirsave.cpp), so a 4 GB update
 // never rides in a save. Links left from an earlier start go first, so a
-// removed update or DLC is gone from the game too.
-void linkExtras(const std::string& entryPath, const std::string& content) {
+// removed update or DLC is gone from the game too. Returns which update it
+// handed over, for updates::noteSaveUpdate.
+std::string linkExtras(const std::string& entryPath, const std::string& content) {
     struct stat st;
     const bool folder = ::stat(entryPath.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
     std::string game;
@@ -209,7 +210,7 @@ void linkExtras(const std::string& entryPath, const std::string& content) {
                 const std::string p = shared + "/" + t + kind + "/" + f;
                 if (::lstat(p.c_str(), &st) == 0 && S_ISLNK(st.st_mode)) ::unlink(p.c_str());
             }
-    if (!folder) return;
+    if (!folder) return "no update file";
     if (!game.empty() && !known)
         updates::say(entryPath, "", "the game's own title could not be read, so every update and DLC "
                                     "is taken as its own");
@@ -272,6 +273,9 @@ void linkExtras(const std::string& entryPath, const std::string& content) {
             what = (entryPath + "/" + rel == pick ? "used: the newest " : "left out: not the newest, ") + what;
         updates::say(entryPath, rel, what);
     }
+    return pick.empty() ? "no update file"
+                        : "update version " + hex8(best.ids.to) + " (" +
+                              pick.substr(pick.find_last_of('/') + 1) + ")";
 }
 
 }  // namespace
@@ -322,7 +326,7 @@ bool prepareXenia(const Emulator& e, const std::string& saveDir, std::string* er
 // What beforeStart does for Edge, once this person's saves are down.
 bool xeniaBeforeStart(const std::string& entryPath, const std::string& saveDir,
                       const std::string& player, std::string* err) {
-    linkExtras(entryPath, xeniaContent(saveDir));
+    updates::noteSaveUpdate(saveDir, linkExtras(entryPath, xeniaContent(saveDir)));
     // AFTER the save came down, which may hold a profile file of its own
     // from another console or an older name: this one is who is here.
     const std::string tag = x360profile::gamertag(player);

@@ -8,6 +8,7 @@
 #include "standalone_internal.h"
 
 #include "guitar.h"
+#include "lightgun_games.h"
 #include "proc.h"
 #include "storage.h"
 #include "updates.h"
@@ -790,6 +791,16 @@ void rpcs3Args(std::vector<std::string>& full, const Emulator& e, const std::str
 bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
                   const std::string& player, const std::string& title, int players,
                   quality::Level level, bool guns, bool* missing, std::string* err) {
+    // Which update this person's saves are made on (updates::noteSaveUpdate,
+    // #181): the version the game's own installed folder says, once an
+    // update is in.
+    {
+        const bool updated = readFile(entryPath + "/" + kInstalledNote).find(" update/") != std::string::npos;
+        const std::string id = gameTitle(entryPath);
+        const std::string sfo = id.empty() ? "" : readFile(entryPath + "/" + id + "/PARAM.SFO");
+        const std::string ver = lightgun::sfoValue(std::vector<uint8_t>(sfo.begin(), sfo.end()), "APP_VER");
+        updates::noteSaveUpdate(saveDir, updated && !ver.empty() ? "update version " + ver : "no update file");
+    }
     // The download installs it; without it RPCS3 opens its own "no firmware"
     // box over the game, so the console refuses first.
     if (readFile(firmwareNote(e)).empty()) {

@@ -469,6 +469,10 @@ bool prepareEden(const Emulator& e, const std::string& romPath, const std::strin
             what = (gameDir + "/" + rel == newest ? "used: the newest " : "left out: not the newest, ") + what;
         updates::say(gameDir, rel, what);
     }
+    updates::noteSaveUpdate(saveDir, newest.empty()
+                                         ? "no update file"
+                                         : "update version " + std::to_string(newestVersion) + " (" +
+                                               newest.substr(newest.find_last_of('/') + 1) + ")");
     if (!newest.empty()) dlcs.push_back(newest);
     for (const std::string& p : dlcs) {
         storage::makeDirs(linked);

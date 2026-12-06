@@ -52,4 +52,18 @@ std::vector<std::string> noteLines(const std::vector<romm::RomFile>& listed);
 // as a whole (a reinstall, a Play made offline).
 void say(const std::string& entry, const std::string& file, const std::string& what);
 
+// WHICH UPDATE THIS PERSON'S SAVES OF THE GAME WERE MADE ON (#181, MMagTech
+// 2026-12-05): a short history kept at the top of their save folder for the
+// game, `.cabinetos-update`, beside the playing note. That is outside the
+// part of the folder sent to RomM (standalone::saveRoot), so it never leaves
+// the console, and outside the cache, so evicting the game keeps it. A line
+// is added at a start only when `what` changed since the last one:
+// "<local date and time> <what>", such as "update version 01.21" or "no
+// update file"; the last 20 are kept, and a game that never had an update
+// gets no note. It
+// holds no name, address or account. The diagnostic report reads it, so a
+// save that will not load after an update left RomM shows the update it was
+// made on.
+void noteSaveUpdate(const std::string& saveDir, const std::string& what);
+
 }  // namespace updates
