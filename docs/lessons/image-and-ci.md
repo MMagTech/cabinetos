@@ -301,6 +301,41 @@ Read before touching `build_files/`, `system_files/`, `ci/`, the workflows, the 
   you started to watch an update. Read the previous boot with
   `journalctl -b -1`.
 
+## Base updates (learned 2026-12-04, the Fedora 45 base)
+
+- **A BASE UPDATE WAS MERGED WITH ITS CHECKLIST UNTOUCHED, AND IT SHIPPED A
+  BROKEN WII REMOTE.** #784's pull request listed 78 checks, the log checks
+  and the TV ones, and all 78 were still unticked when it was merged and
+  promoted to `latest`. One of them, "A Wii Remote: it connects, and a Wii
+  game takes it", would have failed in a minute. Players who updated got
+  Remotes that connected and were ignored. A base update's checks are
+  finished before it merges, not after: `tools/base-checks.sh` for the log
+  half, MMagTech at the TV for the rest.
+- **ANYTHING THE CONSOLE NEEDS FROM THE BASE, IT GRANTS ITSELF.** The Wii
+  bridge's stand-in Remote got its access from Bazzite's 92-viia.rules,
+  which opened every hidraw node to everyone. Nothing of ours said so but a
+  comment. The Fedora 45 base dropped that file, and the stand-in became root
+  0600. `72-cabinetos-wii-remote.rules` now grants the stand-in its access by
+  its own `HID_PHYS` (#791). A comment that says "after the base's rule X"
+  marks a dependency to replace with a rule or a check of our own.
+- **A CHECK OF THE ARRANGEMENT IS NOT A CHECK OF THE RESULT.** The base
+  checks already watched the Wii Remote's rules: that ours came after every
+  rule touching hidraw nodes, and that `/dev/uhid` opened. Both still passed
+  with no Remote usable. The check that would have caught it asks the
+  question a player asks, "can the console open the stand-in?", and is now
+  in `ci/base-watch.txt`. Write a base check as the outcome, not the
+  mechanism.
+- **A FAILURE THE CONSOLE DOES NOT LOG COSTS THE MOST TIME.** The frontend
+  does not log a stand-in it cannot open (on purpose: it retries). On the TV
+  that read as a dead battery, and finding it took Bluetooth, the bridge's log
+  and the node's mode side by side.
+- **ONE TESTING IMAGE CAN CARRY SEVERAL PULL REQUESTS.** On 2026-12-04 five
+  (#789 to #793) went up on one image, carried by #789, with one TV pass and
+  one merge, instead of five images at about 20 minutes each. Each kept its
+  own pull request; any one could have been left out and the image built
+  again. Each was tried on the A9 with `tools/ui-loop.sh` first, so the
+  shared image only confirmed them together.
+
 ## The installer
 
 - **Try every installer change in the VM first: `tools/installer-vm.sh`.**
