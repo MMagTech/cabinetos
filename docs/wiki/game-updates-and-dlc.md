@@ -3,6 +3,31 @@
 Switch, PlayStation 3 and Xbox 360 games play with their updates and DLC,
 straight from your RomM server. Other systems play the game alone.
 
+## What to expect
+
+Updates and DLC are an advanced feature. They work best if you already
+know how updates and DLC behave in the emulators themselves: Eden for
+Switch, RPCS3 for PlayStation 3 and Xenia for Xbox 360. CabinetOS hands
+each emulator the files RomM holds, and the emulator does the rest, so a
+game whose update or DLC does not work in its emulator will not work here
+either.
+
+Every game handles its own updates and DLC differently, so a few general
+rules:
+
+- **Keep the game's newest update.** Most DLC needs it, and without it the
+  game may say the content is unavailable, or freeze. On PlayStation 3,
+  keep every update, not only the newest.
+- **Updates go in `update`, DLC in `dlc`.** An Xbox 360 package named
+  "Data for Title Update" is DLC, not the update.
+- **If a game misbehaves** with its updates or DLC, take them out of RomM,
+  rescan, and the game plays as it shipped.
+
+**Something wrong?** [Send a report](troubleshooting.md#reporting-a-problem).
+It shows which files the console used and why any were left out. Help with
+a particular game's updates or DLC may be limited, though, since so much
+depends on the game, its files and its emulator.
+
 ## Putting them in RomM
 
 Use RomM's own layout: the game in a folder of its own, with an `update`
