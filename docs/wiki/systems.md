@@ -85,7 +85,7 @@ downloads anything new into the console's shared BIOS folder.
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
 | PSP | `psp` | PPSSPP | iso, cso, chd, pbp | None |
 | PlayStation Vita | `psvita` | Vita3K | zip or vpk, with its licence inside (NoNpDrm) | **Required:** both of Sony's files: the system software (`PSVUPDAT.PUP`) and the font package (Sony names it `PSP2UPDAT.PUP`), any names. See [PlayStation Vita](#playstation-vita) |
-| PlayStation 3 | `ps3` | RPCS3 | decrypted iso, or pkg | **Required:** `PS3UPDAT.PUP` (installed once). A PKG game also needs its `.rap` licence in the same RomM game folder, and a game that comes as a trial needs its unlock key, a small `.pkg`, there too. Updates and DLC in the game's `update` and `dlc` folders install when you press Play, each DLC with its `.rap` licence beside it. |
+| PlayStation 3 | `ps3` | RPCS3 | decrypted iso, or pkg | **Required:** `PS3UPDAT.PUP` (installed once). A PKG game also needs its `.rap` licence in the same RomM game folder, and a game that comes as a trial needs its unlock key, a small `.pkg`, there too. Updates and DLC in the game's `update` and `dlc` folders install when you press Play, each DLC with its `.rap` licence beside it ([Updates and DLC](#updates-and-dlc)). |
 | TurboGrafx-16 | `tg16` | Beetle PCE Fast | pce | None |
 | TurboGrafx-CD | `turbografx-cd` | Beetle PCE Fast | chd, cue, ccd | **Required:** `syscard3.pce` (256 KB, any name) |
 | Vectrex | `vectrex` | vecx | vec, bin | None |
@@ -161,6 +161,56 @@ downloads anything new into the console's shared BIOS folder.
 - **No save states**, fast forward or rewind. Saves sync with your server. A
   real Vita's saves do not load.
 - **Updates and DLC do not play yet.** Games get no internet.
+
+## Updates and DLC
+
+Switch, PlayStation 3 and Xbox 360 games play with their updates and DLC,
+straight from your RomM server. Other systems play the game alone.
+
+**Putting them in RomM.** Use RomM's own layout: the game in a folder of
+its own, with an `update` folder and a `dlc` folder inside it, then scan.
+
+```
+roms/switch/Some Game/
+    Some Game.nsp
+    update/
+        Some Game v1.5.nsp
+    dlc/
+        Some DLC.nsp
+roms/ps3/Rock Band 3/
+    Rock Band 3 (USA).iso
+    dlc/
+        song pack.pkg
+        UP8802-BLUS30463_00-RBSONGPACK000001.rap
+```
+
+- **The names do not matter.** The console reads each file to see which
+  game, which edition and which version it is.
+- **The newest update and every DLC.** The console always uses the newest
+  update made for the game and every DLC. There is no setting: if it is in
+  RomM, it is used.
+- **Switch:** `.nsp` or `.xci` only. Keep updates and DLC as their own
+  files rather than one bundle: a bundle replaced by a newer one is a
+  different file, and RomM no longer connects the game to its saves until
+  the old one is back.
+- **PlayStation 3:** put each DLC's `.rap` licence beside it in `dlc`. A
+  disc game keeps its `.iso`; its updates and DLC install beside it.
+
+**Saves.** The console plays your current save with whatever updates and
+DLC RomM has. Take an update away and a save made with it may not load: put
+the update back.
+
+**A wrong file?** Remove it from RomM, scan, and press Play. The console
+follows the server: a removed file is gone from the game at the next Play,
+and a PlayStation 3 game installs itself again from what is left.
+
+**Is it in?** The game shows it: most show their version on the title
+screen or main menu, and DLC appears where it belongs (new songs, maps or
+characters). Nothing about updates or DLC shows on the console's own
+screens. A [diagnostic report](troubleshooting.md#reporting-a-problem) has
+a part, *Game updates and DLC*: for each of these games played lately,
+every file at its last Play, used or left out and why: another game, another edition, an older
+update, a file it cannot read, or what RPCS3 said when it refused one.
 
 ## Not supported
 
