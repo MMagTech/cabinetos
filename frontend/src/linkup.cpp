@@ -129,6 +129,9 @@ bool App::linkupPickedGame(int cardIndex) {
     const design::Card& card = cards[static_cast<size_t>(cardIndex)];
     sound::play(sound::Cue::Activate);
     linkupGameId = card.id;
+    // THE CONTROLLER THAT PICKED THE GAME LEADS IT, for the first game and
+    // every next one (players::startedBy, through linkupStartGame).
+    linkupLead = lastPressPad;
     if (linkupNextOpen) linkupNextStarts(card.title);
     else linkupInvite(card.title);
     return true;
@@ -365,6 +368,11 @@ void App::linkupJoin(const linkup::Friend& f) {
         linkupGalleryJoined(f.game);
     } else {
         linkupSendJoin(f);
+        // THE CONTROLLER THAT PRESSED JOIN IS THE ONE SENT, with its rumble
+        // and tilt, for the whole session: player 1 here, which is what
+        // linkup_pad.cpp reads. The session is this console's game
+        // (frame.cpp), so the numbers go back as it ends.
+        players::startedBy(lastPressPad);
     }
 }
 

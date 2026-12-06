@@ -184,38 +184,18 @@ void App::openPadsPanelAt(int focus) {
             return;
         }
         if (i < 0 || i >= add) return;
+        // A PAD'S NUMBER IS NOT SET HERE: whoever presses Play leads the
+        // game (players.h, 2026-12-05). A Bluetooth pad can be forgotten; a
+        // wired pad has nothing to press.
         const players::Pad pad = padsShown[static_cast<size_t>(i)];
-        const int me = pad.player;
-        std::vector<std::string> opts;
-        std::vector<int> numbers;
-        for (const players::Pad& o : padsShown)
-            if (o.player != me) {
-                opts.push_back("Make player " + std::to_string(o.player + 1));
-                numbers.push_back(o.player);
-            }
-        const bool canForget = !pad.address.empty();
-        if (numbers.empty() && !canForget) {   // a lone wired pad
+        if (pad.address.empty()) {
             sound::play(sound::Cue::Edge);
             return;
         }
-        if (canForget) opts.push_back("Forget");
-        opts.push_back("Cancel");
         sound::play(sound::Cue::Activate);
-        askChoice(pad.name, "Player " + std::to_string(me + 1), opts, 0,
-                  [&, me, numbers, canForget, pad, i](int k) {
-            if (k >= 0 && k < static_cast<int>(numbers.size())) {
-                players::swap(me, numbers[k]);
-                rebuildSettingsRows();
-                // ON THE SAME PAD, which the swap moved to its new
-                // number's row (the list is in player order).
-                int at = i;
-                const std::vector<players::Pad> now = players::connected();
-                for (size_t j = 0; j < now.size(); ++j)
-                    if (now[j].id == pad.id) at = static_cast<int>(j);
-                openPadsPanelAt(at);
-                return;
-            }
-            if (!canForget || k != static_cast<int>(numbers.size())) {
+        askChoice(pad.name, "Player " + std::to_string(pad.player + 1), {"Forget", "Cancel"}, 0,
+                  [&, pad, i](int k) {
+            if (k != 0) {
                 openPadsPanelAt(i);
                 return;
             }
@@ -378,7 +358,7 @@ void App::noticeLowBattery(float dt) {
 }
 
 // THE CONTROLLERS PANEL FOLLOWS THE PADS while it is open: one
-// connecting or going, a swap, and the dot on the pad last pressed.
+// connecting or going, and the dot on the pad last pressed.
 void App::followPads() {
     if (choiceScreen.isOpen() && choiceScreen.title() == "Controllers" && padsPanelSeenOpen &&
         here() == Screen::Settings &&

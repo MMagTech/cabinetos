@@ -100,7 +100,7 @@ void App::handleEvent(const SDL_Event& e) {
     // WHO PRESSED, for a press that starts a game (refuseStartWithoutController),
     // and for the calibration screen's words (guncalibration.cpp). And
     // whether a light gun made it, for Play (LaunchJob::startedByGun). And
-    // which controller, for a guitar's start (LaunchJob::startedByPad).
+    // which controller, to lead the game it starts (LaunchJob::startedByPad).
     if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         lastPressFromRemote = wiiremote::isRemote(e.gbutton.which);
         lastPressFromGun = lightgun::isGun(e.gbutton.which);

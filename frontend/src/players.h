@@ -16,13 +16,18 @@
 //   first car. It gets its number back when it returns.
 // - DURING A GAME, IF EVERY PAD GOES OFF, the first one back is player one.
 //   The two people put the pads down and picked up the wrong ones.
-// - A person can give a pad a number in Settings; the two pads swap. Closing
-//   up keeps the order, so the swap holds while both stay on.
-// - A GAME STARTED WITH A GUITAR (#782, MMagTech 2026-12-04) puts every
-//   guitar first for that game: the one that pressed Play player 1, the
-//   other guitars after it, then the other controllers. Guitar Hero listens
-//   only to port 1 in a song. Any other start changes nothing, and the
-//   numbers go back as they were when the game ends.
+// - WHOEVER PRESSES PLAY LEADS THE GAME (MMagTech 2026-12-05,
+//   docs/decisions/2026-12-05-whoever-presses-play-leads.md): the controller
+//   that started it is player 1 for that game, and trades places with the
+//   old player 1; nobody else moves. A GUITAR'S START (#782) puts every
+//   guitar first instead: the one that pressed player 1, the other guitars
+//   after it, then the other controllers. Guitar Hero listens only to port 1
+//   in a song. A start by anything with no seat (a light gun, a Wii Remote,
+//   a key, a fifth controller) changes nothing. Play, a save on a game's
+//   page, Home's Resume, a 3DO's Start over on disc N (by the player 1 it
+//   had) and the game a LinkUp host picks all count; so does the Join of a
+//   LinkUp friend, whose session is its game on that console. The numbers go
+//   back as they were when the game ends, also when it never got going.
 //
 // Every pad still drives the menus. This decides only who a game hears.
 //
@@ -66,17 +71,20 @@ public:
     int add(uint32_t id, const std::string& key);
     void remove(uint32_t id);
     // Leaving a game closes up the seats held for pads that went off, and
-    // puts back the order a guitar's start changed (guitarsFirst), also when
-    // the game never got going.
+    // puts back the order its start changed (startedBy), also when the game
+    // never got going.
     void setInGame(bool on);
-    // A GAME STARTED BY `starter` (players.h, the rules): when it is a guitar,
-    // it takes seat 1, the other guitars the seats after it and every other
-    // pad the rest, each kind in its order. True when the order changed.
-    bool guitarsFirst(uint32_t starter, const std::function<bool(uint32_t)>& isGuitar);
-    // The order is a guitar's start's until the game ends.
+    // A GAME STARTED BY `starter` (players.h, the rules): it trades seats
+    // with seat 1; when it is a guitar, it takes seat 1, the other guitars
+    // the seats after it and every other pad the rest, each kind in its
+    // order. A starter with no seat changes nothing. True when the order
+    // changed.
+    bool startedBy(uint32_t starter, const std::function<bool(uint32_t)>& isGuitar);
+    // The order is a start's until the game ends.
     bool reordered() const { return !before_.empty(); }
     // Gives the pad in seat `a` the number `b` and the other pad `a`. Refused
-    // during a game, and for a seat with nobody in it.
+    // during a game, and for a seat with nobody in it. The light guns' Make
+    // player N (lightgun.cpp); the controllers have none.
     bool swap(int a, int b);
     // A PAD USED IN THIS GAME: one that pressed a button, or moved a stick or
     // a trigger past the dead zone, since the game started. Marked on its
@@ -102,7 +110,7 @@ private:
     void closeUp();
     int seatOf(uint32_t id) const;
     std::vector<Seat> seats_;
-    std::vector<Seat> before_;   // the order before guitarsFirst changed it
+    std::vector<Seat> before_;   // the order before startedBy changed it
     int max_;
     bool inGame_ = false;
     uint32_t friend_ = 0;
@@ -125,11 +133,11 @@ void loadMappings();
 void added(SDL_JoystickID id);
 void removed(SDL_JoystickID id);
 void setInGame(bool on);
-// A game is starting, started by the pad `starter` pressed Play with (0 for
-// none): a guitar's start puts the guitars first (Seats::guitarsFirst). Called
-// as the launch starts the game, before an emulator is told its ports.
+// A game is starting, started by the pad `starter` (0 for none): it is player
+// 1 for the game, or a guitar's start puts the guitars first
+// (Seats::startedBy). Called as the launch starts the game, before an
+// emulator is told its ports, and as a LinkUp friend joins.
 void startedBy(SDL_JoystickID starter);
-bool swap(int a, int b);
 
 // A PAD GOING OFF PAUSES A GAME ONLY IF IT WAS USED IN IT (MMagTech,
 // 2026-11-28): a controller lying unused that went to sleep paused a two-gun
