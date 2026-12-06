@@ -153,16 +153,8 @@ void App::runFrameLoop() {
 
         stateHooks();
         images.pump(dt);
-        if (coverMeter) {
-            static float sinceMeter = 0.0f;
-            sinceMeter += dt;
-            if (sinceMeter >= 1.0f) {
-                sinceMeter = 0.0f;
-                std::fprintf(stderr, "[covers] meter %.1f MB, %d waiting, %d settling\n",
-                             images.bytesResident() / 1048576.0, images.pendingCount(),
-                             images.settlingCount());
-            }
-        }
+        pumpCoversAhead();
+        if (coverMeter) coverMeterHook(dt);
         look::tick(dt);
         // Scheduled turns dark at its hour, asked about once a minute.
         {

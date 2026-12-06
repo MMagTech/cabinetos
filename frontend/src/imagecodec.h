@@ -1,6 +1,7 @@
 // Pictures to pixels and back: decodeImage (PNG, JPEG, and through SDL3_image
 // every other format RomM accepts for a cover), encodePNG (a save state's
-// picture), resizeRGBA (a game's picture, in the shape it is shown in) and
+// picture), encodeJPEG (a cover shrunk for a tile, covertiles.h), resizeRGBA
+// (a game's picture, in the shape it is shown in) and
 // shrinkRGBA (a save's picture, made small). The image cache's
 // workers, the screen looks (screenfx.cpp), the states' pictures, the save's
 // picture (savepicture.h) and the disc rig call them. Moved out of image.h in
@@ -23,6 +24,12 @@ bool decodeImage(const std::vector<uint8_t>& encoded, std::vector<uint8_t>& rgba
 // alpha is dropped: a game frame is opaque. False only if libpng refuses.
 bool encodePNG(const std::vector<uint8_t>& rgba, unsigned width, unsigned height,
                std::vector<uint8_t>& pngOut);
+
+// Straight RGBA to a JPEG at `quality` (1 to 100), for a cover shrunk to the
+// size a tile draws it (covertiles.h). The alpha is dropped: a cover is
+// opaque. False only if libjpeg refuses.
+bool encodeJPEG(const std::vector<uint8_t>& rgba, unsigned width, unsigned height, int quality,
+                std::vector<uint8_t>& jpegOut);
 
 // Straight RGBA made `toWidth` x `toHeight`, larger or smaller along either
 // side, each new pixel the average of what it covers, a pixel partly covered

@@ -22,8 +22,10 @@
 #include "accounts.h"
 #include "cache.h"
 #include "covercache.h"
+#include "covertiles.h"
 #include "dirsave.h"
 #include "fileio.h"
+#include "imagecodec.h"
 #include "firstrun.h"
 #include "launch.h"
 #include "library.h"
@@ -590,6 +592,62 @@ int filesTest() {
           "a platform the server lost goes, though its folder is a link");
     check(exists(outside + "/keep.txt") && exists(covers + "/1/new.png"),
           "and what the link pointed at, and a live platform, stay");
+
+    // 5b. A tile's cover (covertiles.h): the large one shrunk once and kept
+    // under a name of its own, read from the drive after; the small one when
+    // the large will not do; a stand-in from the drive only.
+    {
+        auto png = [](unsigned w, unsigned h) {
+            std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 200), out;
+            ui::encodePNG(rgba, w, h, out);
+            return out;
+        };
+        // One RomM address, the rest made from it: the sizes by the client
+        // (romm::coverOfSize), other games by their id.
+        const std::string big = "/assets/romm/resources/roms/1/5/cover/big.png?ts=1";
+        auto game = [&](const char* id) {
+            std::string p = big;
+            return p.replace(p.find("/5/"), 3, std::string("/") + id + "/");
+        };
+        const std::string small = romm::coverOfSize(big, romm::CoverSize::Big, romm::CoverSize::Small);
+        const std::string tile = covertiles::tileFor(small, big);
+        check(!small.empty() && tile != big &&
+                  romm::coverOfSize(tile, romm::CoverSize::Tile, romm::CoverSize::Big) == big,
+              "a tile's key is the large cover's, sized tile");
+        check(covertiles::tileFor("covers/a.png", "covers/a.png") == "covers/a.png",
+              "and a cover that is not RomM's is drawn as it is");
+        int asked = 0;
+        const covertiles::Fetch fetch = [&](const std::string& path) {
+            ++asked;
+            if (path == big) return png(810, 1080);
+            if (!romm::coverOfSize(path, romm::CoverSize::Small, romm::CoverSize::Small).empty())
+                return png(162, 216);
+            return std::vector<uint8_t>{};
+        };
+        std::vector<uint8_t> rgba;
+        int w = 0, h = 0;
+        const std::vector<uint8_t> made = covertiles::load(tile, fetch);
+        check(ui::decodeImage(made, rgba, w, h) && w == static_cast<int>(covertiles::kTileWidth) &&
+                  h == static_cast<int>(covertiles::kTileHeight) && asked == 1,
+              "the large cover is fetched once and shrunk to a tile");
+        // A cover is never written into the system's reserve (covercache.h),
+        // so on a nearly full disk there is nothing to read back.
+        if (cache::freeBytes(storage::root()) > cache::kSystemReserveBytes + (16LL << 20))
+            check(covercache::has(tile) && !covertiles::load(tile, fetch).empty() && asked == 1,
+                  "and read from the drive after, with nothing fetched");
+        else
+            std::printf("  skip  a tile read from the drive: the disk is inside the system's reserve\n");
+        const std::string tile6 = covertiles::tileFor({}, game("6"));
+        check(ui::decodeImage(covertiles::load(tile6, fetch), rgba, w, h) && w == 162 && h == 216,
+              "the small cover makes the tile when the large one is missing");
+        asked = 0;
+        check(covertiles::load(covertiles::standInKey(romm::coverOfSize(
+                                   game("7"), romm::CoverSize::Big, romm::CoverSize::Small)),
+                               fetch)
+                      .empty() &&
+                  asked == 0,
+              "a stand-in not on the drive is not fetched");
+    }
 
     // 6. A game's archive keeps its folders (FILES-07): two members with one
     // name in two folders both come out whole, a member named outside the

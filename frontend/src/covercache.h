@@ -58,6 +58,11 @@ void setServer(const std::string& address);
 // ImageCache's worker threads.
 std::vector<uint8_t> read(const std::string& key);
 
+// Whether bytes for a key are here, without reading them: one stat. For
+// the covers fetched ahead in the background (covertiles.h), which pass over
+// every game and must not read thousands of files to learn they have them.
+bool has(const std::string& key);
+
 // Stores bytes under a key. Best effort in every direction: a failure to write
 // is not reported, because a console that cannot cache its art still draws it.
 //

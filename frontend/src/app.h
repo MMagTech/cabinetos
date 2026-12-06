@@ -59,6 +59,7 @@
 #include "glide.h"
 #include "grid.h"
 #include "idle.h"
+#include "covertiles.h"
 #include "image.h"
 #include "job.h"
 #include "keyboard.h"
@@ -193,9 +194,13 @@ struct App {
     // leaves the covers behind it. That is the only situation in which anything
     // is evictable at all, so it is the only way to test that eviction works.
     bool evictTest = false;
-    // TRY-OUT (--cover-meter): once a second, the covers' memory and how many
-    // are still waiting, for judging big covers against small ones.
+    // MEASURING (--cover-meter): once a second, the covers' memory, how many
+    // are waiting, how the frames went and what the tiles on the screen
+    // showed (screens::CoverMeter). For judging sharp covers against small.
     bool coverMeter = false;
+    // MEASURING (--hold-test right,8): a direction held for that long after
+    // start, as a pad holds it, then the meter's totals, then quit.
+    const char* holdTest = nullptr;
     // Proves a restored state is genuinely identical, not merely accepted.
     bool stateTest = false;
     // What one emulated frame costs, run back to back with no clock (#147).
@@ -434,6 +439,13 @@ struct App {
     // cheap and bounded. Four workers, so a fast scroll keeps up without
     // starving the frame thread on a four-core box.
     ui::ImageCache images;
+    // THE GAMES' TILE COVERS MADE AHEAD, one at a time, while no game is on
+    // and no cover on the screen is waiting (covertiles.h), so a scroll
+    // finds them on the drive. Offered the library's games again whenever
+    // their number changes (pumpCoversAhead, coverfill.cpp).
+    covertiles::Ahead coversAhead;
+    size_t coversAheadOffered = 0;
+    void pumpCoversAhead();
     // THE STORE IS ONE OBJECT AND THE OLD NAMES ARE REFERENCES INTO IT.
     //
     // These were eight independent locals until open question 28, which was
@@ -2683,6 +2695,7 @@ struct App {
     void openScreenForCapture();
     void walkNavScript();
     void evictTestHook();
+    void coverMeterHook(float dt);
     void downloadHook();
     void launchHooks(float dt);
     void overlayHooks();

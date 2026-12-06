@@ -123,6 +123,12 @@ std::vector<uint8_t> read(const std::string& key) {
     return out;
 }
 
+bool has(const std::string& key) {
+    const std::string path = pathFor(key, nullptr);
+    struct stat st;
+    return !path.empty() && ::stat(path.c_str(), &st) == 0 && st.st_size > 0;
+}
+
 Stats stats() {
     std::lock_guard<std::mutex> lk(gMutex);
     return gStats;

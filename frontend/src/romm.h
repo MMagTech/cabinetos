@@ -520,6 +520,15 @@ int snapshotsTest();
 // 100.64.0.0/10, or .local/.lan.
 bool looksLocal(const std::string& host);
 
+// A COVER'S SIZES, as RomM names them in its path: `small` (162x216) and
+// `big` (810x1080) side by side in the game's cover folder, and `tile`, the
+// console's own copy of the big one shrunk to the size a tile shows it at,
+// filed beside them though RomM never serves it (covertiles.h). The path
+// with its size changed, or empty when `path` is not a RomM cover of size
+// `from`.
+enum class CoverSize { Small, Big, Tile };
+std::string coverOfSize(const std::string& path, CoverSize from, CoverSize to);
+
 // One path SEGMENT, a file name RomM gave us, escaped whole: everything but
 // the unreserved characters becomes %XX, so `#`, `?`, `&`, `%2F` and a space
 // in a name are the name and never a delimiter (#402: a one-file game whose

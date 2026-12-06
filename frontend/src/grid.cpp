@@ -438,6 +438,23 @@ void GridScreen::draw(Ctx& c) {
             // for what that bought and what it cost.
         }
     }
+
+    // WHERE THE LIST IS HEADING: the three rows past the margin asked for
+    // before they are drawn (screens::wantCover), as Home's shelves do.
+    const float travel = scroll_.to - scroll;
+    if (std::fabs(travel) > 0.5f && count > 0 && !gliding) {
+        const int topRow = std::max(0, static_cast<int>(std::floor((scroll - gridTop) / rowPitch)));
+        const int onScreen = static_cast<int>(ui::kCanvasHeight / rowPitch) + 2;
+        const int from = travel > 0.0f ? topRow + onScreen : topRow - 4;
+        for (int r = from; r < from + 3; ++r)
+            for (int col = 0; col < cols; ++col) {
+                const int i = r * cols + col;
+                if (i < 0 || i >= count) continue;
+                const int idx = cards_[static_cast<size_t>(i)];
+                if (idx >= 0 && idx < static_cast<int>(cards.size()))
+                    wantCover(c, cards[static_cast<size_t>(idx)]);
+            }
+    }
 }
 
 void GridScreen::drawGlass(Ctx& c) {
