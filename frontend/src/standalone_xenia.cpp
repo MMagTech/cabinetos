@@ -82,7 +82,8 @@ bool readXex(std::ifstream& in, uint64_t at, XexIds* out) {
 }
 
 // A disc image's default.xex (XDVDFS, at any of the partition offsets the
-// disc formats use), or a bare XEX. A .zar (a packed game folder) gives its
+// disc formats use, the ones Sigil's xdvdfs.c names: XGD2 at 0xFD90000,
+// XGD3 at 0x2080000, XGD1 at 0x18300000), or a bare XEX. A .zar (a packed game folder) gives its
 // title through Sigil, which opens it, and no media ID, so any edition's
 // update of the title fits it.
 bool gameIds(const std::string& path, XexIds* out) {
@@ -101,7 +102,7 @@ bool gameIds(const std::string& path, XexIds* out) {
     std::ifstream in(path, std::ios::binary);
     if (!in) return false;
     if (readXex(in, 0, out)) return true;
-    for (const uint64_t base : {uint64_t{0}, uint64_t{0xFDA0000}, uint64_t{0x2080000},
+    for (const uint64_t base : {uint64_t{0}, uint64_t{0xFD90000}, uint64_t{0x2080000},
                                 uint64_t{0x18300000}}) {
         unsigned char d[0x20];
         if (!readAt(in, base + 0x10000, d, sizeof d) ||
