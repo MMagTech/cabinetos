@@ -675,6 +675,31 @@ int filesTest() {
             for (int i = 0; i < 25; ++i)
                 covercache::write(game(std::to_string(100 + i).c_str()), kb);
             check(used() <= 10000, "covers written past the budget are trimmed as they come");
+            // A write pushes out older covers before its own, though every
+            // other looks newer (written in the same second, or a clock set
+            // back).
+            std::function<void(const std::string&)> later = [&](const std::string& d) {
+                if (DIR* dd = ::opendir(d.c_str())) {
+                    while (dirent* e = ::readdir(dd)) {
+                        if (e->d_name[0] == '.') continue;
+                        const std::string q = d + "/" + e->d_name;
+                        struct stat st{};
+                        if (::lstat(q.c_str(), &st) != 0) continue;
+                        if (S_ISDIR(st.st_mode)) {
+                            later(q);
+                        } else {
+                            const struct timeval tv[2] = {{now + 100, 0}, {now + 100, 0}};
+                            ::utimes(q.c_str(), tv);
+                        }
+                    }
+                    ::closedir(dd);
+                }
+            };
+            later(limited);
+            covercache::setBudget(used() + 500);
+            covercache::write(game("150"), kb);
+            check(covercache::touch(game("150")) > 0, "and a write pushes out the others before its own cover");
+            covercache::evict(0);   // the rest starts from an empty cache
 
             const int64_t tileSize = static_cast<int64_t>(made.size());
             covercache::setBudget(tileSize * 4 + tileSize / 2);   // a share of three

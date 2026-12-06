@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <unordered_set>
@@ -28,6 +29,8 @@ int64_t gUsed = -1;         // bytes here, -1 until evict has counted them
 std::atomic<int64_t> gBudget{kBudgetBytes};
 std::atomic<bool> gEvicting{false};
 std::unordered_set<std::string> gAhead;   // files of the ahead pass, taken last
+
+void trim(int64_t budgetBytes, const std::string& newest);
 
 // Pulls the two ids and the size out of a RomM cover path, and the version off
 // the query string. Returns false for anything that is not one — an avatar, a
@@ -203,7 +206,7 @@ void write(const std::string& key, const std::vector<uint8_t>& bytes) {
             over = gUsed > gBudget.load();
         }
     }
-    if (over) evict(gBudget.load() - gBudget.load() / 32);
+    if (over) trim(gBudget.load() - gBudget.load() / 32, path);
 }
 
 
@@ -359,7 +362,13 @@ bool forgetGame(int romId) {
     return any;
 }
 
-void evict(int64_t budgetBytes) {
+namespace {
+
+// The size limit, with `newest` (a write's own file) counted the most recently
+// used of its kind whatever its clock says: it can share a second with what it
+// pushes out, and was taken by its own write (measured in CI 2026-12-06: one
+// of the ahead worker's four, fetched again on the next pass).
+void trim(int64_t budgetBytes, const std::string& newest) {
     if (gEvicting.exchange(true)) return;
     std::string base;
     {
@@ -399,11 +408,19 @@ void evict(int64_t budgetBytes) {
     }
     std::vector<size_t> order(files.size());
     for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    // To the nanosecond: covers written in one second are told apart.
+    auto used = [&](size_t i) {
+        if (files[i] == newest)
+            return std::make_pair(std::numeric_limits<time_t>::max(), long{0});
+        const struct timespec& a = stats[i].st_atim;
+        const struct timespec& m = stats[i].st_mtim;
+        const bool atimeLater = a.tv_sec > m.tv_sec || (a.tv_sec == m.tv_sec && a.tv_nsec > m.tv_nsec);
+        const struct timespec& t = atimeLater ? a : m;
+        return std::make_pair(t.tv_sec, static_cast<long>(t.tv_nsec));
+    };
     std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
         if (ahead[a] != ahead[b]) return ahead[a] < ahead[b];
-        const time_t ta = std::max(stats[a].st_atime, stats[a].st_mtime);
-        const time_t tb = std::max(stats[b].st_atime, stats[b].st_mtime);
-        return ta < tb;
+        return used(a) < used(b);
     });
     int64_t freed = 0;
     int n = 0;
@@ -419,5 +436,9 @@ void evict(int64_t budgetBytes) {
         std::fprintf(stderr, "[covers] evicted %d file(s), %.1f MB, to stay under %.0f MB\n",
                      n, freed / 1048576.0, budgetBytes / 1048576.0);
 }
+
+}  // namespace
+
+void evict(int64_t budgetBytes) { trim(budgetBytes, {}); }
 
 }  // namespace covercache
