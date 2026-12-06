@@ -655,7 +655,7 @@ std::optional<int> App::connectToServer(char** argv) {
                 return got;
             }
             // A TILE'S COVER, shrunk from the large one, or the small one
-            // standing in from the drive (covertiles.h).
+            // when the large will not do (covertiles.h).
             if (covertiles::owns(key)) return covertiles::load(key, fetch);
             if (std::vector<uint8_t> have = covercache::read(key); !have.empty())
                 return have;
@@ -854,7 +854,7 @@ void App::startBrowsing() {
         for (const auto& [id, name] : lib.platformNames) live.push_back(id);
         coverTidy = std::thread([live]() {
             covercache::sweep(live);
-            covercache::evict(covercache::kBudgetBytes);
+            covercache::evict(covercache::budget());
         });
     }
     if (SDL_JoystickID* ids = SDL_GetGamepads(&padCount)) {

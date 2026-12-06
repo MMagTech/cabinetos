@@ -1,13 +1,16 @@
 #include "covercache.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -21,6 +24,10 @@ namespace {
 std::mutex gMutex;          // guards gServer, the counters and directory creation
 std::string gServer;        // sanitised, empty until setServer
 Stats gStats;
+int64_t gUsed = -1;         // bytes here, -1 until evict has counted them
+std::atomic<int64_t> gBudget{kBudgetBytes};
+std::atomic<bool> gEvicting{false};
+std::unordered_set<std::string> gAhead;   // files of the ahead pass, taken last
 
 // Pulls the two ids and the size out of a RomM cover path, and the version off
 // the query string. Returns false for anything that is not one — an avatar, a
@@ -123,11 +130,28 @@ std::vector<uint8_t> read(const std::string& key) {
     return out;
 }
 
-bool has(const std::string& key) {
+int64_t touch(const std::string& key) {
     const std::string path = pathFor(key, nullptr);
     struct stat st;
-    return !path.empty() && ::stat(path.c_str(), &st) == 0 && st.st_size > 0;
+    if (path.empty() || ::stat(path.c_str(), &st) != 0 || st.st_size <= 0) return 0;
+    ::utimensat(AT_FDCWD, path.c_str(), nullptr, 0);   // used now: atime and mtime
+    return st.st_size;
 }
+
+void keepAhead(const std::string& key) {
+    const std::string path = pathFor(key, nullptr);
+    if (path.empty()) return;
+    std::lock_guard<std::mutex> lk(gMutex);
+    gAhead.insert(path);
+}
+
+void keepNoneAhead() {
+    std::lock_guard<std::mutex> lk(gMutex);
+    gAhead.clear();
+}
+
+int64_t budget() { return gBudget.load(); }
+void setBudget(int64_t bytes) { gBudget = bytes; }
 
 Stats stats() {
     std::lock_guard<std::mutex> lk(gMutex);
@@ -170,8 +194,16 @@ void write(const std::string& key, const std::vector<uint8_t>& bytes) {
         std::remove(tmp.c_str());
         return;
     }
-    std::lock_guard<std::mutex> lk(gMutex);
-    ++gStats.stored;
+    bool over = false;
+    {
+        std::lock_guard<std::mutex> lk(gMutex);
+        ++gStats.stored;
+        if (gUsed >= 0) {
+            gUsed += static_cast<int64_t>(bytes.size());
+            over = gUsed > gBudget.load();
+        }
+    }
+    if (over) evict(gBudget.load() - gBudget.load() / 32);
 }
 
 
@@ -328,10 +360,14 @@ bool forgetGame(int romId) {
 }
 
 void evict(int64_t budgetBytes) {
+    if (gEvicting.exchange(true)) return;
     std::string base;
     {
         std::lock_guard<std::mutex> lk(gMutex);
-        if (gServer.empty()) return;
+        if (gServer.empty()) {
+            gEvicting = false;
+            return;
+        }
         base = dir() + "/" + gServer;
     }
     std::vector<std::string> files;
@@ -339,15 +375,32 @@ void evict(int64_t budgetBytes) {
     walk(base, &files, &stats);
     int64_t total = 0;
     for (const struct stat& st : stats) total += st.st_size;
-    if (total <= budgetBytes) return;
+    // Writes during the walk are in it or not; the count is near enough, and
+    // the next walk puts it right.
+    auto counted = [&](int64_t left) {
+        std::lock_guard<std::mutex> lk(gMutex);
+        gUsed = left;
+    };
+    if (total <= budgetBytes) {
+        counted(total);
+        gEvicting = false;
+        return;
+    }
 
     // LEAST RECENTLY USED, by atime where the filesystem keeps one and mtime
     // otherwise. relatime gives a usable atime for this purpose: it is updated
     // when a file is read after being a day stale, which is exactly the
     // granularity a cover cache wants.
+    // The ahead pass's covers after every other (keepAhead).
+    std::vector<char> ahead(files.size(), 0);
+    {
+        std::lock_guard<std::mutex> lk(gMutex);
+        for (size_t i = 0; i < files.size(); ++i) ahead[i] = gAhead.count(files[i]) ? 1 : 0;
+    }
     std::vector<size_t> order(files.size());
     for (size_t i = 0; i < order.size(); ++i) order[i] = i;
     std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+        if (ahead[a] != ahead[b]) return ahead[a] < ahead[b];
         const time_t ta = std::max(stats[a].st_atime, stats[a].st_mtime);
         const time_t tb = std::max(stats[b].st_atime, stats[b].st_mtime);
         return ta < tb;
@@ -360,6 +413,8 @@ void evict(int64_t budgetBytes) {
         freed += stats[i].st_size;
         ++n;
     }
+    counted(total - freed);
+    gEvicting = false;
     if (n)
         std::fprintf(stderr, "[covers] evicted %d file(s), %.1f MB, to stay under %.0f MB\n",
                      n, freed / 1048576.0, budgetBytes / 1048576.0);

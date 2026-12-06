@@ -60,8 +60,11 @@ std::vector<uint8_t> load(const std::string& key, const Fetch& fetch);
 //
 // One worker that makes every tile the library will draw, one at a time, so
 // a scroll later finds them on the drive. It skips a tile already there with
-// one stat. It is HELD while a game is on, and while covers on the screen are
-// waiting, so it never takes the network or a core from either.
+// one stat, marking it used. It stops at three quarters of the cover cache's
+// budget (covercache.h), so a library larger than that keeps the first ones
+// offered and fetches the rest as they are scrolled to. It is HELD while a
+// game is on, and while covers on the screen are waiting, so it never takes
+// the network or a core from either.
 class Ahead {
 public:
     ~Ahead();

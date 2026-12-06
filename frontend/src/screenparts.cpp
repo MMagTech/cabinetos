@@ -261,19 +261,27 @@ void meter(const std::string& key, bool in) {
 }
 
 // A tile with no picture on it, before its cover is in or with none: the
-// menus' panel colour a step lighter, so it follows the player's colour and
-// Dark (look.h) and every game's is the same. Each title's own bright colour
-// (design::colorForTitle) was what a tile showed until 2026-12; MMagTech did
-// not like the rainbow it made of a shelf.
-ui::Color blankTile() {
+// menus' panel colour, lit a little at the top and darkening to it at the
+// foot, with a light along its top edge as the menus' own panels have, so it
+// reads as a card and follows the player's colour and Dark (look.h). Each
+// title's own bright colour (design::colorForTitle) was what a tile showed
+// until 2026-12; MMagTech did not like the rainbow it made of a shelf.
+ui::Color lifted(float k) {
     const ui::Color s = look::surface();
-    constexpr float kLift = 0.07f;
-    return ui::Color{s.r + (1.0f - s.r) * kLift, s.g + (1.0f - s.g) * kLift,
-                     s.b + (1.0f - s.b) * kLift, 1.0f};
+    return ui::Color{s.r + (1.0f - s.r) * k, s.g + (1.0f - s.g) * k, s.b + (1.0f - s.b) * k, 1.0f};
+}
+void blankTile(ui::Rect& panel) {
+    const ui::Color b = look::surface();
+    panel.fill = lifted(0.12f);
+    panel.gradient = true;
+    panel.fillBottom = ui::Color{b.r * 0.78f, b.g * 0.78f, b.b * 0.78f, 1.0f};
+    panel.edgeLight = ui::Color::white(look::sheen(0.14f));
 }
 
-// A made-up cover for a game with none: its name in the middle, its system
-// small at the foot. Drawn only once the cover is known to be missing, never
+// A made-up cover for a game with none: its name in the middle, so a grid of
+// coverless games can still be read without moving onto each. Not its system:
+// the focused game's line above names that, and in a system's grid every tile
+// would say the same. Drawn only once the cover is known to be missing, never
 // while it loads, so a tile never shows text and then a picture over it.
 void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h) {
     const float k = w / design::kShelfCoverWidth;   // the shelf's size is 1
@@ -296,12 +304,6 @@ void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h) {
         c.text.draw(c.r, l, x + (w - lw) * 0.5f, base, st, ui::Color::white(0.92f), c.sc * k);
         base += lh;
     }
-    if (card.platform.empty()) return;
-    const ui::TextStyle sst = ui::TextStyle::Caption1;
-    const std::string sys = c.text.truncate(card.platform, sst, c.sc * k, room);
-    const float sw = c.text.measure(sys, sst, c.sc * k);
-    c.text.draw(c.r, sys, x + (w - sw) * 0.5f, y + h - pad * 1.5f, sst, ui::Color::white(0.55f),
-                c.sc * k);
 }
 
 // A tile's key, or empty for a game drawn as having no cover.
@@ -338,7 +340,8 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     const ui::Image* img = key.empty() ? nullptr : &c.images.get(key, want);
     const bool none = !img || img->failed;
 
-    ui::Rect panel{x, y, w, h, radius, blankTile()};
+    ui::Rect panel{x, y, w, h, radius, {}};
+    blankTile(panel);
     applyArtworkFocus(panel, f, rim);
     c.r.draw(panel);
     const bool madeUp = none;

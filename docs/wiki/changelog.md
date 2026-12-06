@@ -4,6 +4,19 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** game covers on Home, in a system's games and in Search are
+  sharp on a 4K television. Before, they were small pictures stretched to
+  fit, and looked soft. The console keeps a copy of each game's cover made
+  at the size it shows, and fetches the rest in the background while no
+  game is on, so a fast scroll finds them ready. Covers use no more of the
+  drive than before: at most 1 GB, the covers you saw most recently kept,
+  and the rest fetched again when you scroll to them.
+- **Changed:** a game with no cover shows its name on a tile in your
+  colour theme, instead of a bright colour of its own. While a cover is on
+  its way, its tile is the same colour, without the name.
+
 ## 2026.12.06.2 {#v2026-12-06-2}
 
 - **New:** Switch, PlayStation 3 and Xbox 360 games play with their

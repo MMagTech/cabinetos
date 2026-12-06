@@ -120,20 +120,48 @@ Ahead::Count Ahead::count() const {
 void Ahead::run() {
     int failedInARow = 0;
     Uint64 passStart = 0;
+    int64_t passBytes = 0;
     for (;;) {
         std::string key;
+        std::vector<std::string> fresh;
         {
             std::unique_lock<std::mutex> lock(mutex_);
             cv_.wait(lock, [this] { return stopping_ || (!held_ && next_ < keys_.size()); });
             if (stopping_) return;
-            if (next_ == 0) passStart = SDL_GetTicks();
+            if (next_ == 0) {
+                passStart = SDL_GetTicks();
+                passBytes = 0;
+                fresh = keys_;
+            }
             key = keys_[next_++];
             count_.left = static_cast<int>(keys_.size() - next_);
         }
+        // A PASS FIRST MARKS WHAT IT ALREADY HAS, up to its share, before it
+        // fetches anything: what it has not reached yet is the oldest on the
+        // drive (marked at the last start), and without this each cover it
+        // made pushed out one it was about to reach (measured 2026-12-06: 72
+        // of 157 fetched again after a long scroll).
+        if (!fresh.empty()) {
+            covercache::keepNoneAhead();
+            int64_t kept = 0;
+            for (const std::string& k : fresh) {
+                if (kept >= covercache::budget() / 4 * 3) break;
+                if (!isTile(k)) continue;
+                const int64_t size = covercache::touch(k);
+                if (size > 0) covercache::keepAhead(k);
+                kept += size;
+            }
+        }
         bool had = false, made = false;
         if (isTile(key)) {
-            had = covercache::has(key);
-            if (!had) made = !make(key, fetch_).empty();
+            int64_t size = covercache::touch(key);   // again: the scan may have stopped short
+            had = size > 0;
+            if (!had) {
+                size = static_cast<int64_t>(make(key, fetch_).size());
+                made = size > 0;
+            }
+            passBytes += size;
+            if (size > 0) covercache::keepAhead(key);
         }
         std::lock_guard<std::mutex> lock(mutex_);
         if (had) {
@@ -151,6 +179,18 @@ void Ahead::run() {
                 count_.left = 0;
                 failedInARow = 0;
             }
+        }
+        // ITS SHARE OF THE DRIVE (covercache.h): the rest is for the game
+        // pages' large covers and what a scroll fetches. Touched as it goes,
+        // what it keeps is the last the size limit takes, so a library too
+        // large for the share has the first that many kept, the shelves
+        // first, and is never fetched and thrown away and fetched again.
+        if (next_ < keys_.size() && passBytes >= covercache::budget() / 4 * 3) {
+            std::fprintf(stderr, "[covers] ahead: stopped at its share of the drive, %.0f MB, "
+                         "%zu of %zu games\n", static_cast<double>(passBytes) / 1048576.0,
+                         next_, keys_.size());
+            next_ = keys_.size();
+            count_.left = 0;
         }
         if (next_ == keys_.size() && !keys_.empty())
             std::fprintf(stderr, "[covers] ahead: %d made, %d already here, %d failed, in %.1f s\n",

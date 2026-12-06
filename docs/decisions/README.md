@@ -195,7 +195,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 
 ### Screens and settings
 
-- [sharp-covers-made-to-tile-size](2026-12-06-sharp-covers-made-to-tile-size.md): shelves, grids and Search draw the large cover shrunk to tile size and fetched ahead, with no soft stand-in; a blank tile is the menus' colour, and a game with no cover shows its name and system.
+- [sharp-covers-made-to-tile-size](2026-12-06-sharp-covers-made-to-tile-size.md): shelves, grids and Search draw the large cover shrunk to tile size and fetched ahead, with no soft stand-in; a blank tile is the theme's colour with the game's name when it has no cover; covers stay under 1 GB on the drive while the console runs.
 - [focused-game-names-its-system](2026-10-25-focused-game-names-its-system.md): the focused game's line names its system on Home, in a collection and in Search, and not in a system's own grid.
 - [keyboard-field-above-the-digits](2026-11-08-keyboard-field-above-the-digits.md): Up from the digits moves into the field on every on-screen keyboard, where a cursor moves; on Search, Up from the field goes to the results.
 - [keyboard-shift-by-presses](2026-11-08-keyboard-shift-by-presses.md): Shift is off, one capital, then capitals locked, a press each with no timing; the key reads abc, Abc or ABC underlined.
