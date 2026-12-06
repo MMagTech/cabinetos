@@ -386,6 +386,8 @@ std::string sigilCode(sigil_platform platform, const std::string& path) {
 
 uint32_t le32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24; }
 
+}  // namespace
+
 // A PARAM.SFO's text value for `key`: "\0PSF", its key and data tables, and
 // an index of 16-byte entries.
 std::string sfoValue(const std::vector<uint8_t>& sfo, const char* key) {
@@ -402,6 +404,8 @@ std::string sfoValue(const std::vector<uint8_t>& sfo, const char* key) {
     }
     return {};
 }
+
+namespace {
 
 // A PLAYSTATION GAME MADE INTO AN EBOOT (.pbp): the disc's code is its
 // PARAM.SFO's DISC_ID ("SLUS00164"), the first of the eight parts the

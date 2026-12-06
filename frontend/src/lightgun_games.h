@@ -108,4 +108,9 @@ std::string segaDiscCode(const std::string& platformSlug, const uint8_t* sector,
 // shipped list where the test runs from frontend/, as CI runs it.
 int gamesTest();
 
+// A PARAM.SFO's text value for `key` ("TITLE_ID", "APP_VER"), or empty: the
+// form PlayStation and PS3 games keep their facts in. Also read for a PS3
+// game's installed version (standalone_rpcs3.cpp, #181).
+std::string sfoValue(const std::vector<uint8_t>& sfo, const char* key);
+
 }  // namespace lightgun

@@ -4,6 +4,17 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.06.2 {#v2026-12-06-2}
+
+- **New:** Switch, PlayStation 3 and Xbox 360 games play with their
+  updates and DLC. Put them on your server in the game's folder, in an
+  `update` folder and a `dlc` folder beside the game, and scan. The console
+  uses the newest update made for the game and every DLC, whatever the
+  files are named. Take one off the server and the console follows at the
+  next Play; a PlayStation 3 game installs itself again from what is left.
+  A file the console leaves out, and why, is in the diagnostic report. See
+  [Game updates and DLC](game-updates-and-dlc.md).
+
 ## 2026.12.06 {#v2026-12-06}
 
 - **Changed:** whoever starts a game is player 1 for it. Press Play, a save

@@ -18166,11 +18166,7 @@ another game's name (Lilo & Stitch, Super Mario Advance, Metal Slug, Shock
 Troopers, Circus and Clowns, The Lost Vikings, a save state scanned as a
 game). Those are fixed in RomM, not on the console.
 
-**Updates and DLC** (#181, when it is built): no choice at all. Every update
-and DLC file RomM holds for a game is used. MMagTech: "If you didn't want
-your game updated automatically, then you shouldn't have put them in
-there." Argosy instead offers a file picker at download with updates and DLC
-on by default; not copied.
+**Updates and DLC:** moved to docs/decisions/2026-12-04-updates-newest-and-every-dlc.md.
 
 **But the player is told** (MMagTech, 2026-10-14): the owner put the files
 there, but someone else on the same server did not, so the console says the

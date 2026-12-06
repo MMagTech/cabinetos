@@ -36,6 +36,7 @@ New here? Flip through the [instruction booklet](booklet.pdf) first.
 - [Systems, formats and BIOS](systems.md): what plays, which files, which BIOS.
 - [Arcade](arcade.md): arcade folders in RomM, and what each arcade game gets.
 - [Games on several discs](discs.md): one folder in RomM, Insert or Insert and restart.
+- [Game updates and DLC](game-updates-and-dlc.md): Switch, PS3 and Xbox 360 updates and DLC from RomM.
 
 ## Settings
 

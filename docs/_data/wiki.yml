@@ -39,6 +39,7 @@
     - { file: systems.md, title: "Systems, formats and BIOS" }
     - { file: arcade.md, title: Arcade }
     - { file: discs.md, title: Games on several discs }
+    - { file: game-updates-and-dlc.md, title: Game updates and DLC }
 - section: Settings
   pages:
     - { file: picture.md, title: Display and Sound }

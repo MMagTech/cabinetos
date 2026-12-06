@@ -652,6 +652,11 @@ int64_t installRoom(const Emulator& e, const std::string& entryPath) {
     return std::strcmp(e.core, "xemu") == 0 ? xboxInstallRoom(entryPath) : 0;
 }
 
+bool reinstallIfGone(const Emulator& e, const std::string& entryPath,
+                     const std::vector<std::string>& listed) {
+    return std::strcmp(e.core, "rpcs3") == 0 && rpcs3ReinstallIfGone(entryPath, listed);
+}
+
 bool installGame(const Emulator& e, const std::string& entryPath,
                  const std::atomic<bool>& cancel, std::string* romPath,
                  std::string* message) {
@@ -672,7 +677,7 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
     *missingKeys = false;
     storage::makeDirs(saveDir);
     if (std::strcmp(e.core, "eden") == 0)
-        return prepareEden(e, saveDir, player, players, level, missingKeys, err);
+        return prepareEden(e, romPath, saveDir, player, players, level, missingKeys, err);
     if (std::strcmp(e.core, "rpcs3") == 0)
         return prepareRpcs3(e, entryPath, saveDir, player, title, players, level, guns,
                             missingKeys, err);
@@ -756,7 +761,7 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
         *err = "could not mark " + saveDir + " as playing";
         return false;
     }
-    if (std::strcmp(e.core, "xenia") == 0) return xeniaBeforeStart(saveDir, player, err);
+    if (std::strcmp(e.core, "xenia") == 0) return xeniaBeforeStart(entryPath, saveDir, player, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return windowsBeforeStart(e, entryPath, saveDir, err);
     if (std::strcmp(e.core, "xemu") != 0) return true;
