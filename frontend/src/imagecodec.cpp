@@ -1,4 +1,4 @@
-// The decoders and the encoder behind imagecodec.h: libpng, libjpeg, and
+// The decoders and the encoders behind imagecodec.h: libpng, libjpeg, and
 // SDL3_image for every other format, one at a time behind decodeOther's mutex.
 // Moved out of image.cpp in the restructure (#398).
 
@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <csetjmp>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 
@@ -124,6 +125,43 @@ bool encodePNG(const std::vector<uint8_t>& rgba, unsigned width, unsigned height
     }
     out.resize(size);
     out.shrink_to_fit();
+    return true;
+}
+
+bool encodeJPEG(const std::vector<uint8_t>& rgba, unsigned width, unsigned height, int quality,
+                std::vector<uint8_t>& out) {
+    if (width == 0 || height == 0 || rgba.size() < static_cast<size_t>(width) * height * 4)
+        return false;
+    jpeg_compress_struct cinfo{};
+    JpegError err{};
+    cinfo.err = jpeg_std_error(&err.mgr);
+    err.mgr.error_exit = jpegFail;
+    unsigned char* mem = nullptr;
+    unsigned long memSize = 0;
+    if (setjmp(err.escape)) {
+        jpeg_destroy_compress(&cinfo);
+        std::free(mem);
+        return false;
+    }
+    jpeg_create_compress(&cinfo);
+    jpeg_mem_dest(&cinfo, &mem, &memSize);
+    cinfo.image_width = width;
+    cinfo.image_height = height;
+    // The alpha is read past, not kept: a cover is opaque.
+    cinfo.input_components = 4;
+    cinfo.in_color_space = JCS_EXT_RGBA;
+    jpeg_set_defaults(&cinfo);
+    jpeg_set_quality(&cinfo, quality, TRUE);
+    jpeg_start_compress(&cinfo, TRUE);
+    while (cinfo.next_scanline < cinfo.image_height) {
+        auto* row = const_cast<uint8_t*>(rgba.data() +
+                                         static_cast<size_t>(cinfo.next_scanline) * width * 4);
+        jpeg_write_scanlines(&cinfo, &row, 1);
+    }
+    jpeg_finish_compress(&cinfo);
+    jpeg_destroy_compress(&cinfo);
+    out.assign(mem, mem + memSize);
+    std::free(mem);
     return true;
 }
 

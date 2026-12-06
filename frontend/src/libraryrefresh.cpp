@@ -15,6 +15,8 @@
 #include <utility>
 
 #include "app.h"
+
+#include "covertiles.h"
 #include "cache.h"
 #include "catalog.h"
 #include "arcadematch.h"
@@ -208,7 +210,8 @@ bool App::newCoversIn(const LibraryRead& read) {
     for (const auto* list : {&read.recent, &read.games})
         for (const romm::Game& g : *list) {
             if (g.coverPath.empty() || lib.byRomId.count(g.id)) continue;
-            const ui::Image& img = images.get(g.coverPath);
+            // The cover the row will draw (covertiles.h), not the small one.
+            const ui::Image& img = images.get(covertiles::tileFor(g.coverPath, g.coverLargePath));
             in = in && (img.ready || img.failed);
         }
     return in;

@@ -153,6 +153,8 @@ void App::runFrameLoop() {
 
         stateHooks();
         images.pump(dt);
+        pumpCoversAhead();
+        if (coverMeter) coverMeterHook(dt);
         look::tick(dt);
         // Scheduled turns dark at its hour, asked about once a minute.
         {

@@ -403,6 +403,14 @@ void App::drawHome(float dt, float sc) {
         }
         const float scroll =
             (rowId == RowRecent || rowId == RowFavorites) ? shelfScroll[rowId].value() : 0.0f;
+        // WHERE THE ROW IS HEADING, and the covers that far ahead of the
+        // margin asked for before they are drawn (screens::wantCover): a held
+        // direction runs at up to a dozen covers a second, faster than a
+        // cover two places away can be fetched.
+        const float travel = (rowId == RowRecent || rowId == RowFavorites)
+                                 ? shelfScroll[rowId].to - shelfScroll[rowId].value()
+                                 : 0.0f;
+        const float kAheadReach = pitch * 6.0f;
         auto cardBaseX = [&](size_t slot) {
             return kContentInset + static_cast<float>(slot) * pitch - scroll;
         };
@@ -437,8 +445,15 @@ void App::drawHome(float dt, float sc) {
             if (pass != (isFocused ? 2 : moving.coming ? 0 : 1)) continue;
 
             const float cullX = cardBaseX(slot) + moving.dx;
-            if (cullX + kShelfCoverWidth < -kCullMargin) continue;
-            if (cullX > ui::kCanvasWidth + kCullMargin) continue;
+            if (cullX + kShelfCoverWidth < -kCullMargin || cullX > ui::kCanvasWidth + kCullMargin) {
+                if (pass == 1 &&
+                    ((travel > 0.5f && cullX > 0.0f &&
+                      cullX <= ui::kCanvasWidth + kCullMargin + kAheadReach) ||
+                     (travel < -0.5f && cullX < 0.0f &&
+                      cullX + kShelfCoverWidth >= -kCullMargin - kAheadReach)))
+                    screens::wantCover(coverCtx, cards[i]);
+                continue;
+            }
 
             const Card& card = cards[i];
             // THE LIFT FOLLOWS FOCUS EVERY FRAME, as the grid's does, so

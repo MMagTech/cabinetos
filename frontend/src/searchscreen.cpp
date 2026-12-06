@@ -255,6 +255,20 @@ void SearchScreen::draw(Ctx& c) {
                       design::kGridCoverRadius * s, f, /*rim=*/true);
         }
     }
+    // WHERE THE ROW IS HEADING: the six covers past the margin asked for
+    // before they are drawn (screens::wantCover), as Home's shelves do.
+    const float travel = scroll_.to - scroll;
+    if (std::fabs(travel) > 0.5f) {
+        const int first = static_cast<int>(std::floor(scroll / pitch));
+        const int onScreen = static_cast<int>(ui::kCanvasWidth / pitch) + 2;
+        const int from = travel > 0.0f ? first + onScreen : first - 7;
+        for (int i = from; i < from + 6; ++i) {
+            if (i < 0 || i >= static_cast<int>(results_.size())) continue;
+            const int idx = results_[static_cast<size_t>(i)];
+            if (idx >= 0 && idx < static_cast<int>(c.cards->size()))
+                wantCover(c, (*c.cards)[static_cast<size_t>(idx)]);
+        }
+    }
     c.r.setContentAlpha(whole);
 }
 

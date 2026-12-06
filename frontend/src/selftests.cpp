@@ -1,5 +1,6 @@
 #include "selftests.h"
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
@@ -9,11 +10,13 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <functional>
 #include <map>
 #include <string>
 #include <thread>
@@ -22,8 +25,10 @@
 #include "accounts.h"
 #include "cache.h"
 #include "covercache.h"
+#include "covertiles.h"
 #include "dirsave.h"
 #include "fileio.h"
+#include "imagecodec.h"
 #include "firstrun.h"
 #include "launch.h"
 #include "library.h"
@@ -590,6 +595,168 @@ int filesTest() {
           "a platform the server lost goes, though its folder is a link");
     check(exists(outside + "/keep.txt") && exists(covers + "/1/new.png"),
           "and what the link pointed at, and a live platform, stay");
+
+    // 5b. A tile's cover (covertiles.h): the large one shrunk once and kept
+    // under a name of its own, read from the drive after; the small one when
+    // the large will not do.
+    {
+        auto png = [](unsigned w, unsigned h) {
+            std::vector<uint8_t> rgba(static_cast<size_t>(w) * h * 4, 200), out;
+            ui::encodePNG(rgba, w, h, out);
+            return out;
+        };
+        // One RomM address, the rest made from it: the sizes by the client
+        // (romm::coverOfSize), other games by their id.
+        const std::string big = "/assets/romm/resources/roms/1/5/cover/big.png?ts=1";
+        auto game = [&](const char* id) {
+            std::string p = big;
+            return p.replace(p.find("/5/"), 3, std::string("/") + id + "/");
+        };
+        const std::string small = romm::coverOfSize(big, romm::CoverSize::Big, romm::CoverSize::Small);
+        const std::string tile = covertiles::tileFor(small, big);
+        check(!small.empty() && tile != big &&
+                  romm::coverOfSize(tile, romm::CoverSize::Tile, romm::CoverSize::Big) == big,
+              "a tile's key is the large cover's, sized tile");
+        check(covertiles::tileFor("covers/a.png", "covers/a.png") == "covers/a.png",
+              "and a cover that is not RomM's is drawn as it is");
+        int asked = 0;
+        const covertiles::Fetch fetch = [&](const std::string& path) {
+            ++asked;
+            if (path == big) return png(810, 1080);
+            if (!romm::coverOfSize(path, romm::CoverSize::Small, romm::CoverSize::Small).empty())
+                return png(162, 216);
+            return std::vector<uint8_t>{};
+        };
+        std::vector<uint8_t> rgba;
+        int w = 0, h = 0;
+        const std::vector<uint8_t> made = covertiles::load(tile, fetch);
+        check(ui::decodeImage(made, rgba, w, h) && w == static_cast<int>(covertiles::kTileWidth) &&
+                  h == static_cast<int>(covertiles::kTileHeight) && asked == 1,
+              "the large cover is fetched once and shrunk to a tile");
+        // A cover is never written into the system's reserve (covercache.h),
+        // so on a nearly full disk there is nothing to read back.
+        if (cache::freeBytes(storage::root()) > cache::kSystemReserveBytes + (16LL << 20))
+            check(covercache::touch(tile) > 0 && !covertiles::load(tile, fetch).empty() && asked == 1,
+                  "and read from the drive after, with nothing fetched");
+        else
+            std::printf("  skip  a tile read from the drive: the disk is inside the system's reserve\n");
+        const std::string tile6 = covertiles::tileFor({}, game("6"));
+        check(ui::decodeImage(covertiles::load(tile6, fetch), rgba, w, h) && w == 162 && h == 216,
+              "the small cover makes the tile when the large one is missing");
+
+        // 5c. The size limit while the console runs (covercache.h), and the
+        // covers fetched ahead stopping at their share of it: a library far
+        // larger than the budget, in miniature. Inside the reserve nothing is
+        // written, so there is nothing to keep under a limit.
+        if (cache::freeBytes(storage::root()) > cache::kSystemReserveBytes + (16LL << 20)) {
+            covercache::setServer("limit-test");
+            const std::string limited = covercache::dir() + "/" + storage::safeSegment("limit-test");
+            auto used = [&]() {
+                int64_t total = 0;
+                std::function<void(const std::string&)> add = [&](const std::string& d) {
+                    if (DIR* dd = ::opendir(d.c_str())) {
+                        while (dirent* e = ::readdir(dd)) {
+                            if (e->d_name[0] == '.') continue;
+                            const std::string q = d + "/" + e->d_name;
+                            struct stat st{};
+                            if (::lstat(q.c_str(), &st) != 0) continue;
+                            if (S_ISDIR(st.st_mode)) add(q);
+                            else total += st.st_size;
+                        }
+                        ::closedir(dd);
+                    }
+                };
+                add(limited);
+                return total;
+            };
+            covercache::setBudget(10000);
+            covercache::evict(covercache::budget());   // counts what is here: nothing
+            const std::vector<uint8_t> kb(1000, 'k');
+            for (int i = 0; i < 25; ++i)
+                covercache::write(game(std::to_string(100 + i).c_str()), kb);
+            check(used() <= 10000, "covers written past the budget are trimmed as they come");
+            // A write pushes out older covers before its own, though every
+            // other looks newer (written in the same second, or a clock set
+            // back).
+            std::function<void(const std::string&)> later = [&](const std::string& d) {
+                if (DIR* dd = ::opendir(d.c_str())) {
+                    while (dirent* e = ::readdir(dd)) {
+                        if (e->d_name[0] == '.') continue;
+                        const std::string q = d + "/" + e->d_name;
+                        struct stat st{};
+                        if (::lstat(q.c_str(), &st) != 0) continue;
+                        if (S_ISDIR(st.st_mode)) {
+                            later(q);
+                        } else {
+                            const struct timeval tv[2] = {{now + 100, 0}, {now + 100, 0}};
+                            ::utimes(q.c_str(), tv);
+                        }
+                    }
+                    ::closedir(dd);
+                }
+            };
+            later(limited);
+            covercache::setBudget(used() + 500);
+            covercache::write(game("150"), kb);
+            check(covercache::touch(game("150")) > 0, "and a write pushes out the others before its own cover");
+            covercache::evict(0);   // the rest starts from an empty cache
+
+            const int64_t tileSize = static_cast<int64_t>(made.size());
+            covercache::setBudget(tileSize * 4 + tileSize / 2);   // a share of three
+            covercache::evict(covercache::budget());
+            std::vector<std::string> many;
+            for (int i = 0; i < 12; ++i)
+                many.push_back(covertiles::tileFor({}, game(std::to_string(200 + i).c_str())));
+            // Every game's large cover the same picture, so every tile is
+            // the size of the one made above.
+            const covertiles::Fetch fetchAll = [&](const std::string& path) {
+                if (!romm::coverOfSize(path, romm::CoverSize::Big, romm::CoverSize::Big).empty())
+                    return png(810, 1080);
+                return std::vector<uint8_t>{};
+            };
+            covertiles::Ahead ahead;
+            ahead.start(fetchAll);
+            auto settle = [&]() {
+                for (int t = 0; t < 500 && ahead.count().left > 0; ++t)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                return ahead.count();
+            };
+            ahead.offer(many);
+            const covertiles::Ahead::Count first = settle();
+            check(first.made >= 3 && first.made <= 4,
+                  "the covers fetched ahead stop at their share of the drive");
+            ahead.offer(many);
+            const covertiles::Ahead::Count again = settle();
+            check(again.made == first.made && again.had >= first.made,
+                  "and the next pass fetches none of them again");
+            for (int i = 0; i < 12; ++i)   // a long scroll, each cover a tile's size
+                covercache::write(game(std::to_string(300 + i).c_str()),
+                                  std::vector<uint8_t>(static_cast<size_t>(tileSize), 's'));
+            ahead.offer(many);
+            check(settle().made == first.made,
+                  "and a long scroll after takes other covers, not those fetched ahead");
+            // The next start: the kept covers are the oldest on the drive, one
+            // of them gone, and the drive full of the last scroll's. Making
+            // the missing one must not push out the others it has not reached.
+            covercache::keepNoneAhead();
+            ::remove((limited + "/1/200/tile.1.img").c_str());
+            for (int i = 201; i <= 203; ++i)
+                aged(limited + "/1/" + std::to_string(i) + "/tile.1.img",
+                     std::string(static_cast<size_t>(tileSize), 't'), 1000);
+            covercache::write(game("400"),
+                              std::vector<uint8_t>(static_cast<size_t>(tileSize), 's'));
+            const int before = ahead.count().made;
+            ahead.offer(many);
+            check(settle().made == before + 1,
+                  "and the next start fetches only the one that went");
+            ahead.stop();
+            check(used() <= covercache::budget(), "and the cache stays under its budget");
+            covercache::setBudget(covercache::kBudgetBytes);
+        } else {
+            std::printf("  skip  the cover limit: the disk is inside the system's reserve\n");
+        }
+    }
 
     // 6. A game's archive keeps its folders (FILES-07): two members with one
     // name in two folders both come out whole, a member named outside the

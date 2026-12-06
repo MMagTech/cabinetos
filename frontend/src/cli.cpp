@@ -16,6 +16,7 @@
 #include "arcadesettings.h"
 #include "controls.h"
 #include "core.h"
+#include "screenparts.h"
 #include "disc.h"
 #include "discs.h"
 #include "fightstick.h"
@@ -115,6 +116,14 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             }
             std::fprintf(stderr, "[home] bar top %.0f height %.0f gap %.0f\n",
                          barTop, barHeight, barGapBelow);
+        } else if (SDL_strcmp(argv[i], "--cover-meter") == 0) {
+            coverMeter = true;
+            screens::setCoverMeter(true);
+        } else if (SDL_strcmp(argv[i], "--hold-test") == 0 && i + 1 < argc) {
+            // MEASURING: after start, a direction held as a pad holds it,
+            // "right,8" for eight seconds, then let go; the cover meter's
+            // totals printed four seconds later, and the console quits.
+            holdTest = argv[++i];
         } else if (SDL_strcmp(argv[i], "--home-backdrop") == 0 && i + 1 < argc) {
             // fill,scrim,texels — e.g. --home-backdrop 0.6,0.22,28
             float f = backdropFill, s = backdropScrim, t = backdropTexels;

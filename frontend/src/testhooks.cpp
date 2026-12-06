@@ -9,12 +9,14 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "capture.h"
 #include "core.h"
 #include "filesave.h"
 #include "noticegallery.h"
 #include "saves.h"
+#include "screenparts.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -306,6 +308,96 @@ void App::evictTestHook() {
         for (int i = 0; i < 5; ++i) {
             images.get("covers/b-3x4.png#scrolled-past-" + std::to_string(i));
         }
+    }
+}
+
+// THE COVER METER (--cover-meter), once a second: the covers' memory, the
+// queue, what was dropped, the frames (their worst, and how many took over
+// 20 ms, a missed refresh at 60 Hz) and what the tiles on the screen showed
+// (screens::CoverMeter). With --hold-test, a direction held as a pad holds
+// it once the start has settled, then the totals for the hold and the four
+// seconds after, then quit. For judging sharp covers against small ones on
+// the A9, the same way each time.
+void App::coverMeterHook(float dt) {
+    struct Sum {
+        int frames = 0, over20 = 0, over34 = 0;
+        float worst = 0.0f, seconds = 0.0f;
+        screens::CoverMeter tiles;
+        float peakMB = 0.0f;
+        int dropped0 = 0;
+    };
+    static Sum second, hold;
+    static float since = 0.0f, started = 0.0f;
+    static int phase = 0;   // 0 settling, 1 holding, 2 after, 3 done
+    static float phaseAt = 0.0f;
+    // After the direction is let go: how long until no tile on the screen is
+    // blank. -1 while not yet.
+    static float fullAfter = -1.0f;
+    const float ms = dt * 1000.0f;
+    started += dt;
+    for (Sum* s : {&second, &hold}) {
+        ++s->frames;
+        s->seconds += dt;
+        s->worst = std::max(s->worst, ms);
+        if (ms > 20.0f) ++s->over20;
+        if (ms > 34.0f) ++s->over34;
+        s->peakMB = std::max(s->peakMB, static_cast<float>(images.bytesResident() / 1048576.0));
+    }
+    const screens::CoverMeter t = screens::takeCoverMeter();
+    for (Sum* s : {&second, &hold}) {
+        s->tiles.arrived += t.arrived;
+        s->tiles.longestBlank = std::max(s->tiles.longestBlank, t.longestBlank);
+        s->tiles.tileFrames += t.tileFrames;
+        s->tiles.blankFrames += t.blankFrames;
+    }
+    auto line = [&](const char* what, const Sum& s) {
+        const float tf = static_cast<float>(std::max(1, s.tiles.tileFrames));
+        std::fprintf(stderr,
+                     "[covers] %s %.1f MB (peak %.1f), %d waiting, %d dropped; frames %d, worst "
+                     "%.1f ms, %d over 20 ms, %d over 34 ms; tiles blank %.1f%%; "
+                     "%d came in on screen, longest blank %.2f s\n",
+                     what, images.bytesResident() / 1048576.0, s.peakMB, images.pendingCount(),
+                     images.droppedCount() - s.dropped0, s.frames, s.worst, s.over20, s.over34,
+                     100.0f * static_cast<float>(s.tiles.blankFrames) / tf,
+                     s.tiles.arrived, s.tiles.longestBlank);
+    };
+    since += dt;
+    if (since >= 1.0f) {
+        since = 0.0f;
+        line("meter", second);
+        second = Sum{};
+        second.dropped0 = images.droppedCount();
+    }
+    if (!holdTest || phase == 3) return;
+    const char* comma = std::strchr(holdTest, ',');
+    const std::string dir(holdTest, comma ? static_cast<size_t>(comma - holdTest) : std::strlen(holdTest));
+    const float holdFor = comma ? static_cast<float>(SDL_atof(comma + 1)) : 8.0f;
+    const screens::Nav n = dir == "left" ? screens::Nav::Left
+                           : dir == "up" ? screens::Nav::Up
+                           : dir == "down" ? screens::Nav::Down
+                                           : screens::Nav::Right;
+    // Settled: four seconds in and nothing waiting, or twenty seconds in.
+    if (phase == 0 && started > 4.0f &&
+        ((images.pendingCount() == 0 && images.settlingCount() == 0) || started > 20.0f)) {
+        hold = Sum{};
+        hold.dropped0 = images.droppedCount();
+        std::fprintf(stderr, "[covers] hold test: holding %s for %.0f s\n", dir.c_str(), holdFor);
+        holdNav(n);
+        phase = 1;
+        phaseAt = started;
+    } else if (phase == 1 && started - phaseAt >= holdFor) {
+        releaseNav(n);
+        phase = 2;
+        phaseAt = started;
+    } else if (phase == 2) {
+        if (fullAfter < 0.0f && t.blankFrames == 0) fullAfter = started - phaseAt;
+    }
+    if (phase == 2 && started - phaseAt >= 4.0f) {
+        line("hold test total", hold);
+        std::fprintf(stderr, "[covers] hold test: after letting go, every tile had its cover in %s\n",
+                     fullAfter < 0.0f ? "over 4 s" : (std::to_string(fullAfter).substr(0, 4) + " s").c_str());
+        phase = 3;
+        running = false;
     }
 }
 

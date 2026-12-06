@@ -31,6 +31,22 @@ void drawKeptMark(Ctx& c, const design::Card& card, float x, float y, float w, f
 void drawTick(Ctx& c, float x, float cy, float size, bool on, float a);
 void drawCover(Ctx& c, const design::Card& card, float x, float y, float w, float h,
                float radius, float f, bool rim, bool large = false);
+// A card's cover asked for before it is on the screen, where a scroll is
+// heading (ui::Want::Ahead): loaded after what is shown, dropped if the
+// scroll turns back.
+void wantCover(Ctx& c, const design::Card& card);
+
+// MEASURED ONLY WITH --cover-meter: what the covers on the screen did since
+// the last take: a cover that came in while its tile was on the screen, the
+// longest any tile was blank first, and of the tiles drawn each frame how
+// many were blank.
+struct CoverMeter {
+    int arrived = 0;
+    float longestBlank = 0.0f;
+    int tileFrames = 0, blankFrames = 0;
+};
+void setCoverMeter(bool on);
+CoverMeter takeCoverMeter();
 // A COVER THAT RomM CHANGED with the console on keeps its old picture until the
 // new one is in (#730): `was`, when it is still in hand. The picture to draw
 // under one not fully in yet, or nothing; which of the two to light the room

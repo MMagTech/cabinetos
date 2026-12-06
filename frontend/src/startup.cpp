@@ -31,6 +31,7 @@
 #include "core.h"
 #include "coretests.h"
 #include "covercache.h"
+#include "covertiles.h"
 #include "dirsave.h"
 #include "dolphinprep.h"
 #include "fileio.h"
@@ -616,7 +617,13 @@ std::optional<int> App::connectToServer(char** argv) {
         // all on the next boot, which matters most for the hosted server of
         // open question 29.
         covercache::setServer(rommAddress);
-        images.init(imageBudget, 4, [this](const std::string& key) {
+        // A path's bytes from the server; nothing while it is away, where
+        // each ask would wait out a timeout. Asked again when it answers
+        // (forgetFailed).
+        const covertiles::Fetch fetch = [this](const std::string& path) {
+            return romm::serverAway() ? std::vector<uint8_t>() : liveClient.fetchBytes(path);
+        };
+        images.init(imageBudget, 4, [this, fetch](const std::string& key) {
             // A PERSON'S PICTURE is asked for fresh (it can change), and a
             // copy kept so the chip and the switcher show faces offline (#88).
             // A STATE'S PICTURE ON THIS CONSOLE (#88): a file, read as one.
@@ -647,15 +654,16 @@ std::optional<int> App::connectToServer(char** argv) {
                 cab::writeBytes(kept, got);
                 return got;
             }
+            // A TILE'S COVER, shrunk from the large one, or the small one
+            // when the large will not do (covertiles.h).
+            if (covertiles::owns(key)) return covertiles::load(key, fetch);
             if (std::vector<uint8_t> have = covercache::read(key); !have.empty())
                 return have;
-            // Not asked while the server is away: each would wait out a
-            // timeout. Asked again when it answers (forgetFailed).
-            if (romm::serverAway()) return std::vector<uint8_t>();
-            std::vector<uint8_t> got = liveClient.fetchBytes(key);
+            std::vector<uint8_t> got = fetch(key);
             covercache::write(key, got);
             return got;
         });
+        coversAhead.start(fetch);
     } else {
         // A key is not a path. Everything after '#' is stripped before reading,
         // so one file can stand in for many distinct entries here.
@@ -846,7 +854,7 @@ void App::startBrowsing() {
         for (const auto& [id, name] : lib.platformNames) live.push_back(id);
         coverTidy = std::thread([live]() {
             covercache::sweep(live);
-            covercache::evict(covercache::kBudgetBytes);
+            covercache::evict(covercache::budget());
         });
     }
     if (SDL_JoystickID* ids = SDL_GetGamepads(&padCount)) {
@@ -1120,6 +1128,7 @@ int App::shutDown(char** argv) {
     stopOfflineSync();
 
     gExitStep = "the covers";
+    coversAhead.stop();
     images.shutdown();
     gExitStep = "the window";
     text.shutdown();

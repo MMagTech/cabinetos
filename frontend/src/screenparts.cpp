@@ -1,8 +1,13 @@
 #include "screenparts.h"
 
+#include <SDL3/SDL_timer.h>
+
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
+#include <utility>
 
+#include "covertiles.h"
 #include "look.h"
 #include "text.h"
 #include "ui.h"
@@ -220,28 +225,138 @@ std::string roomCover(ui::ImageCache& images, const Card& card) {
                                    : coverInHand(images, card.coverLarge, card.coverLargeWas);
 }
 
+namespace {
+
+bool gMeterOn = false;
+CoverMeter gMeter;
+
+// One tile's state on the screen, by its key, for the meter.
+struct Track {
+    Uint64 seen = 0;        // ms
+    Uint64 blankSince = 0;  // ms, 0 when not blank
+};
+std::unordered_map<std::string, Track> gTracks;
+
+void meter(const std::string& key, bool in) {
+    const Uint64 now = SDL_GetTicks();
+    // Tiles scrolled away are forgotten, not counted: nobody saw them come in.
+    static Uint64 swept = 0;
+    if (now - swept > 1000) {
+        swept = now;
+        for (auto it = gTracks.begin(); it != gTracks.end();)
+            it = now - it->second.seen > 500 ? gTracks.erase(it) : std::next(it);
+    }
+    Track& t = gTracks[key];
+    t.seen = now;
+    ++gMeter.tileFrames;
+    if (!in) {
+        ++gMeter.blankFrames;
+        if (!t.blankSince) t.blankSince = now;
+    } else if (t.blankSince) {
+        ++gMeter.arrived;
+        gMeter.longestBlank =
+            std::max(gMeter.longestBlank, static_cast<float>(now - t.blankSince) / 1000.0f);
+        t.blankSince = 0;
+    }
+}
+
+// A tile with no picture on it, before its cover is in or with none: the
+// menus' panel colour, lit a little at the top and darkening to it at the
+// foot, with a light along its top edge as the menus' own panels have, so it
+// reads as a card and follows the player's colour and Dark (look.h). Each
+// title's own bright colour (design::colorForTitle) was what a tile showed
+// until 2026-12; MMagTech did not like the rainbow it made of a shelf.
+ui::Color lifted(float k) {
+    const ui::Color s = look::surface();
+    return ui::Color{s.r + (1.0f - s.r) * k, s.g + (1.0f - s.g) * k, s.b + (1.0f - s.b) * k, 1.0f};
+}
+void blankTile(ui::Rect& panel) {
+    const ui::Color b = look::surface();
+    panel.fill = lifted(0.12f);
+    panel.gradient = true;
+    panel.fillBottom = ui::Color{b.r * 0.78f, b.g * 0.78f, b.b * 0.78f, 1.0f};
+    panel.edgeLight = ui::Color::white(look::sheen(0.14f));
+}
+
+// A made-up cover for a game with none: its name in the middle, so a grid of
+// coverless games can still be read without moving onto each. Not its system:
+// the focused game's line above names that, and in a system's grid every tile
+// would say the same. Drawn only once the cover is known to be missing, never
+// while it loads, so a tile never shows text and then a picture over it.
+void drawMadeUp(Ctx& c, const Card& card, float x, float y, float w, float h) {
+    const float k = w / design::kShelfCoverWidth;   // the shelf's size is 1
+    const float pad = 16.0f * k;
+    const float room = w - pad * 2.0f;
+    // Up to three lines of the name, the third cut short with an ellipsis.
+    const ui::TextStyle st = ui::TextStyle::Callout;
+    std::vector<std::string> lines = ui::wrap(c.text, card.title, st, c.sc * k, room);
+    if (lines.size() > 3) {
+        std::string rest = lines[2];
+        for (size_t i = 3; i < lines.size(); ++i) rest += " " + lines[i];
+        lines.resize(3);
+        lines[2] = c.text.truncate(rest, st, c.sc * k, room);
+    }
+    const float lh = c.text.lineHeight(st, c.sc * k);
+    float base = y + h * 0.5f - lh * static_cast<float>(lines.size()) * 0.5f +
+                 c.text.ascent(st, c.sc * k);
+    for (const std::string& l : lines) {
+        const float lw = c.text.measure(l, st, c.sc * k);
+        c.text.draw(c.r, l, x + (w - lw) * 0.5f, base, st, ui::Color::white(0.92f), c.sc * k);
+        base += lh;
+    }
+}
+
+// A tile's key, or empty for a game drawn as having no cover.
+std::string tileKey(const Card& card) {
+    return covertiles::tileFor(card.cover, card.coverLarge);
+}
+
+}  // namespace
+
+void setCoverMeter(bool on) { gMeterOn = on; }
+CoverMeter takeCoverMeter() { return std::exchange(gMeter, CoverMeter{}); }
+
+void wantCover(Ctx& c, const Card& card) {
+    const std::string key = tileKey(card);
+    if (!key.empty()) c.images.get(key, ui::Want::Ahead);
+}
+
 void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
                float radius, float f, bool rim, bool large) {
-    ui::Rect panel{x, y, w, h, radius, card.art};
+    // `large` asks for the 810x1080 original, and only the launch screen
+    // does: it draws a 340x460 cover, 680 real pixels wide on a 4K panel.
+    // Everything else draws the tile's cover, the large one shrunk to the most
+    // a tile shows (covertiles.h), which is what the shelves, a grid and
+    // Search drew RomM's 162x216 thumbnail for until 2026-12.
+    const bool big = large && !card.coverLarge.empty();
+    const std::string key = large ? (big ? card.coverLarge : card.cover) : tileKey(card);
+    const std::string was = large ? (big ? card.coverLargeWas : card.coverWas)
+                                  : covertiles::tileFor(card.coverWas, card.coverLargeWas);
+    // Drawn wholly off the screen (a shelf's and a grid's margin, so a cover
+    // has started before it slides in) is ahead, not shown.
+    const bool onScreen =
+        x + w > 0.0f && x < ui::kCanvasWidth && y + h > 0.0f && y < ui::kCanvasHeight;
+    const ui::Want want = large ? ui::Want::Keep : onScreen ? ui::Want::Shown : ui::Want::Ahead;
+    const ui::Image* img = key.empty() ? nullptr : &c.images.get(key, want);
+    const bool none = !img || img->failed;
+
+    ui::Rect panel{x, y, w, h, radius, {}};
+    blankTile(panel);
     applyArtworkFocus(panel, f, rim);
     c.r.draw(panel);
-    // `large` asks for the 810x1080 original instead of the 162x216 thumbnail,
-    // and only the launch screen does: it draws a 340x460 cover, which is 680
-    // real pixels wide on a 4K panel. A shelf or a grid cover is small enough
-    // that the thumbnail holds up and cheap enough that dozens stay resident.
-    const bool big = large && !card.coverLarge.empty();
-    const std::string& key = big ? card.coverLarge : card.cover;
-    if (!key.empty()) {
-        const ui::Image& img = c.images.get(key);
-        if (const ui::Image* was =
-                coverUnder(c.images, img, big ? card.coverLargeWas : card.coverWas))
-            ui::drawImage(c.r, *was, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
-        ui::drawImage(c.r, img, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
-        // Unfocused artwork sits back. See design::kRestArtDim.
-        if (f < 1.0f)
-            c.r.draw(ui::Rect{x, y, w, h, radius,
-                              ui::Color::black(look::restDim(design::kRestArtDim) * (1.0f - f))});
+    const bool madeUp = none;
+    if (madeUp) drawMadeUp(c, card, x, y, w, h);
+    if (img) {
+        if (const ui::Image* under = coverUnder(c.images, *img, was))
+            ui::drawImage(c.r, *under, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
+        ui::drawImage(c.r, *img, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
+        if (gMeterOn && !large && onScreen && !img->failed)
+            meter(key, img->ready);
     }
+    // Unfocused artwork sits back. See design::kRestArtDim.
+    if ((img || madeUp) && f < 1.0f)
+        c.r.draw(ui::Rect{x, y, w, h, radius,
+                          ui::Color::black(look::restDim(design::kRestArtDim) * (1.0f - f))});
     // THE MARK AND THE GREY WITH OR WITHOUT ART. They came after a return
     // for a game with no cover, so a coverless greyed arcade set showed as
     // bright as a playable game and a coverless kept game had no dot
@@ -256,7 +371,7 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
                                            (card.greySeen ? card.grey.value() : 1.0f))});
     // Only over something drawn on the panel: the panel's own rim is the
     // same rim, and a second one on bare panel is a brighter edge.
-    if (f > 0.0f && rim && (!key.empty() || !card.unavailable.empty())) {
+    if (f > 0.0f && rim && (img || madeUp || !card.unavailable.empty())) {
         ui::Rect edge{x, y, w, h, radius, ui::Color::white(0)};
         edge.border = f * design::kFocusRimWidth;
         edge.borderColor = ui::palette::kFocusRim;

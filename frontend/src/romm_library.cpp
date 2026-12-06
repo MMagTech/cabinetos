@@ -17,6 +17,20 @@
 
 namespace romm {
 
+std::string coverOfSize(const std::string& path, CoverSize from, CoverSize to) {
+    auto name = [](CoverSize c) {
+        return c == CoverSize::Small ? "/cover/small." : c == CoverSize::Big ? "/cover/big."
+                                                                            : "/cover/tile.";
+    };
+    if (path.rfind("/assets/", 0) != 0) return {};
+    const std::string f = name(from);
+    const size_t at = path.find(f);
+    if (at == std::string::npos) return {};
+    std::string out = path;
+    out.replace(at, f.size(), name(to));
+    return out;
+}
+
 // json-c returns borrowed pointers; these keep the call sites readable and
 // make a missing field a default rather than a crash. RomM omits fields
 // rather than nulling them in several places, so this is the common path and
