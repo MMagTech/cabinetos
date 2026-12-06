@@ -9,7 +9,8 @@
 #   Settings   what is changed once and left.
 #   Help       for looking things up.
 # A group with no section name draws no heading. A page that is not .md (the
-# controls guide) is in the side list but not in the previous and next links.
+# controls guide, the instruction booklet) is in the side list but not in the
+# previous and next links.
 - pages:
     - { file: README.md, title: Wiki home }
 - section: Set it up
@@ -48,5 +49,6 @@
   pages:
     - { file: navigation.md, title: Buttons and shortcuts }
     - { file: controls.pdf, title: Controls guide }
+    - { file: booklet.pdf, title: Instruction booklet }
     - { file: troubleshooting.md, title: When something is wrong }
     - { file: changelog.md, title: What's new }

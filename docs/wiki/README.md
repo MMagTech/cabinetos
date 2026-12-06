@@ -5,6 +5,8 @@ from a blank PC to playing.
 
 ![Home on the TV](../media/home.webp)
 
+New here? Flip through the [instruction booklet](booklet.pdf) first.
+
 ## Set it up
 
 1. [Install](install.md): what you need (a drive of 128 GB or more), the installer, the one question it asks.
@@ -46,6 +48,7 @@ from a blank PC to playing.
 
 - [Buttons and shortcuts](navigation.md): every screen, and the in-game shortcuts.
 - [Controls guide](controls.pdf): one page to print, every button on it.
+- [Instruction booklet](booklet.pdf): the whole console in 19 pages, made like an old game manual.
 - [When something is wrong](troubleshooting.md): messages, and making a diagnostic report.
 - [What's new](changelog.md): every update, newest first.
 
