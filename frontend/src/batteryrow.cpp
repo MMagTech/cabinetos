@@ -119,9 +119,10 @@ float App::settleBatteryRow(float sc, float dt) {
                 return sl.leaving && sl.alpha.elapsed >= sl.alpha.duration;
             });
             // ALWAYS IN THE ROW'S ORDER, P1 to P4. A slot is kept by
-            // its pad, so a swap (Make player N) relabelled two slots
-            // and left them where they were: P2 then P1 (MMagTech on
-            // the TV, 2026-10-10). Sorted by the row, they slide to
+            // its pad, so two pads trading numbers (then Settings'
+            // Make player N, now a game's start, players::startedBy)
+            // relabelled two slots and left them where they were: P2
+            // then P1 (MMagTech on the TV, 2026-10-10). Sorted by the row, they slide to
             // their places; one leaving stays after the one it
             // followed until it has faded.
             {

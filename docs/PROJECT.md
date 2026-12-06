@@ -1654,7 +1654,7 @@ a numbering question but "build players 2 to 4".
 each pad takes the next number up to four; outside a game the numbers close
 up; during a game a pad that goes off keeps its number while another pad is
 on, and gets it back by its serial; if every pad goes off, the first back is
-player 1. A Settings row per pad gives it another number by swapping.
+player 1.
 
 **Why the numbers close up outside a game, and why "every pad off" resets.**
 The first proposal held a number until the console restarted. MMagTech's
@@ -1664,11 +1664,8 @@ would leave that person as player 2 in a one-player game, holding a pad the
 game does not hear. So a number is held only where it protects someone: a
 pad dropping out mid-game while the other person plays on.
 
-**Why a swap, not "the pad that connects first is player 1".** MMagTech: *"i
-might have a preferred controller and just switching the controller to the
-other person wouldn't fix that."* The number follows the person's choice in
-Settings, and closing up keeps the order, so the swap holds while both pads
-are on.
+**Who is player 1 in a game:** moved to
+[decisions/2026-12-05-whoever-presses-play-leads.md](decisions/2026-12-05-whoever-presses-play-leads.md).
 
 **The core is told a controller is in a port only when a player is there**
 (`Core::setPlayers`), and plugged in mid-game when one arrives. Every port

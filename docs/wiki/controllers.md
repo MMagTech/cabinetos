@@ -36,7 +36,17 @@ A wired pad needs nothing: plug it in.
 ## Players
 
 Up to **four players**. Each controller takes the next free number as it
-connects. In a game, a controller that switches off keeps its place, and if
+connects.
+
+**Whoever starts the game is player 1.** Press Play (or a save on a game's
+page, or Resume on Home) with any controller, and that controller is player
+1 for the game. It trades numbers with the controller that was player 1, and
+nobody else moves: with four players, if player 3 starts, players 3 and 1
+trade, and 2 and 4 stay. When you leave the game, the numbers go back as
+they were. Changing to another disc keeps the same player 1. A light gun or
+a Wii Remote starting the game changes nothing.
+
+In a game, a controller that switches off keeps its place, and if
 it was used in that game, the game pauses until any pad resumes it. A
 controller nobody touched in the game can go to sleep, or be switched off
 with its Home button, without pausing it.
@@ -44,10 +54,7 @@ with its Home button, without pausing it.
 On PS1, PS2, Saturn, SNES and NES, players 3 and 4 only work in games made for more than two players, as on the real console. On Genesis, they work in the four-player games the console knows (more are added as they are tried); any other Genesis game keeps two players. If a controller doesn't work in a game, turn off every controller except the two playing, and restart the game.
 
 Settings, Controllers, **Controllers** lists each controller with its player.
-Press one for:
-
-- **Make player N**: swap numbers (not during a game).
-- **Forget**: unpair a Bluetooth controller.
+Press a Bluetooth controller to **Forget** it (unpair it).
 
 Every controller plays as the person signed in. See
 [Players and accounts](players.md).
@@ -125,8 +132,8 @@ like any pad.
 - **Start the game with the guitar.** Then the guitar is player 1 for that
   game, even with other controllers on, and a second guitar is player 2.
   Guitar Hero only listens to player 1 during a song. Started with any other
-  controller, that controller is player 1, as always. The numbers go back
-  as they were when you leave the game.
+  controller, that controller is player 1 and trades numbers with the
+  guitar. The numbers go back as they were when you leave the game.
 - **Rock Band or Guitar Hero.** PlayStation 3 games see a Rock Band guitar,
   which every Rock Band and every Guitar Hero from World Tour on takes, so
   tilt works in all of them. Guitar Hero III and Guitar Hero: Aerosmith,

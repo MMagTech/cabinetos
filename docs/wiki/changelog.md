@@ -4,6 +4,20 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** whoever starts a game is player 1 for it. Press Play, a save
+  on a game's page or Resume on Home with any controller, and it trades
+  numbers with player 1 for that game; nobody else moves, and the numbers go
+  back when you leave the game. A guitar's start still puts the guitars
+  first. Before, the controller turned on first stayed player 1, so a guitar
+  turned on first left the pad that started the game unheard. Changing to
+  another disc keeps the same player 1. In LinkUp, the controller you pick
+  the game with is player one, and your friend plays with the controller
+  they pressed Join with. Settings, Controllers no longer has **Make player
+  N** for a controller; the light guns keep theirs. See
+  [Controllers](controllers.md#players).
+
 ## 2026.12.05.3 {#v2026-12-05-3}
 
 - **Fixed:** in four-player Saturn games, player 2 no longer also counts as
