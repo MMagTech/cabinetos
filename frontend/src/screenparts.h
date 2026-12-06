@@ -31,6 +31,9 @@ void drawKeptMark(Ctx& c, const design::Card& card, float x, float y, float w, f
 void drawTick(Ctx& c, float x, float cy, float size, bool on, float a);
 void drawCover(Ctx& c, const design::Card& card, float x, float y, float w, float h,
                float radius, float f, bool rim, bool large = false);
+// TRY-OUT (--big-covers): every cover drawn from RomM's 810x1080 picture,
+// not only the launch screen's. For judging the look on a 4K television.
+void setBigCoversEverywhere(bool on);
 // A COVER THAT RomM CHANGED with the console on keeps its old picture until the
 // new one is in (#730): `was`, when it is still in hand. The picture to draw
 // under one not fully in yet, or nothing; which of the two to light the room

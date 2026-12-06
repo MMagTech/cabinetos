@@ -220,6 +220,12 @@ std::string roomCover(ui::ImageCache& images, const Card& card) {
                                    : coverInHand(images, card.coverLarge, card.coverLargeWas);
 }
 
+namespace {
+bool gBigCovers = false;
+}
+
+void setBigCoversEverywhere(bool on) { gBigCovers = on; }
+
 void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
                float radius, float f, bool rim, bool large) {
     ui::Rect panel{x, y, w, h, radius, card.art};
@@ -229,7 +235,7 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     // and only the launch screen does: it draws a 340x460 cover, which is 680
     // real pixels wide on a 4K panel. A shelf or a grid cover is small enough
     // that the thumbnail holds up and cheap enough that dozens stay resident.
-    const bool big = large && !card.coverLarge.empty();
+    const bool big = (large || gBigCovers) && !card.coverLarge.empty();
     const std::string& key = big ? card.coverLarge : card.cover;
     if (!key.empty()) {
         const ui::Image& img = c.images.get(key);

@@ -193,6 +193,9 @@ struct App {
     // leaves the covers behind it. That is the only situation in which anything
     // is evictable at all, so it is the only way to test that eviction works.
     bool evictTest = false;
+    // TRY-OUT (--cover-meter): once a second, the covers' memory and how many
+    // are still waiting, for judging big covers against small ones.
+    bool coverMeter = false;
     // Proves a restored state is genuinely identical, not merely accepted.
     bool stateTest = false;
     // What one emulated frame costs, run back to back with no clock (#147).
