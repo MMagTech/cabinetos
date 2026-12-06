@@ -95,6 +95,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [rewind-only-with-shortcuts](2026-10-29-rewind-only-with-shortcuts.md): a game keeps a rewind history only while In-game shortcuts are on, and rewind has no switch of its own.
 - [ds-3ds-screen-view](2026-10-26-ds-3ds-screen-view.md): L3 shows a DS or 3DS game's top screen alone, the bottom alone, then both, and the DS's lid moves to R2.
 - [controls-guide-is-a-pdf](2026-10-27-controls-guide-is-a-pdf.md): the printable one-page controls guide is a PDF on the wiki, made from an HTML file beside it.
+- [instruction-booklet-is-a-pdf](2026-12-06-instruction-booklet-is-a-pdf.md): the instruction booklet is a dark PDF on the wiki for reading on screens, made from an HTML file beside it, each page linking to its wiki page.
 - [a-wake-is-not-a-choice](2026-10-27-a-wake-is-not-a-choice.md): the presses that come with a wake do nothing in a menu: the first on a dimmed screen, and every press for 3 seconds after the screen was off, after Sleep and after a device starts streaming.
 - [wii-played-with-wii-remotes](2026-10-22-wii-played-with-wii-remotes.md): Wii games are played with Wii Remotes, the TechKen copies officially; no gyro stands in, and Wii gun games use the Remotes' pointer.
 - [wii-u-reported-bugs-only](2026-10-22-wii-u-reported-bugs-only.md): player 1 is the GamePad in every Wii U game, and Wii U work goes no further than a reported bug.
