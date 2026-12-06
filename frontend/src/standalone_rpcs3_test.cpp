@@ -250,6 +250,29 @@ int ps3InstallTest() {
         check(got == "game.pkg key.pkg game.rap ",
               "the game, its key and its licence; never an update or DLC");
     }
+    std::printf("an installed update or DLC that left RomM (#181)\n");
+    {
+        const std::string d = before("10 - Gone", "3145728 game.pkg\n2048 update/u1.pkg\n"
+                                                  "1024 dlc/song.pkg\nrefused 512 update/old.pkg\n");
+        cab::writeBytes(d + "/Game.iso", std::string("disc"));
+        cab::writeBytes(d + "/BLUS30050/PARAM.SFO", std::string("sfo\n"));
+        cab::writeBytes(d + "/rpcs3/cache", std::string("compiled\n"));
+        cab::writeBytes(d + "/dlc/song.rap", std::string("licence"));
+        check(!reinstallIfGone(ps3, d, {"2048 update/u1.pkg", "1024 dlc/song.pkg"}) &&
+                  exists(d + eboot) && text(d + "/.cabinetos-installed") ==
+                      "3145728 game.pkg\n2048 update/u1.pkg\n1024 dlc/song.pkg\n",
+              "all still listed: nothing removed, only a refused update's line that left goes");
+        check(!reinstallIfGone(vita, d, {}) && exists(d + eboot), "never for another emulator");
+        check(reinstallIfGone(ps3, d, {"1024 dlc/song.pkg"}) && !exists(d + "/NPUB00001") &&
+                  !exists(d + "/BLUS30050") && !exists(d + "/.cabinetos-installed"),
+              "the update gone: every installed title and the note go");
+        check(exists(d + "/Game.iso") && exists(d + "/rpcs3/cache") && exists(d + "/dlc/song.rap"),
+              "the disc, the compile cache and the licence stay");
+        check(!installedFile(ps3, d, "dlc/song.pkg", 1024), "and the DLC is fetched again");
+        const std::string r = before("11 - Replaced", "2048 update/u1.pkg\n");
+        check(reinstallIfGone(ps3, r, {"4096 update/u1.pkg"}) && !exists(r + eboot),
+              "an update replaced under the same name, another size, is a reinstall too");
+    }
     check(count(text(root + "/cache/1 - Trial/.cabinetos-installed"), kept) == 1 &&
               size(root + "/cache/1 - Trial" + edat) == 8,
           "nothing above changed the first game");

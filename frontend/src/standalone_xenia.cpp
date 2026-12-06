@@ -9,6 +9,7 @@
 
 #include "gpu.h"
 #include "storage.h"
+#include "updates.h"
 #include "vpad.h"
 #include "x360profile.h"
 
@@ -208,23 +209,34 @@ void linkExtras(const std::string& entryPath, const std::string& content) {
                 if (::lstat(p.c_str(), &st) == 0 && S_ISLNK(st.st_mode)) ::unlink(p.c_str());
             }
     if (!folder) return;
+    if (!game.empty() && !known)
+        updates::say(entryPath, "", "the game's own title could not be read, so every update and DLC "
+                                    "is taken as its own");
+    // One line per file in the log (updates::say), once the newest is known.
+    std::vector<std::pair<std::string, std::string>> said;   // file, what
     std::string pick;
     Package best;
     for (const std::string& f : listDir(entryPath + "/update")) {
         Package p;
-        const std::string path = entryPath + "/update/" + f;
+        const std::string rel = "update/" + f;
+        const std::string path = entryPath + "/" + rel;
         if (f[0] == '.') continue;
         if (!readPackage(path, &p) || p.kind != 0xB0000) {
-            std::fprintf(stderr, "[x360] update %s: not an update package the console can read, left out\n",
-                         f.c_str());
+            said.emplace_back(rel, "left out: not an update package the console can read");
             continue;
         }
-        const bool fits = !known || (p.ids.title == ids.title &&
-                                     (p.ids.media == 0 || ids.media == 0 || p.ids.media == ids.media));
-        std::fprintf(stderr, "[x360] update %s: title %s media %s, version %08X%s\n", f.c_str(),
-                     hex8(p.ids.title).c_str(), hex8(p.ids.media).c_str(), p.ids.to,
-                     fits ? "" : ", not for this game or edition");
-        if (fits && (pick.empty() || p.ids.to > best.ids.to)) {
+        if (known && p.ids.title != ids.title) {
+            said.emplace_back(rel, "left out: for another game (title " + hex8(p.ids.title) +
+                                       ", this game is " + hex8(ids.title) + ")");
+            continue;
+        }
+        if (known && p.ids.media != 0 && ids.media != 0 && p.ids.media != ids.media) {
+            said.emplace_back(rel, "left out: for another edition (media " + hex8(p.ids.media) +
+                                       ", this game's is " + hex8(ids.media) + ")");
+            continue;
+        }
+        said.emplace_back(rel, "update, version " + hex8(p.ids.to));
+        if (pick.empty() || p.ids.to > best.ids.to) {
             pick = path;
             best = p;
         }
@@ -234,21 +246,30 @@ void linkExtras(const std::string& entryPath, const std::string& content) {
         const std::string dir = shared + "/" + hex8(title) + "/000B0000";
         storage::makeDirs(dir);
         storage::pointAt(dir + "/" + pick.substr(pick.find_last_of('/') + 1), pick);
-        std::fprintf(stderr, "[x360] handing Xenia update %s\n", pick.c_str());
     }
     for (const std::string& f : listDir(entryPath + "/dlc")) {
         Package p;
-        const std::string path = entryPath + "/dlc/" + f;
-        if (f[0] == '.' || !readPackage(path, &p) || p.kind != 0x2) continue;
+        const std::string rel = "dlc/" + f;
+        const std::string path = entryPath + "/" + rel;
+        if (f[0] == '.') continue;
+        if (!readPackage(path, &p) || p.kind != 0x2) {
+            said.emplace_back(rel, "left out: not a DLC package the console can read");
+            continue;
+        }
         if (title != 0 && p.ids.title != title) {
-            std::fprintf(stderr, "[x360] DLC %s is for title %s, not this game\n", f.c_str(),
-                         hex8(p.ids.title).c_str());
+            said.emplace_back(rel, "left out: for another game (title " + hex8(p.ids.title) +
+                                       ", this game is " + hex8(title) + ")");
             continue;
         }
         const std::string dir = shared + "/" + hex8(p.ids.title) + "/00000002";
         storage::makeDirs(dir);
         storage::pointAt(dir + "/" + f, path);
-        std::fprintf(stderr, "[x360] handing Xenia DLC %s\n", f.c_str());
+        said.emplace_back(rel, "used: DLC");
+    }
+    for (auto& [rel, what] : said) {
+        if (what.rfind("update, ", 0) == 0)
+            what = (entryPath + "/" + rel == pick ? "used: the newest " : "left out: not the newest, ") + what;
+        updates::say(entryPath, rel, what);
     }
 }
 

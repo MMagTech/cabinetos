@@ -305,6 +305,14 @@ std::string bootPath(const std::string& entryPath);
 // before the dump goes. 0 for every other emulator, whose install the route
 // counts from RomM's sizes before the download (launch_routes.cpp).
 int64_t installRoom(const Emulator& e, const std::string& entryPath);
+// AN INSTALLED UPDATE OR DLC THE SERVER NO LONGER LISTS, before the
+// download (#181): for a PS3 game, whose install cannot take one back out,
+// the game's install is removed so this Play installs it again from what
+// RomM lists now (standalone_rpcs3.cpp). `listed` is the update and DLC
+// files RomM lists, as updates::noteLines gives them. True when it was
+// removed; false, with nothing done, for every other emulator.
+bool reinstallIfGone(const Emulator& e, const std::string& entryPath,
+                     const std::vector<std::string>& listed);
 // Runs on the download worker, after the files are in `entryPath`: whatever
 // the console must install once (PS3 firmware, from `bios/`), then every
 // package in the folder, each deleted once it is in. `*romPath` is what to

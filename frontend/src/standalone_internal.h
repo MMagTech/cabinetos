@@ -100,6 +100,7 @@ std::vector<std::string> rpcs3HiddenMice(const std::string& sysInput, const std:
                                          std::vector<std::string>* guns);
 bool installRpcs3(const Emulator& e, const std::string& entryPath,
                   const std::atomic<bool>& cancel, std::string* romPath, std::string* message);
+bool rpcs3ReinstallIfGone(const std::string& entryPath, const std::vector<std::string>& listed);
 
 // Xbox 360 (standalone_xenia.cpp).
 std::string xeniaContent(const std::string& saveDir);

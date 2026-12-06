@@ -32,8 +32,24 @@ std::string place(const romm::RomFile& f);
 // THE ONES THE SERVER NO LONGER LISTS, removed from `update/` and `dlc/` in
 // the game's folder: the console follows RomM, as it does for games. Only
 // regular files are touched (an installed PS3 update is a folder elsewhere
-// and stays). Returns what it removed, as "update/<name>".
+// and stays; a PS3 game whose installed update left is installed again,
+// standalone::reinstallIfGone). Returns what it removed, as "update/<name>".
 std::vector<std::string> dropGone(const std::string& entry,
                                   const std::vector<romm::RomFile>& listed);
+
+// "<size> update/<name>" for each, the form a PS3 game's installed note
+// keeps a file in (standalone_rpcs3.cpp).
+std::vector<std::string> noteLines(const std::vector<romm::RomFile>& listed);
+
+// ONE LINE IN THE LOG FOR ONE UPDATE OR DLC FILE AT A PLAY, never on the
+// screen (MMagTech 2026-12-05: problems go to the log and the report
+// only): "[updates] <the game's folder name> | <file> | <what>" (a bar,
+// as a game's name may hold a colon), where
+// `what` says it was used, or left out and why. `entry` is the game's
+// folder, whose name starts with its RomM id (storage::entryName); the
+// diagnostic report gathers these per game (cabinetos-report, "Game
+// updates and DLC"). An empty `file` is a line about the game's updates
+// as a whole (a reinstall, a Play made offline).
+void say(const std::string& entry, const std::string& file, const std::string& what);
 
 }  // namespace updates

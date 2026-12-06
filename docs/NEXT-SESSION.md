@@ -140,9 +140,9 @@ RomM: keep test launches under a minute, or have his go.
 - **Filed, not scheduled:** #675, "Arcade: a Naomi or Atomiswave game with
   a plain joystick moves only on the d-pad", the fix agreed in principle on
   2026-10-28 and written on the issue. #181, "Updates and DLC as separate
-  files in RomM (Switch, PS3, Xbox 360)": RomM 5.5, which it waited for, is
-  what the console needs now, and the early test of 2026-11-24 found all
-  three systems can work (results on the issue); no build go.
+  files in RomM (Switch, PS3, Xbox 360)", is built on the local branch
+  `claude/updates-dlc-181`, not pushed; MMagTech says when it goes to
+  testing.
 - **With the next real core change:** the comments #490, "Code comments
   that say what the code no longer does, and machine details left in
   comments", left in the core and PCSX2 build files and `core*.cpp`, kept

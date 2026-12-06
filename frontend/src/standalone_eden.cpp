@@ -9,6 +9,7 @@
 
 #include "storage.h"
 #include "switchsave.h"
+#include "updates.h"
 #include "vpad.h"
 
 #include <archive.h>
@@ -421,36 +422,53 @@ bool prepareEden(const Emulator& e, const std::string& romPath, const std::strin
     switchsave::Game base;
     std::string why;
     const bool known = switchsave::readGame(romPath, prod, &base, &why);
+    if (!known) updates::say(gameDir, "", "the game's own title could not be read (" + why +
+                                              "), so every update and DLC is taken as its own");
+    // One line per file in the log (updates::say), once the newest is known.
+    std::vector<std::pair<std::string, std::string>> said;   // file, what
     std::string newest;
     uint32_t newestVersion = 0;
     std::vector<std::string> dlcs;
     for (const char* sub : {"update", "dlc"})
         for (const std::string& f : listDir(gameDir + "/" + sub)) {
-            const std::string path = gameDir + "/" + sub + "/" + f;
+            const std::string rel = std::string(sub) + "/" + f;
+            const std::string path = gameDir + "/" + rel;
             // Eden reads only these from the folder (registered_cache.cpp,
             // ScanDirectory); an .nsz, which the console does not take as a
             // game either, is left out and said so.
             if (f[0] == '.') continue;
             if (!endsWithNoCase(f, ".nsp") && !endsWithNoCase(f, ".xci")) {
-                std::fprintf(stderr, "[standalone] %s/%s: not .nsp or .xci, left out\n", sub, f.c_str());
+                said.emplace_back(rel, "left out: not .nsp or .xci");
                 continue;
             }
             switchsave::Game g;
-            if (!switchsave::readGame(path, prod, &g, &why)) continue;
-            const bool mine = !known || g.titleId == base.titleId;
-            std::fprintf(stderr, "[standalone] %s/%s: %s of %s, version %u%s\n", sub, f.c_str(),
-                         g.kind == switchsave::Game::Update ? "update"
-                         : g.kind == switchsave::Game::Dlc  ? "DLC"
-                                                            : "not an update or DLC",
-                         g.titleId.c_str(), g.version, mine ? "" : ", not this game's");
-            if (!mine) continue;
-            if (g.kind == switchsave::Game::Update && (newest.empty() || g.version > newestVersion)) {
-                newest = path;
-                newestVersion = g.version;
+            if (!switchsave::readGame(path, prod, &g, &why)) {
+                said.emplace_back(rel, "left out: unreadable (" + why + ")");
+                continue;
+            }
+            if (known && g.titleId != base.titleId) {
+                said.emplace_back(rel, "left out: for another game (" + g.titleId + ", this game is " +
+                                           base.titleId + ")");
+                continue;
+            }
+            if (g.kind == switchsave::Game::Update) {
+                said.emplace_back(rel, "update, version " + std::to_string(g.version));
+                if (newest.empty() || g.version > newestVersion) {
+                    newest = path;
+                    newestVersion = g.version;
+                }
             } else if (g.kind == switchsave::Game::Dlc) {
+                said.emplace_back(rel, "used: DLC");
                 dlcs.push_back(path);
+            } else {
+                said.emplace_back(rel, "left out: not an update or DLC");
             }
         }
+    for (auto& [rel, what] : said) {
+        if (what.rfind("update, ", 0) == 0)
+            what = (gameDir + "/" + rel == newest ? "used: the newest " : "left out: not the newest, ") + what;
+        updates::say(gameDir, rel, what);
+    }
     if (!newest.empty()) dlcs.push_back(newest);
     for (const std::string& p : dlcs) {
         storage::makeDirs(linked);
@@ -461,8 +479,6 @@ bool prepareEden(const Emulator& e, const std::string& romPath, const std::strin
         extras ? std::vector<IniSet>{{"UI", "Paths\\external_content_dirs\\1\\path", linked.c_str()},
                                      {"UI", "Paths\\external_content_dirs\\size", "1"}}
                : std::vector<IniSet>{{"UI", "Paths\\external_content_dirs\\size", "0"}};
-    if (!newest.empty())
-        std::fprintf(stderr, "[standalone] Eden gets update %s\n", newest.c_str());
     if (!writeFile(ini, applyIni(applyIni(readFile(ini), sets), content, /*withDefaults=*/false))) {
         *err = "could not write " + ini;
         return false;

@@ -939,7 +939,13 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
         const disc::Plan plan = disc::plan(files);
         removeNotTheGame(entryPath, files, plan.fetch);
         const std::vector<romm::RomFile> extras = updates::of(files, job.platformSlug);
-        if (listed) updates::dropGone(entryPath, extras);
+        if (listed) {
+            cab::standalone::reinstallIfGone(*emu, entryPath, updates::noteLines(extras));
+            updates::dropGone(entryPath, extras);
+        } else if (updates::handles(job.platformSlug)) {
+            updates::say(entryPath, "", "played offline: the updates and DLC installed before, "
+                                        "unchecked against the server");
+        }
         std::vector<std::pair<const romm::RomFile*, std::string>> wanted;   // file, name here
         for (const romm::RomFile& f : plan.fetch)
             wanted.emplace_back(&f, storage::safeSegment(f.fileName));
@@ -1048,9 +1054,9 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // beside what came out of it, and its subfolders flattened, so an
     // update could be what booted. Now each of the game's own files is
     // fetched by its id and checked by its own size, as games on several
-    // discs and PS3 games already are. Only the game's files, the top of
-    // the folder (disc::plan): `update/`, `dlc/`, `manual/` and the rest
-    // stay on the server (updates and DLC are #181).
+    // discs and PS3 games already are. The game's files, the top of the
+    // folder (disc::plan), and a Switch or Xbox 360 game's `update/` and
+    // `dlc/` (below, #181); `manual/` and the rest stay on the server.
     if (multiFile) {
         std::vector<romm::RomFile> files;
         std::string lerr;
@@ -1195,6 +1201,9 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
         } else {
             // OFFLINE, OR THE SERVER SAID NOTHING: the files already here.
             std::fprintf(stderr, "[launch] files of %d: %s\n", id, lerr.c_str());
+            if (updates::handles(job.platformSlug))
+                updates::say(entry, "", "played offline: the updates and DLC downloaded before, "
+                                        "unchecked against the server");
             if (DIR* dir = ::opendir(entry.c_str())) {
                 while (struct dirent* e = ::readdir(dir)) {
                     const std::string n = e->d_name;

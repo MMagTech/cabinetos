@@ -10,11 +10,15 @@
 #include "guitar.h"
 #include "proc.h"
 #include "storage.h"
+#include "updates.h"
 #include "vgun.h"
 #include "vpad.h"
 
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+#include <sigil.h>
 
 #include <algorithm>
 #include <cctype>
@@ -22,6 +26,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <map>
+#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -205,6 +211,64 @@ bool keepKeys(const std::string& exdata, const std::string& entryPath) {
     return ok;
 }
 
+// A PS3 PACKAGE'S CONTENT ID, from its clear header at 0x30
+// ("UP0001-BLUS30463_00-SONGPACK00000001"), whose characters 7 to 15 are the
+// title it installs under; empty when the file is not a package.
+std::string contentId(const std::string& path) {
+    char head[0x54];
+    std::ifstream in(path, std::ios::binary);
+    if (!in.read(head, sizeof head) || std::memcmp(head, "\x7FPKG", 4) != 0) return {};
+    std::string id(head + 0x30, 0x24);
+    id.erase(std::find(id.begin(), id.end(), '\0'), id.end());
+    return id.size() >= 16 ? id : std::string();
+}
+std::string titleOf(const std::string& contentId) {
+    return contentId.size() >= 16 ? contentId.substr(7, 9) : std::string();
+}
+
+// THE GAME'S OWN TITLE, for the log lines about its DLC and updates (#181): a
+// disc image's, read by Sigil; or its own package's, the largest at the top
+// of the folder; or the installed game's folder name. Empty when none says.
+std::string gameTitle(const std::string& entryPath) {
+    const std::string boot = bootPath(entryPath);
+    if (endsWithNoCase(boot, ".iso")) {
+        sigil_options opts{};
+        opts.struct_version = SIGIL_OPTIONS_V1;
+        sigil_result r{};
+        r.struct_version = SIGIL_RESULT_V4;
+        if (sigil_extract_from_path(boot.c_str(), SIGIL_PLATFORM_PS3, &opts, &r) != SIGIL_OK) return {};
+        std::string id = r.title_id;
+        id.erase(std::remove(id.begin(), id.end(), '-'), id.end());
+        return id;
+    }
+    int64_t most = -1;
+    std::string title;
+    for (const std::string& name : listDir(entryPath)) {
+        struct stat st;
+        const std::string p = entryPath + "/" + name;
+        if (name[0] != '.' && ::stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size > most &&
+            !isKeyPkg(p))
+            if (const std::string t = titleOf(contentId(p)); !t.empty()) {
+                most = st.st_size;
+                title = t;
+            }
+    }
+    if (!title.empty() || boot.empty()) return title;
+    const std::string dir = boot.substr(0, boot.size() - std::string("/USRDIR/EBOOT.BIN").size());
+    return dir.substr(dir.find_last_of('/') + 1);
+}
+
+// Whether `<content ID>.rap`, a DLC's licence, is in the game's folder, its
+// `dlc/` or its `update/`, where placeLicences takes licences from.
+bool hasLicence(const std::string& entryPath, const std::string& contentId) {
+    for (const std::string sub : {"", "/dlc", "/update"})
+        for (const std::string& f : listDir(entryPath + sub))
+            if (f.size() == contentId.size() + 4 && endsWithNoCase(f, ".rap") &&
+                strncasecmp(f.c_str(), contentId.c_str(), contentId.size()) == 0)
+                return true;
+    return false;
+}
+
 // EVERY PACKAGE IN THE GAME'S FOLDER, installed into it, then deleted: the
 // game's own first, largest first (the game before its key, or before an
 // update kept loose beside it); then its updates from `update/`; then its
@@ -234,8 +298,15 @@ bool keepKeys(const std::string& exdata, const std::string& entryPath) {
 // lands on top of it rather than beside it. AN INTERRUPTED INSTALL leaves its
 // staging behind, and nothing else would clean it (lessons, the PS3 notes),
 // so it is deleted before starting.
+//
+// WHAT BECAME OF EACH UPDATE AND DLC this time goes into `said`, by its name
+// in the game's folder, for the log (sayExtras): installed and its version,
+// or refused with RPCS3's reason; a DLC with no licence beside it, or one
+// whose content ID names another title than the game's (installed all the
+// same: Rock Band 3 reads Rock Band's song packs, BLUS30050).
 bool installPackages(const Emulator& e, const std::string& entryPath,
-                     const std::atomic<bool>& cancel, std::string* message) {
+                     const std::atomic<bool>& cancel, std::string* message,
+                     std::map<std::string, std::string>* said) {
     // Packages by their name relative to the game's folder ("update/x.pkg").
     const auto packagesIn = [&entryPath](const std::string& sub) {
         std::vector<std::pair<int64_t, std::string>> out;
@@ -254,6 +325,13 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
     const std::vector<std::pair<int64_t, std::string>> dlcs = packagesIn("dlc");
     if (pkgs.empty() && ups.empty() && dlcs.empty()) return true;
     std::sort(pkgs.begin(), pkgs.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    const std::string game = gameTitle(entryPath);   // before the install moves it
+    // What a package that went in says beyond its version: another title's.
+    const auto beside = [&game](const std::string& title) {
+        return game.empty() || title.empty() || title == game
+                   ? std::string()
+                   : ", though it names " + title + ", not this game's " + game;
+    };
 
     const std::string staging = entryPath + "/" + kStaging;
     const std::string games = staging + "/hdd0/game";
@@ -271,15 +349,26 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
 
     std::string note = readFile(entryPath + "/" + kInstalledNote);
     // One package into staging: true when RPCS3 says it went in. `why` gets
-    // RPCS3's own reason when it did not ("... does not match the target app
-    // version (01.20)").
+    // the version it names when it went in, and RPCS3's own reason when it
+    // did not ("... does not match the target app version (01.20)").
     const auto install = [&](const std::string& name, std::string* why) {
         const std::string pkg = entryPath + "/" + name;
         const std::string log = rpcs3Headless(e, staging, {"--installpkg", pkg}, cancel);
-        // "Successfully installed <path> (title_id=NPEA00014, title=..." on
-        // its own line (rpcs3qt/main_window.cpp).
-        if (log.find("Successfully installed " + pkg) != std::string::npos && !cancel.load())
+        // "Successfully installed <path> (title_id=NPEA00014, title=...,
+        // version=01.05)." on its own line (rpcs3qt/main_window.cpp).
+        if (const size_t ok = log.find("Successfully installed " + pkg);
+            ok != std::string::npos && !cancel.load()) {
+            if (why) {
+                why->clear();
+                const size_t line = log.find('\n', ok);
+                const size_t v = log.find("version=", ok);
+                if (v != std::string::npos && v < line) {
+                    const size_t end = log.find_first_of(",)\n", v);
+                    *why = log.substr(v + 8, end == std::string::npos ? std::string::npos : end - v - 8);
+                }
+            }
             return true;
+        }
         if (why) {   // the installer's last error line, "·E ... {PKG Installer} PKG: <reason>"
             why->clear();
             for (size_t at = log.find("{PKG Installer} PKG: "); at != std::string::npos;
@@ -329,6 +418,7 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
         for (size_t i = 0; i < left.size();) {
             std::string why;
             if (!install(left[i].second, &why)) {
+                (*said)[left[i].second] = "left out: RPCS3 refused it" + (why.empty() ? "" : ": " + why);
                 ++i;
                 continue;
             }
@@ -337,7 +427,8 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
                 at != std::string::npos && (at == 0 || note[at - 1] == '\n'))
                 note.erase(at, line.size() + 9);
             note += line + "\n";
-            std::fprintf(stderr, "[standalone] installed update %s\n", left[i].second.c_str());
+            (*said)[left[i].second] = "used: installed now" + (why.empty() ? "" : ", version " + why) +
+                                      beside(titleOf(contentId(entryPath + "/" + left[i].second)));
             left.erase(left.begin() + static_cast<long>(i));
             took = true;
         }
@@ -349,8 +440,15 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
     for (const auto& [bytes, name] : ok ? dlcs : decltype(dlcs){}) {
         const std::string line = std::to_string(bytes) + " " + name;
         if (noteHas(note, line) || noteHas(note, "refused " + line) || cancel.load()) continue;
+        const std::string id = contentId(entryPath + "/" + name);
         std::string why;
-        note += (install(name, &why) ? "" : "refused ") + line + "\n";
+        const bool in = install(name, &why);
+        note += (in ? "" : "refused ") + line + "\n";
+        std::string& what = (*said)[name];
+        what = in ? "used: installed now" + beside(titleOf(id))
+                  : "left out: RPCS3 refused it" + (why.empty() ? "" : ": " + why);
+        if (in && !id.empty() && !hasLicence(entryPath, id))
+            what += "; no licence (" + id + ".rap) beside it, so it plays only if it needs none";
     }
     if (ok && !keepKeys(staging + "/hdd0/home/" + kPs3User + "/exdata", entryPath)) {
         std::fprintf(stderr, "[standalone] could not keep the unlock key in %s\n",
@@ -383,6 +481,41 @@ bool installPackages(const Emulator& e, const std::string& entryPath,
             if (noteHas(note, std::to_string(bytes) + " " + name))
                 ::unlink((entryPath + "/" + name).c_str());
     return true;
+}
+
+// ONE LINE PER UPDATE AND DLC FILE AT EVERY PLAY (updates::say, #181): what
+// this Play did with it (`said`, from installPackages), or else what the
+// installed note says an earlier Play did. A file the note does not name
+// was not tried: the game itself did not install.
+void sayExtras(const std::string& entryPath, const std::map<std::string, std::string>& said) {
+    const std::string note = readFile(entryPath + "/" + kInstalledNote);
+    std::map<std::string, std::string> what;   // name in the folder, what became of it
+    std::istringstream in(note);
+    for (std::string l; std::getline(in, l);) {
+        const bool refused = l.rfind("refused ", 0) == 0;
+        const size_t sp = l.find(' ', refused ? 8 : 0);
+        const std::string name = sp == std::string::npos ? "" : l.substr(sp + 1);
+        if (name.rfind("update/", 0) != 0 && name.rfind("dlc/", 0) != 0) continue;
+        what[name] = !refused ? "used: installed at an earlier Play"
+                     : name[0] == 'u'
+                         ? "left out: RPCS3 refused it at an earlier Play; tried again when another "
+                           "update comes"
+                         : "left out: RPCS3 refused it at an earlier Play";
+    }
+    for (const std::string sub : {"update", "dlc"})
+        for (const std::string& f : listDir(entryPath + "/" + sub)) {
+            const std::string rel = sub + "/" + f;
+            if (f[0] == '.' || !isFile(entryPath + "/" + rel) || what.count(rel)) continue;
+            what[rel] = endsWithNoCase(f, ".rap") || endsWithNoCase(f, ".edat")
+                            ? "used: a licence, placed for whoever plays"
+                        : !isPkg(entryPath + "/" + rel) ? "left out: not a PS3 package"
+                                                        : "left out: not tried, the game did not install";
+        }
+    for (const auto& [name, w] : said) what[name] = w;
+    // Updates first, then DLC, as they go in.
+    for (const bool up : {true, false})
+        for (const auto& [name, w] : what)
+            if ((name[0] == 'u') == up) updates::say(entryPath, name, w);
 }
 
 // THE LICENCE AND THE UNLOCK KEY, where RPCS3 says they must be: exdata, with
@@ -733,13 +866,57 @@ bool prepareRpcs3(const Emulator& e, const std::string& entryPath, const std::st
 bool installRpcs3(const Emulator& e, const std::string& entryPath,
                   const std::atomic<bool>& cancel, std::string* romPath, std::string* message) {
     if (!installPs3Firmware(e, cancel, message)) return false;
-    if (!installPackages(e, entryPath, cancel, message)) return false;
+    std::map<std::string, std::string> said;
+    const bool installed = installPackages(e, entryPath, cancel, message, &said);
+    sayExtras(entryPath, said);
+    if (!installed) return false;
     *romPath = bootPath(entryPath);
     if (romPath->empty()) {
         std::fprintf(stderr, "[standalone] nothing to start in %s\n", entryPath.c_str());
         *message = "Couldn't open this game's file";
         return false;
     }
+    return true;
+}
+
+// A PS3 GAME WHOSE INSTALLED UPDATE OR DLC LEFT ROMM (#181, MMagTech's pick
+// 2026-12-04): what RPCS3 installed cannot be taken back out of the game, so
+// the game's install is removed and done again from what RomM lists now.
+// Every title folder in the game's folder goes (the installed game, its
+// updates and DLC, each a folder with PARAM.SFO), and the installed note
+// with them, so the next install fetches and puts in the game first, then
+// the updates by the version inside, then the DLC. A disc image stays (it
+// is the game, never installed) and so does the compile cache (rpcs3/).
+// Saves and licences are this person's, under users/, and are not touched.
+// An update RPCS3 refused was never in the game: its note line just goes.
+bool rpcs3ReinstallIfGone(const std::string& entryPath, const std::vector<std::string>& listed) {
+    const std::string notePath = entryPath + "/" + kInstalledNote;
+    const std::string note = readFile(notePath);
+    std::string kept, gone;
+    std::istringstream in(note);
+    for (std::string l; std::getline(in, l);) {
+        const bool refused = l.rfind("refused ", 0) == 0;
+        const std::string line = refused ? l.substr(8) : l;
+        const size_t sp = line.find(' ');
+        const std::string name = sp == std::string::npos ? "" : line.substr(sp + 1);
+        if ((name.rfind("update/", 0) == 0 || name.rfind("dlc/", 0) == 0) &&
+            std::find(listed.begin(), listed.end(), line) == listed.end()) {
+            if (!refused && gone.empty()) gone = name;
+            if (refused) continue;
+        }
+        kept += l + "\n";
+    }
+    if (gone.empty()) {
+        if (kept != note) writeInstalledNote(notePath, kept);
+        return false;
+    }
+    for (const std::string& name : listDir(entryPath))
+        if (name[0] != '.' && isFile(entryPath + "/" + name + "/PARAM.SFO"))
+            removeTree(entryPath + "/" + name);
+    ::unlink(notePath.c_str());
+    updates::say(entryPath, gone,
+                 "no longer on the server as it was installed, so the game's install is removed "
+                 "and done again from what RomM lists now");
     return true;
 }
 

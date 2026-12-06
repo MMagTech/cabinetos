@@ -46,12 +46,26 @@ std::vector<std::string> dropGone(const std::string& entry,
             struct stat st;
             const std::string p = entry + "/" + rel;
             if (::lstat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode) && ::unlink(p.c_str()) == 0) {
-                std::fprintf(stderr, "[launch] removed %s, no longer on the server\n", p.c_str());
+                say(entry, rel, "removed from the console, no longer on the server");
                 removed.push_back(rel);
             }
         }
     }
     return removed;
+}
+
+std::vector<std::string> noteLines(const std::vector<romm::RomFile>& listed) {
+    std::vector<std::string> out;
+    for (const romm::RomFile& f : listed) out.push_back(std::to_string(f.sizeBytes) + " " + place(f));
+    return out;
+}
+
+void say(const std::string& entry, const std::string& file, const std::string& what) {
+    std::string game = entry;
+    while (game.size() > 1 && game.back() == '/') game.pop_back();
+    game = game.substr(game.find_last_of('/') + 1);
+    std::fprintf(stderr, "[updates] %s | %s%s%s\n", game.c_str(), file.c_str(),
+                 file.empty() ? "" : " | ", what.c_str());
 }
 
 }  // namespace updates

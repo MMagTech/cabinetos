@@ -23,6 +23,8 @@
 #     this console holds, what it still owes RomM and how often sending it
 #     failed in the two boots, RomM's save channels as last seen, and the
 #     save a start kept aside, read from the disk alone
+#   - each Switch, PS3 and Xbox 360 game's updates and DLC at its last Play:
+#     each file used, or left out and why (#181)
 #   - everything the console said during each game played in the two boots,
 #     and each emulator's own last log
 #   - the whole system log of this boot and the one before, so a crash that
@@ -1620,6 +1622,46 @@ def section_games(frontend_lines):
     return note + ".\n\n" + "\n\n".join("\n".join(g) for g in reversed(blocks)) + "\n"
 
 
+UPDATES_LINE = re.compile(r"^\[updates\] (.+?) \| (?:(.+?) \| )?(.+)$")
+
+
+def section_updates_dlc(frontend_lines):
+    # A SWITCH, PS3 OR XBOX 360 GAME'S UPDATES AND DLC (#181): what the
+    # console did with each file at that game's last Play in these two boots,
+    # used or left out and why, a PS3 game installed again and a Play made
+    # offline. The console says it once per file per Play, as
+    # "[updates] <game's folder> | <file> | <what>" (frontend/src/updates.h);
+    # never on the screen, so this is where a player's "my update is not
+    # working" is answered.
+    games, order, fresh = {}, [], set()
+    for l in frontend_lines:
+        if GAME_START.match(l):
+            fresh = set()
+            continue
+        m = UPDATES_LINE.match(l)
+        if not m:
+            continue
+        game, file, what = m.group(1), m.group(2) or "", m.group(3)
+        if game not in fresh:
+            fresh.add(game)
+            games[game] = []
+            if game in order:
+                order.remove(game)
+            order.append(game)
+        games[game].append((file, what))
+    if not order:
+        return "(no game with updates or DLC played in these two boots)\n"
+    out = ["%s with updates or DLC in these two boots; each one's last Play, newest last."
+           % plural(len(order), "game")]
+    for game in order:
+        out.append("")
+        out.append(game)
+        width = max((len(f) for f, _ in games[game]), default=0)
+        for f, what in games[game]:
+            out.append("  " + (f.ljust(width) + "  " if f else "") + what)
+    return "\n".join(out) + "\n"
+
+
 def section_emulator_logs(root):
     files = glob.glob(os.path.join(root, "logs", "*.log"))
     # NO LINK IS FOLLOWED, and windowsarcadeloader's folder is left out: its
@@ -1704,6 +1746,7 @@ def build(root, how, frontend_bin):
         ("Same-name games", lambda: section_same_names(root, frontend_bin)),
         ("File access and Developer access", section_access),
         ("Services", section_services),
+        ("Game updates and DLC", lambda: section_updates_dlc(frontend)),
         ("Games in these two boots", lambda: section_games(frontend)),
         # EVERY EMULATOR'S LAST LOG, whenever it ran: each is one file,
         # replaced by the next run, so together they are small, and a fault

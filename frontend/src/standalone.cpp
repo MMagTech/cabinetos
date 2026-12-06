@@ -652,6 +652,11 @@ int64_t installRoom(const Emulator& e, const std::string& entryPath) {
     return std::strcmp(e.core, "xemu") == 0 ? xboxInstallRoom(entryPath) : 0;
 }
 
+bool reinstallIfGone(const Emulator& e, const std::string& entryPath,
+                     const std::vector<std::string>& listed) {
+    return std::strcmp(e.core, "rpcs3") == 0 && rpcs3ReinstallIfGone(entryPath, listed);
+}
+
 bool installGame(const Emulator& e, const std::string& entryPath,
                  const std::atomic<bool>& cancel, std::string* romPath,
                  std::string* message) {
