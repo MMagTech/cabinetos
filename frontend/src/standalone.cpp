@@ -272,6 +272,25 @@ const Emulator kEmulators[] = {
      // itself, the virtual guns, and draws their border (ownGunBorder).
      "", "", false, false, false, false, false, true, false, false, false, false, false, false,
      false, false, true, true, Guns::Virtual, true},
+
+    // PINBALL TABLES. Visual Pinball X, the VPX team's own Linux BGFX build,
+    // in the image at /usr/lib/cabinetos/vpinball
+    // (build_files/install-vpinball.sh), for every table on RomM's `pinball`
+    // platform (#812): each one its folder, the `.vpx` in it handed to VPX
+    // (launch_routes.cpp, pinballFolder). It draws in its own window, full
+    // screen, and logs to what it prints. A table it cannot open, and a
+    // machine ROM PinMAME cannot run (missing or wrong), are these two lines
+    // (src/parts/pintable.cpp, plugins/pinmame/Controller.cpp). SIGTERM
+    // closes it and it exits 0 in 0.2 s (measured on the A9, 2026-12-07).
+    {"vpinball", nullptr, "/usr/lib/cabinetos/vpinball/VPinballX_BGFX", "VPinballX_BGFX",
+     nullptr,
+     {"Errors while loading the table definition", "Failed to start emulation of rom"},
+     {nullptr, nullptr, nullptr, nullptr},
+     nullptr,
+     nullptr,
+     nullptr, 0, nullptr,
+     "", "", false, false, false, false, false, false, false, false, false, false, false,
+     false, false, false, false, false, Guns::None, false},
 };
 
 // How long a program that was asked to close gets before it is made to.
@@ -697,6 +716,7 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
         return prepareLindbergh(e, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return prepareWindows(e, romPath, saveDir, players, level, guns, err);
+    if (std::strcmp(e.core, "vpinball") == 0) return prepareVpx(e, romPath, players, level, err);
     *err = std::string("nothing prepares ") + e.core;
     return false;
 }
@@ -899,6 +919,8 @@ bool Run::start(const Emulator& e, const std::string& romPath, const std::string
             lindberghArgs(full, e, romPath);
         } else if (std::strcmp(e.core, "windowsarcadeloader") == 0) {
             windowsArgs(full, e, romPath, entryPath, saveDir);
+        } else if (std::strcmp(e.core, "vpinball") == 0) {
+            vpxArgs(full, dir, romPath);
         } else {
             rpcs3Args(full, e, romPath, guns);   // the one program in the image left
         }

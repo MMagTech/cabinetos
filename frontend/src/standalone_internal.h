@@ -221,6 +221,14 @@ void windowsAfterEnd(const Emulator& e, const std::string& entryPath,
 void windowsArgs(std::vector<std::string>& full, const Emulator& e, const std::string& romPath,
                  const std::string& entryPath, const std::string& saveDir);
 
+// Pinball tables (standalone_vpx.cpp).
+bool prepareVpx(const Emulator& e, const std::string& romPath, int players, quality::Level level,
+                std::string* err);
+// Run::start's arguments for Visual Pinball X: the table's folder as bwrap's
+// working folder, SDL's video driver before the program, then its home as
+// its settings folder, both settings files and the table (`romPath`).
+void vpxArgs(std::vector<std::string>& full, const std::string& dir, const std::string& romPath);
+
 // Xbox (standalone_xemu.cpp).
 bool prepareXemu(const Emulator& e, const std::string& entryPath, int players,
                  quality::Level level, bool* missing, std::string* err);

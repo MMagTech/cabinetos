@@ -115,6 +115,10 @@ const Entry kTable[] = {
     // Wii U in Cemu. Which games play on a pad is per game, in coverageFor
     // below (wiiu.h), as for Wii.
     {"wiiu",                 Support::Playable, "cemu",            nullptr},
+    // Pinball tables in Visual Pinball X (#812): a table is a folder, or one
+    // zip or 7z of it, with one .vpx in it, fetched whole (launch_routes.cpp).
+    // RomM's slug for the platform is `pinball`.
+    {"pinball",              Support::Playable, "vpinball",        nullptr},
 
     // A core exists and Cabinet did not ship it. The manifest says so in as
     // many words, "iOS-only by decision", and there was no tvOS build, which

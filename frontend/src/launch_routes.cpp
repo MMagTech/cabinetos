@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -310,18 +311,21 @@ static bool windowsSetupSays(LaunchJob& job, const cab::standalone::WindowsSetup
     return false;
 }
 
-// The whole folder on the drive, for either kind. A GUN GAME OR A PANEL'S IS
-// SAID FIRST, before any download, by the name RomM's list of its files gives
-// (lindberghprograms.h), asked here when no read has asked yet; the folder on
-// the disk confirms it after. False when the job has ended, Failed.
-static bool wholeFolder(LaunchJob& job, romm::Client& client, const lindberghprograms::Kind kind,
-                        const int id, const std::string& fsName, const std::string& entryPath,
+// The whole folder on the drive, for an arcade kind or a pinball table (no
+// kind). A GUN GAME OR A PANEL'S IS SAID FIRST, before any download, by the
+// name RomM's list of its files gives (lindberghprograms.h), asked here when
+// no read has asked yet; the folder on the disk confirms it after. A pinball
+// table has no such list. False when the job has ended, Failed.
+static bool wholeFolder(LaunchJob& job, romm::Client& client,
+                        const std::optional<lindberghprograms::Kind> arcade, const int id,
+                        const std::string& fsName, const std::string& entryPath,
                         const std::string& location, const int64_t expectedSize) {
     struct stat est;
     if (::lstat(entryPath.c_str(), &est) == 0 && !S_ISDIR(est.st_mode))
         storage::removeEntry(entryPath);
     storage::makeDirs(entryPath);
-    {
+    if (arcade) {
+        const lindberghprograms::Kind kind = *arcade;
         const bool windows = kind == lindberghprograms::Kind::Windows;
         std::string name, lerr;
         // Kept on the disk, else asked of RomM, so a game RomM listed nothing
@@ -386,7 +390,7 @@ static bool wholeFolder(LaunchJob& job, romm::Client& client, const lindberghpro
         // zipped, 17.6 GB unpacked), else the download's own size again
         // (cache::roomToUnpack).
         const int64_t need = cache::roomToUnpack(
-            expectedSize, lindberghprograms::unpackedKept(kind, id, expectedSize));
+            expectedSize, arcade ? lindberghprograms::unpackedKept(*arcade, id, expectedSize) : 0);
         std::fprintf(stderr, "[launch] room for the download and its unpacking: %lld bytes\n",
                      static_cast<long long>(need));
         if (!cache::makeRoom(location, need, id)) {
@@ -495,6 +499,29 @@ static void lindberghFolder(LaunchJob& job, romm::Client& client, const int id,
         ::closedir(d);
     }
     job.romPath = program;
+    finish(job, client, user);
+}
+
+// A PINBALL TABLE (#812), its whole folder (wholeFolder): the table's one
+// `.vpx` at the top of the folder or one folder down, which Visual Pinball X
+// is handed. None, or more than one, is a game that cannot start, the files
+// named in the log; nothing is guessed (#812, choice 11).
+static void pinballFolder(LaunchJob& job, romm::Client& client, const int id,
+                          const std::string& fsName, const std::string& entryPath,
+                          const std::string& location, const int64_t expectedSize,
+                          const storage::User& user) {
+    if (!wholeFolder(job, client, std::nullopt, id, fsName, entryPath, location, expectedSize))
+        return;
+    const std::vector<std::string> tables = cab::standalone::vpxTables(entryPath);
+    if (tables.size() != 1) {
+        std::fprintf(stderr, "[pinball] %s: %zu table files, one is needed%s\n", entryPath.c_str(),
+                     tables.size(), tables.empty() ? "" : ":");
+        for (const std::string& t : tables) std::fprintf(stderr, "[pinball]   %s\n", t.c_str());
+        job.message = "Couldn't start this game";
+        job.stage = LaunchJob::Stage::Failed;
+        return;
+    }
+    job.romPath = tables.front();
     finish(job, client, user);
 }
 
@@ -1041,6 +1068,11 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // (windowsFolder).
     if (emu && std::strcmp(emu->core, "windowsarcadeloader") == 0) {
         windowsFolder(job, client, id, fsName, entryPath, location, expectedSize, user);
+        return;
+    }
+    // A PINBALL TABLE (Visual Pinball X's), its whole folder too (pinballFolder).
+    if (emu && std::strcmp(emu->core, "vpinball") == 0) {
+        pinballFolder(job, client, id, fsName, entryPath, location, expectedSize, user);
         return;
     }
 

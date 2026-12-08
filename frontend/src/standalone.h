@@ -405,6 +405,11 @@ WindowsSetup windowsSetupReady(const std::string& gameId, std::string* detail);
 // (App::launchById).
 bool gameFolderMounted(const std::string& entryPath);
 
+// A pinball table's `.vpx` files (#812): those at the top of its folder, else
+// those one folder down, sorted. One is the table; none or several is a
+// table that cannot start (launch_routes.cpp, pinballFolder).
+std::vector<std::string> vpxTables(const std::string& entryPath);
+
 // The room building a game's Windows setup takes at once on the console's
 // own storage, where it is built: the admin's file unpacked and the setup
 // itself, measured (standalone_windows.cpp, setupRoom); 0 when it is built.

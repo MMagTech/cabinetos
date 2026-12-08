@@ -176,7 +176,7 @@ bool hasLevels(const std::string& core) {
     if (core == "melonds") return cab::Core::canServeDesktopGL();
     for (const char* c : {"pcsx2", "dolphin", "ppsspp", "mupen64plus", "flycast", "azahar",
                           "eden", "rpcs3", "xemu", "vita3k", "sm2emu", "supermodel",
-                          "xemu-chihiro", "linuxloader", "windowsarcadeloader"})
+                          "xemu-chihiro", "linuxloader", "windowsarcadeloader", "vpinball"})
         if (core == c) return true;
     return false;
 }
@@ -433,6 +433,18 @@ int lindberghLines(Level l) {
     // (Hummer Extreme's own 30, the others 60, Ghost Squad Evolution a steady
     // 56 at every size), the graphics chip under a third busy.
     static const int kLines[] = {0, 1080, 2160};
+    return pick(l, kLines);
+}
+
+int vpinballLines(Level l) {
+    // PINBALL, Visual Pinball X drawing every effect at every level, only its
+    // size differing (#812, agreed 2026-12-08): 1080, 1440 and 1440 lines,
+    // turned into VPX's AAFactor for the screen it finds, never above 1
+    // (standalone_vpx.cpp). Measured on the A9 at 1440 lines, 2026-12-08:
+    // the heaviest tables tried held 60 frames a second; 1944 was on the
+    // edge and No Good Gofers fell to 57 at 2160, so Quality stays at 1440
+    // as Balanced, as PS3 has two levels the same.
+    static const int kLines[] = {1080, 1440, 1440};
     return pick(l, kLines);
 }
 

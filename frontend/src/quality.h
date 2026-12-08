@@ -121,6 +121,9 @@ int supermodelLines(Level l);
 // settings with WIDTH AUTO, so the loader works the width out from the game's
 // own shape; 0 is AUTO for both, the game's own size.
 int lindberghLines(Level l);
+// Visual Pinball X's drawing height, which standalone_vpx.cpp turns into its
+// AAFactor for the screen it finds.
+int vpinballLines(Level l);
 
 // One line on stderr saying what was applied, so a log shows the level a game
 // actually ran at.
