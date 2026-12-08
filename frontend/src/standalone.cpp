@@ -692,7 +692,8 @@ bool installGame(const Emulator& e, const std::string& entryPath,
 
 bool prepare(const Emulator& e, const std::string& entryPath, const std::string& romPath,
              const std::string& saveDir, const std::string& player, const std::string& title,
-             int players, quality::Level level, bool guns, bool* missingKeys, std::string* err) {
+             int romId, int players, quality::Level level, bool guns, bool* missingKeys,
+             std::string* err) {
     *missingKeys = false;
     storage::makeDirs(saveDir);
     if (std::strcmp(e.core, "eden") == 0)
@@ -716,7 +717,8 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
         return prepareLindbergh(e, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return prepareWindows(e, romPath, saveDir, players, level, guns, err);
-    if (std::strcmp(e.core, "vpinball") == 0) return prepareVpx(e, romPath, players, level, err);
+    if (std::strcmp(e.core, "vpinball") == 0)
+        return prepareVpx(e, romPath, romId, players, level, err);
     *err = std::string("nothing prepares ") + e.core;
     return false;
 }
@@ -834,6 +836,8 @@ bool Run::start(const Emulator& e, const std::string& romPath, const std::string
     oldKeys_ = false;
     noLicence_ = false;
     froze_ = false;
+    readyLine_ = std::strcmp(e.core, "vpinball") == 0 ? "Startup done" : nullptr;
+    ready_ = readyLine_ == nullptr;
     frozen_ = false;
     frozenPids_.clear();
     sawGameTitle_ = false;
@@ -1125,12 +1129,18 @@ bool Run::poll() {
     // which is a crash to the person holding the controller. Read twice a
     // second, only what was added since the last read.
     const bool watchFreeze = emu_->froze && !froze_ && now - logCheckMs_ >= 500;
-    if (!stopping() && (watchLoad || watchFreeze)) {
+    // AND THE LINE THAT SAYS IT IS READY (ready()), five times a second.
+    const bool watchReady = !ready_ && now - logCheckMs_ >= 200;
+    if (!stopping() && (watchLoad || watchFreeze || watchReady)) {
         logCheckMs_ = now;
         if (FILE* f = std::fopen(logPath_.c_str(), "r")) {
             std::fseek(f, logRead_, SEEK_SET);
             char line[1024];
             while (std::fgets(line, sizeof line, f)) {
+                if (!ready_ && std::strstr(line, readyLine_)) {
+                    std::fprintf(stderr, "[standalone] %s is ready\n", emu_->program);
+                    ready_ = true;
+                }
                 if (watchLoad && ((emu_->loadFailed[0] && std::strstr(line, emu_->loadFailed[0])) ||
                                   (emu_->loadFailed[1] && std::strstr(line, emu_->loadFailed[1])))) {
                     std::fprintf(stderr, "[standalone] %s could not load the game: %s",

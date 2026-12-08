@@ -12,6 +12,7 @@
 #include "ps2.h"
 #include "quality.h"
 #include "screenfx.h"
+#include "standalone.h"
 #include "sysopts.h"
 #include "vectrexsheets.h"
 
@@ -233,6 +234,20 @@ void App::toggleOverlay(SDL_JoystickID opener) {
             c.nextStart = true;
             const int romId = session.romId;
             c.apply = [romId](int i) { ps2::setWidescreenOn(romId, i == 0); };
+            pauseChoices.push_back(std::move(c));
+        }
+        // SCORE (#812, choice 4), for everyone, on every pinball table: VPX's
+        // score corner on or off, from the next start, as Widescreen is. It
+        // starts from the rule (cab::standalone::vpxScoreOn), the safety net
+        // for a table the rule gets wrong.
+        if (session.core == "vpinball") {
+            PauseChoice c;
+            c.label = "Score";
+            c.values = {"On", "Off"};
+            c.current = cab::standalone::vpxScoreOn(session.romId, session.entryPath) ? 0 : 1;
+            c.nextStart = true;
+            const int romId = session.romId;
+            c.apply = [romId](int i) { cab::standalone::setVpxScoreOn(romId, i == 0); };
             pauseChoices.push_back(std::move(c));
         }
         // THE SCREEN LOOK (#122), for everyone, on the systems this

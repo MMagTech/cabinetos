@@ -1047,6 +1047,15 @@ struct App {
     // next frame this window drew, which was the pause menu (2026-09-28,
     // Metroid Prime 4 loading behind its own launch page).
     int standaloneClearFrames = 0;
+    // A PINBALL TABLE LOADING BEHIND THE CURTAIN (#812): the launch curtain
+    // stays down over VPX's own loading page until its log says the table is
+    // up (Run::ready), and on a first start until a few seconds after the
+    // console has pressed VPX's Reset (cab::standalone::pressesResetFirst),
+    // then lifts (followPinballCurtain).
+    bool pinballCurtain = false;
+    bool pinballReset = false;
+    float pinballFor = 0.0f, pinballReadyAt = -1.0f, pinballPressedAt = -1.0f;
+    void followPinballCurtain(float dt);
     // The dim this window last drew over the game in play (drawOverGame), so
     // a frame is drawn only while it changes.
     float standaloneDimDrawn = 0.0f;

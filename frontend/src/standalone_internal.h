@@ -11,6 +11,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -222,8 +223,11 @@ void windowsArgs(std::vector<std::string>& full, const Emulator& e, const std::s
                  const std::string& entryPath, const std::string& saveDir);
 
 // Pinball tables (standalone_vpx.cpp).
-bool prepareVpx(const Emulator& e, const std::string& romPath, int players, quality::Level level,
-                std::string* err);
+bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int players,
+                quality::Level level, std::string* err);
+// The player's Score row for a table, kept on this console by RomM id in
+// config/vpinball-score.json, or none (the rule decides).
+std::optional<bool> vpxScoreChoice(int romId);
 // This person's save for a table: `table/` in their folder, holding the
 // table folder's own paths (`pinmame/nvram/`, `pinmame/cfg/`,
 // `user/VPReg.ini`).

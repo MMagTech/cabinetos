@@ -348,9 +348,13 @@ bool installGame(const Emulator& e, const std::string& entryPath,
 //
 // `guns`: a light-gun game the emulator is handed the guns in (takesGuns);
 // its settings then take them, and in every other game no gun of theirs.
+//
+// `romId`: the game's RomM id, for a choice kept per game on this console
+// (a pinball table's Score row, vpxScoreOn).
 bool prepare(const Emulator& e, const std::string& entryPath, const std::string& romPath,
              const std::string& saveDir, const std::string& player, const std::string& title,
-             int players, quality::Level level, bool guns, bool* missingKeys, std::string* err);
+             int romId, int players, quality::Level level, bool guns, bool* missingKeys,
+             std::string* err);
 
 // Where, inside `saveDir`, the game's own save folders are: the root of what
 // travels to RomM as a zip, whose top-level folders are one per game. For
@@ -409,6 +413,22 @@ bool gameFolderMounted(const std::string& entryPath);
 // those one folder down, sorted. One is the table; none or several is a
 // table that cannot start (launch_routes.cpp, pinballFolder).
 std::vector<std::string> vpxTables(const std::string& entryPath);
+
+// A pinball table's Score row (#812, choice 4): whether VPX's score corner
+// shows, from the next start. The player's choice for the table, kept on
+// this console (config/vpinball-score.json, by RomM id), else the rule: on
+// for a table with no machine ROM, off for one with a ROM, unless the
+// table's own settings file says otherwise.
+bool vpxScoreOn(int romId, const std::string& entryPath);
+void setVpxScoreOn(int romId, bool on);
+
+// A pinball table's first start for this person (#812, decided 2026-12-08):
+// a machine ROM in the table's folder and no machine memory for it in their
+// save. A 1990s machine's memory starts empty and its game waits on a
+// factory reset; VPX's Reset, pressed once by the console after the table is
+// up (App::followPinballCurtain), is that. False for every other emulator.
+bool pressesResetFirst(const Emulator& e, const std::string& entryPath,
+                       const std::string& saveDir);
 
 // The room building a game's Windows setup takes at once on the console's
 // own storage, where it is built: the admin's file unpacked and the setup
@@ -522,6 +542,11 @@ public:
     void freeze();
     void thaw();
     bool frozen() const { return frozen_; }
+    // Whether its log has said the game is on screen: VPX's `Startup done`
+    // (#812), behind which the console holds its curtain, VPX's own loading
+    // page having no off switch. True from the start for every other
+    // emulator.
+    bool ready() const { return ready_; }
 
     bool active() const { return root_ > 0; }
     // What is running, or nullptr.
@@ -547,6 +572,8 @@ private:
     bool oldKeys_ = false;
     bool noLicence_ = false;
     bool froze_ = false;
+    const char* readyLine_ = nullptr;   // the log's line for ready(), or none
+    bool ready_ = true;
     int64_t logCheckMs_ = 0;
     bool frozen_ = false;
     bool sawGameTitle_ = false;

@@ -182,6 +182,7 @@ int firstRunWriteTest() {
             r + "/games/1.json",                 r + "/games/1.facts.json",
             r + "/config/wii-codes.txt",         r + "/config/wiiu-codes.txt",
             r + "/config/picture-quality.json",  r + "/config/ps2-widescreen.json",
+            r + "/config/vpinball-score.json",
         };
         const std::vector<std::string> kept = {
             r + "/bios/scph5501.bin", r + "/config/settings.json",

@@ -10,12 +10,16 @@
 #include "storage.h"
 #include "vpad.h"
 
+#include <json-c/json.h>
+
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <deque>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -187,6 +191,30 @@ std::string fixed(double v) {
 // table script's own high scores (`user/VPReg.ini`, every table).
 const char* const kSaveParts[] = {"pinmame/nvram", "pinmame/cfg", "user/VPReg.ini"};
 
+// A table's own settings file, `<table>.ini` beside its `.vpx`.
+std::string ownIni(const std::string& romPath) {
+    return romPath.substr(0, romPath.size() - 4) + ".ini";
+}
+
+// THE RULE FOR THE SCORE CORNER (#812, choice 4, agreed 2026-12-07): on for a
+// table with no machine ROM, off for one with a ROM, which draws its own
+// score; a table's own settings file may say otherwise (Evil Dead 2, a
+// number-display machine, needs it on).
+bool scoreRule(const std::string& table, const std::string& ownTight) {
+    const std::string said = valueIn(ownTight, "ScoreView", "ScoreViewOutput");
+    if (!said.empty()) return said != "0";
+    return !hasMachineRom(table);
+}
+
+std::string scorePath() { return storage::configDir() + "/vpinball-score.json"; }
+
+json_object* loadScore() {
+    json_object* o = json_object_from_file(scorePath().c_str());
+    if (o && json_object_get_type(o) == json_type_object) return o;
+    if (o) json_object_put(o);
+    return json_object_new_object();
+}
+
 // The folder of the one table in a game's folder, or "" (vpxTables).
 std::string tableOf(const std::string& entryPath) {
     const std::vector<std::string> tables = vpxTables(entryPath);
@@ -209,6 +237,17 @@ bool copyInto(const std::string& from, const std::string& to) {
 }
 
 }  // namespace
+
+std::optional<bool> vpxScoreChoice(int romId) {
+    json_object* o = loadScore();
+    json_object* v = nullptr;
+    std::optional<bool> on;
+    if (json_object_object_get_ex(o, std::to_string(romId).c_str(), &v) &&
+        json_object_get_type(v) == json_type_string)
+        on = std::strcmp(json_object_get_string(v), "off") != 0;
+    json_object_put(o);
+    return on;
+}
 
 std::string vpxSaveRoot(const std::string& saveDir) { return saveDir + "/table"; }
 
@@ -272,8 +311,8 @@ bool vpxHasMachineMemory(const std::string& saveDir) {
     return false;
 }
 
-bool prepareVpx(const Emulator& e, const std::string& romPath, int players, quality::Level level,
-                std::string* err) {
+bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int players,
+                quality::Level level, std::string* err) {
     const std::string dir = home(e);
     storage::makeDirs(dir);
     const std::string table = tableDir(romPath);
@@ -290,14 +329,13 @@ bool prepareVpx(const Emulator& e, const std::string& romPath, int players, qual
     }
     const double aa = std::clamp(static_cast<double>(quality::vpinballLines(level)) / h, 0.5, 1.0);
 
-    // THE SCORE CORNER (#812, choice 4): VPX's score view, top-left, on for a
-    // table with no machine ROM and off for one with a ROM, which draws its
-    // own; a table's own file may say otherwise (Evil Dead 2). The TV-shaped
-    // box for a video pack whose score screen is TV-shaped. Its place is
+    // THE SCORE CORNER (#812, choice 4): VPX's score view, top-left, by the
+    // player's Score row, else by the rule (vpxScoreRule). The TV-shaped box
+    // for a video pack whose score screen is TV-shaped. Its place is
     // measured at 4K and scaled to the screen.
-    const std::string own = tightened(readFile(romPath.substr(0, romPath.size() - 4) + ".ini"));
-    std::string scoreOut = valueIn(own, "ScoreView", "ScoreViewOutput");
-    if (scoreOut.empty()) scoreOut = hasMachineRom(table) ? "0" : "2";
+    const std::string own = tightened(readFile(ownIni(romPath)));
+    const std::optional<bool> chosen = vpxScoreChoice(romId);
+    const std::string scoreOut = chosen.value_or(scoreRule(table, own)) ? "2" : "0";
     const bool tvShaped = tvShapedScore(table);
     auto at4k = [w](int v) { return std::to_string(v * w / 3840); };
     const bool pack = isDir(table + "/pupvideos");
@@ -415,4 +453,31 @@ void vpxArgs(std::vector<std::string>& full, const std::string& dir, const std::
 }
 
 }  // namespace detail
+
+bool vpxScoreOn(int romId, const std::string& entryPath) {
+    if (const std::optional<bool> chosen = detail::vpxScoreChoice(romId)) return *chosen;
+    const std::vector<std::string> tables = vpxTables(entryPath);
+    if (tables.size() != 1) return false;
+    return detail::scoreRule(detail::tableDir(tables.front()),
+                             detail::tightened(detail::readFile(detail::ownIni(tables.front()))));
+}
+
+void setVpxScoreOn(int romId, bool on) {
+    json_object* o = detail::loadScore();
+    json_object_object_add(o, std::to_string(romId).c_str(), json_object_new_string(on ? "on" : "off"));
+    storage::makeDirs(storage::configDir());
+    const std::string tmp = detail::scorePath() + ".part";
+    if (json_object_to_file_ext(tmp.c_str(), o, JSON_C_TO_STRING_PRETTY) != 0 ||
+        std::rename(tmp.c_str(), detail::scorePath().c_str()) != 0)
+        std::fprintf(stderr, "[pinball] could not write %s\n", detail::scorePath().c_str());
+    json_object_put(o);
+}
+
+bool pressesResetFirst(const Emulator& e, const std::string& entryPath,
+                       const std::string& saveDir) {
+    if (std::strcmp(e.core, "vpinball") != 0) return false;
+    const std::string table = detail::tableOf(entryPath);
+    return !table.empty() && detail::hasMachineRom(table) && !detail::vpxHasMachineMemory(saveDir);
+}
+
 }  // namespace cab::standalone
