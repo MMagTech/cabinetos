@@ -208,6 +208,32 @@ int settingsTest() {
                  "windowsarcadeloader's layer.yaml" + with + at);
         }
 
+        // ---- Pinball: Visual Pinball X's settings and the table's, for a
+        // table whose own settings file sets some of the same keys in VPX's
+        // own spaced form, which the console's values replace
+        {
+            const Emulator& vpx = *find("vpinball");
+            const std::string table = root + "/cache/2 - Table";
+            storage::makeDirs(table);
+            cab::writeBytes(table + "/Table.vpx", std::string("table\n"));
+            cab::writeBytes(table + "/Table.ini",
+                            std::string("[Player]\nAAFactor = 1.000000\nSoundVolume = 80\n"
+                                        "[ScoreView]\nScoreViewOutput = 2\n"));
+            for (const int players : {1, 4}) {
+                const std::string who = " for " + std::to_string(players) + " player(s)" + at;
+                std::string err;
+                check(prepareVpx(vpx, table + "/Table.vpx", 2, players, level, &err),
+                      "Visual Pinball X's settings are written" + who);
+                once(text(home(vpx) + "/VPinballX.ini"), false,
+                     "Visual Pinball X's VPinballX.ini" + who);
+                const std::string own = text(home(vpx) + "/table.ini");
+                once(own, false, "Visual Pinball X's table.ini" + who);
+                check(own.find("SoundVolume=60") != std::string::npos &&
+                          own.find("SoundVolume = 80") == std::string::npos,
+                      "the table's own value gives way to the console's" + who);
+            }
+        }
+
         // ---- Xbox 360: Edge's settings, all on its command line
         std::vector<std::string> args = {"xenia_edge"};
         xeniaArgs(args, home(*find("xenia")), save, root + "/xenia.log", level, "/games/game.iso");

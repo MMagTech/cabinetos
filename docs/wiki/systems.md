@@ -81,6 +81,7 @@ downloads anything new into the console's shared BIOS folder.
 | Wii U | `wiiu` | Cemu | wua | None (a `.wua` is already decrypted) |
 | Switch | `switch` | Eden | nsp, xci | **Required:** `prod.keys`. Optional: `title.keys`, and a firmware zip (any zip with *firmware* in its name) |
 | Neo Geo Pocket Color | `neo-geo-pocket-color` | Beetle NGP | ngp, ngc, ngpc | None |
+| Pinball | `pinball` | Visual Pinball X | each table's folder as a zip or 7z (or as the folder), with its one `.vpx` | None. A table that runs a real machine's ROM carries the ROM in its folder, in `pinmame/roms/` |
 | PlayStation | `psx` | PCSX ReARMed | chd, cue, bin, pbp, m3u, img, iso | Optional: `scph5501.bin` (or `scph5500`, `scph5502`, `scph1001`, `scph7001`, `scph101`). Without one it uses its own. |
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
 | PSP | `psp` | PPSSPP | iso, cso, chd, pbp | None |
@@ -178,6 +179,6 @@ downloads anything new into the console's shared BIOS folder.
 | GameCube, Wii | No | No | Yes |
 | 3DS | States and fast forward; no rewind | No | No |
 | Arcade, in the built-in emulators | Yes | Yes | Where FinalBurn Neo or Flycast plays the game |
-| Switch, PS3, Xbox, Xbox 360, Wii U, PS Vita, Model 2, Model 3, Chihiro, Lindbergh and Windows Arcade | No | No | No |
+| Switch, PS3, Xbox, Xbox 360, Wii U, PS Vita, Model 2, Model 3, Chihiro, Lindbergh, Windows Arcade and pinball | No | No | No |
 
 Saves sync for every system. See [Saves, states and sync](saves.md).

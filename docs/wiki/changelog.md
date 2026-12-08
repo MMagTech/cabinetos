@@ -4,6 +4,22 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** pinball. Tables made for Visual Pinball X play on RomM's
+  `pinball` platform: put each table on your server as its folder, or a zip
+  or 7z of it, with its one `.vpx` file and anything it needs beside it (a
+  machine ROM in `pinmame/roms/`, a video pack in `pupvideos/`), and scan.
+  The flippers are L2 and R2 (or L1 and R1), A launches the ball, the right
+  stick pulls the plunger on tables that have one, Select adds a coin and
+  Start starts; Y buys an extra ball and X and B are the magna-saves on
+  tables that have them. The left stick nudges, and nobody loses a ball for
+  nudging. Players take turns, each on their own controller.
+  The first time you play a table that runs a real machine's ROM, the
+  console resets the machine for you behind the loading screen. Each
+  person's high scores are kept in their save. The pause menu's **Score**
+  row shows or hides the score in the top-left corner (#812).
+
 ## 2026.12.06.3 {#v2026-12-06-3}
 
 - **Changed:** game covers on Home, in a system's games and in Search are

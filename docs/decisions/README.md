@@ -51,6 +51,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [a-game-is-shown-in-its-emulators-shape](2026-11-23-a-game-is-shown-in-its-emulators-shape.md): a game is drawn, and every picture of it made, in the shape its emulator declares, a vertical arcade game's too.
 - [a-state-is-a-whole-one](2026-11-25-a-state-is-a-whole-one.md): every core is told a state is a whole one, whatever it is for, and CPS3 states from before that are refused.
 - [no-core-file-for-emulators](2026-11-22-no-core-file-for-emulators.md): an emulator run as a program leaves no core file when it crashes, so a crash as it closes sends the console straight back to Home.
+- [pinball-on-the-vpx-10-9-beta](2026-12-07-pinball-on-the-vpx-10-9-beta.md): pinball tables play in Visual Pinball X 10.9.0's BGFX build, pinned to one beta build, not the stable 10.8, until 10.9.0 is released.
+- [pinball-quality-at-1440-lines](2026-12-08-pinball-quality-at-1440-lines.md): a pinball table draws at 1080 lines at Performance and 1440 at Balanced and Quality, never 4K, with every effect at every level.
 
 ### Controls
 
