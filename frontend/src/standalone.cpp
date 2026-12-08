@@ -748,6 +748,9 @@ std::string saveRoot(const Emulator& e, const std::string& saveDir) {
     // Windows arcade boards: this person's layers over the game's folder and
     // the Windows setup (standalone_windows.cpp).
     if (std::strcmp(e.core, "windowsarcadeloader") == 0) return windowsSaves(saveDir);
+    // Pinball: what VPX and PinMAME write into the table's folder, under
+    // the same paths (standalone_vpx.cpp).
+    if (std::strcmp(e.core, "vpinball") == 0) return vpxSaveRoot(saveDir);
     return {};
 }
 
@@ -784,6 +787,7 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
     if (std::strcmp(e.core, "xenia") == 0) return xeniaBeforeStart(entryPath, saveDir, player, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return windowsBeforeStart(e, entryPath, saveDir, err);
+    if (std::strcmp(e.core, "vpinball") == 0) return vpxBeforeStart(entryPath, saveDir, note, err);
     if (std::strcmp(e.core, "xemu") != 0) return true;
     return xemuBeforeStart(e, entryPath, saveDir, note, err);
 }
@@ -791,13 +795,14 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
 bool afterEnd(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
               std::string* err) {
     if (std::strcmp(e.core, "windowsarcadeloader") == 0) windowsAfterEnd(e, entryPath, saveDir);
+    if (std::strcmp(e.core, "vpinball") == 0) return vpxAfterEnd(entryPath, saveDir, err);
     if (std::strcmp(e.core, "xemu") != 0) return true;
     return xemuAfterEnd(e, entryPath, saveDir, err);
 }
 
 // The note in the person's folder goes, whichever wrote it: beforeStart
 // (`notesPlaying`), or another person's start that brought this person's
-// Xbox saves off the drive for them (App::recoverDriveSaves). Nothing else
+// saves out of a game's folder for them (App::recoverDriveSaves). Nothing else
 // is ever there, and one that is not there costs nothing.
 void finished(const Emulator&, const std::string& saveDir) {
     removePlayingNote(saveDir);

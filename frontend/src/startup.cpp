@@ -885,25 +885,34 @@ void App::startSync() {
     shownChannels = romm::heardServerVersion().empty() ? -1 : romm::heardServerChannels();
 }
 
-// SAVES A POWER CUT LEFT ON A DRIVE: an Xbox game's folder still holding
-// the note beforeStart wrote. Its saves come off now and go up as if the
-// game had just ended; the note names the person's folder and the game.
-// Nothing evicts such a folder in the meantime (cache.cpp, candidates).
+// SAVES A POWER CUT LEFT IN A GAME'S FOLDER: an Xbox game's or a pinball
+// table's folder still holding the note beforeStart wrote. Its saves come
+// out now and go up as if the game had just ended; the note names the
+// person's folder, the game and the emulator (its core line). Nothing evicts
+// such a folder in the meantime (cache.cpp, candidates).
 void App::recoverPowerCutSaves() {
-    if (const cab::standalone::Emulator* xemu = cab::standalone::find("xemu")) {
-        for (const std::string& loc : storage::locations()) {
-            for (const std::string& half : {storage::cacheDir(loc), storage::romsDir(loc)}) {
-                for (const std::string& platform : listNames(half)) {
-                    for (const std::string& entry : listNames(half + "/" + platform))
-                        recoverDriveSaves(*xemu, half + "/" + platform + "/" + entry);
+    for (const std::string& loc : storage::locations()) {
+        for (const std::string& half : {storage::cacheDir(loc), storage::romsDir(loc)}) {
+            for (const std::string& platform : listNames(half)) {
+                for (const std::string& entry : listNames(half + "/" + platform)) {
+                    const std::string path = half + "/" + platform + "/" + entry;
+                    if (!cab::standalone::hasPlayingNote(path)) continue;
+                    const GameSession owed =
+                        sessionOfPlayingNote(cab::standalone::playingNote(path));
+                    if (const cab::standalone::Emulator* emu =
+                            cab::standalone::find(owed.core))
+                        recoverDriveSaves(*emu, path);
+                    else
+                        std::fprintf(stderr, "[saves] %s holds a note for %s, which is no "
+                                     "emulator here\n", path.c_str(), owed.core.c_str());
                 }
             }
         }
     }
     // AND THE NOTES IN THIS PERSON'S OWN FOLDERS, `saves/<platform>/<rom
     // id>/<core>/`: an Xbox 360, Wii U, Switch, PS3, Vita, Model 2 or Model 3
-    // game's (`notesPlaying`, the emulator writes there), an Xbox game's
-    // whose saves another person's start brought off the drive for them
+    // game's (`notesPlaying`, the emulator writes there), an Xbox game's or a
+    // table's whose saves another person's start brought out for them
     // (recoverDriveSaves, below), and a game's in a core whose save is files (notePlaying:
     // DS, Dreamcast, PlayStation 2, PSP, 3DS, GameCube, Wii, Saturn's backup cartridge).
     // Only this person's, since the upload goes as them; anyone else's is
@@ -925,9 +934,10 @@ void App::recoverPowerCutSaves() {
             }
 }
 
-// ONE XBOX GAME'S FOLDER, as above: true when it holds no note, or its
-// saves came off. False only while they stay on the drive because it would
-// not give them up: nothing may write that drive until they are off. A
+// ONE GAME'S FOLDER, as above (an Xbox game's drive, a pinball table's
+// folder): true when it holds no note, or its saves came out. False only
+// while they stay there because it would not give them up: nothing may write
+// that folder's saves until they are out. A
 // launch of the game runs it too, before beforeStart would put this
 // person's older copy over them (#398, EMU-12).
 //
@@ -942,7 +952,7 @@ void App::recoverPowerCutSaves() {
 // else until that person played it. Saves whose folder names nobody on this
 // console (the person was removed, and their folder with them) are treated
 // as removed with them: one line here, and the game starts.
-bool App::recoverDriveSaves(const cab::standalone::Emulator& xemu, const std::string& path) {
+bool App::recoverDriveSaves(const cab::standalone::Emulator& emu, const std::string& path) {
     if (!cab::standalone::hasPlayingNote(path)) return true;
     const std::string text = cab::standalone::playingNote(path);
     std::string dir;
@@ -956,7 +966,7 @@ bool App::recoverDriveSaves(const cab::standalone::Emulator& xemu, const std::st
             if (dir.compare(0, own.size(), own) == 0) known = true;
         }
         if (!known) {
-            std::fprintf(stderr, "[xbox] %s holds saves of nobody on this console any more "
+            std::fprintf(stderr, "[saves] %s holds saves of nobody on this console any more "
                          "(%s); removed with them\n", path.c_str(), dir.c_str());
             cab::standalone::removePlayingNote(path);
             return true;
@@ -968,25 +978,25 @@ bool App::recoverDriveSaves(const cab::standalone::Emulator& xemu, const std::st
         // zip over them (restoreDirSave).
         storage::makeDirs(dir);
         if (!cab::standalone::writePlayingNote(dir, text)) {
-            std::fprintf(stderr, "[xbox] saves left on %s: could not mark %s\n", path.c_str(),
+            std::fprintf(stderr, "[saves] saves left on %s: could not mark %s\n", path.c_str(),
                          dir.c_str());
             return false;
         }
     }
     owed.saveDir = dir;
-    owed.dirSaveRoot = cab::standalone::saveRoot(xemu, dir);
+    owed.dirSaveRoot = cab::standalone::saveRoot(emu, dir);
     owed.dirAtLaunch = cab::listTree(owed.dirSaveRoot);
     std::string aerr;
-    if (!cab::standalone::afterEnd(xemu, path, dir, &aerr)) {
-        std::fprintf(stderr, "[xbox] saves left on %s: %s\n", path.c_str(), aerr.c_str());
+    if (!cab::standalone::afterEnd(emu, path, dir, &aerr)) {
+        std::fprintf(stderr, "[saves] saves left on %s: %s\n", path.c_str(), aerr.c_str());
         return false;
     }
     if (theirs) {
-        std::fprintf(stderr, "[xbox] %s held another person's saves; copied into %s, to go "
+        std::fprintf(stderr, "[saves] %s held another person's saves; copied into %s, to go "
                      "up when the console next acts as them\n", path.c_str(), dir.c_str());
         return true;
     }
-    std::fprintf(stderr, "[xbox] finished what a stop left on %s\n", path.c_str());
+    std::fprintf(stderr, "[saves] finished what a stop left on %s\n", path.c_str());
     syncDirSave(owed);
     savepush::leave(owed, storage::currentUser(), uploader);
     return true;

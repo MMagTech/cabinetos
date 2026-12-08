@@ -181,7 +181,96 @@ std::string fixed(double v) {
     return buf;
 }
 
+// THE SAVE (#812, choice 8): what VPX and PinMAME write into the table's
+// folder for its player, by the paths they write them under. PinMAME's
+// machine memory and its settings for the machine (a ROM table), and the
+// table script's own high scores (`user/VPReg.ini`, every table).
+const char* const kSaveParts[] = {"pinmame/nvram", "pinmame/cfg", "user/VPReg.ini"};
+
+// The folder of the one table in a game's folder, or "" (vpxTables).
+std::string tableOf(const std::string& entryPath) {
+    const std::vector<std::string> tables = vpxTables(entryPath);
+    return tables.size() == 1 ? tableDir(tables.front()) : std::string();
+}
+
+// Every file under `from` copied to the same place under `to`, folders made
+// as needed. False when one could not be written.
+bool copyInto(const std::string& from, const std::string& to) {
+    if (isFile(from)) {
+        storage::makeDirs(to.substr(0, to.find_last_of('/')));
+        return writeFile(to, readFile(from));
+    }
+    bool ok = true;
+    for (const std::string& name : listDir(from)) {
+        if (name == "." || name == "..") continue;
+        ok &= copyInto(from + "/" + name, to + "/" + name);
+    }
+    return ok;
+}
+
 }  // namespace
+
+std::string vpxSaveRoot(const std::string& saveDir) { return saveDir + "/table"; }
+
+// What beforeStart does for VPX: the save parts the table's folder holds from
+// whoever played it last (or as RomM shipped it) taken out, this person's put
+// in, then the note in the game's folder, as for xemu: from here until
+// afterEnd the folder holds this person's save, and nothing evicts it
+// (cache.cpp, holdsSavesInPlay).
+bool vpxBeforeStart(const std::string& entryPath, const std::string& saveDir,
+                    const std::string& note, std::string* err) {
+    const std::string table = tableOf(entryPath);
+    if (table.empty()) {
+        *err = "no one table in " + entryPath;
+        return false;
+    }
+    const std::string root = vpxSaveRoot(saveDir);
+    for (const char* part : kSaveParts) {
+        const std::string there = table + "/" + part;
+        if ((isFile(there) || isDir(there)) && !removeTree(there)) {
+            *err = "could not clear " + there;
+            return false;
+        }
+        const std::string mine = root + "/" + part;
+        if ((isFile(mine) || isDir(mine)) && !copyInto(mine, there)) {
+            *err = "could not put " + mine + " into " + table;
+            return false;
+        }
+    }
+    if (!writePlayingNote(entryPath, note)) {
+        *err = "could not mark " + entryPath + " as playing";
+        return false;
+    }
+    return true;
+}
+
+// What afterEnd does for VPX: the save parts out of the table's folder into
+// the person's, and only then the note goes. Files are copied over theirs and
+// none removed: PinMAME and the script only ever add or rewrite them.
+bool vpxAfterEnd(const std::string& entryPath, const std::string& saveDir, std::string* err) {
+    const std::string table = tableOf(entryPath);
+    if (table.empty()) {
+        *err = "no one table in " + entryPath;
+        return false;
+    }
+    const std::string root = vpxSaveRoot(saveDir);
+    for (const char* part : kSaveParts) {
+        const std::string there = table + "/" + part;
+        if ((isFile(there) || isDir(there)) && !copyInto(there, root + "/" + part)) {
+            // The note stays: the save is still only in the table's folder.
+            *err = "could not copy " + there + " into " + root;
+            return false;
+        }
+    }
+    removePlayingNote(entryPath);
+    return true;
+}
+
+bool vpxHasMachineMemory(const std::string& saveDir) {
+    for (const std::string& name : listDir(vpxSaveRoot(saveDir) + "/pinmame/nvram"))
+        if (endsWithNoCase(name, ".nv")) return true;
+    return false;
+}
 
 bool prepareVpx(const Emulator& e, const std::string& romPath, int players, quality::Level level,
                 std::string* err) {

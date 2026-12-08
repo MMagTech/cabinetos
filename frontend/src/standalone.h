@@ -456,9 +456,11 @@ std::string switchKeys();
 // into saveRoot, `afterEnd` after the emulator has gone and before they are
 // zipped, `finished` once the zip is written and owed to the server.
 //
-// xemu: the saves are carried onto its hard drive image and off it again.
-// While a game runs, the GAME's folder holds a note saying whose saves are on
-// the drive, written once they are on it; eviction leaves such a folder alone
+// xemu and VPX, whose saves sit in the GAME's folder: xemu's are carried
+// onto its hard drive image and off it again, VPX's into the table's folder
+// and out of it again (standalone_vpx.cpp). While a game runs, the game's
+// folder holds a note saying whose saves are in it, written once they are
+// in; eviction leaves such a folder alone
 // (cache.cpp), and the next start of the console, or the next launch of that
 // game, finishes it after a crash, a power cut or a copy-off that failed
 // (App::recoverDriveSaves): this person's go up; another person's are copied
@@ -482,8 +484,9 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
 bool afterEnd(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
               std::string* err);
 void finished(const Emulator& e, const std::string& saveDir);
-// The note in a folder (a game's for xemu, a person's for the others and for
-// Xbox saves brought off the drive for them), or empty; one written there,
+// The note in a folder (a game's for xemu and VPX, a person's for the others
+// and for saves brought out of a game's folder for them), or empty; one
+// written there,
 // and one taken away.
 std::string playingNote(const std::string& folder);
 bool hasPlayingNote(const std::string& folder);
