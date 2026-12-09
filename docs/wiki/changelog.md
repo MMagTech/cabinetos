@@ -7,24 +7,12 @@ one you install, so you only ever install the newest.
 ## 2026.12.09.2 {#v2026-12-09-2}
 
 - **New:** pinball. Tables made for Visual Pinball X play on RomM's
-  `pinball` platform: put each table on your server as its folder, or a zip
-  or 7z of it, with its one `.vpx` file and anything it needs beside it (a
-  machine ROM in `pinmame/roms/`, a video pack in `pupvideos/`), and scan.
-  The flippers are L2 and R2 (or L1 and R1), A launches the ball, the right
-  stick pulls the plunger on tables that have one, Select adds a coin and
-  Start starts; X and B are the magna-saves on tables that have them, and Y
-  buys an extra ball on tables that run no machine ROM. The left stick
-  nudges, and nobody loses a ball for nudging. Players take turns, each on
-  their own controller.
-  The first time you play a table that runs a real machine's ROM, the
-  console resets the machine for you behind the loading screen. A table
-  whose folder brings the machine's own memory file (`pinmame/nvram/`)
-  starts you from a copy of that instead, which some machines need before
-  they take a coin. Each person's high scores are kept in their save. With a
-  keyboard plugged in, End is a machine's coin door and 8 and 9 change its
-  own volume on most machines, which is not supported: see
-  [Pinball](systems.md#pinball). The pause menu's **Score**
-  row shows or hides the score in the top-left corner (#812).
+  `pinball` platform: put each table on your server as its folder, with its
+  one `.vpx` file, and scan. The flippers are L2 and R2 (or L1 and R1), A
+  launches the ball, Select adds a coin and Start starts. Each person's high
+  scores are kept in their save. The other buttons, what a table's folder
+  can hold, and what to do about a quiet machine are in
+  [Pinball](systems.md#pinball) (#812).
 
 ## 2026.12.06.3 {#v2026-12-06-3}
 
