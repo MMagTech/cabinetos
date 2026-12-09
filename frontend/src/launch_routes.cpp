@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include <cctype>
+#include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -437,8 +438,26 @@ static bool wholeFolder(LaunchJob& job, romm::Client& client,
         std::string primary;
         romfile::Kind unpackedAs = romfile::Kind::Plain;
         bool noRoom = false;
-        const bool unpacked = romfile::prepareFile(zip, entryPath, "", false, &primary,
-                                                   &unpackedAs, &err, job.cancel, &noRoom);
+        bool unpacked = romfile::prepareFile(zip, entryPath, "", false, &primary,
+                                             &unpackedAs, &err, job.cancel, &noRoom);
+        // A FOLDER OF ONE FILE comes from RomM as that file, not zipped, and
+        // is handed over as it is: kept under its own name from RomM's list,
+        // never thrown away with the download (#812, John Wick Legend's one
+        // `.vpx`, the A9 2026-12-08).
+        if (unpacked && primary == zip) {
+            std::vector<romm::RomFile> files;
+            std::string ferr;
+            const std::string name =
+                client.fetchRomFiles(id, &files, &ferr) && files.size() == 1 &&
+                        !files.front().fileName.empty() &&
+                        files.front().fileName.find('/') == std::string::npos
+                    ? files.front().fileName
+                    : fsName;
+            if (::rename(zip.c_str(), (entryPath + "/" + name).c_str()) != 0) {
+                err = "cannot keep " + name + ": " + std::strerror(errno);
+                unpacked = false;
+            }
+        }
         ::unlink(zip.c_str());
         if (!unpacked) {
             std::fprintf(stderr, "[launch] unpack %s: %s\n", fsName.c_str(), err.c_str());

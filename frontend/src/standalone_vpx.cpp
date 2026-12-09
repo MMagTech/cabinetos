@@ -364,8 +364,15 @@ bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int pl
         {"Player", "AudioSource.AltSound.Gain", "1.500000"},
         {"Player", "AudioSource.PUP.Gain", "1.500000"},
         {"Player", "AudioSource.WMP.Gain", "1.500000"},
-        // A video pack's backglass video top-right, only with a pack.
+        // A video pack's backglass video top-right, only with a pack: the
+        // score corner's mirror, the TV-shaped box. VPX's own place for it
+        // is the whole screen from top-left, over the score (#812, the A9
+        // 2026-12-08, Terrifier).
         {"Backglass", "BackglassOutput", pack ? "2" : "0"},
+        {"Backglass", "BackglassWndX", v(at4k(3840 - 107 - 884))},
+        {"Backglass", "BackglassWndY", v(at4k(61))},
+        {"Backglass", "BackglassWidth", v(at4k(884))},
+        {"Backglass", "BackglassHeight", v(at4k(497))},
         {"ScoreView", "ScoreViewOutput", v(scoreOut)},
         {"ScoreView", "ScoreViewWndX", v(at4k(107))},
         {"ScoreView", "ScoreViewWndY", v(at4k(61))},
@@ -448,6 +455,11 @@ void vpxArgs(std::vector<std::string>& full, const std::string& dir, const std::
     full.insert(full.begin() + 1, {"--chdir", tableDir(romPath)});
     // SDL on gamescope's Xwayland, as phase 1 ran it (#812).
     full.insert(full.end() - 1, "SDL_VIDEODRIVER=x11");
+    // ONLY THE VIRTUAL CONTROLLERS OPEN (vpad.h), as for every program. A
+    // player's own pad seen beside them got VPX's "Apply Device Layout"
+    // question and, applied, VPX's own buttons, its menu among them, on
+    // top of the console's (#812, the A9 2026-12-08).
+    full.insert(full.end() - 1, "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=" + cab::vpad::sdlIds());
     full.insert(full.end(), {"-PrefPath", dir, "-Ini", dir + "/VPinballX.ini", "-TableIni",
                              dir + "/table.ini", "-Play", romPath});
 }
