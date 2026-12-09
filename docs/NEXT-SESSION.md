@@ -1,7 +1,6 @@
 # Next session
 
-Every session: `docs/lessons/README.md` (ten rules), then the lessons file
-named on the item. New here? `CONTRIBUTING.md`, then `docs/ARCHITECTURE.md`.
+Every session: what CLAUDE.md's "Read first" names for its job, or the build brief if it has one.
 `docs/decisions/` is what is decided and why, one small file each, with an
 index; `docs/PROJECT.md` is the older record, frozen on 2026-10-23: look up
 the question in hand (its index, at the top, gives every section and

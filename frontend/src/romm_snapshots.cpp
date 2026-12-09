@@ -15,7 +15,7 @@
 // `endpoints/responses/snapshots.py` and `handler/snapshots/write.py` at that
 // tag, and recorded from the write-test RomM (romm_snapshots_test.cpp).
 // Checked against RomM's own pages when they come
-// (docs/ARCHITECTURE.md, section 8).
+// (docs/reference/other-projects.md).
 //
 // WHAT A PUSH CAN BE ANSWERED (`push_snapshot`, `_respond`):
 //   201  made: the snapshot is the channel's new current.

@@ -31,12 +31,12 @@
 # WHAT IT ASSERTS, beside the checksums: the core loads and reports
 # MAME_COMMIT (tools/core-info.c); its options are cores/options/
 # mame_libretro.txt (cores/check-options.sh); and, in its source at the
-# commit, what the console leans on (docs/ARCHITECTURE.md, "What leans on
-# other projects"): where it keeps its folders, where the high-score plugin
-# writes, its joypad's buttons, that only Tab opens its menu, that it
-# writes its saves in retro_deinit, and for a light gun (#575) its settings
-# file's form and its crosshair in it, where it reads a gun and a gun's
-# Start, and that it reads its options as the game loads.
+# commit, what the console leans on (docs/reference/other-projects.md): where
+# it keeps its folders, where the high-score plugin writes, its joypad's
+# buttons, that only Tab opens its menu, that it writes its saves in
+# retro_deinit, and for a light gun (#575) its settings file's form and its
+# crosshair in it, where it reads a gun and a gun's Start, and that it reads
+# its options as the game loads.
 #
 # A FOLDER OF DOWNLOADS (the first argument after the output) keeps the zips
 # between runs; CI keeps it in its cache. A zip already there with its

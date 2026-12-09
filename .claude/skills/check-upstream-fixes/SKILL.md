@@ -15,7 +15,7 @@ time.
 
 ## Find the waits
 
-1. **Patches:** the rows of `docs/ARCHITECTURE.md`, "Moved by a pin of ours",
+1. **Patches:** the rows of `docs/reference/other-projects.md`, "Moved by a pin of ours",
    that name a patch, with the issue and upstream report each names. A row
    that says the patch is not an upstream fault, or that upstream declined
    it, is not a wait. A patch row

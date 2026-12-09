@@ -421,8 +421,8 @@ session controls (MMagTech, 2026-10-20). From now on:
   before the build session starts. A change after that is a new piece of
   work, said as such.
 - **One fresh session per phase**: research, build, TV run, testing push,
-  each with a short brief that names the files and what done looks like. No
-  session carries a feature from start to finish.
+  each started from a build brief ("Build briefs", below). No session
+  carries a feature from start to finish.
 - **The lead session stays small.** It reads, decides, briefs and reports.
   Past about 300,000 tokens of context it hands over to a fresh lead with a
   written brief, between phases, when no session it started is running.
@@ -450,6 +450,32 @@ session controls (MMagTech, 2026-10-20). From now on:
   2026-11-26).
 - **Never thin testing to save cost.** To save, cut or hold scope and say
   so; the testing bar of what is built stays (2026-11-18).
+
+## Build briefs
+
+Planning ends with a build brief for each phase another session will carry
+out: a new emulator, a feature, a larger fix. The build session reads the
+brief and the files it names, not the issue thread, and goes by the brief
+where it and CLAUDE.md's "Read first" table differ. A phase that stays in
+the session that just finished the one before ("A small next phase can
+stay", above) needs none.
+
+- **One comment on the issue**, headed `## Build brief: <phase>`, shown to
+  MMagTech and posted on his yes. It names no machine, address or home path
+  (CLAUDE.md, "Machine details").
+- **Short: what the build needs and nothing else**, in this order:
+  - **Read:** the files and sections, by name. This replaces the table.
+  - **Settled:** each choice in one line, with where it was agreed.
+  - **Where it goes:** the files to change, and any new file with why.
+  - **Done when:** the build, the checks, the self-tests, and what the
+    television run must show.
+  - **Not in this phase:** what is left for later.
+  - **Stop and ask** if the build needs a choice the brief does not settle.
+- **A changed plan is a new brief** and a new piece of work, said as such.
+  A brief is never edited to say something different; a mistake in one is
+  corrected on MMagTech's word, in a reply under it.
+- **The build session reads only the brief**, with
+  `gh api repos/MMagTech/cabinetos/issues/<n>/comments --jq '.[] | select(.body | startswith("## Build brief")) | .body'`.
 
 ## Unattended runs
 
@@ -486,15 +512,15 @@ patch applied in `cores/build-core.sh` or any other build script):
   says what to check when the emulator's pin moves: fixed upstream, so drop
   the patch and close the issue; or adjust the patch to the new code. When
   upstream declines it, or it was never an upstream fault, the issue is
-  closed: the patch's row in docs/ARCHITECTURE.md section 8, its decision
+  closed: the patch's row in docs/reference/other-projects.md, its decision
   file and its comment in the recipe are its record. Every replacement in a
   patch is asserted, so a pin move never quietly ships without it.
 - **No patch first.** Look for a way with no patch, and name a patch only
   when nothing else works (2026-11-05). For a gap upstream could fix,
   recommend asking upstream and keep the shipped behaviour; our fallback goes
   on the issue with its exact code and what to check on the TV (#203,
-  2026-10-01). The patches carried are docs/ARCHITECTURE.md section 8's
-  rows; count from there.
+  2026-10-01). The patches carried are the rows of docs/reference/other-projects.md;
+  count from there.
 
 ## The image, the build and CI
 

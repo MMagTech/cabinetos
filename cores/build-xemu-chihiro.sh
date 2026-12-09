@@ -26,12 +26,12 @@
 # from frontend/src/standalone_chihiro.cpp itself so the two cannot drift
 # (which is why build-xemu-chihiro.yml's cache key covers that file), and no
 # keyboard shortcut is left out; and each thing the console leans on that the
-# fork does not promise (docs/ARCHITECTURE.md, "What leans on other
-# projects"): its input numbers, the board files it finds beside the BIOS,
-# the boot.id it reads a game's name by, the saves and cards it writes and
-# where, the network firmware's version mark, and its save on quit. Every
-# library it still asks the system for is in Fedora 45. WHAT IT CANNOT: that a
-# game runs. That is seen on the A9 for every move of the pin.
+# fork does not promise (docs/reference/other-projects.md): its input numbers,
+# the board files it finds beside the BIOS, the boot.id it reads a game's name
+# by, the saves and cards it writes and where, the network firmware's version
+# mark, and its save on quit. Every library it still asks the system for is in
+# Fedora 45. WHAT IT CANNOT: that a game runs. That is seen on the A9 for
+# every move of the pin.
 #
 # Usage: cores/build-xemu-chihiro.sh
 # Output: cores/build/xemu-chihiro/{bin/xemu-chihiro, VERSION}

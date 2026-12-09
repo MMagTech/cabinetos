@@ -2,7 +2,7 @@
 #
 # The frontend's self-tests that need no screen, no server, no controller
 # and no console, run against the binary the Compile step just built (#398,
-# step 4). They are the table in CONTRIBUTING.md, "Running and testing",
+# step 4). They are the table in docs/reference/self-tests.md,
 # except --check-option-tables, which has a step of its own. Each exits 0
 # when it passes.
 #
