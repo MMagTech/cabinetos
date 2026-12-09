@@ -1,6 +1,6 @@
 ---
 name: plan-new-emulator
-description: Before a new emulator, core or system is built, settle every choice with the maintainer list the work it brings, and end with a build brief, so the build starts with nothing left to decide. Use when adding an emulator, core or system is proposed.
+description: Before a new emulator, core or system is built, settle every choice with the maintainer, list the work it brings, and end with a build brief, so the build starts with nothing left to decide. Use when adding an emulator, core or system is proposed.
 argument-hint: [system or emulator]
 model: opus
 ---
