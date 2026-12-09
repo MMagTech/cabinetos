@@ -11,6 +11,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,9 +30,9 @@ constexpr const char* kInstalledNote = ".cabinetos-installed";
 constexpr const char* kKeysKept = "unlock keys kept";
 constexpr int64_t kKeyPackageMax = 1024 * 1024;
 // The note a folder holds from the start of a game until its saves are sent
-// (beforeStart): a game's folder for xemu, a person's for the others, and a
-// person's for Xbox saves another person's start brought off the drive for
-// them (App::recoverDriveSaves). cache.cpp spells it out as well, to leave a
+// (beforeStart): a game's folder for xemu and VPX, a person's for the others,
+// and a person's for saves another person's start brought out of a game's
+// folder for them (App::recoverDriveSaves). cache.cpp spells it out as well, to leave a
 // game's folder holding one alone.
 constexpr const char* kPlayingNote = ".cabinetos-playing";
 // The Vita storage inside an installed Vita game's folder, which holds the
@@ -220,6 +221,24 @@ void windowsAfterEnd(const Emulator& e, const std::string& entryPath,
 // the loader's root and the console's layer.
 void windowsArgs(std::vector<std::string>& full, const Emulator& e, const std::string& romPath,
                  const std::string& entryPath, const std::string& saveDir);
+
+// Pinball tables (standalone_vpx.cpp).
+bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int players,
+                quality::Level level, std::string* err);
+// The player's Score row for a table, kept on this console by RomM id in
+// config/vpinball-score.json, or none (the rule decides).
+std::optional<bool> vpxScoreChoice(int romId);
+// This person's save for a table: `table/` in their folder, holding the
+// table folder's own paths (`pinmame/nvram/`, `pinmame/cfg/`,
+// `user/VPReg.ini`).
+std::string vpxSaveRoot(const std::string& saveDir);
+bool vpxBeforeStart(const std::string& entryPath, const std::string& saveDir,
+                    const std::string& note, std::string* err);
+bool vpxAfterEnd(const std::string& entryPath, const std::string& saveDir, std::string* err);
+// Run::start's arguments for Visual Pinball X: the table's folder as bwrap's
+// working folder, SDL's video driver before the program, then its home as
+// its settings folder, both settings files and the table (`romPath`).
+void vpxArgs(std::vector<std::string>& full, const std::string& dir, const std::string& romPath);
 
 // Xbox (standalone_xemu.cpp).
 bool prepareXemu(const Emulator& e, const std::string& entryPath, int players,

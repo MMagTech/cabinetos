@@ -273,6 +273,9 @@ int gunTest();
 // each table once and each key once in it, in every case it is written in
 // (standalone_settings_test.cpp).
 int settingsTest();
+// --pinball-memory-test: a table's own machine memory starts each new player
+// and no player's memory ever reaches another (standalone_vpx_test.cpp).
+int tableMemoryTest();
 
 // The emulator for a catalog core name, or nullptr for an ordinary core.
 const Emulator* find(const std::string& core);
@@ -348,9 +351,13 @@ bool installGame(const Emulator& e, const std::string& entryPath,
 //
 // `guns`: a light-gun game the emulator is handed the guns in (takesGuns);
 // its settings then take them, and in every other game no gun of theirs.
+//
+// `romId`: the game's RomM id, for a choice kept per game on this console
+// (a pinball table's Score row, vpxScoreOn).
 bool prepare(const Emulator& e, const std::string& entryPath, const std::string& romPath,
              const std::string& saveDir, const std::string& player, const std::string& title,
-             int players, quality::Level level, bool guns, bool* missingKeys, std::string* err);
+             int romId, int players, quality::Level level, bool guns, bool* missingKeys,
+             std::string* err);
 
 // Where, inside `saveDir`, the game's own save folders are: the root of what
 // travels to RomM as a zip, whose top-level folders are one per game. For
@@ -405,6 +412,42 @@ WindowsSetup windowsSetupReady(const std::string& gameId, std::string* detail);
 // (App::launchById).
 bool gameFolderMounted(const std::string& entryPath);
 
+// A pinball table's `.vpx` files (#812): those at the top of its folder, else
+// those one folder down, sorted. One is the table; none or several is a
+// table that cannot start (launch_routes.cpp, pinballFolder).
+std::vector<std::string> vpxTables(const std::string& entryPath);
+
+// A pinball table's Score row (#812, choice 4): whether VPX's score corner
+// shows, from the next start. The player's choice for the table, kept on
+// this console (config/vpinball-score.json, by RomM id), else the rule: on
+// for a table with no machine ROM, off for one with a ROM, unless the
+// table's own settings file says otherwise.
+bool vpxScoreOn(int romId, const std::string& entryPath);
+void setVpxScoreOn(int romId, bool on);
+
+// A pinball table's own machine memory (#812, decided 2026-12-08): the `.nv`
+// files its folder came with, in `pinmame/nvram/` or, where older packs put
+// them, `nvram/`, copied aside in the table's folder (`.cabinetos-memory/`),
+// because every start clears `pinmame/nvram/` for the player's own. Called
+// once, when the folder has just been unpacked and is still as RomM sent it
+// (launch_routes.cpp, wholeFolder), never later: by then `pinmame/nvram/`
+// holds the last player's. A new player starts from a copy of what is kept
+// (standalone_vpx.cpp, vpxBeforeStart). A folder with no one table, or no
+// such file, is left as it is, and so is one holding a player's save (the
+// note of a game in play), which is not as RomM sent it. False when a copy
+// could not be written.
+bool keepTableMemory(const std::string& entryPath, std::string* err);
+
+// A pinball table's first start for this person, on a machine with nothing
+// to start from (#812, decided 2026-12-08): a machine ROM in the table's
+// folder, no machine memory for it in their save, and none the folder came
+// with (keepTableMemory). A 1990s machine's memory starts empty and its game
+// waits on a factory reset; VPX's Reset, pressed once by the console after
+// the table is up (App::followPinballCurtain), is that. False for every
+// other emulator.
+bool pressesResetFirst(const Emulator& e, const std::string& entryPath,
+                       const std::string& saveDir);
+
 // The room building a game's Windows setup takes at once on the console's
 // own storage, where it is built: the admin's file unpacked and the setup
 // itself, measured (standalone_windows.cpp, setupRoom); 0 when it is built.
@@ -451,9 +494,11 @@ std::string switchKeys();
 // into saveRoot, `afterEnd` after the emulator has gone and before they are
 // zipped, `finished` once the zip is written and owed to the server.
 //
-// xemu: the saves are carried onto its hard drive image and off it again.
-// While a game runs, the GAME's folder holds a note saying whose saves are on
-// the drive, written once they are on it; eviction leaves such a folder alone
+// xemu and VPX, whose saves sit in the GAME's folder: xemu's are carried
+// onto its hard drive image and off it again, VPX's into the table's folder
+// and out of it again (standalone_vpx.cpp). While a game runs, the game's
+// folder holds a note saying whose saves are in it, written once they are
+// in; eviction leaves such a folder alone
 // (cache.cpp), and the next start of the console, or the next launch of that
 // game, finishes it after a crash, a power cut or a copy-off that failed
 // (App::recoverDriveSaves): this person's go up; another person's are copied
@@ -477,8 +522,9 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
 bool afterEnd(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
               std::string* err);
 void finished(const Emulator& e, const std::string& saveDir);
-// The note in a folder (a game's for xemu, a person's for the others and for
-// Xbox saves brought off the drive for them), or empty; one written there,
+// The note in a folder (a game's for xemu and VPX, a person's for the others
+// and for saves brought out of a game's folder for them), or empty; one
+// written there,
 // and one taken away.
 std::string playingNote(const std::string& folder);
 bool hasPlayingNote(const std::string& folder);
@@ -514,6 +560,11 @@ public:
     void freeze();
     void thaw();
     bool frozen() const { return frozen_; }
+    // Whether its log has said the game is on screen: VPX's `Startup done`
+    // (#812), behind which the console holds its curtain, VPX's own loading
+    // page having no off switch. True from the start for every other
+    // emulator.
+    bool ready() const { return ready_; }
 
     bool active() const { return root_ > 0; }
     // What is running, or nullptr.
@@ -539,6 +590,8 @@ private:
     bool oldKeys_ = false;
     bool noLicence_ = false;
     bool froze_ = false;
+    const char* readyLine_ = nullptr;   // the log's line for ready(), or none
+    bool ready_ = true;
     int64_t logCheckMs_ = 0;
     bool frozen_ = false;
     bool sawGameTitle_ = false;

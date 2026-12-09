@@ -178,11 +178,12 @@ bool snapshotsAllowed(const char* core) {
     // 2026-11-25, #619), Linux Loader's Lindbergh (2026-11-26, #620) and
     // windowsarcadeloader's Windows arcade boards (2026-11-26, #762: a Windows
     // program under Wine cannot be frozen and put back as an emulated machine
-    // can).
+    // can), and Visual Pinball X's tables (#812: no save states, no mid-game
+    // save).
     static const char* const kNoSnapshots[] = {"pcsx2", "dolphin", "eden", "rpcs3", "xemu",
                                                "xenia", "cemu", "vita3k", "sm2emu",
                                                "supermodel", "xemu-chihiro", "linuxloader",
-                                               "windowsarcadeloader"};
+                                               "windowsarcadeloader", "vpinball"};
     for (const char* c : kNoSnapshots)
         if (std::strcmp(c, core) == 0) return false;
     return true;
@@ -304,6 +305,14 @@ const char* saveTag(const char* core) {
         // reads them from the same three places. Sigil has no row for these
         // boards. The loader's own name.
         {"windowsarcadeloader", "windowsarcadeloader"},
+        // Pinball tables, in Visual Pinball X: what VPX and PinMAME write
+        // into the table's folder, under the same paths, as one zip:
+        // PinMAME's `pinmame/nvram/` and `pinmame/cfg/` (a ROM table's
+        // machine memory and settings) and the script's `user/VPReg.ini`
+        // (every table's high scores) (#812; standalone_vpx.cpp). They drop
+        // into any VPX table folder. Sigil has no row for pinball. The
+        // program's own name, as every program's is (agreed 2026-12-08).
+        {"vpinball", "vpinball"},
         //
         // Nintendo 3DS has states, so its save tag comes from emulatorTag
         // above: a zip of the emulated SD card's `Nintendo 3DS` folder
@@ -476,6 +485,11 @@ bool inDirectorySave(const char* core, const std::string& platformSlug,
     // (standalone_windows.cpp).
     if (core && manifestName(core) == "windowsarcadeloader")
         return cab::standalone::windowsSaveFile(relPath);
+    // Pinball: PinMAME's machine memory and settings, and the script's high
+    // scores, and nothing else the table's folder holds (standalone_vpx.cpp).
+    if (core && manifestName(core) == "vpinball")
+        return relPath.compare(0, 14, "pinmame/nvram/") == 0 ||
+               relPath.compare(0, 12, "pinmame/cfg/") == 0 || relPath == "user/VPReg.ini";
     if (!core || manifestName(core) != "dolphin" || platformSlug != "wii") return true;
     // The Mii Channel's root is `User/Wii`: its Mii list, and under `title/`
     // the same rule as every other game.

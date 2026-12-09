@@ -61,6 +61,10 @@ constexpr Credit kCredits[] = {
     {"vkd3d-proton", "Inside GE-Proton \xC2\xB7 LGPL v2.1+"},
     {"FFmpeg", "Inside GE-Proton \xC2\xB7 LGPL v2.1+"},
     {"winetricks", "Windows Arcade's setup \xC2\xB7 LGPL v2.1+"},
+    // Each partly still under the old MAME-like licence it is moving off,
+    // which asks for this credit and forbids selling it (docs/LICENCES.md).
+    {"Visual Pinball X", "Pinball \xC2\xB7 GPL v3+ and non-commercial"},
+    {"PinMAME", "Pinball machines \xC2\xB7 BSD 3-clause and non-commercial"},
     {"xemu-dashboard", "The Xbox drive \xC2\xB7 MIT"},
     {"Sunshine", "Remote Play \xC2\xB7 GPL v3"},
     {"Tailscale", "Remote Play away \xC2\xB7 BSD 3-clause"},

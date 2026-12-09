@@ -171,6 +171,10 @@ int64_t keptBytes(const romm::Game& game, const cab::standalone::Emulator* emu,
         return cache::roomToUnpack(game.sizeBytes, lindberghprograms::unpackedKept(
                                                        kind, game.id, game.sizeBytes));
     }
+    // A pinball table is fetched whole as they are (launch_routes.cpp), with no
+    // list of what it unpacks to: the download's own size again.
+    if (emu && std::strcmp(emu->core, "vpinball") == 0)
+        return cache::roomToUnpack(game.sizeBytes, 0);
     if (game.multiFile || (emu && emu->installs) ||
         !romfile::unpacksByName(game.fsName, validExts, blockExtract))
         return game.sizeBytes;

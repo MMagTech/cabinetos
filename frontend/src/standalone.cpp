@@ -272,6 +272,25 @@ const Emulator kEmulators[] = {
      // itself, the virtual guns, and draws their border (ownGunBorder).
      "", "", false, false, false, false, false, true, false, false, false, false, false, false,
      false, false, true, true, Guns::Virtual, true},
+
+    // PINBALL TABLES. Visual Pinball X, the VPX team's own Linux BGFX build,
+    // in the image at /usr/lib/cabinetos/vpinball
+    // (build_files/install-vpinball.sh), for every table on RomM's `pinball`
+    // platform (#812): each one its folder, the `.vpx` in it handed to VPX
+    // (launch_routes.cpp, pinballFolder). It draws in its own window, full
+    // screen, and logs to what it prints. A table it cannot open, and a
+    // machine ROM PinMAME cannot run (missing or wrong), are these two lines
+    // (src/parts/pintable.cpp, plugins/pinmame/Controller.cpp). SIGTERM
+    // closes it and it exits 0 in 0.2 s (measured on the A9, 2026-12-07).
+    {"vpinball", nullptr, "/usr/lib/cabinetos/vpinball/VPinballX_BGFX", "VPinballX_BGFX",
+     nullptr,
+     {"Errors while loading the table definition", "Failed to start emulation of rom"},
+     {nullptr, nullptr, nullptr, nullptr},
+     nullptr,
+     nullptr,
+     nullptr, 0, nullptr,
+     "", "", false, false, false, false, false, false, false, false, false, false, false,
+     false, false, false, false, false, Guns::None, false},
 };
 
 // How long a program that was asked to close gets before it is made to.
@@ -673,7 +692,8 @@ bool installGame(const Emulator& e, const std::string& entryPath,
 
 bool prepare(const Emulator& e, const std::string& entryPath, const std::string& romPath,
              const std::string& saveDir, const std::string& player, const std::string& title,
-             int players, quality::Level level, bool guns, bool* missingKeys, std::string* err) {
+             int romId, int players, quality::Level level, bool guns, bool* missingKeys,
+             std::string* err) {
     *missingKeys = false;
     storage::makeDirs(saveDir);
     if (std::strcmp(e.core, "eden") == 0)
@@ -697,6 +717,8 @@ bool prepare(const Emulator& e, const std::string& entryPath, const std::string&
         return prepareLindbergh(e, saveDir, players, level, guns, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return prepareWindows(e, romPath, saveDir, players, level, guns, err);
+    if (std::strcmp(e.core, "vpinball") == 0)
+        return prepareVpx(e, romPath, romId, players, level, err);
     *err = std::string("nothing prepares ") + e.core;
     return false;
 }
@@ -728,6 +750,9 @@ std::string saveRoot(const Emulator& e, const std::string& saveDir) {
     // Windows arcade boards: this person's layers over the game's folder and
     // the Windows setup (standalone_windows.cpp).
     if (std::strcmp(e.core, "windowsarcadeloader") == 0) return windowsSaves(saveDir);
+    // Pinball: what VPX and PinMAME write into the table's folder, under
+    // the same paths (standalone_vpx.cpp).
+    if (std::strcmp(e.core, "vpinball") == 0) return vpxSaveRoot(saveDir);
     return {};
 }
 
@@ -764,6 +789,7 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
     if (std::strcmp(e.core, "xenia") == 0) return xeniaBeforeStart(entryPath, saveDir, player, err);
     if (std::strcmp(e.core, "windowsarcadeloader") == 0)
         return windowsBeforeStart(e, entryPath, saveDir, err);
+    if (std::strcmp(e.core, "vpinball") == 0) return vpxBeforeStart(entryPath, saveDir, note, err);
     if (std::strcmp(e.core, "xemu") != 0) return true;
     return xemuBeforeStart(e, entryPath, saveDir, note, err);
 }
@@ -771,13 +797,14 @@ bool beforeStart(const Emulator& e, const std::string& entryPath, const std::str
 bool afterEnd(const Emulator& e, const std::string& entryPath, const std::string& saveDir,
               std::string* err) {
     if (std::strcmp(e.core, "windowsarcadeloader") == 0) windowsAfterEnd(e, entryPath, saveDir);
+    if (std::strcmp(e.core, "vpinball") == 0) return vpxAfterEnd(entryPath, saveDir, err);
     if (std::strcmp(e.core, "xemu") != 0) return true;
     return xemuAfterEnd(e, entryPath, saveDir, err);
 }
 
 // The note in the person's folder goes, whichever wrote it: beforeStart
 // (`notesPlaying`), or another person's start that brought this person's
-// Xbox saves off the drive for them (App::recoverDriveSaves). Nothing else
+// saves out of a game's folder for them (App::recoverDriveSaves). Nothing else
 // is ever there, and one that is not there costs nothing.
 void finished(const Emulator&, const std::string& saveDir) {
     removePlayingNote(saveDir);
@@ -809,6 +836,8 @@ bool Run::start(const Emulator& e, const std::string& romPath, const std::string
     oldKeys_ = false;
     noLicence_ = false;
     froze_ = false;
+    readyLine_ = std::strcmp(e.core, "vpinball") == 0 ? "Startup done" : nullptr;
+    ready_ = readyLine_ == nullptr;
     frozen_ = false;
     frozenPids_.clear();
     sawGameTitle_ = false;
@@ -899,6 +928,8 @@ bool Run::start(const Emulator& e, const std::string& romPath, const std::string
             lindberghArgs(full, e, romPath);
         } else if (std::strcmp(e.core, "windowsarcadeloader") == 0) {
             windowsArgs(full, e, romPath, entryPath, saveDir);
+        } else if (std::strcmp(e.core, "vpinball") == 0) {
+            vpxArgs(full, dir, romPath);
         } else {
             rpcs3Args(full, e, romPath, guns);   // the one program in the image left
         }
@@ -1098,12 +1129,18 @@ bool Run::poll() {
     // which is a crash to the person holding the controller. Read twice a
     // second, only what was added since the last read.
     const bool watchFreeze = emu_->froze && !froze_ && now - logCheckMs_ >= 500;
-    if (!stopping() && (watchLoad || watchFreeze)) {
+    // AND THE LINE THAT SAYS IT IS READY (ready()), five times a second.
+    const bool watchReady = !ready_ && now - logCheckMs_ >= 200;
+    if (!stopping() && (watchLoad || watchFreeze || watchReady)) {
         logCheckMs_ = now;
         if (FILE* f = std::fopen(logPath_.c_str(), "r")) {
             std::fseek(f, logRead_, SEEK_SET);
             char line[1024];
             while (std::fgets(line, sizeof line, f)) {
+                if (!ready_ && std::strstr(line, readyLine_)) {
+                    std::fprintf(stderr, "[standalone] %s is ready\n", emu_->program);
+                    ready_ = true;
+                }
                 if (watchLoad && ((emu_->loadFailed[0] && std::strstr(line, emu_->loadFailed[0])) ||
                                   (emu_->loadFailed[1] && std::strstr(line, emu_->loadFailed[1])))) {
                     std::fprintf(stderr, "[standalone] %s could not load the game: %s",

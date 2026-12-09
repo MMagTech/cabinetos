@@ -39,6 +39,7 @@ start on Performance; **Picture** raises them.
 | Model 2 | 1x, 496x384 | 3x, 1488x1152 | 6x, 2976x2304 |
 | Model 3, at most the TV's | 720p | 1080p | 4K |
 | Xbox | 1x, 640x480 | 2x, 1280x960 | 4x, 2560x1920 |
+| Pinball, at most the TV's | 1080p | 1440p | 1440p |
 
 Sizes are for each system's usual picture. A game drawn at another size scales
 by the same amount.

@@ -10,6 +10,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "arcadematch.h"
 #include "cache.h"
@@ -118,7 +119,8 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
                                fightstick::programButtons(buttons));
     }
     if (!cab::standalone::prepare(emu, launchJob.entryPath, launchJob.romPath, saveDir,
-                                  user.name, launchJob.title, pads, level, guns, &missingKeys,
+                                  user.name, launchJob.title, launchJob.romId, pads, level, guns,
+                                  &missingKeys,
                                   &err)) {
         endProgramGuns();
         cab::vpad::close();
@@ -139,16 +141,16 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     const char* tag = catalog::saveTag(launchJob.coreName.c_str());
     // A LAST GAME HERE THAT NEVER GOT ITS SAVES ZIPPED goes up first, so
     // the restore below keeps it (finishInterruptedSave); for an Xbox game
-    // that is saves another person's start brought off the drive for this
-    // person (recoverDriveSaves).
+    // or a table that is saves another person's start brought out of the
+    // game's folder for this person (recoverDriveSaves).
     if (cab::standalone::hasPlayingNote(saveDir))
         finishInterruptedSave(emu, saveDir, uploader);
-    // AN XBOX GAME WHOSE LAST SAVES NEVER CAME OFF ITS DRIVE (the note in
-    // the game's own folder): off now, as a start-up would take them, to this
-    // person's folder and the server or to the folder of whoever they belong
-    // to (recoverDriveSaves), since beforeStart writes this person's older
-    // copy over the drive's. Only a drive that will not give them up stops
-    // the game.
+    // A GAME WHOSE LAST SAVES NEVER CAME OUT OF ITS FOLDER (the note in the
+    // game's own folder: an Xbox game's drive, a pinball table's folder): out
+    // now, as a start-up would take them, to this person's folder and the
+    // server or to the folder of whoever they belong to (recoverDriveSaves),
+    // since beforeStart writes this person's older copy over them. Only a
+    // folder that will not give them up stops the game.
     if (!recoverDriveSaves(emu, launchJob.entryPath)) {
         endProgramGuns();
         cab::vpad::close();
@@ -276,9 +278,17 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     renderer.setTransparentBackground(true);
     // The launch curtain is down, and nothing lifts it while the game runs
     // because nothing is drawn. Up at once, or the first paused frame is
-    // the curtain's black rather than the frozen game.
-    curtain.from = curtain.to = 0.0f;
+    // the curtain's black rather than the frozen game; for a pinball table,
+    // held down and lifted when it is up (followPinballCurtain).
+    pinballCurtain = std::strcmp(emu.core, "vpinball") == 0;
+    pinballReset = cab::standalone::pressesResetFirst(emu, launchJob.entryPath, saveDir);
+    pinballFor = 0.0f;
+    pinballReadyAt = pinballPressedAt = -1.0f;
+    curtain.from = curtain.to = pinballCurtain ? 1.0f : 0.0f;
     curtain.elapsed = curtain.duration;
+    if (pinballCurtain)
+        std::fprintf(stderr, "[pinball] curtain held until the table is up%s\n",
+                     pinballReset ? ", then Reset pressed (a first start)" : "");
     standaloneClearFrames = 30;
     standaloneDimDrawn = 0.0f;
     standalonePaused = false;
@@ -673,7 +683,9 @@ bool App::watchStandalone(float dt) {
             pointer.dirty = std::max(pointer.dirty, standaloneClearFrames);
             standaloneClearFrames = 0;
         }
-        if (pointer.dirty > 0) {
+        if (pinballCurtain) {
+            followPinballCurtain(dt);
+        } else if (pointer.dirty > 0) {
             --pointer.dirty;
             drawOverGame();
         } else if (standaloneClearFrames > 0) {
@@ -1053,4 +1065,51 @@ void App::drawOverGame() {
     standaloneDimDrawn = dimLayer.value();
     renderer.setPixelShift(shiftShown.dx, shiftShown.dy);
     SDL_GL_SwapWindow(window);
+}
+
+// THE CURTAIN OVER A PINBALL TABLE (#812, choices 10 and the first start of
+// 2026-12-07 night): black over VPX's loading page until its log says the
+// table is up. On a first start for this person (pinballReset) VPX's Reset is
+// pressed 10 s after that, on player 1's virtual controller's Guide, which is
+// VPX's Reset (standalone_vpx.cpp) and which no player's press ever reaches
+// (takeStandaloneEvent), held 0.3 s, and the curtain lifts 3 s later. Timed
+// from the table being up, never from the launch: a first start with no
+// texture cache loads in up to 13 s (findings 15). Whatever happens, it lifts
+// after 90 s, so a VPX that stops writing the line never hides the game.
+// Only while the game has the screen: a pause stops the clock with the game.
+void App::followPinballCurtain(float dt) {
+    constexpr float kResetAfter = 10.0f, kResetHeld = 0.3f, kLiftAfter = 3.0f, kGiveUp = 90.0f;
+    pinballFor += dt;
+    if (pinballReadyAt < 0.0f && standaloneRun.ready()) pinballReadyAt = pinballFor;
+    const bool up = pinballReadyAt >= 0.0f;
+    if (up && pinballReset && pinballPressedAt < 0.0f && pinballFor - pinballReadyAt >= kResetAfter) {
+        cab::vpad::button(0, SDL_GAMEPAD_BUTTON_GUIDE, true);
+        pinballPressedAt = pinballFor;
+        std::fprintf(stderr, "[pinball] Reset pressed, a first start\n");
+    }
+    if (pinballPressedAt >= 0.0f && pinballReset && pinballFor - pinballPressedAt >= kResetHeld) {
+        cab::vpad::button(0, SDL_GAMEPAD_BUTTON_GUIDE, false);
+        pinballReset = false;
+    }
+    const bool done = up && (pinballPressedAt < 0.0f ? !pinballReset
+                                                      : !pinballReset &&
+                                                            pinballFor - pinballPressedAt >= kLiftAfter);
+    if (curtain.to > 0.0f && (done || pinballFor >= kGiveUp)) {
+        if (!done) std::fprintf(stderr, "[pinball] not up after %.0f s; curtain lifted\n", kGiveUp);
+        if (pinballReset && pinballPressedAt >= 0.0f)
+            cab::vpad::button(0, SDL_GAMEPAD_BUTTON_GUIDE, false);
+        pinballReset = false;
+        curtain.retarget(0.0f, kCurtainUp);
+    }
+    curtain.tick(dt);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0, 0, 0, curtain.value());
+    glClear(GL_COLOR_BUFFER_BIT);
+    SDL_GL_SwapWindow(window);
+    if (curtain.to <= 0.0f && curtain.value() <= 0.001f) {
+        pinballCurtain = false;
+        standaloneClearFrames = 30;
+        std::fprintf(stderr, "[pinball] curtain lifted after %.1f s\n", pinballFor);
+    }
 }

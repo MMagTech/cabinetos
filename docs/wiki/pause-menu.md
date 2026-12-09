@@ -34,6 +34,7 @@ Remote Play stream starts or ends.
 | **Change disc** | Lists the game's discs, the one in the drive marked. **Insert** puts that disc in and the game carries on; **Insert and restart** starts the game again on that disc. Play then carries on from the last disc you used. See [Games on several discs](discs.md). |
 | **Picture** | This game's picture level: **Console** (the console's setting), Performance, Balanced or Quality. Takes effect from the next start. |
 | **Widescreen** | PS2: **On** plays the game in 16:9 with PCSX2's widescreen patch; **Off** plays it in 4:3 as made. Kept for this game. Takes effect from the next start. |
+| **Score** | Pinball: **On** shows the table's score in the top-left corner, **Off** hides it. Kept for this table. Takes effect from the next start. |
 | **Look** | The screen look for this system: CRT, LCD, sharp or plain. Changes behind the menu straight away. |
 | **Screen** / **Colors** | Virtual Boy's screen colours and 3D glasses, Game Boy's colour palettes. |
 | **Overlays** | Vectrex: **On** draws the game's coloured screen sheet over its picture, **Off** shows the bare screen. See [Display and Sound](picture.md#screen-looks). |
@@ -44,13 +45,16 @@ Rows appear only where they apply:
 
 - **Save state** and **Load latest state**: not on PS2, GameCube or Wii, and
   not in Switch, PS3, Xbox, Xbox 360, Wii U, PS Vita, Model 2, Model 3,
-  Chihiro, Lindbergh and Windows Arcade games, which have no save states. A 3DS state may not load after an update
+  Chihiro, Lindbergh and Windows Arcade games or pinball tables, which have no save states. A 3DS state may not load after an update
   changes the emulator.
 - **Picture**: only on systems with picture levels, and in Windows Arcade
   only in a game that offers a picture size, and only for the owner when a
   PIN is set.
 - **Widescreen**: only on PS2 games that have a widescreen patch, and never on a
   light-gun game, which always plays without it.
+- **Score**: on every pinball table. It starts on for a table with no machine
+  ROM and off for one with a ROM, which shows its own score, unless the
+  table's own settings file says otherwise.
 - **Look**: only on systems that have looks. See [Display and Sound](picture.md#screen-looks).
 - **Overlays**: only on a Vectrex game that has a screen sheet.
 - **Change disc**: only on a game with several discs. Not on GameCube, which
