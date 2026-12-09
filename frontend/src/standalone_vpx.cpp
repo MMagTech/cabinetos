@@ -1,7 +1,9 @@
 // Pinball tables, through Visual Pinball X in the image (#812): the table's
 // file found in its folder (vpxTables), VPX's settings written whole before
 // every start with the console's controls, picture and score corner
-// (prepareVpx), and its command line (vpxArgs).
+// (prepareVpx), its command line (vpxArgs), each player's save in and out of
+// the table's folder (vpxBeforeStart, vpxAfterEnd), and the machine memory a
+// table's folder came with, which starts a new player (keepTableMemory).
 
 #include "standalone_internal.h"
 
@@ -236,6 +238,21 @@ bool copyInto(const std::string& from, const std::string& to) {
     return ok;
 }
 
+// THE MACHINE MEMORY A TABLE'S FOLDER CAME WITH (#812, decided 2026-12-08,
+// docs/decisions/2026-12-08-pinball-a-tables-own-memory-starts-a-new-player.md):
+// its `.nv` files, copied here in the table's folder when it was unpacked
+// (keepTableMemory), where no player's own memory ever goes.
+constexpr const char* kTableMemory = ".cabinetos-memory";
+
+// The names of the `.nv` files in `dir`, sorted.
+std::vector<std::string> memoryFiles(const std::string& dir) {
+    std::vector<std::string> found;
+    for (const std::string& name : listDir(dir))
+        if (endsWithNoCase(name, ".nv") && isFile(dir + "/" + name)) found.push_back(name);
+    std::sort(found.begin(), found.end());
+    return found;
+}
+
 }  // namespace
 
 std::optional<bool> vpxScoreChoice(int romId) {
@@ -251,11 +268,19 @@ std::optional<bool> vpxScoreChoice(int romId) {
 
 std::string vpxSaveRoot(const std::string& saveDir) { return saveDir + "/table"; }
 
+// Whether this person's save holds machine memory for the table.
+bool vpxHasMachineMemory(const std::string& saveDir) {
+    return !memoryFiles(vpxSaveRoot(saveDir) + "/pinmame/nvram").empty();
+}
+
 // What beforeStart does for VPX: the save parts the table's folder holds from
 // whoever played it last (or as RomM shipped it) taken out, this person's put
 // in, then the note in the game's folder, as for xemu: from here until
 // afterEnd the folder holds this person's save, and nothing evicts it
-// (cache.cpp, holdsSavesInPlay).
+// (cache.cpp, holdsSavesInPlay). A NEW PLAYER, one whose save has no machine
+// memory, STARTS FROM A COPY OF THE TABLE'S OWN when its folder came with
+// one (kTableMemory): some machines take no coins on blank memory (Beavis and
+// Butt-Head, the A9 2026-12-08), and a Reset does not help them.
 bool vpxBeforeStart(const std::string& entryPath, const std::string& saveDir,
                     const std::string& note, std::string* err) {
     const std::string table = tableOf(entryPath);
@@ -274,6 +299,17 @@ bool vpxBeforeStart(const std::string& entryPath, const std::string& saveDir,
         if ((isFile(mine) || isDir(mine)) && !copyInto(mine, there)) {
             *err = "could not put " + mine + " into " + table;
             return false;
+        }
+    }
+    if (!vpxHasMachineMemory(saveDir)) {
+        const std::string kept = table + "/" + kTableMemory;
+        for (const std::string& name : memoryFiles(kept)) {
+            if (!copyInto(kept + "/" + name, table + "/pinmame/nvram/" + name)) {
+                *err = "could not put the table's own " + name + " into " + table;
+                return false;
+            }
+            std::fprintf(stderr, "[pinball] a new player starts from the table's own %s\n",
+                         name.c_str());
         }
     }
     if (!writePlayingNote(entryPath, note)) {
@@ -303,12 +339,6 @@ bool vpxAfterEnd(const std::string& entryPath, const std::string& saveDir, std::
     }
     removePlayingNote(entryPath);
     return true;
-}
-
-bool vpxHasMachineMemory(const std::string& saveDir) {
-    for (const std::string& name : listDir(vpxSaveRoot(saveDir) + "/pinmame/nvram"))
-        if (endsWithNoCase(name, ".nv")) return true;
-    return false;
 }
 
 bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int players,
@@ -490,11 +520,43 @@ void setVpxScoreOn(int romId, bool on) {
     json_object_put(o);
 }
 
+bool keepTableMemory(const std::string& entryPath, std::string* err) {
+    const std::string table = detail::tableOf(entryPath);
+    if (table.empty()) return true;
+    // A FOLDER THAT HOLDS A PLAYER'S SAVE IS NOT AS ROMM SENT IT: one fetched
+    // again over a game that went down (launch_routes.cpp keeps such a
+    // folder's files) has that player's memory where the table's own would
+    // be, so what was kept before stays as it is.
+    if (hasPlayingNote(entryPath)) return true;
+    const std::string kept = table + "/" + detail::kTableMemory;
+    if (detail::isDir(kept) && !detail::removeTree(kept)) {
+        *err = "could not clear " + kept;
+        return false;
+    }
+    // Where the file is today, then where older packs had it; the first of a
+    // name is the one kept.
+    for (const char* from : {"pinmame/nvram", "nvram"}) {
+        const std::string dir = table + "/" + from;
+        for (const std::string& name : detail::memoryFiles(dir)) {
+            if (detail::isFile(kept + "/" + name)) continue;
+            if (!detail::copyInto(dir + "/" + name, kept + "/" + name)) {
+                *err = "could not keep the table's own " + name + " in " + kept;
+                return false;
+            }
+            std::fprintf(stderr, "[pinball] the table came with machine memory, %s/%s: kept\n",
+                         from, name.c_str());
+        }
+    }
+    return true;
+}
+
 bool pressesResetFirst(const Emulator& e, const std::string& entryPath,
                        const std::string& saveDir) {
     if (std::strcmp(e.core, "vpinball") != 0) return false;
     const std::string table = detail::tableOf(entryPath);
-    return !table.empty() && detail::hasMachineRom(table) && !detail::vpxHasMachineMemory(saveDir);
+    return !table.empty() && detail::hasMachineRom(table) &&
+           !detail::vpxHasMachineMemory(saveDir) &&
+           detail::memoryFiles(table + "/" + detail::kTableMemory).empty();
 }
 
 }  // namespace cab::standalone

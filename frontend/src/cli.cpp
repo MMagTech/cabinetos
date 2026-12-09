@@ -361,6 +361,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return cab::standalone::gunTest();
         } else if (SDL_strcmp(argv[i], "--program-settings-test") == 0) {
             return cab::standalone::settingsTest();
+        } else if (SDL_strcmp(argv[i], "--pinball-memory-test") == 0) {
+            return cab::standalone::tableMemoryTest();
         } else if (SDL_strcmp(argv[i], "--gun-camera-test") == 0) {
             return guncamera::test();
         } else if (SDL_strcmp(argv[i], "--light-guns-for-capture") == 0 && i + 1 < argc) {

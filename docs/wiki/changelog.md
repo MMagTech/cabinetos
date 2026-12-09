@@ -17,8 +17,10 @@ one you install, so you only ever install the newest.
   nudges, and nobody loses a ball for nudging. Players take turns, each on
   their own controller.
   The first time you play a table that runs a real machine's ROM, the
-  console resets the machine for you behind the loading screen. Each
-  person's high scores are kept in their save. The pause menu's **Score**
+  console resets the machine for you behind the loading screen. A table
+  whose folder brings the machine's own memory file (`pinmame/nvram/`)
+  starts you from a copy of that instead, which some machines need before
+  they take a coin. Each person's high scores are kept in their save. The pause menu's **Score**
   row shows or hides the score in the top-left corner (#812).
 
 ## 2026.12.06.3 {#v2026-12-06-3}

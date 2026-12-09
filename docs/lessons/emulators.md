@@ -724,3 +724,18 @@ code.
   controllers on a table with a machine ROM because PinMAME's `core.vbs`
   answers it (VPX action 22, `keyAddBall`) with a box asking to add a ball
   to the trough.
+
+- **A FILE A GAME'S FOLDER COMES WITH IS PART OF THE GAME** (#812, the A9
+  2026-12-08). Beavis and Butt-Head's folder came with the machine's memory,
+  `pinmame/nvram/beav_butt.nv`, and the console cleared it with the rest of
+  `pinmame/nvram/` before every start, to put the player's own in. On empty
+  memory this machine, a Gottlieb System 3 mod, takes no coins and no Start,
+  Reset or not (its attract says "REPLAY AT 00"), and the empty-started
+  memory became the player's save, so every later start was dead too. The
+  first-start Reset had been proved on Williams and Bally machines only.
+  **Before clearing a place in a game's folder for a player's own files,
+  look at what RomM sent there.** The table's own memory is copied aside
+  when the folder is unpacked, the only moment it is known to be RomM's and
+  not the last player's, and a new player starts from a copy
+  (`keepTableMemory`; docs/decisions/
+  2026-12-08-pinball-a-tables-own-memory-starts-a-new-player.md).

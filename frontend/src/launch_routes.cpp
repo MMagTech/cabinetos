@@ -459,6 +459,12 @@ static bool wholeFolder(LaunchJob& job, romm::Client& client,
             }
         }
         ::unlink(zip.c_str());
+        // A PINBALL TABLE'S OWN MACHINE MEMORY IS SET ASIDE NOW, while its
+        // folder is still as RomM sent it and before the note says it is
+        // whole: a start clears the place it came in for the player's own
+        // (standalone.h, keepTableMemory).
+        if (unpacked && !arcade && !cab::standalone::keepTableMemory(entryPath, &err))
+            unpacked = false;
         if (!unpacked) {
             std::fprintf(stderr, "[launch] unpack %s: %s\n", fsName.c_str(), err.c_str());
             job.message = noRoom ? "Not enough space" : "Couldn't open this game's file";
