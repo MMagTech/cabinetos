@@ -82,7 +82,7 @@ graphics under Linux:
 - **No sound after starting from a USB drive.** Restart the console from its
   menu. See [Run from a USB drive](portable.md).
 - **A pinball table's music and voices are quiet.** That is the machine's
-  own volume. See [Pinball](systems.md#pinball).
+  own volume. See [Pinball](pinball.md).
 - **Still silent.** Send a report ([below](#reporting-a-problem)): it shows
   where the sound goes.
 

@@ -12,7 +12,7 @@ one you install, so you only ever install the newest.
   launches the ball, Select adds a coin and Start starts. Each person's high
   scores are kept in their save. The other buttons, what a table's folder
   can hold, and what to do about a quiet machine are in
-  [Pinball](systems.md#pinball) (#812).
+  [Pinball](pinball.md) (#812).
 
 ## 2026.12.06.3 {#v2026-12-06-3}
 
