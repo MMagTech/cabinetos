@@ -38,6 +38,7 @@
   pages:
     - { file: systems.md, title: "Systems, formats and BIOS" }
     - { file: arcade.md, title: Arcade }
+    - { file: pinball.md, title: Pinball }
     - { file: discs.md, title: Games on several discs }
     - { file: game-updates-and-dlc.md, title: Game updates and DLC }
 - section: Settings
