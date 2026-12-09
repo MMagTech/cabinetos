@@ -81,7 +81,7 @@ downloads anything new into the console's shared BIOS folder.
 | Wii U | `wiiu` | Cemu | wua | None (a `.wua` is already decrypted) |
 | Switch | `switch` | Eden | nsp, xci | **Required:** `prod.keys`. Optional: `title.keys`, and a firmware zip (any zip with *firmware* in its name) |
 | Neo Geo Pocket Color | `neo-geo-pocket-color` | Beetle NGP | ngp, ngc, ngpc | None |
-| Pinball | `pinball` | Visual Pinball X | each table's folder as a zip or 7z (or as the folder), with its one `.vpx` | None. A table that runs a real machine's ROM carries the ROM in its folder, in `pinmame/roms/`. If the folder also has the machine's memory file (`pinmame/nvram/<rom>.nv`, or `nvram/<rom>.nv` as older packs have it), each person's first game starts from a copy of it |
+| Pinball | `pinball` | Visual Pinball X | each table's folder (or a zip or 7z of it), with its one `.vpx` | None. A table that runs a real machine's ROM carries the ROM in its folder, in `pinmame/roms/`. If the folder also has the machine's memory file (`pinmame/nvram/<rom>.nv`, or `nvram/<rom>.nv` as older packs have it), each person's first game starts from a copy of it. See [Pinball](#pinball) |
 | PlayStation | `psx` | PCSX ReARMed | chd, cue, bin, pbp, m3u, img, iso | Optional: `scph5501.bin` (or `scph5500`, `scph5502`, `scph1001`, `scph7001`, `scph101`). Without one it uses its own. |
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
 | PSP | `psp` | PPSSPP | iso, cso, chd, pbp | None |
@@ -162,6 +162,28 @@ downloads anything new into the console's shared BIOS folder.
 - **No save states**, fast forward or rewind. Saves sync with your server. A
   real Vita's saves do not load.
 - **Updates and DLC do not play yet.** Games get no internet.
+
+## Pinball
+
+- **Put each table on your server as its folder.** It is what a table pack
+  already is, and a folder made for Batocera works as it is.
+- **A table's own settings file** (`<table>.ini` beside its `.vpx`) changes
+  how that table looks. If it never reaches the console, look in RomM's
+  `config.yml`: an older RomM setup lists `ini` under `exclude`, `roms`,
+  `multi_file`, `parts`, `extensions`, which leaves it out of every game's
+  folder. Take it out of that list and scan again.
+- **Quiet music and voices.** A table that runs a real machine's ROM plays
+  the machine's sound at the machine's own volume, and some machines leave
+  the factory quiet. The console turns the table's knocks down and the
+  machine's sound up for every table, and that is all it does by itself.
+- **Changing a machine's own settings (not supported).** With a keyboard
+  plugged into the console, End is the machine's coin door, and 7, 8, 9 and
+  0 are the four operator buttons behind it. On most machines 8 and 9
+  change the volume, and some need the coin door open first. What you
+  change is kept with your save. These menus are the machine's own and
+  differ on every table, so CabinetOS gives no support for them. If a table
+  stops behaving after a change, remove your save for it and it starts
+  fresh.
 
 ## Not supported
 

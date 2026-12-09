@@ -739,3 +739,16 @@ code.
   not the last player's, and a new player starts from a copy
   (`keepTableMemory`; docs/decisions/
   2026-12-08-pinball-a-tables-own-memory-starts-a-new-player.md).
+- **A ROM TABLE'S QUIET MUSIC IS THE MACHINE'S OWN VOLUME, AND NOTHING
+  OUTSIDE THE MACHINE REACHES IT** (the A9, 2026-12-09, MMagTech listening).
+  Attack from Mars and No Good Gofers start at 12 of 31 after a Reset and
+  were right at 25. The buttons are the keyboard's 8 and 9 (`VPMKeys.vbs`,
+  `keyDown` and `keyUp`), and on those two they answer only with the coin
+  door open (End). Metallica answers with it closed. Terminator 2 shows
+  the number moving and sounds no different. Evil Dead 2 has no such
+  buttons. VPX's `SoundVolume` and `AudioSource.<plugin>.Gain` (200% at
+  most) only move the balance between table and machine, and VPX hands the
+  console one mixed stream, so there is nothing to turn from outside. A
+  keyboard on the console reaches a running table; VPX's own F12 menu did
+  not open on the television. The console presses none of this for
+  anybody: docs/decisions/2026-12-09-pinball-a-machines-own-volume-is-the-players.md.

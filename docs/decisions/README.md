@@ -54,6 +54,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [pinball-on-the-vpx-10-9-beta](2026-12-07-pinball-on-the-vpx-10-9-beta.md): pinball tables play in Visual Pinball X 10.9.0's BGFX build, pinned to one beta build, not the stable 10.8, until 10.9.0 is released.
 - [pinball-quality-at-1440-lines](2026-12-08-pinball-quality-at-1440-lines.md): a pinball table draws at 1080 lines at Performance and 1440 at Balanced and Quality, never 4K, with every effect at every level.
 - [pinball-a-tables-own-memory-starts-a-new-player](2026-12-08-pinball-a-tables-own-memory-starts-a-new-player.md): a pinball table's own machine memory file, kept aside as its folder is unpacked, starts each new player with no Reset; a table that comes with none gets empty memory and a Reset.
+- [pinball-a-machines-own-volume-is-the-players](2026-12-09-pinball-a-machines-own-volume-is-the-players.md): the console never changes a pinball machine's own volume or operator settings; a player does it with a keyboard, unsupported, and the wiki says how in a few lines.
 
 ### Controls
 

@@ -20,7 +20,10 @@ one you install, so you only ever install the newest.
   console resets the machine for you behind the loading screen. A table
   whose folder brings the machine's own memory file (`pinmame/nvram/`)
   starts you from a copy of that instead, which some machines need before
-  they take a coin. Each person's high scores are kept in their save. The pause menu's **Score**
+  they take a coin. Each person's high scores are kept in their save. With a
+  keyboard plugged in, End is a machine's coin door and 8 and 9 change its
+  own volume on most machines, which is not supported: see
+  [Pinball](systems.md#pinball). The pause menu's **Score**
   row shows or hides the score in the top-left corner (#812).
 
 ## 2026.12.06.3 {#v2026-12-06-3}
