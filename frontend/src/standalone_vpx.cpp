@@ -385,8 +385,13 @@ bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int pl
     // launches, the right stick pulls the plunger, Start, Select a coin, Y
     // the extra ball, X and B the magna-saves, the left stick nudges. Guide
     // is VPX's Reset, which only the console presses (a first start). No
-    // layout of VPX's own on top.
+    // layout of VPX's own on top. Y only on a table with no machine ROM: on
+    // one with a ROM, PinMAME's core.vbs answers the extra ball with a box
+    // asking to add a ball to the trough (#812, the A9 2026-12-08). The
+    // keyboard's key stays on both: it is VPX's own, and VPX reads an empty
+    // mapping as its own again (src/core/LayeredINIPropertyStore.cpp).
     players = std::clamp(players, 1, cab::vpad::kMaxPlayers);
+    const bool extraOnPads = !hasMachineRom(table);
     std::string devices = "Key";
     std::string left = "Key;225", right = "Key;229", launch = "Key;40", start = "Key;30",
                 coin = "Key;34", extra = "Key;5", lmagna = "Key;224", rmagna = "Key;228",
@@ -403,7 +408,7 @@ bool prepareVpx(const Emulator& e, const std::string& romPath, int romId, int pl
         launch += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_SOUTH);
         start += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_START);
         coin += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_BACK);
-        extra += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_NORTH);
+        if (extraOnPads) extra += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_NORTH);
         lmagna += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_WEST);
         rmagna += " | " + g + ";" + button(SDL_GAMEPAD_BUTTON_EAST);
         reset += (reset.empty() ? "" : " | ") + g + ";" + button(SDL_GAMEPAD_BUTTON_GUIDE);

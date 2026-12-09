@@ -12,9 +12,10 @@ one you install, so you only ever install the newest.
   machine ROM in `pinmame/roms/`, a video pack in `pupvideos/`), and scan.
   The flippers are L2 and R2 (or L1 and R1), A launches the ball, the right
   stick pulls the plunger on tables that have one, Select adds a coin and
-  Start starts; Y buys an extra ball and X and B are the magna-saves on
-  tables that have them. The left stick nudges, and nobody loses a ball for
-  nudging. Players take turns, each on their own controller.
+  Start starts; X and B are the magna-saves on tables that have them, and Y
+  buys an extra ball on tables that run no machine ROM. The left stick
+  nudges, and nobody loses a ball for nudging. Players take turns, each on
+  their own controller.
   The first time you play a table that runs a real machine's ROM, the
   console resets the machine for you behind the loading screen. Each
   person's high scores are kept in their save. The pause menu's **Score**

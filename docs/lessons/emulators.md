@@ -699,3 +699,28 @@ code.
   13 s before the quit was whole: Eden's core file listed no save file open.
   A quit while the game is still writing its save could leave it part
   written, crash or not; nobody has hit it.
+
+## Pinball (Visual Pinball X)
+
+- **A REAL PAD VPX COULD SEE BROKE FIVE THINGS AT ONCE, AND NO HEADLESS RUN
+  SAW IT** (#812, the A9 2026-12-08). VPX's sandbox has all of `/dev/input`,
+  and its start had no `SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`. With a
+  player's own pad connected VPX asked "Apply Device Layout" over its loading
+  page; applied, its own layout sat on top of the console's (its menu on
+  Select, a coin on Y, Start on B), and it rumbled the pad itself, through a
+  pause. The question also swallowed the console's first-start Reset: while
+  VPX's own UI is open every action goes to the UI
+  (src/input/InputManager.cpp, `IsInGameUIOpened`), so Terminator 2, Attack
+  from Mars and Cactus Canyon stayed on "Factory settings restored" though
+  the log said Reset was pressed. Every proof before it ran with no real pad
+  and drove the table by keyboard. **Prove a new emulator with a real pad
+  connected and a pretend pad doing the pressing, and read the emulator's own
+  log for the controllers it lists: only the console's.**
+
+- **VPX reads an empty setting as its default** (src/core/
+  LayeredINIPropertyStore.cpp: an INI cannot tell empty from unset). A
+  mapping cannot be emptied by writing nothing; write the bindings wanted
+  and leave the others out of each. The extra ball is left off the
+  controllers on a table with a machine ROM because PinMAME's `core.vbs`
+  answers it (VPX action 22, `keyAddBall`) with a box asking to add a ball
+  to the trough.
