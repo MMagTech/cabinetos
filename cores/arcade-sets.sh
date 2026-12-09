@@ -814,8 +814,8 @@ elif core == "linuxloader":
     NOT_A_GAME_GROUPS = {"GROUP_ID_SERVERBOX"}
     KINDS = {"DRIVING": "-", "FLYING": "-", "DIGITAL": "-", "SHOOTING": "g", "MAHJONG": "x"}
     main, data, header, hook, exe, gpu = (open(p, encoding="utf-8").read() for p in paths)
-    # WHAT THE CONSOLE LEANS ON, besides the tables (docs/ARCHITECTURE.md,
-    # "What leans on other projects"): the fingerprint as the console takes
+    # WHAT THE CONSOLE LEANS ON, besides the tables
+    # (docs/reference/other-projects.md): the fingerprint as the console takes
     # it (arcadematch.cpp, lindberghFingerprint), the game started through
     # the shell as the loader's child (standalone_lindbergh.cpp), and the
     # graphics chip's maker read from OpenGL, which the image's Mesa answers

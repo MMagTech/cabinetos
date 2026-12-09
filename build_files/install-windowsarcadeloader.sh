@@ -141,7 +141,7 @@ chmod 0755 "${DEST}/dist/arcade-launcher"
 
 # --- what the console leans on ----------------------------------------------
 # Each checked in the program or file that does it, so a pin that moves any
-# of it fails here (docs/ARCHITECTURE.md, "What leans on other projects").
+# of it fails here (docs/reference/other-projects.md).
 # cores/build-windowsarcadeloader.sh checked the same in the loader's source;
 # these read the build. A string here is one whole literal of the source, so
 # the compiled program holds it as it is.

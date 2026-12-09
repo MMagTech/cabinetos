@@ -8,6 +8,9 @@ maintainer reviews every pull request. Read these before changing anything:
    never do.
 3. `docs/lessons/README.md`: the ten rules, then the lessons for your area.
 
+`docs/reference/` holds long lists (what leans on other projects, every
+self-test flag): search them for what you need, never read them through.
+
 Then follow "Rules for every change" in `CLAUDE.md`. They apply to every
 tool, not only Claude.
 

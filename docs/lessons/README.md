@@ -1,8 +1,7 @@
 # Lessons
 
 What cost hours on this project and cannot be recovered by reading the code.
-**Read the ten rules below every session, then the one file for the work in
-hand.** Add new lessons to the right file, in full; a summary of a warning is
+**Read the ten rules below every session, then the lessons for the work in hand: what CLAUDE.md's "Read first" names for your job, or else the one file below.** Add new lessons to the right file, in full; a summary of a warning is
 not a warning.
 
 ## Ten rules for every session

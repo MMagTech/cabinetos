@@ -249,7 +249,9 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 ### How we work
 
 - [comments-and-docs-held-by-a-check](2026-11-03-comments-and-docs-held-by-a-check.md): comments and docs are kept true by a CI check on what each pull request touches and a read-only skill, not by a new rule.
-- [declined-patch-gets-no-issue](2026-11-01-declined-patch-gets-no-issue.md): a patch upstream declined, or one for no upstream fault, has no open issue; its row in docs/ARCHITECTURE.md section 8, its decision file and its recipe are its record.
+- [declined-patch-gets-no-issue](2026-11-01-declined-patch-gets-no-issue.md): a patch upstream declined, or one for no upstream fault, has no open issue; its row in docs/reference/other-projects.md, its decision file and its recipe are its record.
 - [wiki-side-list-groups](2026-10-29-wiki-side-list-groups.md): the wiki's side list has five groups, Set it up, Playing, Systems, Settings and Help, each with one rule for what goes in it.
 - [an-alpha-may-break-a-setup](2026-10-24-an-alpha-may-break-a-setup.md): while CabinetOS is an alpha, a cleaner design may break existing setups, named once in the pull request and the changelog.
 - [a-feature-ships-whole](2026-11-03-a-feature-ships-whole.md): each piece of a feature is in or out, never "later", and docs never call a shipped thing new or a first version.
+- [read-by-job](2026-12-08-read-by-job.md): sessions read the every-session list and their job's row in CLAUDE.md, not whole files; look-up lists live in docs/reference/.
+- [planning-ends-with-a-build-brief](2026-12-08-planning-ends-with-a-build-brief.md): work planned in one session and built in another ends with a build brief per phase, which the build session reads instead of the issue thread.

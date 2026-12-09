@@ -204,7 +204,7 @@ jobs:
             frontend/build/cabinetos-frontend --check-option-tables cores/options
 
       # THE SELF-TESTS THAT NEED NO SCREEN, SERVER OR CONSOLE (#398): the
-      # table in CONTRIBUTING.md, "Running and testing", each in a scratch
+      # table in docs/reference/self-tests.md, each in a scratch
       # storage root, HOME and drive search. ci/run-self-tests.sh lists them
       # and the ones that cannot run here. Report only until
       # REPORT_ONLY_UNTIL, then a failure.

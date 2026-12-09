@@ -156,7 +156,7 @@ done
 
 # WHAT THE CONSOLE TELLS IT, checked against the program and its library, so
 # a release that renames any of it fails here rather than playing with the
-# loader's defaults (docs/ARCHITECTURE.md, "What leans on other projects"):
+# loader's defaults (docs/reference/other-projects.md):
 # its command line (mainShared.c, parseArgs), the game started through the
 # shell as its child (linuxExe.c), every settings key standalone_lindbergh.cpp
 # writes (config.c, applyIniConfig), the controls file's names (sdlInput.c),
