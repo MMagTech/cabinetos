@@ -4,6 +4,15 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** on a console with a slow drive, an update could stop with
+  "Couldn't update" / "Stalled" after it had downloaded, while it was being
+  set up. The console then said "Up to date" while still on the old
+  version. Setting up an update now gets the time it needs, and an update
+  that was downloaded but never set up is offered again: pressing Update
+  finishes it without downloading it again.
+
 ## 2026.12.09.2 {#v2026-12-09-2}
 
 - **New:** pinball. Tables made for Visual Pinball X play on RomM's

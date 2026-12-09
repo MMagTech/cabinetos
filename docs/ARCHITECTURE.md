@@ -779,7 +779,11 @@ the frontend asks for it over the local socket (`linkup_wire.h`, `linkupsession.
    `/run/cabinetos-update/status`; a label it cannot read fails the check.
 3. The root script decides: it reports an update whenever bootc finds a
    different image (bootc compares digests, not versions), and "ready" when
-   one is already staged. The frontend shows what the file says, and between
+   one is already staged. An image downloaded but never staged, left by a
+   download stopped while staging, is still reported as an update, though
+   bootc's check says "No changes" for it: the script reads it from `bootc
+   status` (the booted deployment's `cachedUpdate`), and Download stages it
+   without fetching it again. The frontend shows what the file says, and between
    checks still offers a version it found earlier if that is not the one
    running. It holds back an update that needs a newer RomM than the
    server's (`update::rommFor`): "Needs RomM 5.5 or newer." and Download
@@ -787,7 +791,10 @@ the frontend asks for it over the local socket (`linkup_wire.h`, `linkupsession.
    client this run (`romm::heardServerVersion`), which the frontend writes
    down in `settings.json` for a start with RomM out of reach.
 4. Download starts `cabinetos-update-download.service`, which checks again
-   and stages the newest image; the next restart or power off applies it. An
+   and stages the newest image; the next restart or power off applies it.
+   It stops a download in which nothing has moved for 60 seconds, and
+   allows 10 minutes once bootc is staging, which can wait that long on a
+   slow disk with nothing to show for it. An
    image newer than the one on screen that needs another RomM is not
    fetched: the script reports it as available instead, and the frontend
    decides again.
