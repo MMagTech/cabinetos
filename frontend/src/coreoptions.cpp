@@ -169,6 +169,35 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
     // are sized for this layout.
     if (coreName == "azahar") return {{"citra_layout_option", "side_by_side"}};
 
+    // OPENBOR, IN ANYBOR (#819): EVERY OPTION THAT MATTERS SET ON PURPOSE, each
+    // at AnyBOR's own default at our pin, so a later default cannot change a
+    // game under a player. Above all `anybor_clear_local_data`, which when on
+    // deletes the game's whole save folder as it loads: written out Off so
+    // no upstream default can ever wipe saves. The engine is AnyBOR's pick,
+    // with no choice on the console (a wrong pick is put right by `Build
+    // NNNN` in the game's name on RomM); the buttons, the stick and the
+    // special-move macros on L2, R2, L3 and R3 are AnyBOR's own; states as
+    // AnyBOR makes them by default; its log stays its own; the picture is the
+    // game's own, unturned, for the console's looks to draw (looks.cpp); its
+    // unpacking cache is emptied as each game loads and leaves, so it never
+    // grows (launch_routes.cpp asks room for it).
+    if (coreName == "anybor")
+        return {
+            {"anybor_analog", "On"},
+            {"anybor_rumble", "On"},
+            {"anybor_macros", "On"},
+            {"anybor_engine", "On"},
+            {"anybor_state_content", "Smart"},
+            {"anybor_state_compression", "On"},
+            {"anybor_gamelog", "Off"},
+            {"anybor_crt_tv", "Off"},
+            {"anybor_image_rotation", "None"},
+            {"anybor_content_overrides", "On"},
+            {"anybor_clear_game_cache", "On"},
+            {"anybor_clear_all_caches", "On"},
+            {"anybor_clear_local_data", "Off"},
+        };
+
     // Dreamcast: ONE MEMORY CARD PER GAME, in the game's save folder
     // (MMagTech, 2026-11-17; #346, step 8). The declared default keeps one
     // card every game shares in the system directory, which the console

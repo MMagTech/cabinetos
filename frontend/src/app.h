@@ -2403,6 +2403,7 @@ struct App {
     void exitToHome();
     void pumpExit();
     void watchPs2Start();
+    void watchCoreRefusal();
 
     // A STREAM STARTING OR ENDING HANDS THE PLAYERS OVER (players.h) AND
     // PAUSES A RUNNING GAME, so nobody's car crashes in the second it takes to

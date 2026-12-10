@@ -158,6 +158,12 @@ const char* emulatorTag(const char* core) {
         // the MAME that made it; a pin move is taken to break them
         // (docs/decisions/2026-10-28-emulator-updates-and-saves.md).
         {"mame_libretro", "mame"},                 // 5f5a0774, 0.289
+        // OpenBOR, in AnyBOR (#819). No Cabinet app plays OpenBOR, so the
+        // tag is the emulator's name, as Azahar's is; its saves keep the
+        // same tag through saveTag. A state loads only in the AnyBOR build
+        // that made it, with the same game (AnyBOR's docs), so a pin move
+        // can strand older states, as for MAME. No rewind (rewindAllowed).
+        {"anybor", "anybor"},                      // 4e93b1e9, 0.3.0
         //
         // PS2 and GameCube have no states at all (snapshotsAllowed), by open
         // question 25, so they need no tag here.
@@ -198,7 +204,13 @@ bool rewindAllowed(const char* core) {
     // docs/PROJECT.md question 50), which would play a 3DS game at 37% to 65%
     // of its speed; RetroArch's core info marks it "basic", with no rewind
     // either. A list, because asking a core its cost means making a state.
-    static const char* const kNoRewind[] = {"azahar"};
+    //
+    // AND NO REWIND WHERE IT WOULD KEEP TOO LITTLE: AnyBOR's states are 64 MiB
+    // each, so the big OpenBOR games keep about 4 seconds of rewind inside
+    // its 192 MiB (Final Fight and Cadillacs, measured on the A9, #819),
+    // which is not the rewind every other game has
+    // (docs/decisions/2026-12-09-no-rewind-for-openbor.md).
+    static const char* const kNoRewind[] = {"azahar", "anybor"};
     for (const char* c : kNoRewind)
         if (std::strcmp(c, core) == 0) return false;
     return true;
@@ -434,6 +446,7 @@ const char* directorySaveRoot(const char* core, const std::string& platformSlug,
     if (manifestName(core) == "ppsspp") return "PSP/SAVEDATA";
     if (manifestName(core) == "azahar") return "Azahar/sdmc/Nintendo 3DS";
     if (manifestName(core) == "mame_libretro") return "mame";
+    if (manifestName(core) == "anybor") return "AnyBOR";
     if (manifestName(core) == "dolphin" && platformSlug == "wii")
         return wii::isMiiChannel(titleId) ? "User/Wii" : "User/Wii/title";
     if (manifestName(core) == "dolphin" && platformSlug == "ngc") {
@@ -464,6 +477,19 @@ bool inDirectorySave(const char* core, const std::string& platformSlug,
         return relPath.compare(0, 6, "nvram/") == 0 ||
                (relPath.compare(0, 8, "hiscore/") == 0 && relPath.size() > hi.size() &&
                 relPath.compare(relPath.size() - hi.size(), hi.size(), hi) == 0);
+    }
+    // OpenBOR: what each game writes in `<game>/<build>/Saves/` (its
+    // progress, scores and settings), and not the learned `.obor_peak_*`
+    // files AnyBOR keeps there, the game's logs and screenshots beside it,
+    // or AnyBOR's unpacking (`AnyBOR-cache/`, beside the root) (#819).
+    if (core && manifestName(core) == "anybor") {
+        const size_t game = relPath.find('/');
+        const size_t build = game == std::string::npos ? game : relPath.find('/', game + 1);
+        if (game == 0 || build == std::string::npos || build == game + 1 ||
+            relPath.compare(build, 7, "/Saves/") != 0)
+            return false;
+        const std::string file = relPath.substr(relPath.find_last_of('/') + 1);
+        return !file.empty() && file.compare(0, 11, ".obor_peak_") != 0;
     }
     // Chihiro: the board's backup, the media board's and a player's card, as
     // xemu-chihiro names them, and not the temporary file it writes each

@@ -81,6 +81,7 @@ downloads anything new into the console's shared BIOS folder.
 | Wii U | `wiiu` | Cemu | wua | None (a `.wua` is already decrypted) |
 | Switch | `switch` | Eden | nsp, xci | **Required:** `prod.keys`. Optional: `title.keys`, and a firmware zip (any zip with *firmware* in its name) |
 | Neo Geo Pocket Color | `neo-geo-pocket-color` | Beetle NGP | ngp, ngc, ngpc | None |
+| OpenBOR | `openbor` | AnyBOR | a game's whole download as a zip, its `.exe` and all, or its one `.pak` | None. See [OpenBOR](#openbor) |
 | Pinball | `pinball` | Visual Pinball X | each table's folder (or a zip or 7z of it), with its one `.vpx` | None. A table that runs a real machine's ROM carries it in its own folder. See [Pinball](pinball.md) |
 | PlayStation | `psx` | PCSX ReARMed | chd, cue, bin, pbp, m3u, img, iso | Optional: `scph5501.bin` (or `scph5500`, `scph5502`, `scph1001`, `scph7001`, `scph101`). Without one it uses its own. |
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
@@ -138,6 +139,44 @@ downloads anything new into the console's shared BIOS folder.
 - **Games get no internet.** The emulated 3DS has no connection, so online
   features and downloads inside games do not work.
 
+## OpenBOR
+
+- **Put each game on your server as a zip of its whole download**: the
+  folder you unpacked, its `.exe` and all. A game's one `.pak` file plays
+  too. A game that came as a 7z or RAR plays once you pack it again as a
+  zip. A game uploaded as a folder does not play.
+- **The right OpenBOR engine is picked for each game**, from its `.exe`.
+  A game put on your server as its one `.pak` takes the engine named in its
+  file name instead, for example *Streets of Rage Remake [Build 3400].pak*.
+  Rename it before its first Play: renaming a game later starts its saves
+  afresh.
+- **Buttons:** X attacks, A jumps and B does the special move. Y, L1 and R1
+  are a game's other attacks, where it has them. L2, R2, L3 and R3 do a
+  character's special moves for you. Start pauses.
+- **Saves and high scores sync with your server**, one set for each person.
+  Saves that came inside a game's download are not used.
+- **Save states and fast forward, no rewind.** A state can't be saved
+  while a game plays one of its videos, such as an intro: *Couldn't save
+  the state*. Try again once it ends.
+- **A zip needs room on the console's drive** while it plays, about the size
+  of the game unpacked.
+
+### If a game says *Couldn't start this game*
+
+- **It came as a 7z, a RAR or a folder:** pack the whole download as a zip.
+- **Its `Paks` folder holds a tiny or empty `.pak` next to a `data`
+  folder:** delete the `.pak` and zip it again. The `data` folder is the
+  game.
+- **Its game folder is called `Data`:** rename it `data`, in lower case.
+- **It has a big `data.dat` or another odd file, and neither a `.pak` nor a
+  `data` folder:** it is wrapped for Windows. Unpack it with
+  [evbunpack](https://github.com/mos9527/evbunpack) first.
+- **None of these:** put its `.pak` on your server on its own, with an
+  engine in its name, such as *My Game [Build 6391].pak*. Try 6391 first,
+  then 7142.
+
+A game that came only as a `.spk` can't be played.
+
 ## PlayStation Vita
 
 - **Played as a PlayStation TV.** Each controller is its own player, and
@@ -178,6 +217,7 @@ downloads anything new into the console's shared BIOS folder.
 | PS2 | No | No | Yes |
 | GameCube, Wii | No | No | Yes |
 | 3DS | States and fast forward; no rewind | No | No |
+| OpenBOR | States and fast forward; no rewind | Yes | No |
 | Arcade, in the built-in emulators | Yes | Yes | Where FinalBurn Neo or Flycast plays the game |
 | Switch, PS3, Xbox, Xbox 360, Wii U, PS Vita, Model 2, Model 3, Chihiro, Lindbergh, Windows Arcade and pinball | No | No | No |
 

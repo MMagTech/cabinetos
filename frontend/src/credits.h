@@ -22,6 +22,9 @@ constexpr Credit kCredits[] = {
     {"Genesis Plus GX", "Sega 8 and 16-bit \xC2\xB7 Non-commercial"},
     {"PicoDrive", "32X \xC2\xB7 Non-commercial"},
     {"Opera", "3DO \xC2\xB7 Non-commercial"},
+    // AnyBOR's own work is BSD 3-clause; the OpenBOR 3400 and 3741 engines
+    // in it forbid selling it, so the core as a whole is non-commercial.
+    {"AnyBOR", "OpenBOR \xC2\xB7 Non-commercial"},
     {"Vectrex system ROM", "Inside vecx \xC2\xB7 Non-commercial"},
     {"Vectrex screen sheets", "THK and Gigapig \xC2\xB7 MIT, art non-commercial"},
     {"Flycast", "Dreamcast, Naomi \xC2\xB7 GPL v2"},

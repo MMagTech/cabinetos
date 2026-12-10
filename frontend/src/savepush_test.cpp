@@ -665,6 +665,57 @@ int test() {
                                    "as before");
     }
     {
+        // OPENBOR'S FOLDER (AnyBOR, #819): each game's and build's Saves/,
+        // and not AnyBOR's learned sizes in it, the game's log and pictures
+        // beside it, or AnyBOR's unpacking beside the root.
+        GameSession s;
+        s.romId = ++game;
+        s.title = "Final Fight and Cadillacs";
+        s.fsStem = "ffac";
+        s.core = "anybor";
+        s.platformSlug = "openbor";
+        s.saveTag = "anybor";
+        s.saveDir = storage::savesDir(u, "openbor", game, "anybor");
+        s.dirSaveRoot =
+            s.saveDir + "/" + catalog::directorySaveRoot("anybor", "openbor", std::string());
+        s.dirSaveCore = "anybor";
+        s.dirSavePlatform = "openbor";
+        const std::vector<uint8_t> progress = bytesOf("stage 4, two lives", 64);
+        cab::writeBytes(s.dirSaveRoot + "/ffac/4153/Saves/ffac.sav", progress);
+        cab::writeBytes(s.dirSaveRoot + "/ffac/4153/Saves/ffac.hi", scores);
+        cab::writeBytes(s.dirSaveRoot + "/ffac/4153/Saves/.obor_peak_sparse_v2_0.txt", one);
+        cab::writeBytes(s.dirSaveRoot + "/ffac/4153/Logs/OpenBorLog.txt", one);
+        cab::writeBytes(s.dirSaveRoot + "/ffac/4153/ScreenShots/ffac-0000.png", two);
+        cab::writeBytes(s.saveDir + "/AnyBOR-cache/zipcache/ffac-64df4e2c/ffac/data/models.txt",
+                        two);
+        syncDirSave(s);
+        const bool marked = s.saveChanged && mark(s, u) && cache::owedPush(u, game, &p);
+        std::vector<cab::ZipFile> in;
+        std::string zerr;
+        const std::vector<uint8_t> sent = marked ? cab::readBytes(p.savePath)
+                                                 : std::vector<uint8_t>();
+        const bool read = marked && cab::readZip(sent, &in, &zerr);
+        check(read && p.saveName == "Final Fight and Cadillacs.zip" && p.saveShape == "FOLDER" &&
+                  in.size() == 2 && in[0].relPath == "ffac/4153/Saves/ffac.hi" &&
+                  in[0].bytes == scores && in[1].relPath == "ffac/4153/Saves/ffac.sav" &&
+                  in[1].bytes == progress,
+              "OpenBOR: a zip of each game's Saves/; not AnyBOR's own files, logs or pictures");
+        cache::clearPushOwed(u, game, p.stamp);
+        // Back into an empty save folder on another console.
+        const std::string other = storage::savesDir(u, "openbor", game + 5000, "anybor");
+        SaveFetch fetched;
+        fetched.romId = game + 5000;
+        fetched.asked = fetched.listed = true;
+        fetched.mark = savemirror::mark();
+        fetched.pick.from = savepick::Pick::From::Channel;
+        fetched.pick.channel.current.save.fileName = p.saveName;
+        fetched.picked = sent;
+        restoreDirSave(fetched, "anybor", other + "/AnyBOR", s.title);
+        check(cab::readBytes(other + "/AnyBOR/ffac/4153/Saves/ffac.sav") == progress &&
+                  cab::readBytes(other + "/AnyBOR/ffac/4153/Saves/ffac.hi") == scores,
+              "which a start on another console unpacks into an empty save folder");
+    }
+    {
         // CHIHIRO'S FOLDER (xemu-chihiro, #619): the board's backup alone goes
         // up as it is, under the emulator's own name, its temporary file left;
         // with the media board's beside it, a zip of the two with no folder;

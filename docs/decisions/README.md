@@ -55,6 +55,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [pinball-quality-at-1440-lines](2026-12-08-pinball-quality-at-1440-lines.md): a pinball table draws at 1080 lines at Performance and 1440 at Balanced and Quality, never 4K, with every effect at every level.
 - [pinball-a-tables-own-memory-starts-a-new-player](2026-12-08-pinball-a-tables-own-memory-starts-a-new-player.md): a pinball table's own machine memory file, kept aside as its folder is unpacked, starts each new player with no Reset; a table that comes with none gets empty memory and a Reset.
 - [pinball-a-machines-own-volume-is-the-players](2026-12-09-pinball-a-machines-own-volume-is-the-players.md): the console never changes a pinball machine's own volume or operator settings; a player does it with a keyboard, unsupported, and the wiki says how in a few lines.
+- [no-rewind-for-openbor](2026-12-09-no-rewind-for-openbor.md): OpenBOR games have save states but no rewind, since AnyBOR's 64 MiB states leave the big games about 4 seconds of it.
+- [a-refused-openbor-game-closes](2026-12-09-a-refused-openbor-game-closes.md): a game AnyBOR will not play is closed with "Couldn't start this game", known by AnyBOR's error line, checked at every pin.
 
 ### Controls
 

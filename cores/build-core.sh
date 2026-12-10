@@ -646,6 +646,30 @@ azahar)
         -DENABLE_LTO=OFF
     )
     ;;
+anybor)
+    REPO=https://github.com/retrodiv/AnyBOR-libretro.git
+    COMMIT=4e93b1e9f41af3c433e5f3db72b5d679bf6e8cac
+    # OpenBOR games, the twenty-fourth core (#819): AnyBOR, which carries
+    # OpenBOR's engines from 3400 to 8023 and picks the one a game was made
+    # for from the game itself. The commit is its 0.3.0 release, the one
+    # Batocera builds. Its Makefile hands the build to its own build.py, which
+    # builds the bundled libvpx (its configure needs diff and cmp, so
+    # frontend/Containerfile installs diffutils) and links the core at a
+    # fixed address, which its states rely on (the anybor block below). It
+    # reports its release, 0.3.0, rather than a commit, so the revision
+    # cannot be read back out.
+    #
+    #   OBOR_BUILD_ROOT=/src/.build
+    #                        its own build folder named, which is where it
+    #                        builds anyway; named, its build.py leaves the
+    #                        core only there and makes no second copy at the
+    #                        top of the checkout, which the search for the
+    #                        built core below would find as a second core.
+    VERIFY_REVISION=0
+    MAKEDIR=.
+    MAKEFILE=Makefile
+    MAKEARGS=(OBOR_BUILD_ROOT=/src/.build)
+    ;;
 *)
     echo "unknown core: $CORE" >&2
     exit 1
@@ -1056,6 +1080,44 @@ if [ "$CORE" = flycast ]; then
         esac
     done
     echo "checked: Flycast's board memory, button order, Test and Service"
+fi
+
+if [ "$CORE" = anybor ]; then
+    # NOT A PATCH, CHECKS (#819). The console leans on three things AnyBOR
+    # does not promise, each a row in docs/reference/other-projects.md; a
+    # pin where any reads otherwise stops here, so the console is put right
+    # in the same change.
+    #
+    # A GAME IT REFUSES still loads: retro_load_game draws AnyBOR's own
+    # error page and answers true, and the one sign is the page's reason
+    # logged at error level as "[OpenBOR] <reason>", which the console
+    # watches for to close the game and say "Couldn't start this game"
+    # (frontend/src/core.cpp, logCallback; play.cpp, watchCoreRefusal).
+    ANY_LR="$SRC/src/glue/libretro.cpp"
+    if ! grep -qF 'if (log_cb) log_cb(RETRO_LOG_ERROR, "[OpenBOR] %s\n", g_error_reason);' "$ANY_LR" ||
+        ! perl -0ne 'exit(!/bool ok = loading_begin\(info, false\);\n    if \(!ok\) \{\n(?:[^\n]*\n){0,6}?        error_screen\(NULL\);\n        return true;\n/)' "$ANY_LR"; then
+        echo "anybor: a refused game no longer loads with its reason logged as \"[OpenBOR] <reason>\" at error level; check core.cpp's logCallback" >&2
+        exit 1
+    fi
+    # ITS SAVES are a game's files in <save folder>/AnyBOR/<game>/<build>/
+    # Saves/, beside the learned .obor_peak_* files the console leaves out,
+    # and its unpacking in <save folder>/AnyBOR-cache/, which the console
+    # makes room for (frontend/src/savetable.cpp, inDirectorySave;
+    # launch_routes.cpp, finish).
+    if ! grep -qF 'obor_storage_join(base, sizeof(base), save_dir, "AnyBOR")' "$SRC/src/glue/anybor_storage.h" ||
+        ! grep -qF 'obor_storage_join(g_storage.root, sizeof(g_storage.root), save_dir, "AnyBOR-cache")' "$SRC/src/glue/anybor_storage.h" ||
+        ! grep -qF '"%s/%s/Saves/.obor_peak_sparse_v2_%s.txt"' "$ANY_LR"; then
+        echo "anybor: its saves are no longer AnyBOR/<game>/<build>/Saves/ or its unpacking AnyBOR-cache/; check savetable.cpp and launch_routes.cpp" >&2
+        exit 1
+    fi
+    # ITS STATES load in a later start, or after another game, only because
+    # the core is linked to sit at one address, which the system honours
+    # when the range is free (measured on the reference console, #819).
+    grep -qF 'FIXED_ELF_IMAGE_BASE = "0x600000000000"' "$SRC/tools/build.py" || {
+        echo "anybor: the core is no longer linked at 0x600000000000; check its states load after a restart" >&2
+        exit 1
+    }
+    echo "checked: AnyBOR's refusal line, its save folders and its fixed address"
 fi
 
 # platform=unix is the core's own Linux case, and on every Makefile-based core

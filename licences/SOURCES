@@ -15,6 +15,13 @@ picodrive              libretro/picodrive                  733c711a477a642fd2006
 picodrive-authors      libretro/picodrive                  733c711a477a642fd2006d5a7a581b2790ec36b4  AUTHORS
 # Opera has no licence file; its terms are this header, in every FreeDO file.
 opera                  libretro/opera-libretro             a501a278d057b952d1ad6165549c59ab178ca497  libopera/opera_arm.c#L1-29
+# AnyBOR (#819): its own BSD 3-clause, its LICENSES.md (which part is under
+# which terms, and the rule that the core is not sold), and OpenBOR 3400's
+# no-sale terms, which build 3741's repeat word for word. The rest of its
+# notices are compiled into the core (docs/LICENCES.md).
+anybor                 retrodiv/AnyBOR-libretro            4e93b1e9f41af3c433e5f3db72b5d679bf6e8cac  LICENSE
+anybor-licensing       retrodiv/AnyBOR-libretro            4e93b1e9f41af3c433e5f3db72b5d679bf6e8cac  LICENSES.md
+anybor-openbor-3400    retrodiv/AnyBOR-libretro            4e93b1e9f41af3c433e5f3db72b5d679bf6e8cac  LICENSES/OpenBOR-3400.txt
 # --- the other cores ---
 flycast                flyinghead/flycast                  a172e0001351dfbc49b86860a13d5390b1c493fe  LICENSE
 # MAME 0.289, libretro's own build of this commit (cores/fetch-mame.sh), and

@@ -85,6 +85,12 @@ const Entry kTable[] = {
     {"neo-geo-pocket-color", Support::Playable, "beetle_ngp",      nullptr},
     {"nes",                  Support::Playable, "fceumm",          nullptr},
     {"ngc",                  Support::Playable, "dolphin",         nullptr},
+    // OpenBOR games in AnyBOR (#819), which picks the engine a game was made
+    // for from the game itself. A zip of the game's whole download, its exe
+    // with it, or its lone .pak; AnyBOR opens both itself (block_extract), so
+    // the console unpacks nothing, and a game it refuses is closed with
+    // "Couldn't start this game" (play.cpp, watchCoreRefusal).
+    {"openbor",              Support::Playable, "anybor",          nullptr},
     {"ps2",                  Support::Playable, "pcsx2",           nullptr},
     {"psp",                  Support::Playable, "ppsspp",          nullptr},
     {"psx",                  Support::Playable, "pcsx_rearmed",    nullptr},
