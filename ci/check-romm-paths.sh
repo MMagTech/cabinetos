@@ -62,6 +62,7 @@ frontend/src/image.cpp	"/assets/"	a cover's address, in a log line
 frontend/src/covercache.cpp	"/resources/roms/"	the cover cache's key
 frontend/src/selftests.cpp	"/assets/romm/resources/roms/1/5/cover/big.png?ts=1"	the tile test's one cover address
 system_files/usr/libexec/cabinetos-report	"/api/heartbeat"	the report's server check, a program of its own
+licences/anybor-licensing.txt	/assets/	AnyBOR's own source folder (src/glue/assets/), in its licence text as fetched
 EOF
 
 if [[ $# -eq 2 ]]; then

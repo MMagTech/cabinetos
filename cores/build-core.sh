@@ -652,7 +652,7 @@ anybor)
     # OpenBOR games, the twenty-fourth core (#819): AnyBOR, which carries
     # OpenBOR's engines from 3400 to 8023 and picks the one a game was made
     # for from the game itself. The commit is its 0.3.0 release, the one
-    # Batocera builds. Its Makefile hands the build to tools/build.py, which
+    # Batocera builds. Its Makefile hands the build to its own build.py, which
     # builds the bundled libvpx (its configure needs diff and cmp, so
     # frontend/Containerfile installs diffutils) and links the core at a
     # fixed address, which its states rely on (the anybor block below). It
