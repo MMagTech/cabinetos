@@ -186,7 +186,8 @@ tzdata
 # --- System update ----------------------------------------------------------
 # bootc and ostree were under Kernel and startup until 2026-10-21. The
 # console's update (system_files/usr/libexec/cabinetos-update) reads bootc's
-# own output: `bootc status --json` (the booted image, a staged version),
+# own output: `bootc status --json` (the booted image, a staged version, and
+# the booted deployment's cachedUpdate, an image downloaded but not staged),
 # the text of `bootc upgrade --check` ("No changes in", "Version:") and its
 # progress lines (ProgressBytes "pulling", ProgressSteps). None of that is a
 # promise bootc makes, and a change shows only as a wrong answer in Settings,

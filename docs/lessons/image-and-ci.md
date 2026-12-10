@@ -297,6 +297,23 @@ Read before touching `build_files/`, `system_files/`, `ci/`, the workflows, the 
   sending MMagTech to test the Update available panel against the very
   build that carried it: the old frontend answered, with no panel.
 
+- **A DOWNLOAD STOPPED WHILE STAGING LOOKED UP TO DATE FOR GOOD** (learned
+  2026-12-09, from a player's VM). Two things together. Staging writes the
+  new deployment and then waits on the disk to flush it, using no CPU and
+  reading and writing nothing of its own, so on a slow disk
+  `cabinetos-update`'s 60-second "nothing moved" watchdog stopped it with
+  the image downloaded and nothing staged. Then `bootc upgrade --check`
+  said "No changes", because it asks whether the newest image is stored,
+  not whether it runs (`PrepareResult::AlreadyPresent` in bootc's
+  `upgrade`), so the check said up to date and a retry said the same. Only
+  `sudo bootc upgrade` staged it. Now staging gets 10 minutes, and an
+  update bootc lists as the booted deployment's `cachedUpdate`, another
+  image than the booted one with nothing staged, is offered again. A fix
+  to this script reaches a console only once it runs it: the update onto
+  the fix is still made by the old script. Proved with a fake `bootc` on
+  the VM (silent for 70 s after its staging event): the old script stopped
+  it at 62 s, the new one staged it.
+
 - **Anything in `/tmp` on the A9 is gone after a reboot**, including a log
   you started to watch an update. Read the previous boot with
   `journalctl -b -1`.
