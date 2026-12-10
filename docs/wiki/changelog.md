@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.10 {#v2026-12-10}
 
 - **Fixed:** on a console with a slow drive, an update could stop with
   "Couldn't update" / "Stalled" after it had downloaded, while it was being
