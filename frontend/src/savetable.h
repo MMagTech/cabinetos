@@ -61,6 +61,14 @@ namespace catalog {
 // board's own devices name, and the game's high scores, `hiscore/<set>.hi`
 // (mamehome.h). Model 2's and Model 3's memory travels the same way, from
 // emulators run as programs (standalone::saveRoot).
+//
+// OPENBOR TOO (#819): `AnyBOR/` in this person's save folder for the game,
+// where AnyBOR keeps a folder per game file name and engine build,
+// `<game>/<build>/`, of which the zip takes each `Saves/` folder, the game's
+// progress, scores and settings. Not its logs or screenshots there, nor the
+// memory sizes AnyBOR learns (`Saves/.obor_peak_*`), nor its unpacking in
+// `AnyBOR-cache/` beside the root. A game renamed on RomM is another folder
+// to AnyBOR, so it starts that game's saves afresh.
 const char* directorySaveRoot(const char* core, const std::string& platformSlug,
                               const std::string& titleId);
 
@@ -73,7 +81,8 @@ const char* gameCubeRegion(const std::string& titleId);
 
 // Whether a file under that root is part of the save, by its path relative
 // to the root. Everything is, for PSP. For GameCube, the `.gci` files only;
-// for MAME 0.289, the board's memory and its high scores only.
+// for MAME 0.289, the board's memory and its high scores only; for OpenBOR,
+// each `<game>/<build>/Saves/` folder without AnyBOR's own files.
 bool inDirectorySave(const char* core, const std::string& platformSlug,
                      const std::string& titleId, const std::string& relPath);
 

@@ -207,6 +207,9 @@ static bool pickArcade(LaunchJob& job, const std::string& fileName, const arcade
 // is handed it (ncch.h): an encrypted dump or a .cia. The file stays, as for
 // any launch that fails after its download.
 //
+// AN OPENBOR GAME'S ZIP asks room here for what AnyBOR will unpack in the
+// save folder (#819), "Not enough space" when there is none.
+//
 // AN ARCADE GAME NOT YET PICKED BY ITS FILES is picked here, from the archive
 // on the disk: one inside a folder game, which RomM does not open, or a loose
 // one RomM listed nothing for. Its list is kept in the game's record, so a 7z
@@ -262,6 +265,23 @@ static void finish(LaunchJob& job, romm::Client& client, const storage::User& us
     if (job.coreName == "azahar") {
         if (std::string why = ncch::refusal(job.romPath); !why.empty()) {
             job.message = std::move(why);
+            job.stage = LaunchJob::Stage::Failed;
+            return;
+        }
+    }
+    // AN OPENBOR GAME'S ZIP IS UNPACKED BY ANYBOR, NOT HERE (#819): it opens
+    // the zip itself (block_extract), so no route above asked room for what
+    // comes out, and it writes the game out into its own cache in the save
+    // folder (`AnyBOR-cache/`, emptied as each game loads and leaves), on the
+    // console's own drive: up to 280 MB measured on the A9 (Final Fight and
+    // Cadillacs). Asked here by the zip's own index, before AnyBOR starts. A
+    // lone .pak is played where it is.
+    if (job.coreName == "anybor" && romfile::sniffFile(job.romPath) == romfile::Kind::Zip) {
+        const int64_t unpacked = romfile::unpackedSize(job.romPath, "", false);
+        const int64_t need =
+            unpacked + static_cast<int64_t>(static_cast<double>(unpacked) * cache::kOverheadFraction);
+        if (need > 0 && !cache::makeRoom(storage::root(), need, job.romId)) {
+            job.message = "Not enough space";
             job.stage = LaunchJob::Stage::Failed;
             return;
         }

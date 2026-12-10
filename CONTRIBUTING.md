@@ -116,7 +116,7 @@ What a console and a server say is `PROTOCOL.md` in MMagTech/cabinet-linkup, and
 (`frontend/src/linkupsession.cpp` lists its steps).
 
 **A libretro core:** `cores/build-core.sh <core>` from the repository root,
-where `<core>` is the name of one of its `case` arms (the same 23 names as
+where `<core>` is the name of one of its `case` arms (the same 24 names as
 `build-core.yml`'s list). Git runs on the host and the compile runs in
 `cabinetos-builder`, so build that first. Each arm holds the core's
 upstream, pinned commit and make arguments. The result lands in
@@ -150,7 +150,7 @@ over it. Each script's header says how to run it.
 **The whole image** is normally built only by CI (`build.yml`). On a Linux
 box it is `ci/stage-image-payload.sh` with no arguments, which collects and
 checks your local builds into `image_payload/`, then `just build`. It needs
-every piece built first: the frontend, the Wii bridge, LinkUp's program, all 23 cores,
+every piece built first: the frontend, the Wii bridge, LinkUp's program, all 24 cores,
 MAME 0.289, PCSX2, Cemu, sm2-emu, Supermodel, xemu-chihiro, windowsarcadeloader and Sunshine under
 `cores/build/`, the arcade emulators' catalogues (`cores/arcade-sets.sh`,
 sm2-emu's into `cores/build/sm2emu/`, Supermodel's into

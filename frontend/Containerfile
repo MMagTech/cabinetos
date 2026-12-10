@@ -11,7 +11,7 @@ FROM registry.fedoraproject.org/fedora:45
 
 RUN dnf install -y --setopt=install_weak_deps=False \
         gcc gcc-c++ make pkgconf-pkg-config \
-        cmake nasm \
+        cmake nasm diffutils \
         git \
         SDL3-devel SDL3_image-devel \
         mesa-libEGL-devel \
@@ -53,6 +53,8 @@ RUN dnf install -y --setopt=install_weak_deps=False \
 #   * zlib-ng-compat, libzip, alsa-lib, systemd(udev) — Flycast's host-side
 #     dependencies. It vendors most of its deps as submodules and expects
 #     these from the system.
+#   * diffutils — AnyBOR (#819) builds its own libvpx, whose configure
+#     stops at once without diff and cmp.
 
 # openssl, gstreamer1, pipewire and gupnp-igd are for the LinkUp program only
 # (linkup/, #654): its own Noise, the stream, the capture and the port it asks a

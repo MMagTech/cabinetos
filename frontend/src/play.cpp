@@ -251,6 +251,22 @@ void App::watchPs2Start() {
                      : std::string("Disc can't be read"));
 }
 
+// A GAME THE CORE REFUSED AFTER SAYING IT LOADED IT ENDS AND SAYS SO
+// (#819), as one it will not load does (loadLaunchedGame): AnyBOR answers its
+// load true and draws its own error page for a game it will not play (a
+// protected SPAK, a 7z or a RAR), and logs why at error level
+// (Core::refusedGame). Asked every frame while a game plays. Nothing of it is
+// time played, and the game's page says "Couldn't start this game", as for
+// any game that will not start.
+void App::watchCoreRefusal() {
+    if (!playing || !cab::Core::shared().refusedGame()) return;
+    std::fprintf(stderr, "[launch] %s refused the game after loading it\n",
+                 session.core.c_str());
+    if (playClock.active()) playClock.finish(playtime::wallMs());
+    finishExit();
+    refuseLaunch("Couldn't start this game");
+}
+
 // REAL WII REMOTES (#200): while a Wii game runs Dolphin drives them,
 // and a press of HOME is the game's HOME menu, as on a Wii. Out of the
 // game each Remote gets its own light again. HOME HELD ON ONE IS THE

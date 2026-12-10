@@ -2460,6 +2460,25 @@ int savePickTest() {
                   !inMame("diff/kinst.dif") && !inMame("diff/x.hi") && !inMame("hiscore") &&
                   !inMame("nvram"),
               "MAME 0.289: the board's memory and the scores, not settings, a disk's changes");
+        // OpenBOR (#819): each game's and build's Saves/, never what AnyBOR
+        // keeps for itself beside them or in them.
+        const char* borRoot = catalog::directorySaveRoot("anybor", "openbor", "");
+        auto inBor = [](const char* rel) {
+            return catalog::inDirectorySave("anybor", "openbor", "", rel);
+        };
+        check(borRoot && std::string(borRoot) == "AnyBOR" &&
+                  inBor("ffac/4153/Saves/ffac.sav") && inBor("ffac/4153/Saves/ffac.hi") &&
+                  inBor("SOR2X_V2.3.1/7142/Saves/SOR2X.cfg") &&
+                  inBor("Splatterhouse/6391-mod/Saves/data/script.txt") &&
+                  !inBor("ffac/4153/Saves/.obor_peak_sparse_v2_0.txt") &&
+                  !inBor("ffac/4153/Logs/OpenBorLog.txt") &&
+                  !inBor("ffac/4153/ScreenShots/ffac-0001.png") &&
+                  !inBor("ffac/Saves/ffac.sav") && !inBor("ffac/4153/Saves/") &&
+                  !inBor("ffac/4153/Saves") && !inBor("Saves/ffac.sav") &&
+                  !inBor("/4153/Saves/ffac.sav") && !inBor("ffac//Saves/ffac.sav") &&
+                  catalog::emulatorTag("anybor") == std::string("anybor") &&
+                  catalog::snapshotsAllowed("anybor") && !catalog::rewindAllowed("anybor"),
+              "OpenBOR: each game's Saves/, not AnyBOR's own files; states, no rewind");
         check(!catalog::directorySaveRoot("fbneo_libretro", "arcade", "") &&
                   !catalog::directorySaveRoot("flycast", "arcade", ""),
               "no other arcade core's save is a folder");

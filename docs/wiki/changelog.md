@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** OpenBOR games play, on RomM's `openbor` platform. Put each game
+  on your server as a zip of its whole download, or as its one `.pak`, and
+  scan. X attacks, A jumps and B does the special move; L2, R2, L3 and R3 do
+  a character's special moves for you. Saves and high scores sync, and save
+  states work. More in [OpenBOR](systems.md#openbor) (#819).
+
 ## 2026.12.10 {#v2026-12-10}
 
 - **Fixed:** on a console with a slow drive, an update could stop with

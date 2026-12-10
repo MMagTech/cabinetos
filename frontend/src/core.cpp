@@ -12,6 +12,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -100,6 +101,15 @@ size_t audioSampleBatch(const int16_t* data, size_t frames) {
     return frames;
 }
 
+// A GAME A CORE REFUSES WHILE SAYING IT LOADED (#819). AnyBOR answers
+// retro_load_game true for a game it will not play, and later draws its own
+// error page; the one sign is the page's reason, logged at error level as
+// "[OpenBOR] <reason>" (cores/build-core.sh checks it at every pin). The mark
+// is the core's, set as it loads; the refusal is the game's, cleared as each
+// loads. Atomic, since a core may log from a thread of its own.
+std::atomic<const char*> gRefusalMark{nullptr};
+std::atomic<bool> gRefused{false};
+
 // Cores are chatty at INFO, so warnings and above are what reaches the log.
 //
 // RAISING THIS WAS TRIED AND IT BREAKS PPSSPP. A flag that let everything
@@ -116,6 +126,9 @@ void logCallback(enum retro_log_level level, const char* fmt, ...) {
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     std::fprintf(stderr, "[core] %s", buf);
+    if (const char* mark = gRefusalMark.load();
+        level >= RETRO_LOG_ERROR && mark && std::strncmp(buf, mark, std::strlen(mark)) == 0)
+        gRefused = true;
 }
 
 bool environment(unsigned cmd, void* data) {
@@ -397,6 +410,7 @@ bool Core::load(const std::string& soPath) {
     retro_system_info info{};
     g.get_system_info(&info);
     coreName_ = info.library_name ? info.library_name : "?";
+    gRefusalMark = coreName_ == "AnyBOR" ? "[OpenBOR] " : nullptr;
     validExtensions_ = info.valid_extensions ? info.valid_extensions : "";
     blockExtract_ = info.block_extract;
     needFullpath_ = info.need_fullpath;
@@ -451,6 +465,7 @@ void Core::unload() {
     // The name and version go with the core: a later game on another path
     // must not read as this one (#412).
     coreName_.clear();
+    gRefusalMark = nullptr;
     coreVersion_.clear();
     gDisk = {};
     gDiskSet = false;
@@ -466,6 +481,8 @@ void Core::unload() {
     gHWVulkan = false;
     gHWFrame = false;
 }
+
+bool Core::refusedGame() const { return gRefused; }
 
 bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
                     const std::string& saveDir) {
@@ -502,6 +519,7 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
     gRotation = 0;
     gRotationAnnounced = false;
     gInputDescriptorsLogged = false;
+    gRefused = false;
 
     // need_fullpath means the core opens the file ITSELF, and libretro is
     // explicit that the frontend must then not load it. This used to read it

@@ -94,6 +94,8 @@ const std::vector<Look> kNone;
 const char* const kConsoleSlugs[] = {
     "nes", "snes", "genesis", "sms", "segacd", "sega32", "tg16", "turbografx-cd",
     "atari2600", "atari7800", "psx", "saturn",
+    // OpenBOR games (#819): drawn for a TV like the consoles they come from.
+    "openbor",
 };
 const char* const kUpscaledSlugs[] = {"n64", "dc", "3do"};
 const char* const kHandheldSlugs[] = {"gba", "gamegear", "neo-geo-pocket-color"};

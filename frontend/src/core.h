@@ -304,6 +304,10 @@ public:
     // starting it. Only PPSSPP has a thread like this, but the question is
     // asked of every core because "is it running yet" is not core-specific.
     bool running() const { return audioFramesTotal() > 0; }
+    // Whether the core, having said it loaded this game, has since refused
+    // it (#819): AnyBOR's error line, at error level, by the mark core.cpp
+    // keeps for it. The play loop closes such a game (App::watchCoreRefusal).
+    bool refusedGame() const;
 
     // Uploads the most recent frame into `texture()`. Call on the GL thread.
     // Returns false if the core has not produced a picture yet.
