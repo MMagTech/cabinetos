@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Assemble everything the image has to carry that is not in this repository:
-# the frontend and the Wii bridge, the 24 libretro cores and PCSX2, MAME
+# the frontend and the Wii bridge, the 25 libretro cores and PCSX2, MAME
 # 0.289, the system files that ship with emulators rather than coming off
 # RomM, Cemu, sm2-emu, Supermodel, xemu-chihiro, windowsarcadeloader and
 # Sunshine.
@@ -49,7 +49,7 @@
 #   bin/cabinetos-frontend
 #   bin/cabinetos-wii-bridge      the Wii Remotes' bridge (#200, wiibridge/)
 #   bin/cabinetos-linkup          LinkUp's own program (#654, linkup/)
-#   cores/<core>_libretro.so      x24
+#   cores/<core>_libretro.so      x25
 #                                 and, in a folder of its own beside them,
 #                                 FinalBurn Neo's list of high scores
 #   mame/{mame_libretro.so, .catalogue, plugins/}   MAME 0.289, beside the
@@ -124,11 +124,12 @@ mapfile -t CORE_NAMES < <(grep -oE '^[a-z0-9_]+\)' "$ROOT/cores/build-core.sh" |
 # Cross-check on the line above, not a second copy of the list. If somebody
 # reshapes that case statement, this says so instead of quietly shipping an
 # image with nineteen emulators in it.
-# 24 since OpenBOR was pinned (#819); 23 from when the 3DS was
+# 25 since CD-i was pinned (#821); 24 from when OpenBOR was (#819); 23 from
+# when the 3DS was
 # (docs/PROJECT.md question 50); 22 from 2026-09-21, when GameCube was. This number is not decoration:
 # it catches a core silently vanishing from build-core.sh's case arms, which is
 # where the list is READ from rather than repeated.
-EXPECTED=24
+EXPECTED=25
 if [ "${#CORE_NAMES[@]}" -ne "$EXPECTED" ]; then
     echo "expected $EXPECTED cores in cores/build-core.sh, found ${#CORE_NAMES[@]}" >&2
     printf '  %s\n' "${CORE_NAMES[@]}" >&2
@@ -173,7 +174,7 @@ done
 # the frontend looks the file
 # up by this name, and when it does not find one it reports the platform as
 # "the core for this system is not built on this console yet". A wrong name
-# here is twenty-four working emulators the console says it does not have.
+# here is twenty-five working emulators the console says it does not have.
 missing=()
 for core in "${CORE_NAMES[@]}"; do
     so="${core%_libretro}_libretro.so"
@@ -209,7 +210,7 @@ done
 }
 install -D -m 0644 "$CORES/fbneo/hiscore.dat" "$OUT/cores/fbneo/hiscore.dat"
 
-# Anything in the source directory that is NOT one of the twenty-four. Not an
+# Anything in the source directory that is NOT one of the twenty-five. Not an
 # error — a stale .so from a rename would be — but it does not go in the image,
 # and saying so beats it vanishing silently.
 for f in "$CORES"/*.so; do

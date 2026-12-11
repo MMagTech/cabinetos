@@ -164,6 +164,11 @@ const char* emulatorTag(const char* core) {
         // that made it, with the same game (AnyBOR's docs), so a pin move
         // can strand older states, as for MAME. No rewind (rewindAllowed).
         {"anybor", "anybor"},                      // 4e93b1e9, 0.3.0
+        // Philips CD-i, in OpenCDi (#821). No Cabinet app plays CD-i, so the
+        // tag is the emulator's name, which is also Sigil's for it; its save
+        // keeps the same tag through saveTag. A state is OpenCDi's own whole
+        // machine and loads only in the OpenCDi that made it, as for MAME.
+        {"opencdi", "opencdi"},                    // 12b4a2b4, 0.4.4
         //
         // PS2 and GameCube have no states at all (snapshotsAllowed), by open
         // question 25, so they need no tag here.
@@ -422,6 +427,11 @@ SaveCheck batteryCheck(const std::string& slug) {
     // mupen64plus-next's battery is every kind of N64 save in one struct, the
     // same 296960 bytes for every game at our pin (savetable.cpp, emulatorTag).
     if (slug == "n64") c.sizes = {296960};
+    // OpenCDi's battery is the CD-i's NVRAM, the MK48T08's 8 KB, one per
+    // game (opencdi_nvram_mode per_game, coreoptions.cpp). It ends in the
+    // chip's clock, so it carries no mark of its own. 32 KB only on the
+    // Mono-IV board, which the console never picks.
+    if (slug == "philips-cd-i") c.sizes = {8192};
     return c;
 }
 

@@ -47,7 +47,8 @@ downloads anything new into the console's shared BIOS folder.
   `Game (Disc 1).chd`, `Game (Disc 2).chd`. The console fetches them all, keeps
   one save for the game, and changes discs from the pause menu. Discs are
   ordered by the `(Disc N)` in their names. Loose discs are separate games.
-  This works on PlayStation, Saturn, Dreamcast, Sega CD, 3DO and GameCube: see
+  This works on PlayStation, Saturn, Dreamcast, Sega CD, 3DO, Philips CD-i and
+  GameCube: see
   [Games on several discs](discs.md).
 
 ## Every system
@@ -82,6 +83,7 @@ downloads anything new into the console's shared BIOS folder.
 | Switch | `switch` | Eden | nsp, xci | **Required:** `prod.keys`. Optional: `title.keys`, and a firmware zip (any zip with *firmware* in its name) |
 | Neo Geo Pocket Color | `neo-geo-pocket-color` | Beetle NGP | ngp, ngc, ngpc | None |
 | OpenBOR | `openbor` | AnyBOR | a game's whole download as a zip, its `.exe` and all, or its one `.pak` | None. See [OpenBOR](#openbor) |
+| Philips CD-i | `philips-cd-i` | OpenCDi | chd, cue, bin, iso | **Required:** `cdimono1.zip`, MAME's CD-i set (it carries the video cartridge's `vmpega.rom` too), or `cdi220b.rom` and `vmpega.rom`. See [Philips CD-i](#philips-cd-i) |
 | Pinball | `pinball` | Visual Pinball X | each table's folder (or a zip or 7z of it), with its one `.vpx` | None. A table that runs a real machine's ROM carries it in its own folder. See [Pinball](pinball.md) |
 | PlayStation | `psx` | PCSX ReARMed | chd, cue, bin, pbp, m3u, img, iso | Optional: `scph5501.bin` (or `scph5500`, `scph5502`, `scph1001`, `scph7001`, `scph101`). Without one it uses its own. |
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
@@ -120,6 +122,24 @@ downloads anything new into the console's shared BIOS folder.
   pressing it (R3) touches.
 - **The lid:** hold **R2** to close it, for the few games that ask for it.
 - **Save states, rewind and fast forward** all work.
+
+## Philips CD-i
+
+- **The pointer:** the D-pad or left stick moves the CD-i's pointer. **A** is
+  button 1, **B** button 2 and **X** both. Hold **RB** for a faster pointer;
+  **LB** steps through the CD-i pad's three speeds.
+- **Games start by themselves:** the console clicks *Play CD-i* on the CD-i's
+  own menu for you.
+- **The video cartridge** that games with full-screen video need (Dragon's
+  Lair, Creature Shock, The 7th Guest) comes from `vmpega.rom`, which
+  `cdimono1.zip` carries.
+- **50 or 60 Hz by region:** a game RomM lists for the USA or Japan runs at
+  60 Hz, every other game at 50 Hz, as on a European CD-i.
+- **A light gun:** one gun, for the gun games such as Mad Dog McCree. See
+  [Light guns](light-guns.md#which-games-take-a-gun).
+- **Saves** sync with RomM, one for each game. Other apps can't use them yet.
+- **Save states and fast forward** work. There are no achievements: none
+  exist for the CD-i.
 
 ## Nintendo 3DS
 
@@ -218,6 +238,7 @@ A game that came only as a `.spk` can't be played.
 | GameCube, Wii | No | No | Yes |
 | 3DS | States and fast forward; no rewind | No | No |
 | OpenBOR | States and fast forward; no rewind | Yes | No |
+| Philips CD-i | Yes | Yes | No |
 | Arcade, in the built-in emulators | Yes | Yes | Where FinalBurn Neo or Flycast plays the game |
 | Switch, PS3, Xbox, Xbox 360, Wii U, PS Vita, Model 2, Model 3, Chihiro, Lindbergh, Windows Arcade and pinball | No | No | No |
 

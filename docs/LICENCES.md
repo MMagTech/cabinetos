@@ -28,7 +28,7 @@ public domain, and the permission is Jay Smith's to withdraw.
 
 ## The constraint this project is under, said plainly
 
-**Seven of the twenty-four cores are free for non-commercial use only.** Not GPL —
+**Seven of the twenty-five cores are free for non-commercial use only.** Not GPL —
 a different thing, and a stricter one. They cover Arcade, SNES, Genesis, Sega
 CD, Master System, Game Gear, 32X, 3DO and OpenBOR, which is a large slice of the
 library.
@@ -134,6 +134,7 @@ SHA256 and by the revision it reports (`cores/fetch-mame.sh`).
 | melonDS | Nintendo DS | GPL v3 or later | [libretro/melonDS](https://github.com/libretro/melonDS) | `66b5d2634cd0` |
 | DraStic FreeBIOS | DS BIOS replacement inside melonDS | BSD 2-clause | bundled in the fork above | `66b5d2634cd0` |
 | vecx | Vectrex | GPL v3; **the Vectrex system ROM inside it**, Smith Engineering's non-commercial permission (above) | [libretro/libretro-vecx](https://github.com/libretro/libretro-vecx) | `8f671cc9d737` |
+| OpenCDi | Philips CD-i | MIT. **Modified**: the disc drive for the console's disc change and lists (the patch is in `cores/build-core.sh`). The Rust crates built into it, each at the commit its package names, under MIT where it offers MIT, except claxon (Apache 2.0), chd (BSD 3-clause) and zlib-rs (zlib); their texts are in `licences/`, `opencdi-*` | [sigsantilio/opencdi](https://github.com/sigsantilio/opencdi) | `12b4a2b456ce` (release 0.4.4) |
 | mGBA | Game Boy Advance | MPL 2.0 | [libretro/mgba](https://github.com/libretro/mgba) | `e31759b24e7a` |
 | Azahar | Nintendo 3DS | GPL v3: most of its files are GPL v2 or later, and some it is built from are GPL v3 or later (`src/core/core.cpp` among them), though the repository's licence file is the GPL v2's. **Modified**: each game sets its own folders (the patch is in `cores/build-core.sh`), and built without Azahar's compiled-in blob of the 3DS's keys | [azahar-emu/azahar](https://github.com/azahar-emu/azahar) | `219d743a1e69` (release 2126.2) |
 

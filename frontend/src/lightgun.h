@@ -276,6 +276,11 @@ struct Takes {
     // gun plugged into the first): gun 1's port is told its device first,
     // whenever gun 2's is, and gun 2's again after it.
     bool secondAfterFirst = false;
+    // THE GUN'S SECOND BUTTON PRESSES THE PAD IN ITS OWN PORT: this RetroPad
+    // button of it, as the core reads it, or -1. OpenCDi's button 2 (Y): its
+    // pointer has only the one button, the trigger, and it reads the pad of
+    // the same port beside it.
+    int secondOnPad = -1;
     // WHOEVER STARTS THE GAME DECIDES WHERE THE GUNS GO (portsFor): started
     // by a gun's press on Play (LaunchJob::startedByGun), the guns go first,
     // gun 1 in port 1 and gun 2 in port 2, and every controller in the ports

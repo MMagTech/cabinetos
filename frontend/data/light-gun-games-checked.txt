@@ -47,6 +47,18 @@ x psx "Moorhuhn Kart (Germany)" ; a kart racing game, matched only by its name h
 # 3DO
 - 3do shootoutatoldtucson ; Wikipedia "GameGun": it ran on 3DO hardware as an arcade game; Redump lists no home 3DO release
 
+# Philips CD-i (read 2026-12-10). Wikipedia "Peacekeeper Revolver" lists the CD-i's
+# light gun's games, bundled with Mad Dog McCree; each American Laser Games
+# title is a light-gun shooter, its gun the whole game.
++ philips-cd-i maddogmccree ; Wikipedia "Peacekeeper Revolver": the gun came bundled with it; Wikipedia "Mad Dog McCree": a light-gun shooter
++ philips-cd-i maddogii ; Wikipedia "Peacekeeper Revolver" lists Mad Dog II: The Lost Gold; Mad Dog II - El Oro Perdido is its Spanish release
++ philips-cd-i maddog2 ; Wikipedia "Peacekeeper Revolver" lists Mad Dog II: The Lost Gold; Mad Dog 2 - Le Tresor Perdu is its French release
++ philips-cd-i crimepatrol ; Wikipedia "Peacekeeper Revolver" lists it; Wikipedia "Crime Patrol (video game)": a light-gun shooter
++ philips-cd-i drugwars ; Wikipedia "Peacekeeper Revolver" lists Crime Patrol 2: Drug Wars, released on CD-i as Drug Wars
++ philips-cd-i thelastbountyhunter ; Wikipedia "The Last Bounty Hunter": a light-gun shooter, whose CD-i version takes a mouse or a light gun; Wikipedia "Peacekeeper Revolver" lists it
++ philips-cd-i whoshotjohnnyrock ; Wikipedia "Peacekeeper Revolver" lists Who Shot Johnny Rock?; Wikipedia "Who Shot Johnny Rock?": a light-gun shooter, on CD-i in 1995
++ philips-cd-i thunderinparadise ; Wikipedia "Thunder in Paradise (video game)": its Island and Lab encounters are shooting, and CD-i Magazine found it worth playing only with the gun made for it; Wikipedia "Peacekeeper Revolver" lists it
+
 # PlayStation 2
 + ps2 dinostalker ; Wikipedia "Dino Stalker" and "GunCon": the GunCon 2 plays the whole game
 + ps2 gunsurvivor3dinocrisis ; Wikipedia "Dino Stalker": Gun Survivor 3: Dino Crisis is its Japanese release

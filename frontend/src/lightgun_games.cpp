@@ -622,14 +622,16 @@ cab::CodeCache& rememberedTracks() {
 // "track:<bytes>:<crc>" for a CD whose first track is as long as a gun game's
 // of its system, as Redump counts it, raw; empty for any other, which is never
 // read further. A cooked image's track is rebuilt raw only where its sectors
-// are Mode 1 (3DO, Saturn, Sega CD): a PlayStation's Mode 2 headers are not
-// in it. A CHD's or a cooked image's is remembered by the game's RomM id with
+// are Mode 1 (3DO, Saturn, Sega CD): a PlayStation's or a CD-i's Mode 2
+// headers are not in it. A CHD's or a cooked image's is remembered by the game's RomM id with
 // its length, so it is decompressed or rebuilt once.
 std::string trackKey(const std::string& slug, const std::string& path, int romId,
                      const std::set<int64_t>& listedBytes) {
     DataTrack t;
     if (!firstData(path, &t)) return {};
-    if (t.cooked && (slug == "psx" || t.bytes % static_cast<int64_t>(kSector) != 0)) return {};
+    if (t.cooked && (slug == "psx" || slug == "philips-cd-i" ||
+                     t.bytes % static_cast<int64_t>(kSector) != 0))
+        return {};
     if (!t.cooked && !t.chd && t.bytes % kRawFrame != 0) return {};
     const int64_t frames = t.chd ? t.bytes / kRawFrame : t.bytes / (t.cooked ? static_cast<int64_t>(kSector) : kRawFrame);
     const int64_t raw = frames * kRawFrame;

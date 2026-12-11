@@ -411,6 +411,7 @@ bool Core::load(const std::string& soPath) {
     g.get_system_info(&info);
     coreName_ = info.library_name ? info.library_name : "?";
     gRefusalMark = coreName_ == "AnyBOR" ? "[OpenBOR] " : nullptr;
+    gSwapAAndY = coreName_ == "OpenCDI";
     validExtensions_ = info.valid_extensions ? info.valid_extensions : "";
     blockExtract_ = info.block_extract;
     needFullpath_ = info.need_fullpath;
@@ -466,6 +467,7 @@ void Core::unload() {
     // must not read as this one (#412).
     coreName_.clear();
     gRefusalMark = nullptr;
+    gSwapAAndY = false;
     coreVersion_.clear();
     gDisk = {};
     gDiskSet = false;

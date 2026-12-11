@@ -1135,6 +1135,19 @@ Takes takes(const std::string& core, const std::string& platformSlug, bool start
     // the pad in port 2 (reviews of both games; no manual of either was
     // found), which is gun 2's port: so gun 2 waits for its own trigger
     // (gunsWaitForTrigger), and until then port 2 holds that pad.
+    // OPENCDI (#821) reads one port, port 1, as a pad, a mouse or libretro's
+    // pointer (crates/opencdi-libretro/src/input.rs at our pin: Input::apply,
+    // CONTROLLER_INFO), and with the pointer the pad of the same port too. So
+    // gun 1 goes into player 1's own port as the pointer: its aim on the
+    // picture and its trigger as the pointer pressed, the CD-i's button 1;
+    // its pump or front left the pad's Y there, button 2 (secondOnPad).
+    // Player 1's pad keeps working beside it. One gun: the CD-i's Peacekeeper
+    // was for one player, and OpenCDi has no second port. Which games: the
+    // home list.
+    if (core == "opencdi") {
+        t.device[0] = RETRO_DEVICE_POINTER;
+        t.secondOnPad = RETRO_DEVICE_ID_JOYPAD_Y;
+    }
     if (core == "genesis_plus_gx") {
         if (platformSlug == "sms") {
             t.device[0] = t.device[1] = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_LIGHTGUN, 0);

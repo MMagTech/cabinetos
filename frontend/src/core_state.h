@@ -73,6 +73,14 @@ std::optional<bool> environmentOptions(unsigned cmd, void* data);
 extern int gPlayers;
 extern unsigned gPortDevice[4];
 extern unsigned gPadDevice;
+// A PAD'S A AND Y THE OTHER WAY ROUND, for a core that reads them so: OpenCDi
+// (#821), whose button 1 is the RetroPad's B and button 2 its Y, A both
+// (crates/opencdi-libretro/src/input.rs at our pin). Swapped, a pad's south
+// button is button 1, its east button 2 and its west both
+// (docs/decisions/2026-12-10-cd-i-buttons-on-a-and-b.md). Set as the core
+// loads, by its own name (Core::load).
+extern bool gSwapAAndY;
+uint32_t swapAAndY(uint32_t buttons);
 // What goes into player port `port`: the adapter's device there when one is in
 // (multitap.h), else gPadDevice.
 unsigned padDeviceAt(unsigned port);
