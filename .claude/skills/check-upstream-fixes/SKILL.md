@@ -1,6 +1,6 @@
 ---
 name: check-upstream-fixes
-description: List every fix CabinetOS is waiting for from another project (a patch, a workaround, a RomM feature) and say which have landed upstream, in a stable release, or in our pin. Use when asked to check patches or upstream fixes.
+description: List every fix CabinetOS is waiting for from another project (a patch, a workaround, a RomM feature) and say which have landed upstream, in a stable release, or in our pin, and which of our own reports and pull requests there have a reply waiting on us. Use when asked to check patches or upstream fixes.
 model: sonnet
 ---
 
@@ -8,7 +8,8 @@ model: sonnet
 
 CabinetOS carries patches and workarounds until another project fixes
 something, and leaves features out until RomM ships them. This skill finds each
-of those waits and says which have moved. It reads GitHub only. It changes,
+of those waits and says which have moved, and which of our own reports have a
+reply waiting on us. It reads GitHub only. It changes,
 posts, closes and files nothing: what to do about a moved wait is the
 maintainer's call. It keeps no list of its own; the waits are found fresh each
 time.
@@ -67,11 +68,26 @@ in CabinetOS that waits on it.
    `ahead` or `identical` means it holds the fix; `behind` means the fix came
    after. A project that makes no releases is judged on its default branch. A
    project whose code is not on GitHub gets its report's state only.
+4. **A reply waiting on us,** for a report MMagTech opened, or an open one he
+   has written in: who spoke last. Read its comments, and for a pull request
+   its reviews and review comments too:
+
+       gh api --paginate "repos/<owner>/<repo>/issues/<n>/comments?per_page=100" --jq '.[] | "\(.created_at) \(.user.login) \(.user.type)"'
+       gh api --paginate "repos/<owner>/<repo>/pulls/<n>/reviews?per_page=100" --jq '.[] | "\(.submitted_at) \(.user.login) \(.state)"'
+       gh api --paginate "repos/<owner>/<repo>/pulls/<n>/comments?per_page=100" --jq '.[] | "\(.created_at) \(.user.login) \(.user.type)"'
+
+   Leave out bots (`user.type` `Bot`). When the newest of all of them is not
+   MMagTech's, a reply is waiting on us: give its author, date and the gist
+   in a sentence, and say what it asks for (a change, an answer, a test). A
+   report someone else opened and he never wrote in is theirs to answer.
 
 ## Sort and report
 
 Each wait is one of:
 
+- **A reply waiting on us:** someone else spoke last on our own report or pull
+  request (step 4), whatever its state. What to answer is the maintainer's
+  call; offer to draft it.
 - **In our pin already:** the workaround can go without moving anything.
 - **Released:** in a stable release, not in our pin. For something we pin, the
   next step is `check-emulator-update <name>` (reason D, for a patch). For
@@ -86,7 +102,8 @@ Each wait is one of:
 - **Cannot be checked:** no upstream report is named, or the project's code is
   not on GitHub. Whether to file a report upstream is the maintainer's call.
 
-Report them in that order, so what moved comes first. Give one line each: the
+Report them in that order, so what needs us and what moved come first. A wait
+with a reply waiting is listed there and again under its state. Give one line each: the
 upstream report, our issue, every place in CabinetOS that waits on it, and the
 evidence (the fix's pull request, and the release or pin that holds it). Write
 it so it can be pasted on our issue as it is, and give it to whoever asked.
