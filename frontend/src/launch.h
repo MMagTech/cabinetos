@@ -119,6 +119,8 @@ struct LaunchJob {
     std::string raHash;
     // RomM's `md5_hash`, for the Vectrex sheets (vectrexsheets.h).
     std::string md5;
+    // RomM's regions, for a CD-i game's PAL or NTSC (catalog::regionOptions).
+    std::vector<std::string> regions;
     // The server's own file name for this game, with its extension removed —
     // `Ikaruga (Japan)`, `lethalen`. This console's copy of a save and the
     // save a snapshot carries are named after it (GameSession::fsStem).

@@ -57,6 +57,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [pinball-a-machines-own-volume-is-the-players](2026-12-09-pinball-a-machines-own-volume-is-the-players.md): the console never changes a pinball machine's own volume or operator settings; a player does it with a keyboard, unsupported, and the wiki says how in a few lines.
 - [no-rewind-for-openbor](2026-12-09-no-rewind-for-openbor.md): OpenBOR games have save states but no rewind, since AnyBOR's 64 MiB states leave the big games about 4 seconds of it.
 - [a-refused-openbor-game-closes](2026-12-09-a-refused-openbor-game-closes.md): a game AnyBOR will not play is closed with "Couldn't start this game", known by AnyBOR's error line, checked at every pin.
+- [cd-i-in-opencdi](2026-12-10-cd-i-in-opencdi.md): CD-i plays in OpenCDi, not same_cdi, with two patches of ours offered back: changing discs, and the PLAY CD-I click its own program makes.
+- [cd-i-pal-or-ntsc-by-region](2026-12-10-cd-i-pal-or-ntsc-by-region.md): a CD-i game runs NTSC when RomM lists USA or Japan, PAL otherwise, never by its file name.
 
 ### Controls
 
@@ -105,6 +107,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [a-wake-is-not-a-choice](2026-10-27-a-wake-is-not-a-choice.md): the presses that come with a wake do nothing in a menu: the first on a dimmed screen, and every press for 3 seconds after the screen was off, after Sleep and after a device starts streaming.
 - [wii-played-with-wii-remotes](2026-10-22-wii-played-with-wii-remotes.md): Wii games are played with Wii Remotes, the TechKen copies officially; no gyro stands in, and Wii gun games use the Remotes' pointer.
 - [wii-u-reported-bugs-only](2026-10-22-wii-u-reported-bugs-only.md): player 1 is the GamePad in every Wii U game, and Wii U work goes no further than a reported bug.
+- [cd-i-buttons-on-a-and-b](2026-12-10-cd-i-buttons-on-a-and-b.md): the CD-i's buttons 1 and 2 are A and B, X both, by a swap in the console, not a patch.
 
 ### Sound and display
 

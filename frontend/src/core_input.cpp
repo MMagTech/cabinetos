@@ -41,6 +41,12 @@ int gPlayers = 1;
 unsigned gPortDevice[kMaxPorts] = {};
 // What goes into each player's port. See Core::setPadDevice.
 unsigned gPadDevice = RETRO_DEVICE_JOYPAD;
+bool gSwapAAndY = false;
+
+uint32_t swapAAndY(uint32_t buttons) {
+    constexpr uint32_t a = 1u << RETRO_DEVICE_ID_JOYPAD_A, y = 1u << RETRO_DEVICE_ID_JOYPAD_Y;
+    return (buttons & ~(a | y)) | ((buttons & a) ? y : 0) | ((buttons & y) ? a : 0);
+}
 // HOW THIS CORE TAKES ITS LIGHT GUNS (Core::setGuns, lightgun::Takes): in a
 // light-gun game the lists name, for gun 1 and gun 2, the device the console
 // puts in its port and that port, and the guns plugged in as the game loads,
@@ -73,6 +79,7 @@ int gGunPadPort = -1;
 bool gGunTriggerOnly = false;
 bool gGunSecondIsA = false;
 bool gGunSecondAfterFirst = false;
+int gGunSecondOnPad = -1;
 // The ports the core has read a light gun from since the game loaded
 // (Core::gunPortsRead).
 unsigned gGunsRead = 0;
@@ -138,6 +145,7 @@ void forgetGuns() {
     gGunTriggerOnly = false;
     gGunSecondIsA = false;
     gGunSecondAfterFirst = false;
+    gGunSecondOnPad = -1;
     gGunsRead = 0;
 }
 
@@ -334,7 +342,10 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
         // (gunPresses, rule 4), and in a light-gun game a gun's Start and coin
         // on its player's pad, the rear left and rear right buttons, for a
         // core that takes them from nowhere else (Core::setGuns, MAME 0.289).
-        uint32_t buttons = pad.buttons | gunPresses(port);
+        // A pad's own A and Y the other way round where the core reads them
+        // so (gSwapAAndY: OpenCDi).
+        const uint32_t own = gSwapAAndY ? swapAAndY(pad.buttons) : pad.buttons;
+        uint32_t buttons = own | gunPresses(port);
         if (gGunStartOnPad) {
             if (const int n = gunAt(port); n >= 0) {
                 if (gGuns[n].buttons & lightgun::kStart)
@@ -343,6 +354,12 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
                     buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
             }
         }
+        // And the gun in this port's second button, as this pad's button the
+        // core takes it from (lightgun::Takes::secondOnPad): OpenCDi's button
+        // 2. Only while the gun is in (gunAt).
+        if (gGunSecondOnPad >= 0)
+            if (const int n = gunAt(port); n >= 0 && (gGuns[n].buttons & lightgun::kSecond))
+                buttons |= 1u << gGunSecondOnPad;
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return static_cast<int16_t>(buttons);
         return (buttons >> id) & 1;
     }
@@ -390,6 +407,23 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
     }
     if (device == RETRO_DEVICE_KEYBOARD)
         return port == 0 && id < gKeys.size() && gKeys[id] ? 1 : 0;
+    if (device == RETRO_DEVICE_POINTER && gunAt(port) >= 0) {
+        // A LIGHT GUN AS LIBRETRO'S POINTER (#821), in a port the core has
+        // been told holds one (OpenCDi's): where it aims on the picture, as
+        // the light gun's aim is answered, off it the pointer's own "none",
+        // and the trigger as the pointer pressed. Its second button is the
+        // pad's in the same port (the JOYPAD answer above). One pointer, the
+        // gun: no other count.
+        const GunState& gun = gGuns[gunAt(port)];
+        switch (id) {
+            case RETRO_DEVICE_ID_POINTER_X: return gun.onPicture ? gun.x : -0x8000;
+            case RETRO_DEVICE_ID_POINTER_Y: return gun.onPicture ? gun.y : -0x8000;
+            case RETRO_DEVICE_ID_POINTER_PRESSED:
+                return (index == 0 && (gun.buttons & lightgun::kTrigger)) ? 1 : 0;
+            case RETRO_DEVICE_ID_POINTER_COUNT: return gun.present ? 1 : 0;
+            default: return 0;
+        }
+    }
     if (device == RETRO_DEVICE_LIGHTGUN && (gunAt(port) >= 0 || gGunCorePorts)) {
         // A LIGHT GUN (#575 rule 10), in a port the core has been told holds
         // one (Core::loadGame, Core::plugGun), or on a core that puts its own
@@ -671,6 +705,7 @@ void Core::setGuns(const lightgun::Takes& takes, bool gunGame, unsigned gunsPlug
     gGunStartOnPad = console && startAndCoinOnPad;
     gGunStartIsB = console && takes.startIsB;
     gGunSecondAfterFirst = console && takes.secondAfterFirst;
+    gGunSecondOnPad = console ? takes.secondOnPad : -1;
     gGunCorePorts = takes.corePorts;
     gGunAutoDevice = takes.autoDevice;
     if (console || gGunCorePorts) {
@@ -1035,6 +1070,65 @@ int Core::gunAnswersTest() {
                   joy(0) == b(RETRO_DEVICE_ID_JOYPAD_B),
               "Duck Hunt started by a pad: the Zapper FCEUmm put in answers nothing of gun 1, "
               "nor does gun 1 press the pad, until gun 1's trigger brings it in");
+    }
+
+    // PHILIPS CD-I (#821): OpenCDi's pointer in port 1, beside player 1's
+    // own pad, which it reads too; button 2 that pad's Y. A and Y swapped,
+    // as Core::load swaps them for OpenCDi.
+    {
+        load("opencdi", "philips-cd-i", Kind::Gun);
+        gSwapAAndY = true;
+        auto ptr = [](unsigned port, unsigned id) {
+            return inputState(port, RETRO_DEVICE_POINTER, 0, id);
+        };
+        auto pressed = [&](unsigned id) { return inputState(0, RETRO_DEVICE_JOYPAD, 0, id); };
+        gun(0, lightgun::kTrigger, -1200, 3400);
+        check(gPortDevice[0] == RETRO_DEVICE_POINTER && ptr(0, RETRO_DEVICE_ID_POINTER_X) == -1200 &&
+                  ptr(0, RETRO_DEVICE_ID_POINTER_Y) == 3400 &&
+                  ptr(0, RETRO_DEVICE_ID_POINTER_PRESSED) == 1 && joy(0) == 0,
+              "CD-i: gun 1 is the pointer in port 1, its aim on the picture, its trigger the "
+              "pointer pressed (button 1), and no pad button");
+        gun(0, lightgun::kSecond);
+        check(ptr(0, RETRO_DEVICE_ID_POINTER_PRESSED) == 0 &&
+                  pressed(RETRO_DEVICE_ID_JOYPAD_Y) == 1 && joy(0) == b(RETRO_DEVICE_ID_JOYPAD_Y),
+              "CD-i: its pump is button 2, the Y of the pad in its own port, and nothing more");
+        gun(0, lightgun::kThird | lightgun::kStart | lightgun::kUp);
+        check(joy(0) == 0 && ptr(0, RETRO_DEVICE_ID_POINTER_PRESSED) == 0,
+              "CD-i: its front right, Start and D-pad press nothing");
+        gun(0, lightgun::kTrigger);
+        gGuns[0].onPicture = false;
+        check(ptr(0, RETRO_DEVICE_ID_POINTER_X) == -0x8000 &&
+                  ptr(0, RETRO_DEVICE_ID_POINTER_Y) == -0x8000 &&
+                  ptr(0, RETRO_DEVICE_ID_POINTER_PRESSED) == 1,
+              "CD-i: off the picture the pointer is nowhere, its trigger still pressed");
+        gun(0, 0);
+        gun(1, lightgun::kTrigger | lightgun::kSecond);
+        pad(0, RETRO_DEVICE_ID_JOYPAD_B);
+        check(pressed(RETRO_DEVICE_ID_JOYPAD_B) == 1 && ptr(1, RETRO_DEVICE_ID_POINTER_PRESSED) == 0 &&
+                  !lg(1, RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && joy(1) == 0,
+              "CD-i: player 1's pad keeps working beside the gun, and gun 2 is in no port");
+        gGuns[0].buttons = lightgun::kSecond;
+        gPortDevice[0] = RETRO_DEVICE_JOYPAD;
+        check(ptr(0, RETRO_DEVICE_ID_POINTER_PRESSED) == 0 && pressed(RETRO_DEVICE_ID_JOYPAD_Y) == 0,
+              "CD-i: a gun not in its port, waiting for its trigger, is no pointer and presses "
+              "no button 2");
+        // THE CD-I's BUTTONS ON A PAD: a pad's south button (the RetroPad's
+        // B) is OpenCDi's button 1, its east (A) button 2, OpenCDi's Y, and
+        // its west (Y) both, OpenCDi's A.
+        forgetGuns();
+        auto only = [&](unsigned id) {
+            pad(0, id);
+            return static_cast<uint16_t>(joy(0));
+        };
+        check(only(RETRO_DEVICE_ID_JOYPAD_A) == b(RETRO_DEVICE_ID_JOYPAD_Y) &&
+                  pressed(RETRO_DEVICE_ID_JOYPAD_Y) == 1 && pressed(RETRO_DEVICE_ID_JOYPAD_A) == 0,
+              "CD-i: B on the pad (the RetroPad's A) reaches OpenCDi as button 2, its Y");
+        check(only(RETRO_DEVICE_ID_JOYPAD_Y) == b(RETRO_DEVICE_ID_JOYPAD_A) &&
+                  only(RETRO_DEVICE_ID_JOYPAD_B) == b(RETRO_DEVICE_ID_JOYPAD_B),
+              "CD-i: X on the pad is both buttons, OpenCDi's A, and A button 1, its B");
+        gSwapAAndY = false;
+        check(only(RETRO_DEVICE_ID_JOYPAD_A) == b(RETRO_DEVICE_ID_JOYPAD_A),
+              "and every other core reads A as A");
     }
 
     // A port whose device is no longer the gun's answers nothing of it.

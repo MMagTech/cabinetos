@@ -110,6 +110,9 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
         std::map<std::string, std::string> opts = catalog::optionOverrides(job.coreName);
         for (const auto& kv : quality::coreOptions(job.coreName, job.platformSlug, level))
             opts[kv.first] = kv.second;
+        // A CD-i game's PAL or NTSC, by its regions on RomM (#821).
+        for (const auto& kv : catalog::regionOptions(job.coreName, job.regions))
+            opts[kv.first] = kv.second;
         // And the system's own pause menu rows (#73).
         for (const auto& kv : sysopts::overrides(job.platformSlug))
             opts[kv.first] = kv.second;
@@ -216,6 +219,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     job.platformId = game.platformId;
     job.raHash = game.raHash;
     job.md5 = game.md5;
+    job.regions = game.regions;
     job.fsStem = game.fsName;
     if (const size_t dot = job.fsStem.find_last_of('.'); dot != std::string::npos)
         job.fsStem.erase(dot);

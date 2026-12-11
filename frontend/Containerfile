@@ -12,6 +12,7 @@ FROM registry.fedoraproject.org/fedora:45
 RUN dnf install -y --setopt=install_weak_deps=False \
         gcc gcc-c++ make pkgconf-pkg-config \
         cmake nasm diffutils \
+        rust cargo \
         git \
         SDL3-devel SDL3_image-devel \
         mesa-libEGL-devel \
@@ -55,6 +56,10 @@ RUN dnf install -y --setopt=install_weak_deps=False \
 #     these from the system.
 #   * diffutils — AnyBOR (#819) builds its own libvpx, whose configure
 #     stops at once without diff and cmp.
+#   * rust, cargo: OpenCDi (#821), the CD-i core, is written in Rust
+#     (edition 2024; its m68k crate needs Rust 1.93), and is built with cargo
+#     from its own Cargo.lock (cores/build-core.sh, its arm). Fedora's own
+#     packages, so the compiler moves with Fedora, as gcc does.
 
 # openssl, gstreamer1, pipewire and gupnp-igd are for the LinkUp program only
 # (linkup/, #654): its own Noise, the stream, the capture and the port it asks a

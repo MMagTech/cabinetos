@@ -85,6 +85,11 @@ const Entry kTable[] = {
     {"neo-geo-pocket-color", Support::Playable, "beetle_ngp",      nullptr},
     {"nes",                  Support::Playable, "fceumm",          nullptr},
     {"ngc",                  Support::Playable, "dolphin",         nullptr},
+    // Philips CD-i in OpenCDi (#821): a disc's .chd or .cue, several as the
+    // console's own .m3u, changed through the pause menu (disc.cpp). The
+    // firmware is the CD-i's own, cdimono1.zip, or cdi220b.rom with
+    // vmpega.rom, which a player puts on RomM. RomM's slug is `philips-cd-i`.
+    {"philips-cd-i",         Support::Playable, "opencdi",         nullptr},
     // OpenBOR games in AnyBOR (#819), which picks the engine a game was made
     // for from the game itself. A zip of the game's whole download, its exe
     // with it, or its lone .pak; AnyBOR opens both itself (block_extract), so

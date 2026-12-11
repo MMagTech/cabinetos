@@ -96,6 +96,8 @@ const char* const kConsoleSlugs[] = {
     "atari2600", "atari7800", "psx", "saturn",
     // OpenBOR games (#819): drawn for a TV like the consoles they come from.
     "openbor",
+    // Philips CD-i (#821), a television console of 1991.
+    "philips-cd-i",
 };
 const char* const kUpscaledSlugs[] = {"n64", "dc", "3do"};
 const char* const kHandheldSlugs[] = {"gba", "gamegear", "neo-geo-pocket-color"};

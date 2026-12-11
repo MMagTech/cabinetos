@@ -16,6 +16,8 @@
 
 #include "coreoptions.h"
 
+#include <cctype>
+#include <cstring>
 #include <map>
 
 #include "catalog_internal.h"
@@ -196,6 +198,28 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
             {"anybor_clear_game_cache", "On"},
             {"anybor_clear_all_caches", "On"},
             {"anybor_clear_local_data", "Off"},
+        };
+
+    // PHILIPS CD-I, IN OPENCDI (#821). De-interlaced, and black as black
+    // (full levels; OpenCDi's own default, studio, shows it dark grey), the
+    // two picture choices judged on the TV. No crosshair over the gun games
+    // (docs/decisions/2026-11-28-no-crosshair-in-light-gun-games.md). One
+    // NVRAM per game, the battery the console carries to RomM (savetable.cpp,
+    // batteryCheck), never one every game shares. The digital video
+    // cartridge when the firmware has it. PAL here, the region a game with no
+    // RomM region starts in; a game from the USA or Japan is NTSC
+    // (regionOptions, below). The disc started by itself, never the CD-i's
+    // own menu (our second patch, cores/build-core.sh). Everything else
+    // stays at OpenCDi's default.
+    if (coreName == "opencdi")
+        return {
+            {"opencdi_autoplay", "on"},
+            {"opencdi_region", "pal"},
+            {"opencdi_deinterlace", "on"},
+            {"opencdi_video_levels", "full"},
+            {"opencdi_crosshair", "off"},
+            {"opencdi_nvram_mode", "per_game"},
+            {"opencdi_dvc", "auto"},
         };
 
     // Dreamcast: ONE MEMORY CARD PER GAME, in the game's save folder
@@ -410,6 +434,24 @@ std::map<std::string, std::string> optionOverrides(const std::string& core, bool
         };
     }
     return {};
+}
+
+// A CD-I GAME STARTS IN ITS OWN TELEVISION'S MODE BY ITS REGIONS ON RomM
+// (#821, docs/decisions/2026-12-10-cd-i-pal-or-ntsc-by-region.md): NTSC
+// when they include the USA or Japan, PAL otherwise and with none. OpenCDi's
+// own guess reads the file's name, which a RomM library does not keep to.
+std::map<std::string, std::string> regionOptions(const std::string& core,
+                                                 const std::vector<std::string>& regions) {
+    if (manifestName(core) != "opencdi") return {};
+    auto is = [](const std::string& a, const char* b) {
+        if (a.size() != std::strlen(b)) return false;
+        for (size_t i = 0; i < a.size(); ++i)
+            if (std::tolower(static_cast<unsigned char>(a[i])) != b[i]) return false;
+        return true;
+    };
+    for (const std::string& r : regions)
+        if (is(r, "usa") || is(r, "japan")) return {{"opencdi_region", "ntsc"}};
+    return {{"opencdi_region", "pal"}};
 }
 
 }  // namespace catalog

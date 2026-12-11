@@ -4,6 +4,15 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.11 {#v2026-12-11}
+
+- **New:** Philips CD-i games play, on RomM's `philips-cd-i` platform. Put
+  `cdimono1.zip` in the platform's firmware and the games on your server as
+  CHD, and scan. The D-pad moves the CD-i's pointer, and A and B are its two
+  buttons. A game on two discs changes disc from the pause menu, and a
+  Sinden gun plays the gun games, such as Mad Dog McCree. Saves sync, and
+  save states work. More in [Philips CD-i](systems.md#philips-cd-i) (#821).
+
 ## 2026.12.10.2 {#v2026-12-10-2}
 
 - **New:** OpenBOR games play, on RomM's `openbor` platform. Put each game

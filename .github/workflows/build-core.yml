@@ -184,6 +184,8 @@ jobs:
           - azahar
           # OpenBOR games, AnyBOR (#819).
           - anybor
+          # Philips CD-i, OpenCDi (#821), built with cargo.
+          - opencdi
 
     steps:
       - name: Checkout

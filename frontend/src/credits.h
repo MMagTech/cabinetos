@@ -47,6 +47,11 @@ constexpr Credit kCredits[] = {
     {"DraStic FreeBIOS", "DS BIOS \xC2\xB7 BSD 2-clause"},
     {"vecx", "Vectrex \xC2\xB7 GPL v3"},
     {"mGBA", "Game Boy Advance \xC2\xB7 MPL 2.0"},
+    {"OpenCDi", "Philips CD-i \xC2\xB7 MIT"},
+    // The Rust crates built into OpenCDi's core, each under its own licence
+    // (docs/LICENCES.md): MIT where it offers MIT, claxon Apache 2.0, chd
+    // BSD 3-clause, zlib-rs zlib.
+    {"Rust crates", "Inside OpenCDi \xC2\xB7 MIT, Apache 2.0, BSD, zlib"},
     {"RPCS3", "PlayStation 3 \xC2\xB7 GPL v2"},
     {"Xenia Edge", "Xbox 360 \xC2\xB7 BSD 3-clause"},
     {"Cemu", "Wii U \xC2\xB7 MPL 2.0"},

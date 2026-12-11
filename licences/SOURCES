@@ -58,6 +58,40 @@ mgba                   libretro/mgba                       e31759b24e7a4e3899285
 # same GNU text).
 azahar                 azahar-emu/azahar                   219d743a1e698101fe1ab8bef43e6563126c3c27  license.txt
 azahar-gpl3            PCSX2/pcsx2                         fd9d310ccbb6b8b62c976da8886a3c8fd3a10ff3  COPYING.GPLv3
+# OpenCDi (#821), MIT, and every Rust crate built into its core, at the
+# commit each crate's published package names (its .cargo_vcs_info.json;
+# claxon's, which has none, at its v0.4.3 tag), read from OpenCDi's
+# Cargo.lock. Under MIT where a crate offers it; claxon is Apache 2.0, chd
+# BSD 3-clause and zlib-rs zlib. The m68k crate is in OpenCDi's own tree.
+# serde's text covers serde_core, from the same commit.
+opencdi                sigsantilio/opencdi                 12b4a2b456ce002cf0960a92b6f9ea42bdcf21c8  LICENSE
+opencdi-m68k           sigsantilio/opencdi                 12b4a2b456ce002cf0960a92b6f9ea42bdcf21c8  crates/m68k/LICENSE
+opencdi-arrayvec       bluss/arrayvec                      0cb664cf505844348538230479b0040b44f3faf1  LICENSE-MIT
+opencdi-bincode        servo/bincode                       c44b5e364e7084cdbabf9f94b63a3c7f32b8fb68  LICENSE.md
+opencdi-bitreader      irauta/bitreader                    22b586b1114b589ba3fdc7b854a3ccf836a80d29  LICENSE-MIT
+opencdi-bytemuck       Lokathor/bytemuck                   f363643e951a7ac9e4b9921de982f2b0918902e3  LICENSE-MIT
+opencdi-byteorder      BurntSushi/byteorder                ec068eefa042d494475db125c4b034bd8e9e34dd  LICENSE-MIT
+opencdi-cfg-if         rust-lang/cfg-if                    3510ca6abea34cbbc702509a4e50ea9709925eda  LICENSE-MIT
+opencdi-chd            SnowflakePowered/chd-rs             a379d8eecc6d535e1bcb73bbb9365aaf1b97ac08  LICENSE.md
+opencdi-claxon         ruuda/claxon                        2f053855d581cfe3b9e7cef67fed5b0b0ccc45aa  license
+opencdi-crc            mrhooray/crc-rs                     2c8fd9615d620b5a5f8c9556b79a4ca173d6d401  LICENSE-MIT
+opencdi-crc-catalog    akhilles/crc-catalog                ed4ad631f22b05055c21a3a4127eb7cf6d75bb62  LICENSES/MIT.txt
+opencdi-flate2         rust-lang/flate2-rs                 ed93d4fc60eaf876c6aded741bf992d524551930  LICENSE-MIT
+opencdi-itoa           dtolnay/itoa                        af77385d0daf4d0e949e81f2588be2e44f69f086  LICENSE-MIT
+opencdi-log            rust-lang/log                       8034743dd9d7f7583bd9a670271483d176130911  LICENSE-MIT
+opencdi-lzma-rs-perf-exp SnowflakePowered/lzma-rs            28eef27e1a61537be579e14c3bf340fceb5fd794  LICENSE
+opencdi-memchr         BurntSushi/memchr                   5fdb40c054e1fff359a2f7bdf7f87a13b34b465d  LICENSE-MIT
+opencdi-num-traits     rust-num/num-traits                 7ec3d41d39b28190ec1d42db38021107b3951f3a  LICENSE-MIT
+opencdi-oxideav-core   OxideAV/oxideav-core                aa357dca86311fda224c19e4989996f46be1de44  LICENSE
+opencdi-oxideav-mp2    OxideAV/oxideav-mp2                 701c9e6b7b3bce9c72e56453633b53429c387180  LICENSE
+opencdi-ruzstd         KillingSpark/zstd-rs                1c7aafb8e668f9ea2f44e6155bb7429e2442a3c1  LICENSE
+opencdi-serde          serde-rs/serde                      7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8  LICENSE-MIT
+opencdi-serde-json     serde-rs/json                       de8500740cdcabffb9734f503e4889def823cf10  LICENSE-MIT
+opencdi-text-io        oli-obk/rust-si                     fa11446ac52fc837158c5e24efa979bed7381c34  LICENSE.MIT
+opencdi-thiserror      dtolnay/thiserror                   b1d5db5e039275d95bf7536a2b2192aeb4dc28bf  LICENSE-MIT
+opencdi-twox-hash      shepmaster/twox-hash                6f866bffe73900c63df2650be4eed41e3ed9b500  LICENSE.txt
+opencdi-zlib-rs        trifectatechfoundation/zlib-rs      734b2c1f42e2efaafe04cbab9c61cfaa5dead9ad  LICENSE
+opencdi-zmij           dtolnay/zmij                        7b7cc48b58028e8af7be87e94c0c1c8936f1a57c  LICENSE-MIT
 # --- the whole programs and what they carry ---
 pcsx2                  PCSX2/pcsx2                         fd9d310ccbb6b8b62c976da8886a3c8fd3a10ff3  COPYING.GPLv3
 pcsx2-roboto           PCSX2/pcsx2                         fd9d310ccbb6b8b62c976da8886a3c8fd3a10ff3  bin/resources/fonts/Roboto-Regular-copyright

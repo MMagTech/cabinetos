@@ -152,6 +152,7 @@ matter.
 | PlayStation | Time Crisis, Point Blank, Crypt Killer | The D-pad and Select do nothing. |
 | Saturn | Virtua Cop, The House of the Dead | Only the trigger and Start do anything. |
 | Dreamcast | The House of the Dead 2, Confidential Mission | The front right and a tap of the rear right do nothing. |
+| Philips CD-i | Mad Dog McCree, Who Shot Johnny Rock, Thunder in Paradise | One gun: the CD-i takes only one. The pump is the CD-i gun's second button. |
 | 3DO | Crime Patrol, Corpse Killer, Demolition Man | The guns are always on. Start with the gun's trigger and the guns are players 1 and 2. Start with a controller and your controllers go first, for games that also need a controller. A tap of the rear right is the gun's Option button. |
 | PlayStation 2 | Time Crisis II and 3, Ninja Assault | Most games ask you to calibrate when they start: aim at the cross, tap the rear right, then press the pump. These games play without widescreen, so shots land true to the edges. |
 | PlayStation 3 | Time Crisis: Razing Storm, Deadstorm Pirates | Start the game with the gun's trigger, and keep a controller on for the menus. Each gun acts as a PlayStation Move: the front right is Cross, a tap of the rear right is Select, and the D-pad is Triangle (up), Cross (down), Square (left) and Circle (right). When a menu says to pull the trigger, press the front right. The PS3's own messages (such as the one about save data) answer a controller; with none on, gun 1's front right answers them. |

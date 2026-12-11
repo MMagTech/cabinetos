@@ -32,8 +32,8 @@ THE FINGERPRINT, by kind of system (lightgun_games.cpp reads the same):
           PlayStation, IP.BIN on a Sega disc, PARAM.SFO or the package's
           content ID on a PS3), in the form serial_key() gives
   track   a CD: the length and CRC32 of the data track Redump lists, as
-          <bytes>:<crc>. The only one a 3DO disc has, which holds no product
-          code; on a Sega CD, Saturn or PlayStation disc the one asked when
+          <bytes>:<crc>. The only one a 3DO or CD-i disc has, which holds no
+          product code; on a Sega CD, Saturn or PlayStation disc the one asked when
           the code is not on the list, because Redump lists the code on the
           box, which is not always the disc's (Virtua Cop 2's USA disc says
           MK-81043, its box 81052).
@@ -83,6 +83,9 @@ SYSTEMS = [
     ("saturn", "saturn", [(LIBRETRO, REDUMP + "Sega - Saturn.dat")], "serial+track"),
     ("dc", "dreamcast", [(LIBRETRO, REDUMP + "Sega - Dreamcast.dat")], "serial"),
     ("3do", "3do", [(LIBRETRO, REDUMP + "The 3DO Company - 3DO.dat")], "track"),
+    # Philips CD-i (#821): a CD-i disc holds no product code the console reads,
+    # and Batocera has no CD-i list, so every game is a line of the checked file.
+    ("philips-cd-i", "cdi", [(LIBRETRO, REDUMP + "Philips - CD-i.dat")], "track"),
     ("ps2", "ps2", [(LIBRETRO, REDUMP + "Sony - PlayStation 2.dat")], "serial"),
     ("ps3", "ps3", [(LIBRETRO, REDUMP + "Sony - PlayStation 3.dat"),
                     (LIBRETRO, NO_INTRO + "Sony - PlayStation 3 (PSN).dat")], "serial"),

@@ -2258,6 +2258,17 @@ int savePickTest() {
                   !takes(answer("Wave Race.srm", unmarked(32768)), false, n64) &&
                   !takes(answer("Wave Race.srm", {}), false, n64),
               "N64: 296960 bytes; wrong size, empty refused");
+        // Philips CD-i (#821): OpenCDi's battery alone, the CD-i's 8 KB
+        // NVRAM, no file of its own, under its own name, which is Sigil's.
+        const OwnForm cdi = form("opencdi", "philips-cd-i", "Hotel Mario.chd", false);
+        check(cdi.files.empty() && cdi.form.sigil == "opencdi" && cdi.tag == "opencdi" &&
+                  catalog::emulatorTag("opencdi") == std::string("opencdi") &&
+                  catalog::snapshotsAllowed("opencdi") && catalog::rewindAllowed("opencdi") &&
+                  takes(answer("Hotel Mario.srm", unmarked(8192)), false, cdi) &&
+                  !takes(answer("Hotel Mario.srm", unmarked(32768)), false, cdi) &&
+                  !takes(answer("Hotel Mario.srm", {}), false, cdi),
+              "CD-i: one battery file of 8192 bytes, Sigil's name opencdi, states and rewind; "
+              "wrong size, empty refused");
         // The loaded core's part (coreReadsBattery): no longer than its
         // battery as the game starts, which for mGBA and Genesis Plus GX is
         // the most they hold, not the game's size.
