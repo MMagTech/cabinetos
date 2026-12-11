@@ -1452,7 +1452,7 @@ if [ "$CORE" = opencdi ]; then
     fi
     # PLAY CD-I (#821), our second patch, offered to OpenCDi with the first:
     # its libretro core boots to the CD-i's own menu and waits there for a
-    # click on PLAY CD-I, which OpenCDi's own program (App::autoplay in
+    # click on PLAY CD-I, which OpenCDi's own program (its autoplay function in
     # src/main.rs) makes for the player. This copies that function into the
     # core, step for step: the shell-ready long, the clicks at the same frames
     # and spot, the player's input held back meanwhile, and the end once the
@@ -1514,7 +1514,7 @@ if [ "$CORE" = opencdi ]; then
     }
     sed 's/^    //' >>"$OCDI_LIB" <<-'RUST'
     // cabinetos: PLAY CD-I clicked for the player (CabinetOS #821), as OpenCDi's own
-    // program does it (App::autoplay in src/main.rs; src/bin/harness.rs and
+    // program does it (the autoplay function in OpenCDi's src/main.rs; src/bin/harness.rs and
     // examples/test_host.rs do the same). Once the Mono-I shell says it is ready,
     // the pointer goes to PLAY CD-I and presses it twice over four seconds, and the
     // player's input waits until the disc's own program runs in RAM or the shell
@@ -1619,13 +1619,13 @@ if [ "$CORE" = opencdi ]; then
         exit 1
     }
     # And that it still matches the program it copies: the same spot, the
-    # same press frames and the same shell-ready long in App::autoplay.
+    # same press frames and the same shell-ready long in OpenCDi's autoplay function.
     OCDI_MAIN="$SRC/src/main.rs"
     for line in 'send_pointer(&mut m.bus, 575, 335, b);' '26 | 176 => Some(1),' \
         'm.bus.peek_long(0x0000C000u32.wrapping_add(0xFFFF9172)).unwrap_or(0)' \
         'send_pointer(&mut m.bus, 384, 280, 0);' 'self.frame_count > 250 {'; do
         grep -qF "$line" "$OCDI_MAIN" || {
-            echo "opencdi: App::autoplay in src/main.rs changed ($line); bring the autoplay patch in line" >&2
+            echo "opencdi: the autoplay function in src/main.rs changed ($line); bring the autoplay patch in line" >&2
             exit 1
         }
     done
