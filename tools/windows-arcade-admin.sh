@@ -546,7 +546,8 @@ remove_old() {
 
 one_game() {
     local label id gname status choice n i line rel query from_index
-    # This game's choices: --game and --program, else what the index finds for it.
+    # This game's choices: the game named with --game, its program named with
+    # --program, else what the index finds for it.
     local game_pick=$game_arg program_pick=$program_arg
     src=$1
     label=$(basename "$src")
