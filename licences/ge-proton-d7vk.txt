@@ -1,4 +1,4 @@
-ge-proton-d7vk: LICENSE from github.com/WinterSnowfall/d7vk at 9fb6a2d5046bbda0ab31d8399b68f6e979127320
+ge-proton-d7vk: LICENSE from github.com/WinterSnowfall/d7vk at c714cbb7813f4123ec18b4460d9d342a6f8d158d
 
                   Copyright (c) 2017 Philip Rebohle
                   Copyright (c) 2019 Joshua Ashton

@@ -1,4 +1,4 @@
-ge-proton: dist.LICENSE from github.com/GloriousEggroll/proton-ge-custom at 777d72b4ae50b3121ac46df2a7605bb2d6156840
+ge-proton: dist.LICENSE from github.com/GloriousEggroll/proton-ge-custom at 7c13facdcacbd29e3fc34e0af848f03165c244af
 
 Copyright (c) 2018-2022, Valve Corporation
 All rights reserved.

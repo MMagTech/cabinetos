@@ -1,4 +1,4 @@
-ge-proton-vkd3d-proton: LICENSE from github.com/HansKristian-Work/vkd3d-proton at cae8353ed7959c448ac976342052de1ec2b81715
+ge-proton-vkd3d-proton: LICENSE from github.com/HansKristian-Work/vkd3d-proton at 16ff748bd71a8662ac993fdf66f79370357608c4
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999

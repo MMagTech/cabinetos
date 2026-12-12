@@ -273,8 +273,7 @@ jobs:
   # WINDOWS ARCADE, windowsarcadeloader built from source at a pin
   # (build-windowsarcadeloader.yml), with its catalogue and files list, and
   # the same refusal: ci/stage-image-payload.sh will not build an image
-  # without it. Its Wine, GE-Proton, and winetricks are pinned downloads
-  # (below).
+  # without it. Its Wine, GE-Proton, is a pinned download (below).
   windowsarcade:
     name: Windows Arcade
     needs: [lint, promote]
@@ -353,7 +352,7 @@ jobs:
         run: ci/stage-image-payload.sh .artifacts
 
       # THE FILES THE IMAGE BUILD WOULD DOWNLOAD FROM OUTSIDE (RPCS3, Xenia
-      # Edge, xemu's drive, GE-Proton and winetricks for Windows Arcade), kept in the Actions cache so a release site that
+      # Edge, xemu's drive, GE-Proton for Windows Arcade), kept in the Actions cache so a release site that
       # answers 500 cannot fail a build (RPCS3's, 2026-10-12). The key is the
       # install scripts' own pins; the scripts check each sha256 again.
       # ci/fetch-pinned.sh. The key is read on its own line: inside echo's

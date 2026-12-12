@@ -248,8 +248,8 @@ const Emulator kEmulators[] = {
      true, true, false, false, Guns::Stick, false},
     // WINDOWS ARCADE BOARDS. windowsarcadeloader, built from source at a pin
     // (cores/build-windowsarcadeloader.sh) and in the image at
-    // /usr/lib/cabinetos/windowsarcadeloader with GE-Proton and winetricks
-    // beside it (build_files/install-windowsarcadeloader.sh), for the Windows
+    // /usr/lib/cabinetos/windowsarcadeloader with GE-Proton beside it
+    // (build_files/install-windowsarcadeloader.sh), for the Windows
     // arcade games the arcade match gives it (arcadematch.h): each one its
     // folder with a `<gameid>.windowsloader` file in it. Its launcher starts
     // the game under Wine in a process group of its own, with Wine's server

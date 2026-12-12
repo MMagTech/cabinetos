@@ -14,8 +14,10 @@
 #   windows-arcade-admin.sh games [--yes] [--game ID] [--program PATH] [--replace]
 #                                 [--dry-run] [--list FILE] [--loader DIR] PATH...
 #     Once per game. PATH is a game's folder, a zip or 7z of it, or a folder of those. For each
-#     game it picks the game from the loader's own list by name and the program to start, then
-#     writes <gameid>.windowsloader at the game's top (inside the zip or 7z, which is not
+#     game it finds the game and the program to start in the loader's own index of game
+#     programs (systemprofiles/exe-index.yaml: each program's path, size and MD5), or, for a copy
+#     the index does not know, picks the game from the loader's list by name and the program by
+#     its guess (below), then writes <gameid>.windowsloader at the game's top (inside the zip or 7z, which is not
 #     unpacked). --yes accepts every first choice, for tests; --game with --program sets both
 #     choices for a single PATH; --replace writes the file again for a game that has one;
 #     --dry-run says what it would write and changes nothing; --loader reads the loader from a
@@ -34,6 +36,14 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 
 say() { printf '%s\n' "$*"; }
 die() { printf '%s\n' "$*" >&2; exit 1; }
+
+md5_of() {
+    if command -v md5sum >/dev/null 2>&1; then
+        md5sum | cut -d' ' -f1
+    else
+        md5 -q
+    fi
+}
 
 sha256_of() {
     if command -v sha256sum >/dev/null 2>&1; then
@@ -98,15 +108,15 @@ find_list() {
             for (j = i + 1; j <= i + 2 && j <= NF; j++) if ($j ~ /^[0-9a-f]+$/ && length($j) == 40) {
                 print $j; exit } }' "$list_file")
     [ -n "$loader_pin" ] || die "The list $list_file does not name the loader's commit in its header."
-    # Every other line: <verb> <cache folder>/<file name> <sha256> <url>, nothing outside its
-    # cache folder, the same file never with two checksums.
+    # Every other line: <cache folder>/<file name> <sha256> <url>, nothing outside its cache
+    # folder, the same file never with two checksums.
     awk '
         /^#/ || /^[[:space:]]*$/ { next }
-        NF != 4 || $3 !~ /^[0-9a-f]+$/ || length($3) != 64 || $4 !~ /^https:\/\// ||
-        $2 !~ /^[A-Za-z0-9_.+-]+\/[A-Za-z0-9_.+-]+$/ || $2 ~ /(^|\/)\.\.?(\/|$)/ {
+        NF != 3 || $2 !~ /^[0-9a-f]+$/ || length($2) != 64 || $3 !~ /^https:\/\// ||
+        $1 !~ /^[A-Za-z0-9_.+-]+\/[A-Za-z0-9_.+-]+$/ || $1 ~ /(^|\/)\.\.?(\/|$)/ {
             print "Line " NR " of the list is not in the form the script reads: " $0; bad = 1; next }
-        ($2 in sum) && sum[$2] != $3 { print "The list gives " $2 " two checksums."; bad = 1 }
-        { sum[$2] = $3 }
+        ($1 in sum) && sum[$1] != $2 { print "The list gives " $1 " two checksums."; bad = 1 }
+        { sum[$1] = $2 }
         END { exit bad }' "$list_file" >&2 || die "The list of Windows files is damaged: $list_file"
 }
 
@@ -164,7 +174,7 @@ job_files() {
     progress=-sS
     [ -t 1 ] && progress=--progress-bar
     # One line per file, in the list's order, a file several verbs share once.
-    awk '!/^#/ && NF == 4 && !seen[$2]++ { print $2, $3, $4 }' "$list_file" >"$work/.files"
+    awk '!/^#/ && NF == 3 && !seen[$1]++ { print $1, $2, $3 }' "$list_file" >"$work/.files"
     n=$(wc -l <"$work/.files" | tr -d ' ')
     say "Getting the $n Windows files the loader's games need, into $work."
     started=$(date +%s)
@@ -191,7 +201,7 @@ job_files() {
         paths="$paths$path
 "
     done <"$work/.files"
-    awk '!/^#/ && NF == 4' "$list_file" >"$work/MANIFEST"
+    awk '!/^#/ && NF == 3' "$list_file" >"$work/MANIFEST"
     say "Packing them into $out."
     # COPYFILE_DISABLE: a Mac's tar adds no ._ files of its own.
     printf 'MANIFEST\n%s' "$paths" | (cd "$work" && COPYFILE_DISABLE=1 tar -cf "$out.part" -T -) ||
@@ -247,6 +257,23 @@ load_loader() {
             for (i = 0; i < 4; i++) sub(/^[|][^|]*/, "", line)
             sub(/^[|] */, "", line); sub(/ *[|] *$/, "", line)
             print id "\t" line }' "$loader_dir/docs/IMPLEMENTATION.md" >"$tables_dir/notes.tsv"
+    # exe-index.yaml: `- {game: <id>, exe: <path>, size: <n>, md5: <hex>[, marker: <path>,
+    # marker_size: <n>]}` a line (the loader's `arcade-launcher exe-index`), as
+    # "<id>\t<exe>\t<size>\t<md5>\t<marker>\t<marker size>".
+    awk '
+        /^- [{]game: / {
+            line = $0; sub(/^- [{]/, "", line); sub(/[}][[:space:]]*$/, "", line)
+            delete v; rest = line
+            while (match(rest, /(^|, )(game|exe|size|md5|marker|marker_size): /)) {
+                key = substr(rest, RSTART, RLENGTH); sub(/^, /, "", key); sub(/: $/, "", key)
+                rest = substr(rest, RSTART + RLENGTH)
+                val = rest
+                if (match(val, /, (game|exe|size|md5|marker|marker_size): /)) val = substr(val, 1, RSTART - 1)
+                v[key] = val
+            }
+            if (v["game"] == "" || v["exe"] == "" || v["size"] !~ /^[0-9]+$/ || v["md5"] !~ /^[0-9a-f]+$/) next
+            print v["game"] "\t" v["exe"] "\t" v["size"] "\t" v["md5"] "\t" v["marker"] "\t" v["marker_size"] }' \
+        "$loader_dir/systemprofiles/exe-index.yaml" >"$tables_dir/exe-index.tsv" 2>/dev/null || : >"$tables_dir/exe-index.tsv"
 }
 
 game_field() { awk -F'\t' -v id="$1" -v f="$2" '$1 == id { print $f; exit }' "$tables_dir/games.tsv"; }
@@ -385,6 +412,50 @@ check_profile_files() {
     done <"$tmp/missing"
 }
 
+# The size and the MD5 of a file of the game, by its path from the archive's root.
+file_size() {
+    case "$kind" in
+        folder) size_of "$src/$1" ;;
+        *) awk -F'\t' -v p="$1" '$2 == p { print $1; exit }' "$tmp/all" ;;
+    esac
+}
+file_md5() {
+    case "$kind" in
+        folder) md5_of <"$src/$1" ;;
+        zip) unzip -p "$src" "$1" | md5_of ;;
+        7z) "$sevenzip" x -so "$src" "$1" 2>/dev/null | md5_of ;;
+    esac
+}
+
+# The games of the loader's index this copy is, "<id>\t<program>" a line: each whose program
+# is at its path from the game's top (any case) with its size and MD5, and its marker file
+# with its size when it names one (games that share a program). Several only for games the
+# index cannot tell apart; none for a copy it does not know.
+index_games() {
+    local id exe size md5 marker msize path mpath got sum
+    : >"$tmp/indexed"
+    [ -s "$tables_dir/exe-index.tsv" ] || return 0
+    while IFS="$(printf '\t')" read -r id exe size md5 marker msize; do
+        path=$(awk -F'\t' -v p="$(printf '%s' "$top$exe" | tr '[:upper:]' '[:lower:]')" \
+            'tolower($2) == p { print $2; exit }' "$tmp/all")
+        [ -n "$path" ] || continue
+        got=$(file_size "$path")
+        [ "$got" = "$size" ] || continue
+        if [ -n "$marker" ]; then
+            mpath=$(awk -F'\t' -v p="$(printf '%s' "$top$marker" | tr '[:upper:]' '[:lower:]')" \
+                'tolower($2) == p { print $2; exit }' "$tmp/all")
+            [ -n "$mpath" ] && [ "$(file_size "$mpath")" = "$msize" ] || continue
+        fi
+        sum=$(awk -F'\t' -v p="$path" '$1 == p { print $2; exit }' "$tmp/md5s")
+        if [ -z "$sum" ]; then
+            sum=$(file_md5 "$path")
+            printf '%s\t%s\n' "$path" "$sum" >>"$tmp/md5s"
+        fi
+        [ "$sum" = "$md5" ] && printf '%s\t%s\n' "$id" "${path#"$top"}" >>"$tmp/indexed"
+    done <"$tables_dir/exe-index.tsv"
+    return 0
+}
+
 # ---------------------------------------------------------------------------------------------
 # Job 2: the <gameid>.windowsloader file.
 
@@ -474,7 +545,9 @@ remove_old() {
 }
 
 one_game() {
-    local label id gname status choice n i line rel query
+    local label id gname status choice n i line rel query from_index
+    # This game's choices: --game and --program, else what the index finds for it.
+    local game_pick=$game_arg program_pick=$program_arg
     src=$1
     label=$(basename "$src")
     case "$src" in
@@ -493,15 +566,38 @@ one_game() {
         return 0
     fi
 
-    # The game.
-    if [ -n "$game_arg" ]; then
-        id=$game_arg
+    # The game, first from the loader's index of programs.
+    : >"$tmp/md5s"
+    : >"$tmp/indexed"
+    if [ -z "$game_pick" ]; then
+        index_games
+        n=$(wc -l <"$tmp/indexed" | tr -d ' ')
+        if [ "$n" = 1 ]; then
+            game_pick=$(cut -f1 "$tmp/indexed")
+            [ -n "$program_pick" ] || program_pick=$(cut -f2 "$tmp/indexed")
+            say "  Found in the loader's index of game programs: $(game_field "$game_pick" 2) ($game_pick), $(cut -f2 "$tmp/indexed")."
+        elif [ "$n" -gt 1 ]; then
+            say "  The loader's index of game programs gives $n games for this copy: pick one."
+        fi
+    fi
+    if [ -n "$game_pick" ]; then
+        id=$game_pick
         [ -n "$(game_field "$id" 1)" ] || die "The loader has no game with the id $id."
     else
         query=${label%.*}
         [ "$kind" = folder ] && query=$label
+        # The first list: the index's games when it gave several, else the names'.
+        from_index=0
+        [ -s "$tmp/indexed" ] && from_index=1
         while :; do
-            match_games "$query" 5 >"$tmp/match"
+            if [ "$from_index" = 1 ]; then
+                while IFS="$(printf '\t')" read -r id _; do
+                    awk -F'\t' -v id="$id" '$1 == id' "$tables_dir/games.tsv"
+                done <"$tmp/indexed" >"$tmp/match"
+                from_index=0
+            else
+                match_games "$query" 5 >"$tmp/match"
+            fi
             if [ ! -s "$tmp/match" ]; then
                 say "  No game in the loader's list matches \"$query\"."
                 [ "$yes" = 1 ] && { say "  Left as it is."; return 0; }
@@ -534,9 +630,9 @@ one_game() {
     settle_top "$id"
     check_profile_files "$id"
 
-    # The program.
-    if [ -n "$program_arg" ]; then
-        rel=$program_arg
+    # The program: given, else the one the index found, else the guess.
+    if [ -n "$program_pick" ]; then
+        rel=$program_pick
         awk -F'\t' -v p="$top$rel" '$2 == p { f = 1 } END { exit !f }' "$tmp/all" ||
             die "No file $rel in $label."
     else

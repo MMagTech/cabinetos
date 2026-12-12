@@ -10,15 +10,15 @@
 #                                             built it at the pin
 #     dist/payloads/                          its Windows DLLs, one per board
 #     systemprofiles/                         its game profiles
-#     wine-runners/GE-Proton11-14-x86_64/     GE-Proton's Wine (bin/wine at
-#                                             its top), with winetricks
-#                                             20260125 as its bin/winetricks
+#     wine-runners/GE-Proton11-17-x86_64/     GE-Proton's Wine (bin/wine at
+#                                             its top)
 #     LICENSE, VERSION                        the loader's licence and commit
 #   /usr/lib/cabinetos/cores/windowsarcadeloader.catalogue
 #                                             which games it plays, and each
 #                                             one's Windows setup
 #   /usr/lib/cabinetos/cores/windowsarcadeloader.files
-#                                             every file those setups install
+#                                             every file the loader's verbs
+#                                             download
 #                                             (frontend/src/arcadematch.h)
 #
 # WHY: #762, and docs/decisions/2026-11-26-windows-arcade-in-windowsarcadeloader.md.
@@ -27,45 +27,40 @@
 # (standalone_windows.cpp), so every relative path of every profile works
 # unchanged and nothing here is written. Never patched.
 #
-# GE-PROTON11-14 IS THE RUNNER THE PINNED LOADER NAMES (its defaults.yaml), the
+# GE-PROTON11-17 IS THE RUNNER THE PINNED LOADER NAMES (its defaults.yaml), the
 # plain GitHub release, checked by the sha512 its release publishes and the
 # sha256 GitHub gives it, as the loader's own notes install it ("sha512
-# checked") with winetricks as its bin/winetricks. Only its Wine tree
+# checked"). Only its Wine tree
 # (`files/`) goes in; the Steam wrapper around it (proton, protonfixes) does
 # not, since nothing here runs Steam. Its own FFmpeg (lib/x86_64-linux-gnu)
 # stays: the console puts it first (lib64_dirs), the trial's fault 1.
 #
-# WINETRICKS IS PINNED HERE, at its tag 20260125's commit and checksum, the
-# one cores/arcade-sets.sh reads the verbs' downloads from. The image has no
-# other: build_files/strip-steam.sh removes Bazzite's.
+# NO WINETRICKS: the loader installs every verb itself (its wine/tricks.rs,
+# since v0.4), from installers it keeps in winetricks' cache layout.
 #
 # NO WINDOWS FILE IS IN THE IMAGE. The verbs' installers are Microsoft's and
 # NVIDIA's; the admin brings them through RomM (#762), and the console builds
 # each Windows setup from them with no network.
 #
 # Licences: the loader GPL-3.0; GE-Proton BSD-3-Clause with Wine LGPL-2.1+,
-# DXVK and vkd3d-proton zlib, and the rest its LICENSE names; winetricks
-# LGPL-2.1+. docs/LICENCES.md.
+# DXVK and vkd3d-proton zlib, and the rest its LICENSE names.
+# docs/LICENCES.md.
 
 set -euo pipefail
 source /ctx/lib.sh
 
-readonly GEPROTON_VERSION=GE-Proton11-14
+readonly GEPROTON_VERSION=GE-Proton11-17
 # The GitHub release; its sha256 is GitHub's digest of the asset, its sha512
-# the release's own GE-Proton11-14-x86_64.sha512sum. Both checked.
+# the release's own GE-Proton11-17-x86_64.sha512sum. Both checked.
 readonly GEPROTON_URL="https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${GEPROTON_VERSION}/${GEPROTON_VERSION}-x86_64.tar.gz"
-readonly GEPROTON_SHA256=26bcea3324b68dee68bf6b9b005f4425cdb9c29872e126d790df5abfebe332a8
-readonly GEPROTON_SHA512=047fe613ad000f6fac0b6795350680edc7dd78790ee1a588bb8ff2705317186acbe43736fc7a8dbf8dabc59ed64d8177a35c5f713d0104d25d40c08b318960de
-# winetricks 20260125: the tag's commit, so the address never moves.
-readonly WINETRICKS_VERSION=20260125
-readonly WINETRICKS_URL=https://raw.githubusercontent.com/Winetricks/winetricks/b76e1ee79ac57d7aceb384f74518fc423265810c/src/winetricks
-readonly WINETRICKS_SHA256=431f82fc74000e6c864409f1d8fb495d696c03928808e3e8acffc45179312a7b
+readonly GEPROTON_SHA256=2ea856b78585da26858095001c2f41daae4b418c024d26aa752e7b260fe94c78
+readonly GEPROTON_SHA512=2647ad987bfb49c8a1c86214a1b8c2b09e7d37247717bbd0a57001c0d5970ff4867991c081cc25ff83e2b53d8effc36d144ae45608e7ddf6a62c366776124016
 readonly SRC=/ctx/payload/windowsarcadeloader
 readonly DEST=/usr/lib/cabinetos/windowsarcadeloader
 readonly CORES=/usr/lib/cabinetos/cores
 readonly RUNNER="${DEST}/wine-runners/${GEPROTON_VERSION}-x86_64"
 
-log "windowsarcadeloader $(cut -c1-10 "${SRC}/VERSION"), ${GEPROTON_VERSION}, winetricks ${WINETRICKS_VERSION}"
+log "windowsarcadeloader $(cut -c1-10 "${SRC}/VERSION"), ${GEPROTON_VERSION}"
 # A FILE, NOT AN EXECUTABLE, IN THE PAYLOAD: GitHub's artifact upload does not
 # keep permissions (install-cemu.sh), so the execute bits are set below.
 for f in dist/arcade-launcher dist/payloads/WAL.DirectInput.dll dist/payloads/wal-loader.exe \
@@ -76,8 +71,6 @@ done
 commit="$(cat "${SRC}/VERSION")"
 grep -q "^# windowsarcadeloader @ ${commit}," "${SRC}/windowsarcadeloader.catalogue" ||
     { log "ERROR: the catalogue was not made at the loader's commit ${commit}"; exit 1; }
-grep -q "from winetricks at ${WINETRICKS_SHA256} " "${SRC}/windowsarcadeloader.files" ||
-    { log "ERROR: the files list was not read from the winetricks pinned here"; exit 1; }
 # Its first line is the loader's pin alone, which the admin's script reads.
 [[ "$(head -1 "${SRC}/windowsarcadeloader.files")" == "# windowsarcadeloader ${commit}" ]] ||
     { log "ERROR: the files list does not start with the loader's commit ${commit}"; exit 1; }
@@ -89,9 +82,6 @@ fetch_pinned "${GEPROTON_URL}" "${GEPROTON_SHA256}" "${work}/ge.tar.gz" "${GEPRO
     { log "ERROR: ${GEPROTON_VERSION}'s sha256 is not the pin's"; exit 1; }
 [[ "$(sha512sum "${work}/ge.tar.gz" | cut -d' ' -f1)" == "${GEPROTON_SHA512}" ]] ||
     { log "ERROR: ${GEPROTON_VERSION}'s sha512 is not its release's"; exit 1; }
-fetch_pinned "${WINETRICKS_URL}" "${WINETRICKS_SHA256}" "${work}/winetricks" "winetricks ${WINETRICKS_VERSION}"
-[[ "$(sha256sum "${work}/winetricks" | cut -d' ' -f1)" == "${WINETRICKS_SHA256}" ]] ||
-    { log "ERROR: winetricks' sha256 is not the pin's"; exit 1; }
 
 rm -rf "${DEST}"
 mkdir -p "${DEST}/wine-runners" "${CORES}"
@@ -113,7 +103,6 @@ for f in LICENSE LICENSE.OFL PATENTS.AV1 version; do
     cp "${top}/${f}" "${RUNNER}/"
 done
 rm -rf "${unpack}"
-install -m 0755 "${work}/winetricks" "${RUNNER}/bin/winetricks"
 install -m 0644 "${SRC}/windowsarcadeloader.catalogue" "${SRC}/windowsarcadeloader.files" "${CORES}/"
 
 # WINE'S WINDOWS FILES ARE LABELLED textrel_shlib_t (#772). Wine loads a
@@ -125,11 +114,13 @@ install -m 0644 "${SRC}/windowsarcadeloader.catalogue" "${SRC}/windowsarcadeload
 # 32-bit Windows file loaded and no Windows setup could be built from the
 # image's Wine. The rule names only the runner's Windows files, the folders
 # named i386-windows and x86_64-windows under its lib/wine (Wine's own, and
-# DXVK's and vkd3d-proton's); nothing else in the image is relabelled and no
+# DXVK's and vkd3d-proton's) and under its lib/vkd3d (Wine's own Direct3D 12,
+# which a Windows setup links to: Transformers: Human Alliance logged 24
+# refusals of it on the A9, 2026-12-03); nothing else in the image is relabelled and no
 # permission is added: the policy's own rule is used as it is. A console's
 # files take their labels from this image's policy as the update is put in,
 # so the rule lives in the image, written here with the runner it is for.
-readonly WINE_PE_FILES="${RUNNER}/lib/wine(/.*)?/(i386|x86_64)-windows/.+"
+readonly WINE_PE_FILES="${RUNNER}/lib/(wine(/.*)?|vkd3d)/(i386|x86_64)-windows/.+"
 semanage fcontext --noreload -a -t textrel_shlib_t "${WINE_PE_FILES}"
 # What semanage leaves in /run, which `bootc container lint` warns about
 # (build.sh removes the OS layer's the same way).
@@ -161,16 +152,16 @@ name="$(basename "${launcher}")"
 # FILE` and `prepare <gameid> --root DIR --profile FILE` (main.rs, USAGE and
 # parse_args), the game's file (config.rs, DUMP_EXT), the layers and the run
 # folder (config.rs, main.rs), the pads' order and the stop (main.rs,
-# players.rs). The launcher's own .NET 1.1 cache is read from XDG_CACHE_HOME;
-# that name is checked in the source (cores/build-windowsarcadeloader.sh),
-# not here: the compiler does not keep a name that short as one string in the
-# program, so only the path beside it, winetricks/dotnet11, can be found.
+# players.rs). The launcher's cache of installers is read from
+# XDG_CACHE_HOME's winetricks/; that name is checked in the source
+# (cores/build-windowsarcadeloader.sh), not here: the compiler does not keep a
+# name that short as one string in the program.
 for s in "arcade-launcher [run] <dump> [--root DIR] [--profile FILE]..." \
          "arcade-launcher prepare <dump> | <gameid> [--root DIR] [--profile FILE]..." \
          "--root needs a directory" "--profile needs a file" "windowsloader" \
          "launcher.yaml" "systemprofiles" "userprofiles" "drive_c/wal" "WAL_PLAYER_PADS" \
-         "launcher: stopping the game" "bin/winetricks" "bin/wineserver" \
-         "lib/x86_64-linux-gnu" "winetricks/dotnet11" "dotnetfx.exe"; do
+         "launcher: stopping the game" "bin/wineserver" \
+         "lib/x86_64-linux-gnu" "dotnetfx.exe"; do
     need "${launcher}" "${s}"
 done
 # Its built-in defaults (defaults.yaml, in the program whole): the layer order,
@@ -191,10 +182,9 @@ for f in "${DEST}"/dist/payloads/wal_*.dll "${DEST}/dist/payloads/wal-loader.exe
     need "${f}" "WAL_DESKTOP_UNMANAGED"
 done
 # The runner: Wine, its server (the stop's wineserver -k), its FFmpeg, and
-# DXVK's frame cap. GE-Proton11-14's DXVK (v3.1.1) reads no DXVK_FRAME_RATE:
-# the cap is the option dxvk.maxFrameRate, given in DXVK_CONFIG
-# (src/util/config/config.cpp, dxgi_options.cpp and d3d9_options.cpp).
-for f in bin/wine bin/wineserver bin/winetricks; do
+# DXVK's frame cap, the option dxvk.maxFrameRate given in DXVK_CONFIG
+# (DXVK's src/util/config/config.cpp, dxgi_options.cpp and d3d9_options.cpp).
+for f in bin/wine bin/wineserver; do
     [[ -x "${RUNNER}/${f}" ]] || { log "ERROR: the runner has no ${f}"; fail=1; }
 done
 for lib in libavcodec.so.62 libavformat.so.62 libavutil.so.60 libswscale.so.9 libswresample.so.6; do
@@ -208,37 +198,18 @@ for arch in i386-windows x86_64-windows; do
     done
 done
 need "${RUNNER}/version" "${GEPROTON_VERSION}"
-# winetricks: its version, its cache (W_CACHE, else XDG_CACHE_HOME's), and
-# w_download_to, whose cache hit with the right sha256 downloads nothing.
-wt="${RUNNER}/bin/winetricks"
-# shellcheck disable=SC2016 # winetricks' own lines, as it spells them
-for s in "WINETRICKS_VERSION=${WINETRICKS_VERSION}" 'W_CACHE="${W_CACHE:-${XDG_CACHE_HOME}/winetricks}"' \
-         "w_download_to()" 'if test -s "${_W_cache}/${_W_file}" ; then' \
-         'if [ "${_W_gotsha256sum}"x = "${_W_sum}"x ] ; then'; do
-    need "${wt}" "${s}"
-done
-# The catalogue names this runner, and every verb it names is winetricks' or
-# the launcher's own, and the files list is of those verbs alone.
+# The catalogue names this runner (the verbs it names were checked against
+# the launcher's own installer when it was made, cores/arcade-sets.sh).
 grep -qx "!runner ${GEPROTON_VERSION}-x86_64" "${CORES}/windowsarcadeloader.catalogue" ||
     { log "ERROR: the catalogue does not name the runner ${GEPROTON_VERSION}-x86_64"; fail=1; }
-verbs="$(grep -v '^[#!]' "${CORES}/windowsarcadeloader.catalogue" | grep -o '~[^ ]*' |
-    sed 's/^~[^:]*://' | tr ',' '\n' | sort -u)"
-while read -r v; do
-    [[ "${v}" == dotnet11 ]] || grep -q "^load_${v}()" "${wt}" ||
-        { log "ERROR: winetricks has no verb ${v}, which the catalogue names"; fail=1; }
-done <<<"${verbs}"
-while read -r v _; do
-    grep -qxF "${v}" <<<"${verbs}" || { log "ERROR: the files list names ${v}, no game's verb"; fail=1; }
-done < <(grep -v '^#' "${CORES}/windowsarcadeloader.files")
-# What the launcher, winetricks and the console run from the image's own
-# packages, each a program on the PATH (`type -P`: bash's built-in kill would
-# answer for a missing /usr/bin/kill): winetricks' unpackers and checksum, a
-# downloader it looks for before it finds its cache full, sha256sum for
-# dotnet11, kill for the launcher's last stop; and the console's own
-# (standalone_windows.cpp): fuse-overlayfs and fusermount3 for the game's
-# folder under a person's layer, bwrap for the sandbox, tar for the admin's
-# file, gamescope to build the Windows setup with no screen, prlimit.
-for c in cabextract unzip 7z curl sha256sum kill fuse-overlayfs fusermount3 bwrap tar gamescope prlimit; do
+# What the launcher and the console run from the image's own packages, each a
+# program on the PATH (`type -P`: bash's built-in kill would answer for a
+# missing /usr/bin/kill): kill for the launcher's last stop; and the
+# console's own (standalone_windows.cpp): fuse-overlayfs and fusermount3 for
+# the game's folder under a person's layer, bwrap for the sandbox, tar for
+# the admin's file, gamescope to build the Windows setup with no screen,
+# prlimit. The launcher unpacks its installers itself (wine/cabinet.rs).
+for c in kill fuse-overlayfs fusermount3 bwrap tar gamescope prlimit; do
     type -P "${c}" >/dev/null || { log "ERROR: the image has no ${c}, which Windows Arcade runs"; fail=1; }
 done
 # The options the console gives that a base update could take away, read from
@@ -271,7 +242,8 @@ else
     for f in lib/wine/i386-windows/ntdll.dll lib/wine/i386-windows/rundll32.exe \
              lib/wine/i386-windows/start.exe lib/wine/i386-windows/wineboot.exe \
              lib/wine/x86_64-windows/wow64cpu.dll lib/wine/x86_64-windows/ntdll.dll \
-             lib/wine/dxvk/i386-windows/d3d9.dll lib/wine/dxvk/x86_64-windows/dxgi.dll; do
+             lib/wine/dxvk/i386-windows/d3d9.dll lib/wine/dxvk/x86_64-windows/dxgi.dll \
+             lib/vkd3d/i386-windows/libvkd3d-1.dll lib/vkd3d/x86_64-windows/libvkd3d-1.dll; do
         [[ -e "${RUNNER}/${f}" ]] || { log "ERROR: the runner has no ${f}"; fail=1; continue; }
         [[ "$(label "${RUNNER}/${f}")" == textrel_shlib_t ]] ||
             { log "ERROR: ${f} would be labelled $(label "${RUNNER}/${f}"), not textrel_shlib_t: Wine cannot load it from /usr (#772)"; fail=1; }

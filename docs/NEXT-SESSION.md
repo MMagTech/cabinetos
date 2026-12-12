@@ -23,8 +23,7 @@ or a system update", #767, "A game kept as a zip inside a folder unpacks
 without asking for room", #768, "Xbox: a full disc dump is cut down without
 asking for room" and #769, "Download chooses a drive by a zipped game's zip
 size, not by what it unpacks to". When windowsarcadeloader's pin or its
-runner (GE-Proton) next moves: nothing rebuilds a console's Windows setup
-for a new Wine, so that update has to decide how it is rebuilt, and run the
+runner (GE-Proton) next moves, run the
 image's install script as root in a container before the testing push
 (the first testing image for #764 stopped there twice). The day before,
 2026.11.26.4: #759, "Arcade: Sega Lindbergh games play in Linux Loader

@@ -44,7 +44,7 @@ struct Entry {
     // and the name the emulator gives its saves.
     std::string id, name;
     // A Windows game's (~<prefix>:<verb>,...): its Wine prefix's last part
-    // and the winetricks verbs the loader installs in it, in order.
+    // and the verbs the loader installs in it, in order.
     std::string prefix;
     std::vector<std::string> verbs;
     // Its picture options (%<KEY>=<default>:...).
@@ -223,10 +223,10 @@ bool isHex64(const std::string& s) {
            });
 }
 
-// windowsarcadeloader.files: `<verb> <cache folder>/<file name> <sha256>
-// <url>` a line. The path is all between the verb and the SHA-256, so a
-// space in a file's name stays in it; the URL is not kept (the console
-// downloads nothing). A line of any other form is skipped.
+// windowsarcadeloader.files: `<cache folder>/<file name> <sha256> <url>` a
+// line. The path is all before the SHA-256, so a space in a file's name
+// stays in it; the URL is not kept (the console downloads nothing). A line of
+// any other form is skipped.
 std::vector<WindowsFile> parseFiles(const std::string& text) {
     std::vector<WindowsFile> out;
     size_t at = 0;
@@ -236,16 +236,14 @@ std::vector<WindowsFile> parseFiles(const std::string& text) {
         const std::string line = text.substr(at, end - at);
         at = end + 1;
         if (line.empty() || line[0] == '#') continue;
-        const size_t first = line.find(' ');
         const size_t last = line.find_last_of(' ');
-        if (first == std::string::npos || last == first) continue;
+        if (last == std::string::npos || last == 0) continue;
         const size_t shaAt = line.find_last_of(' ', last - 1);
-        if (shaAt == std::string::npos || shaAt <= first) continue;
+        if (shaAt == std::string::npos || shaAt == 0) continue;
         WindowsFile f;
-        f.verb = line.substr(0, first);
-        f.path = line.substr(first + 1, shaAt - first - 1);
+        f.path = line.substr(0, shaAt);
         f.sha256 = lower(line.substr(shaAt + 1, last - shaAt - 1));
-        if (f.verb.empty() || f.path.empty() || !isHex64(f.sha256)) continue;
+        if (f.path.find('/') == std::string::npos || !isHex64(f.sha256)) continue;
         out.push_back(std::move(f));
     }
     return out;
@@ -1405,14 +1403,15 @@ int test() {
         const std::string sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         const std::vector<WindowsFile> f = parseFiles(
             "# windowsarcadeloader files\n"
-            "vcrun2019 vcrun2019/VC_redist.x64.exe " + sha + " https://example.invalid/a.exe\n"
-            "d3dx9 directx9/directx_Jun2010_redist.exe " + sha + " https://example.invalid/b\n"
-            "dotnet11 dotnet11/dotnet 1.1.exe " + sha + " https://example.invalid/c\n"
-            "broken vcrun2019/x.exe nothex https://example.invalid/d\n");
-        check(f.size() == 3 && f[0].verb == "vcrun2019" &&
-                  f[0].path == "vcrun2019/VC_redist.x64.exe" && f[0].sha256 == sha &&
-                  f[1].verb == "d3dx9" && f[1].path == "directx9/directx_Jun2010_redist.exe",
-              "the files list is read back: each file's verb, cache path and SHA-256");
+            "vcrun2019/VC_redist.x64.exe " + sha + " https://example.invalid/a.exe\n"
+            "directx9/directx_Jun2010_redist.exe " + sha + " https://example.invalid/b\n"
+            "dotnet11/dotnet 1.1.exe " + sha + " https://example.invalid/c\n"
+            "vcrun2019/x.exe nothex https://example.invalid/d\n"
+            "nofolder.exe " + sha + " https://example.invalid/e\n");
+        check(f.size() == 3 && f[0].path == "vcrun2019/VC_redist.x64.exe" && f[0].sha256 == sha &&
+                  f[1].path == "directx9/directx_Jun2010_redist.exe",
+              "the files list is read back: each file's cache path and SHA-256, a line "
+              "without either skipped");
         check(f.size() == 3 && f[2].path == "dotnet11/dotnet 1.1.exe",
               "a space in a file's name stays in its path");
     }

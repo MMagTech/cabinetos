@@ -115,7 +115,9 @@ unasked.
    states tried first. Security is a reason to move, never a reason to rush.
 7. **Cost:** this emulator's row in `docs/reference/other-projects.md`, "Moved by a pin of ours": what we lean on
    and what is checked when the pin moves. Choose the target build after a quiet
-   stretch of upstream history, not the newest commit. Search upstream's open
+   stretch of upstream history, not the newest commit (Windows Arcade's loader
+   is the exception: its newest release, docs/decisions/
+   2026-12-11-windowsarcadeloader-newest-release.md). Search upstream's open
    issues for regressions reported since the pin, and note each with its cause
    and any fix inside the range. A Yes also names the work the move starts:
    CONTRIBUTING.md, "Duties that come with some changes".

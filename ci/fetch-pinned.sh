@@ -6,8 +6,8 @@
 #
 # THE PINS ARE THE INSTALL SCRIPTS' OWN, read out of them here, so there is no
 # second copy to drift: each script names each file by a `readonly <NAME>_URL=`
-# and a `readonly <NAME>_SHA256=` line (install-linuxloader.sh and
-# install-windowsarcadeloader.sh have two each). Moving a pin changes the cache key, and the new
+# and a `readonly <NAME>_SHA256=` line (install-linuxloader.sh has two).
+# Moving a pin changes the cache key, and the new
 # file is fetched.
 #
 #   ci/fetch-pinned.sh key                    the cache key: a hash of every

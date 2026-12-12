@@ -454,9 +454,10 @@ bool pressesResetFirst(const Emulator& e, const std::string& entryPath,
 // Asked before windowsSetup, as every fetch asks for its room.
 int64_t windowsSetupRoom(const std::string& gameId);
 
-// --windows-setup-test: when the Windows setup's build goes again after a
-// pass that left verbs out (standalone_windows.cpp, setupGoesAgain), and the
-// room a build asks for (setupRoom), no screen, no loader. 0 when all pass.
+// --windows-setup-test: when a Windows setup was made with another Wine and
+// is made again (standalone_windows.cpp, otherWine, refreshStamp), the room a
+// build asks for (setupRoom) and how its log line ends, no screen, no loader.
+// 0 when all pass.
 int windowsSetupTest();
 
 // Whether a picture level changes anything for this game in `e`: yes for

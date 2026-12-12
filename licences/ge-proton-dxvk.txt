@@ -1,4 +1,4 @@
-ge-proton-dxvk: LICENSE from github.com/doitsujin/dxvk at f90f1bf180f41356695ddf3df6af62119fb64a3e
+ge-proton-dxvk: LICENSE from github.com/doitsujin/dxvk at ac01fcec0d7d0ecd526694bcf6bbe1dd51f4e7b6
 
                   Copyright (c) 2017 Philip Rebohle
                   Copyright (c) 2019 Joshua Ashton

@@ -1,4 +1,4 @@
-windowsarcadeloader: LICENSE from github.com/aderumier/windowsarcadeloader at 2bfe0694bce3c603163cad390624a8ad416852f9
+windowsarcadeloader: LICENSE from github.com/aderumier/windowsarcadeloader at 0dbc4ba5f04f809c1af8b816d6fe4f219df63704
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

@@ -37,7 +37,7 @@ namespace detail {
 // Decided with MMagTech 2026-11-26 (#762, "Windows Arcade: games from
 // Windows-based arcade boards, in windowsarcadeloader"; docs/decisions/
 // 2026-11-26-windows-arcade-in-windowsarcadeloader.md): the loader built at a
-// pin with GE-Proton and winetricks beside it
+// pin with GE-Proton beside it
 // (cores/build-windowsarcadeloader.sh,
 // build_files/install-windowsarcadeloader.sh), never patched, run with no
 // network like every emulator. No save states and no RetroAchievements, as
@@ -637,17 +637,17 @@ std::vector<std::string> setupSandbox() {
 
 // THE WINDOWS SETUP, BUILT ONCE (BUILT AGAIN ONLY FOR WHAT IS NEW). A game's
 // setup is ready when the loader's own record in it, `.wal-tricks`, names
-// every winetricks verb the catalogue gives the game. Otherwise the loader's
-// own `prepare` builds it, exactly as it would on any computer, with one
-// difference: no network. winetricks takes each installer from its cache when
-// the file there has the checksum it expects, and the cache is filled from
-// the admin's file (`windows-arcade-files.tar` in RomM's firmware for the
-// TeknoParrot platform, made by tools/windows-arcade-admin.sh; docs/decisions/
-// 2026-11-26-windows-files-from-the-admin.md), so it downloads nothing. The
-// installers open windows, so it runs under a gamescope with no screen of its
-// own. The cache is `winetricks/` under a cache folder of the run's own,
-// which is where the loader looks for the one installer it runs itself
-// (.NET 1.1) and where winetricks unpacks one installer out of another.
+// every verb the catalogue gives the game, and it was made with the Wine the
+// image carries now (below). Otherwise the loader's own `prepare` builds it,
+// exactly as it would on any computer, with one difference: no network. The
+// loader installs each verb itself (its wine/tricks.rs) from the installers
+// in its cache when the file there has the checksum it expects, and the cache
+// is filled from the admin's file (`windows-arcade-files.tar` in RomM's
+// firmware for the TeknoParrot platform, made by tools/windows-arcade-admin.sh;
+// docs/decisions/2026-11-26-windows-files-from-the-admin.md), so it downloads
+// nothing. The installers open windows, so it runs under a gamescope with no
+// screen of its own. The cache is `winetricks/` (the loader keeps winetricks'
+// layout) under a cache folder of the run's own, XDG_CACHE_HOME.
 // Built this way on the A9 with no network, 2026-11-27: 2 min 28 s, all 40
 // of a game's verbs in, 1.4 GB.
 // The verbs of a game's setup the loader's record does not name yet.
@@ -658,6 +658,31 @@ std::vector<std::string> missingVerbs(const Emulator& e, const arcadematch::Wind
         if (!noteHas(done, v)) out.push_back(v);
     return out;
 }
+
+// A SETUP MADE WITH ANOTHER WINE IS REFRESHED ONCE. The setup holds links into
+// the Wine it was made with, by that Wine's folder name (its runner,
+// `wine-runners/GE-Proton…`), which an image with a newer Wine no longer has.
+// The loader refreshes a setup when the Wine it runs is newer than the one
+// its stamp, `.wal-update-timestamp`, names (wine.rs, prepare_prefix), by the
+// date of Wine's files; but in the image every file is dated 1970, so every
+// Wine looks the same to it. So the console keeps its own note in the setup,
+// `.cabinetos-runner`, of the Wine it was made with, and when that is not the
+// image's, writes a stamp no Wine has before the loader's `prepare`, which
+// then refreshes the setup as it would on any computer; the note is written
+// once it has.
+const char* const kRunnerNote = "/.cabinetos-runner";
+const char* const kLoaderStamp = "/.wal-update-timestamp";
+
+// Whether the setup's note names another Wine than `runner`, or none.
+bool otherWine(const std::string& note, const std::string& runner) {
+    std::string n = note;
+    while (!n.empty() && std::isspace(static_cast<unsigned char>(n.back()))) n.pop_back();
+    return n != runner;
+}
+
+// The stamp that makes the loader refresh: never a stamp of its own, which is
+// a number of seconds.
+std::string refreshStamp(const std::string& runner) { return "made before " + runner + "\n"; }
 
 std::string packPath() { return storage::biosDir() + "/windows-arcade-files.tar"; }
 
@@ -671,60 +696,60 @@ constexpr int64_t kSetupBytes = 1400LL * 1000 * 1000;
 // THE ROOM A SETUP'S BUILD TAKES AT ONCE on the console's own storage: the
 // admin's file unpacked into the build's cache (a plain tar, so its own size,
 // removed after the build) and the setup itself, with cache::kOverheadFraction
-// on top; none when it is built.
+// on top; none when it is built. A refresh for a new Wine changes files the
+// setup has, so it asks none.
 int64_t setupRoom(bool built, int64_t packBytes) {
     if (built) return 0;
     const int64_t room = packBytes + kSetupBytes;
     return room + static_cast<int64_t>(static_cast<double>(room) * cache::kOverheadFraction);
 }
 
-// WHETHER THE SETUP'S BUILD GOES AGAIN after a pass that left verbs out: yes
-// while a pass leaves fewer missing than it found, since the loader's record
-// keeps what went in and the next pass goes on from there; no at the first
-// pass that adds none, which would only fail the same way again, and no
-// when none is missing. So at most one pass per verb.
-// HOW A PASS OF THE SETUP'S BUILD ENDED, the end of its line in the setup's
-// log and the console's own: cut short by a cancel (a person backing out,
-// the console stopping) or by its hour, else nothing. proc::run reports a
-// cancel as `timedOut` too, so the cancel is read from the build's own flag,
-// and it wins: a pass cancelled never ran its hour.
+// HOW THE SETUP'S BUILD ENDED, the end of its line in the setup's log and the
+// console's own: cut short by a cancel (a person backing out, the console
+// stopping) or by its hour, else nothing. proc::run reports a cancel as
+// `timedOut` too, so the cancel is read from the build's own flag, and it
+// wins: a build cancelled never ran its hour.
 const char* passEnd(bool timedOut, bool cancelled) {
     if (cancelled) return ", stopped when the start was cancelled";
     return timedOut ? ", stopped at its hour" : "";
 }
 
-bool setupGoesAgain(size_t missingBefore, size_t missingAfter) {
-    return missingAfter > 0 && missingAfter < missingBefore;
-}
-
 // WHETHER A GAME'S SETUP IS THERE, OR CAN BE BUILT FROM WHAT THE CONSOLE HAS:
-// Ready with `*built` when the loader's record names every verb; Ready
-// without it when the admin's file holds every file the verbs still to go in
-// download, by the list made from winetricks at the pin
-// (arcadematch::windowsFiles); else what is missing. Builds nothing.
+// Ready with `*built` when the loader's record names every verb and the setup
+// was made with this Wine; Ready without it when only the Wine is new (a
+// refresh needs no file) or the admin's file holds every file the loader's
+// verbs download (arcadematch::windowsFiles: every one, since the shared
+// setup takes every game's verbs); else what is missing. Builds nothing.
 WindowsSetup checkSetup(const Emulator& e, const arcadematch::WindowsGame& game, bool* built,
                         std::string* detail) {
+    const std::string prefix = prefixDir(e, game.prefix);
     const std::vector<std::string> todo = missingVerbs(e, game);
-    *built = todo.empty() && isFile(prefixDir(e, game.prefix) + "/system.reg");
-    if (*built) return WindowsSetup::Ready;
+    const bool there = isFile(prefix + "/system.reg");
+    *built = todo.empty() && there && !otherWine(readFile(prefix + kRunnerNote), game.runner);
+    if (*built || (todo.empty() && there)) return WindowsSetup::Ready;
     const std::string pack = packPath();
     if (!isFile(pack)) {
         *detail = pack + " is not there";
         return WindowsSetup::NoFiles;
     }
+    // The admin's file's MANIFEST: the files list it was made from, a file
+    // a line, its path and SHA-256 the two words before the URL (a list
+    // made before 2026-12-11 has the verb first, which this passes over).
     const proc::Result listed = proc::run({"tar", "-xOf", pack, "MANIFEST"}, 60);
     std::set<std::string> held;   // "<cache folder>/<file> <sha256>"
     for (const std::string& line : proc::lines(listed.out)) {
-        const size_t a = line.find(' ');
-        const size_t b = a == std::string::npos ? a : line.find(' ', a + 1);
-        const size_t c = b == std::string::npos ? b : line.find(' ', b + 1);
-        if (c != std::string::npos) held.insert(line.substr(a + 1, c - a - 1));
+        if (line.empty() || line[0] == '#') continue;
+        const size_t url = line.find_last_of(' ');
+        const size_t sha = url == std::string::npos || url == 0 ? std::string::npos
+                                                                : line.find_last_of(' ', url - 1);
+        if (sha == std::string::npos || sha == 0) continue;
+        const size_t path = line.find_last_of(' ', sha - 1);
+        const size_t from = path == std::string::npos ? 0 : path + 1;
+        held.insert(line.substr(from, url - from));
     }
     std::string lacking;
-    for (const arcadematch::WindowsFile& f : arcadematch::windowsFiles()) {
-        if (std::find(todo.begin(), todo.end(), f.verb) == todo.end()) continue;
+    for (const arcadematch::WindowsFile& f : arcadematch::windowsFiles())
         if (!held.count(f.path + " " + f.sha256)) lacking += (lacking.empty() ? "" : ", ") + f.path;
-    }
     if (!lacking.empty()) {
         *detail = "the file on the server lacks " + lacking;
         return WindowsSetup::FilesMissing;
@@ -742,63 +767,66 @@ WindowsSetup buildSetup(const Emulator& e, const arcadematch::WindowsGame& game,
     const std::string pack = packPath();
     std::vector<std::string> todo = missingVerbs(e, game);
 
+    // A setup made with another Wine: the stamp that makes the loader refresh
+    // it (above).
+    const bool refresh = isFile(prefix + "/system.reg") &&
+                         otherWine(readFile(prefix + kRunnerNote), game.runner);
+    if (refresh && !writeFile(prefix + kLoaderStamp, refreshStamp(game.runner))) {
+        *detail = "could not write " + prefix + kLoaderStamp;
+        return WindowsSetup::Failed;
+    }
+    // The installers, only when a verb is still to go in.
     const std::string cacheHome = home(e) + "/setup-cache";
-    const std::string cache = cacheHome + "/winetricks";
     removeTree(cacheHome);
-    storage::makeDirs(cache);
-    if (!proc::run({"tar", "-xf", pack, "-C", cache}, 10 * 60, &cancel).ok()) {
+    storage::makeDirs(cacheHome + "/winetricks");
+    if (!todo.empty() &&
+        !proc::run({"tar", "-xf", pack, "-C", cacheHome + "/winetricks"}, 10 * 60, &cancel).ok()) {
         removeTree(cacheHome);
         *detail = "could not unpack " + pack;
         return WindowsSetup::Failed;
     }
     std::vector<std::string> args = setupSandbox();
     args.insert(args.end(), {
-        "XDG_CACHE_HOME=" + cacheHome, "W_CACHE=" + cache,
+        "XDG_CACHE_HOME=" + cacheHome,
         "gamescope", "--backend", "headless", "-W", "1920", "-H", "1080", "--",
         binaryOf(e), "prepare", gameId, "--root", rootDir(e),
     });
-    std::fprintf(stderr, "[windows] building the %s setup for %s: %zu verb(s) to go in\n",
-                 game.prefix.c_str(), gameId.c_str(), todo.size());
-    // An hour a pass: two and a half minutes on the reference console; a slow
-    // drive has room. AGAIN WHILE A PASS MENDS SOMETHING (setupGoesAgain):
-    // winetricks stopped at its start in 3 of 163 of its runs over four fresh
-    // builds on the A9, about one in 55, at a different verb each time, Wine
-    // having answered an empty %ProgramFiles%; winetricks' own check then
-    // exits before it installs anything, so no verb is left half in, and the
-    // loader's prepare stops at that verb. The next pass goes on from the
-    // loader's record and never redoes a verb (2026-11-27). EVERY PASS IS IN
-    // THE SETUP'S LOG, under a line saying which pass and how many verbs were
-    // missing before and after it, so a pass that failed and was mended shows
-    // in a report; the log starts afresh with each build. The status a pass
+    std::fprintf(stderr, "[windows] building the %s setup for %s: %zu verb(s) to go in%s\n",
+                 game.prefix.c_str(), gameId.c_str(), todo.size(),
+                 refresh ? (", made again for " + game.runner).c_str() : "");
+    // An hour: two and a half minutes on the reference console; a slow drive
+    // has room. Its whole output is in the setup's log, which starts afresh
+    // with each build, under a line saying how many verbs were missing before
+    // and after it, so a build that failed shows in a report. The status it
     // ends with is the headless gamescope's, not the loader's, so it is not
     // told: the verbs missing are.
     const std::string logPath = storage::logsDir() + "/windowsarcadeloader-setup.log";
     storage::makeDirs(storage::logsDir());
-    std::string logText;
-    proc::Result ran;
-    size_t before = todo.size();
-    for (int pass = 1;; ++pass) {
-        ran = proc::run(args, 60 * 60, &cancel);
-        const size_t after = missingVerbs(e, game).size();
-        const char* end = passEnd(ran.timedOut, cancel.load());
-        char head[160];
-        std::snprintf(head, sizeof head, "=== pass %d: %zu verb(s) missing before, %zu after%s ===\n",
-                      pass, before, after, end);
-        logText += head + ran.out + ran.err + "\n";
-        writeFile(logPath, logText);
-        std::fprintf(stderr, "[windows] the setup's pass %d: %zu verb(s) missing before, %zu after%s\n",
-                     pass, before, after, end);
-        if (ran.timedOut || cancel.load() || !setupGoesAgain(before, after)) break;
-        before = after;
-    }
+    const size_t before = todo.size();
+    const proc::Result ran = proc::run(args, 60 * 60, &cancel);
     removeTree(cacheHome);
     todo = missingVerbs(e, game);
-    if (!todo.empty() || !isFile(prefix + "/system.reg")) {
+    const char* end = passEnd(ran.timedOut, cancel.load());
+    char head[200];
+    std::snprintf(head, sizeof head, "=== %zu verb(s) missing before, %zu after%s%s ===\n", before,
+                  todo.size(), refresh ? ", made again for a new Wine" : "", end);
+    writeFile(logPath, head + ran.out + ran.err + "\n");
+    std::fprintf(stderr, "[windows] the setup's build: %zu verb(s) missing before, %zu after%s\n",
+                 before, todo.size(), end);
+    // Refreshed: the loader wrote a stamp of its own over the console's.
+    const bool refreshed =
+        !refresh || readFile(prefix + kLoaderStamp) != refreshStamp(game.runner);
+    if (!todo.empty() || !isFile(prefix + "/system.reg") || !refreshed) {
         std::string left;
         for (const std::string& v : todo) left += (left.empty() ? "" : ", ") + v;
         *detail = cancel.load()  ? "stopped when the start was cancelled"
                   : ran.timedOut ? "stopped before it was done"
+                  : !refreshed   ? "not made again for " + game.runner
                                  : "not in: " + (left.empty() ? std::string("the setup itself") : left);
+        return WindowsSetup::Failed;
+    }
+    if (!writeFile(prefix + kRunnerNote, game.runner + "\n")) {
+        *detail = "could not write " + prefix + kRunnerNote;
         return WindowsSetup::Failed;
     }
     std::fprintf(stderr, "[windows] the %s setup is ready\n", game.prefix.c_str());
@@ -829,26 +857,17 @@ int windowsSetupTest() {
         std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) ++failures;
     };
-    check(setupGoesAgain(40, 12), "a pass that leaves fewer verbs missing than it found goes again");
-    check(setupGoesAgain(12, 11) && setupGoesAgain(2, 1), "by one verb too, and again after that");
-    check(!setupGoesAgain(12, 12), "one that adds none stops");
-    check(!setupGoesAgain(12, 13), "and one that leaves more missing");
-    check(!setupGoesAgain(40, 0) && !setupGoesAgain(0, 0), "none missing is done");
-    // The passes a build makes, each pass putting in `mended` verbs, until it
-    // stops.
-    auto passes = [](size_t missing, const std::vector<size_t>& mended) {
-        int n = 0;
-        for (size_t i = 0;; ++i) {
-            ++n;
-            const size_t after = missing - std::min(missing, i < mended.size() ? mended[i] : 0);
-            if (!setupGoesAgain(missing, after)) return n;
-            missing = after;
-        }
-    };
-    check(passes(40, {28, 11, 1}) == 3, "two stops in a 40-verb build: three passes, the last whole");
-    check(passes(40, {40}) == 1, "a build that goes through at once is one pass");
-    check(passes(3, {1, 1, 1}) == 3, "at most one pass per verb");
-    check(passes(40, {10, 0}) == 2, "a pass that adds none ends it");
+    check(otherWine("", "GE-Proton11-17-x86_64"), "a setup with no note was made with another Wine");
+    check(otherWine("GE-Proton11-14-x86_64\n", "GE-Proton11-17-x86_64"),
+          "one whose note names another Wine was");
+    check(!otherWine("GE-Proton11-17-x86_64\n", "GE-Proton11-17-x86_64"),
+          "one whose note names this Wine was not, its line's end passed over");
+    {
+        const std::string stamp = refreshStamp("GE-Proton11-17-x86_64");
+        check(std::any_of(stamp.begin(), stamp.end(),
+                          [](char c) { return std::isalpha(static_cast<unsigned char>(c)); }),
+              "the stamp that makes the loader refresh is never one of its own, a number");
+    }
     const int64_t pack = 615LL * 1000 * 1000;
     check(setupRoom(false, pack) >= pack + kSetupBytes &&
               setupRoom(false, pack) ==
@@ -859,7 +878,7 @@ int windowsSetupTest() {
           "overhead");
     check(setupRoom(true, pack) == 0, "a setup already built asks none");
     check(std::strcmp(passEnd(true, true), ", stopped when the start was cancelled") == 0,
-          "a pass cut short by a cancel says so, though proc::run calls it timed out");
+          "a build cut short by a cancel says so, though proc::run calls it timed out");
     check(std::strcmp(passEnd(true, false), ", stopped at its hour") == 0,
           "one that ran its hour says that");
     check(std::strcmp(passEnd(false, false), "") == 0, "one that ended by itself says neither");
