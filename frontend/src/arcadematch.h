@@ -223,7 +223,7 @@ struct WindowsOption {
 // What the loader's lists give a Windows game, for its Windows setup and its
 // start (standalone.h, windowsSetup): `known` when the catalogue has the id,
 // with the last part of the game's Wine prefix (`full` for the shared one),
-// every winetricks verb the loader installs in it, in the order it installs
+// every verb the loader installs in it, in the order it installs
 // them (the `~<prefix>:<verb>,...` of its line), its picture options, the
 // folder name of the Wine the loader runs every game under (the catalogue's
 // `!runner` line, the same for every game), and `ownPadLayout` when its
@@ -238,11 +238,12 @@ struct WindowsGame {
     bool ownPadLayout = false;
 };
 WindowsGame windowsGame(const std::string& gameId);
-// One file a verb downloads, as `windowsarcadeloader.files` lists it: the
-// verb, where winetricks' cache keeps it (`<cache folder>/<file name>`) and
-// its SHA-256 in lower-case hex. Every one, in the list's order.
+// One file the loader's verbs download, as `windowsarcadeloader.files` lists
+// it: where the loader's cache keeps it (`<cache folder>/<file name>`, under
+// its cache's winetricks/, wine/downloads.rs) and its SHA-256 in lower-case hex. Every one,
+// in the list's order.
 struct WindowsFile {
-    std::string verb, path, sha256;
+    std::string path, sha256;
 };
 std::vector<WindowsFile> windowsFiles();
 

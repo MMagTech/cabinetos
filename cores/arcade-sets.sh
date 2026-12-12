@@ -78,9 +78,8 @@
 #                   marks by what its profile marks (the rule is in the code
 #                   below); and the Windows setup the loader's `prepare`
 #                   builds for it. With it a second file, the files list:
-#                   every file those setups' verbs download, read from the
-#                   winetricks build_files/install-windowsarcadeloader.sh pins
-#                   (and dotnet11's from the launcher, its own verb)
+#                   every file the launcher's own verb installer downloads
+#                   (crates/launcher/src/wine/)
 #
 # THE FILE, <core file stem>.catalogue, one set a line (Linux Loader's: one
 # program a line, by its name in lower case, then one game version a line,
@@ -125,16 +124,17 @@
 # one by one over defaults.yaml's), which the console then leaves as it is;
 # every other game's buttons a pad player gets where this console's other
 # arcade systems put them (frontend/src/vpad.h). <prefix> the last part of the Wine prefix the game runs in (full, the shared
-# one, or its own), the verbs every winetricks verb `prepare` installs there,
-# in its order: the prefix's prefix_tricks, then the game's tricks not among
-# them. A % word for each picture option the profile declares (a key ending
+# one, or its own), the verbs `prepare` installs there, in its order: the
+# prefix's prefix_tricks, then the game's tricks not among them. A % word for each picture option the profile declares (a key ending
 # RESOLUTION or RENDER_SCALE): the value its merged env gives, then a choice's
 # values in the profile's order, `a|b|c`, or a number's range, `min-max`. One
 # `!runner` line names the runner's folder (defaults.yaml's runner). Its files
 # list, windowsarcadeloader.files (tracked as cores/windows-arcade-files.txt,
-# which CI checks against it), one file a verb downloads a line, in
-# winetricks' cache layout:
-#   <verb> <cache folder>/<file name> <sha256> <url>
+# which CI checks against it), one file the launcher can download a line, in
+# the cache layout it reads (winetricks', wine/downloads.rs):
+#   <cache folder>/<file name> <sha256> <url>
+# Every file, not a verb's: the shared setup takes every game's verbs, so
+# building it needs them all.
 #
 # THE PIN IS READ FROM cores/build-core.sh, the one place it is written, and
 # for MAME 0.289, which is not built there, from cores/fetch-mame.sh (its
@@ -145,9 +145,7 @@
 # COMMIT=), and for Linux Loader, which is not built here, from
 # build_files/install-linuxloader.sh (its LINUXLOADER_REPO= and
 # LINUXLOADER_COMMIT=), and for windowsarcadeloader from
-# cores/build-windowsarcadeloader.sh (its REPO= and COMMIT=), with winetricks
-# from build_files/install-windowsarcadeloader.sh (its WINETRICKS_URL and
-# WINETRICKS_SHA256). Not a mode of build-core.sh on
+# cores/build-windowsarcadeloader.sh (its REPO= and COMMIT=). Not a mode of build-core.sh on
 # purpose: every core's CI cache key covers its shared lines
 # (ci/core-cache-key.sh), so editing a mode there would rebuild every core.
 #
@@ -206,7 +204,8 @@ windowsarcadeloader)
     # Fetched as one sparse checkout (below), not file by file: the profiles
     # are 418 files.
     FILES=("systemprofiles" "docs/IMPLEMENTATION.md" "crates/launcher/src/defaults.yaml"
-           "crates/launcher/src/wine.rs" "crates/launcher/src/wine/dotnet11.rs")
+           "crates/launcher/src/wine/downloads.rs" "crates/launcher/src/wine/tricks.rs"
+           "crates/launcher/src/wine/dotnet11.rs")
     LEAST=400
     ;;
 *)
@@ -279,10 +278,8 @@ if [[ "${CORE}" == fbneo_libretro ]]; then
     git -C "${tmp}/fbneo" checkout -q FETCH_HEAD
     src+=("${tmp}/fbneo/src/burn/drv")
 fi
-# windowsarcadeloader's profiles, notes and launcher source, at the pin, and
-# winetricks at the version and checksum install-windowsarcadeloader.sh pins
-# (its WINETRICKS_URL and WINETRICKS_SHA256), the one the image carries as the
-# runner's bin/winetricks: its verbs' downloads are the files list.
+# windowsarcadeloader's profiles, notes and launcher source, at the pin: its
+# verb installer's downloads are the files list.
 if [[ "${CORE}" == windowsarcadeloader ]]; then
     git init -q "${tmp}/wal"
     git -C "${tmp}/wal" remote add origin "${REPO}"
@@ -292,17 +289,6 @@ if [[ "${CORE}" == windowsarcadeloader ]]; then
     [[ "$(git -C "${tmp}/wal" rev-parse HEAD)" == "${COMMIT}" ]] ||
         { echo "${CORE}: the checkout is not at ${COMMIT}" >&2; exit 1; }
     src+=("${tmp}/wal")
-    WT_URL=$(sed -n 's/^readonly WINETRICKS_URL=//p' "${ROOT}/build_files/install-windowsarcadeloader.sh")
-    WT_SHA=$(sed -n 's/^readonly WINETRICKS_SHA256=//p' "${ROOT}/build_files/install-windowsarcadeloader.sh")
-    [[ "${WT_URL}" =~ ^https://raw.githubusercontent.com/Winetricks/winetricks/[0-9a-f]{40}/src/winetricks$ &&
-       "${WT_SHA}" =~ ^[0-9a-f]{64}$ ]] ||
-        { echo "${CORE}: no WINETRICKS_URL= and WINETRICKS_SHA256= in build_files/install-windowsarcadeloader.sh" >&2; exit 1; }
-    curl -fsSL --retry 3 -o "${tmp}/winetricks" "${WT_URL}"
-    got=$(sha256sum "${tmp}/winetricks" | cut -d' ' -f1)
-    [[ "${got}" == "${WT_SHA}" ]] ||
-        { echo "${CORE}: ${WT_URL} has sha256 ${got}, the pin says ${WT_SHA}" >&2; exit 1; }
-    src+=("${tmp}/winetricks")
-    FILES+=("${WT_URL}")
     # The second file, the files list, written by the Python below.
     export WAL_FILES_OUT="${OUT}/${CORE}.files" WAL_COMMIT="${COMMIT}"
 fi
@@ -323,7 +309,7 @@ file="${OUT}/${CORE%_libretro}_libretro.catalogue"
 {
     echo "# ${CORE} @ ${COMMIT}, from ${FILES[*]}"
     python3 - "${CORE}" "${src[@]}" <<'PY'
-import hashlib, os, re, sys, zipfile
+import os, re, sys, zipfile
 import xml.etree.ElementTree as ET
 
 core, paths = sys.argv[1], sys.argv[2:]
@@ -879,7 +865,7 @@ elif core == "linuxloader":
             sys.exit("linuxloader: %s's games are of %s kinds" % (p, sorted(kinds) or "no"))
         line(p, True, kinds.pop(), [], [])
 elif core == "windowsarcadeloader":
-    wal, winetricks = paths
+    wal = paths[0]
     # THE PROFILES' KEYS, read by the few forms the profiles use at the pin: a
     # top-level `key: value` or `key: [a, b]` (a flow list, on one line or
     # more), and input's own keys one level in. No YAML library: neither
@@ -1000,11 +986,11 @@ elif core == "windowsarcadeloader":
                         sys.exit("windowsarcadeloader: %s's input.gamepad is a flow map, a form not read here"
                                  % path)
                 elif top == "input" and sub == "gamepad" and l.strip():
-                    g = re.match(r"^    ([a-z0-9+-]+): *([\"']?)([A-Za-z0-9+-]+(,[A-Za-z0-9+-]+)*)\2$", l)
+                    g = re.match(r"^    ([a-z0-9+-]+): *([\"']?)([A-Za-z0-9+-]+(, *[A-Za-z0-9+-]+)*)\2$", l)
                     if not g:
                         sys.exit("windowsarcadeloader: %s's input.gamepad has %r, a form not read here"
                                  % (path, l.strip()))
-                    pad[g.group(1)] = g.group(3)
+                    pad[g.group(1)] = g.group(3).replace(" ", "")
                 if m and m.group(2) in INPUT:
                     if top != "input" or m.group(1) != "  ":
                         sys.exit("windowsarcadeloader: %s has %s outside input's first level"
@@ -1029,6 +1015,26 @@ elif core == "windowsarcadeloader":
         return keys, inp, " ".join(head), " ".join(notes), comments
 
     launcher = os.path.join(wal, "crates/launcher/src")
+    wine_src = {n: open(os.path.join(launcher, "wine", n), encoding="utf-8").read()
+                for n in ("downloads.rs", "tricks.rs", "dotnet11.rs")}
+    # THE VERBS THE LAUNCHER INSTALLS (wine/tricks.rs, known): its list of
+    # DirectMusic DLLs, the June 2010 DirectX DLL verbs (downloads.rs,
+    # jun2010_dll, its ranges asserted as written) and its named ones.
+    known = re.search(r"pub fn known\(verb: &str\) -> bool \{(.*?)\n\}", wine_src["tricks.rs"], re.S)
+    dxnt = re.search(r'const DXNT_REGISTERED: \[&str; \d+\] = \[([^\]]*)\];', wine_src["tricks.rs"])
+    JUN2010 = ('num("d3dx9_").is_some_and(|n| (24..=43).contains(&n))',
+               'num("d3dx10_").is_some_and(|n| (33..=43).contains(&n))',
+               'matches!(verb, "d3dx11_42" | "d3dx11_43" | "d3dcompiler_42" | "d3dcompiler_43")')
+    if not (known and dxnt and "DXNT_REGISTERED.contains(&verb)" in known.group(1)
+            and "jun2010_dll(verb)" in known.group(1)
+            and all(j in wine_src["downloads.rs"] for j in JUN2010)):
+        sys.exit("windowsarcadeloader: tricks.rs's known() is no longer in the form read here")
+    named = set(re.findall(r'"([a-z0-9_]+)"', known.group(1))) | set(re.findall(r'"([a-z0-9_]+)"', dxnt.group(1)))
+
+    def installs(v):
+        m = re.fullmatch(r"(d3dx9|d3dx10)_(\d+)", v)
+        return v in named or v in ("d3dx11_42", "d3dx11_43", "d3dcompiler_42", "d3dcompiler_43") or \
+            bool(m and int(m.group(2)) in (range(24, 44) if m.group(1) == "d3dx9" else range(33, 44)))
     defaults, default_input, _, _, _ = profile(os.path.join(launcher, "defaults.yaml"))
     if defaults.get("prefix") != "wine-prefix/full" or len(defaults.get("prefix_tricks", [])) < 30:
         sys.exit("windowsarcadeloader: defaults.yaml no longer gives the shared prefix and its verbs")
@@ -1125,8 +1131,9 @@ elif core == "windowsarcadeloader":
             if not re.fullmatch(r"wine-prefix/[a-z0-9][a-z0-9_-]*", prefix) or not verbs:
                 sys.exit("windowsarcadeloader: %s's prefix %r or its verbs are not read here" % (gid, prefix))
             for v in verbs:
-                if not re.fullmatch(r"[a-z0-9_]+", v):
-                    sys.exit("windowsarcadeloader: %s's verb %r" % (gid, v))
+                if not re.fullmatch(r"[a-z0-9_]+", v) or not installs(v):
+                    sys.exit("windowsarcadeloader: %s's verb %r, which wine/tricks.rs does not install"
+                             % (gid, v))
             st = status.get(gid, "")
             # Each picture option, with the value the merged profile's env
             # gives it (defaults.yaml's env, then the profile's).
@@ -1154,115 +1161,69 @@ elif core == "windowsarcadeloader":
         print(" ".join(["%s %s %s%s ~%s:%s" % (gid, "w" if works else "n", flag, " pad" if own_pad else "",
                                                prefix, ",".join(verbs))] + words))
 
-    # THE FILES EACH VERB DOWNLOADS, from winetricks' own source: its
-    # load_<verb>, every helper that body calls and every verb it w_calls,
-    # each w_download (into the verb's own cache folder, W_PACKAGE, which a
-    # w_call sets to the verb called) and w_download_to (into the folder it
-    # names), the file named by its URL unless the call names it. The whole
-    # body is read, both architectures' branches, since the prefix is 64-bit,
-    # and the fallbacks: 7-Zip for Windows, which w_try_7z and w_try_unzip
-    # fetch only when the image's 7z or unzip is missing or fails.
-    # dotnet11 is the launcher's own (wine.rs, dotnet11.rs), its file read
-    # from there: winetricks' cache folder dotnet11/, its URL and SHA-256.
-    wt = open(winetricks, encoding="utf-8").read().split("\n")
-    funcs, name = {}, None
-    for l in wt:
-        m = re.match(r"^([A-Za-z_]\w*)\(\)\s*\{?\s*$", l)
-        if m:
-            name = m.group(1)
-            funcs[name] = []
-        elif name and l.startswith("}"):
-            name = None
-        elif name and not l.strip().startswith("#"):
-            funcs[name].append(l)
-    for need in ("w_download", "w_download_to", "w_call"):
-        if need not in funcs:
-            sys.exit("windowsarcadeloader: winetricks has no %s()" % need)
-    # w_download_to <folder> <url> <sha256> [file]; w_download <url> <sha256>
-    # [file], into "${W_PACKAGE}" (winetricks' own definitions, asserted).
-    if not any(re.search(r'_W_packagename="\$1"', l) for l in funcs["w_download_to"]) or \
-            not any('w_download_to "${W_PACKAGE}" "$@"' in l for l in funcs["w_download"]) or \
-            not any('_W_file=$(basename "${_W_url}")' in l for l in funcs["w_download_to"]):
-        sys.exit("windowsarcadeloader: winetricks' w_download_to or w_download changed form")
-    PLUMBING = {"w_download", "w_download_to", "w_call", "w_do_call"}
-    calls_cache = {}
+    # THE FILES THE LAUNCHER'S VERBS DOWNLOAD, from its own installer: every
+    # Download it names (wine/downloads.rs, wine/tricks.rs, and dotnet11's in
+    # wine/dotnet11.rs), each a dl("<cache folder>", "<url>", "<sha256>") or a
+    # Download { package, url, sha256, file } under a const, alone or in an
+    # array; the ones tricks.rs or dotnet11.rs use, which is every one at the
+    # pin. Each in the cache folder it names, the file its URL's last part
+    # unless it names one (Download::file_name).
+    for name, text in wine_src.items():
+        if name != "tricks.rs" and "fetch(" not in text and "fetch_to(" not in text:
+            sys.exit("windowsarcadeloader: wine/%s fetches no download as read here" % name)
+    if "pub fn cache_dir()" not in wine_src["downloads.rs"] or \
+            '.join("winetricks"))' not in wine_src["downloads.rs"]:
+        sys.exit("windowsarcadeloader: downloads.rs no longer keeps its cache in winetricks/")
+    strs = {}
+    for t in wine_src.values():
+        strs.update(re.findall(r'^const ([A-Z0-9_]+): &str = "([^"]*)";$', t, re.M))
+    DL = re.compile(r'\bdl\(\s*"([^"]+)",\s*"([^"]+)",\s*"([0-9a-f]{64})",?\s*\)')
+    LIT = re.compile(r'Download \{\s*package: ("[^"]+"|[A-Z0-9_]+),\s*url: ("[^"]+"|[A-Z0-9_]+),'
+                     r'\s*sha256: ("[^"]+"|[A-Z0-9_]+),\s*file: ("[^"]*"|[A-Z0-9_]+),?\s*\}')
+    CONST = re.compile(r'^(?:pub )?const ([A-Z0-9_]+): (?:[\w:]*Download|\[Download; \d+\]) =(.*?);$', re.M | re.S)
 
-    def downloads(fname):
-        # Whether a function downloads, or calls one that does.
-        if fname not in calls_cache:
-            calls_cache[fname] = False
-            body = " ".join(funcs[fname])
-            calls_cache[fname] = bool(re.search(r"\bw_(download|download_to|call)\b", body)) or any(
-                downloads(w) for w in set(re.findall(r"\b([A-Za-z_]\w*)\b", body))
-                if w in funcs and w not in PLUMBING and w != fname)
-        return calls_cache[fname]
+    def value(v):
+        if v.startswith('"'):
+            return v[1:-1]
+        if v not in strs:
+            sys.exit("windowsarcadeloader: a Download names %s, not a const read here" % v)
+        return strs[v]
 
-    def words(rest):
-        return [unquote(w) for w in re.findall(r'"[^"]*"|\S+', rest)]
-
-    def walk(fname, package, seen, out):
-        if (fname, package) in seen:
-            return
-        seen.add((fname, package))
-        for l in funcs[fname]:
-            for m in re.finditer(r"\bw_download_to\s+(.*)$", l):
-                a = words(m.group(1))
-                out.append((a[0], a[1], a[2], a[3] if len(a) > 3 and not a[3].startswith(("$", "#", ";", "|", "&")) else None))
-            for m in re.finditer(r"\bw_download\s+(?!_to)(.*)$", l):
-                a = words(m.group(1))
-                out.append((package, a[0], a[1], a[2] if len(a) > 2 and not a[2].startswith(("$", "#", ";", "|", "&")) else None))
-            for m in re.finditer(r"\bw_call\s+([a-z0-9_]+)", l):
-                if "load_" + m.group(1) not in funcs:
-                    sys.exit("windowsarcadeloader: winetricks has no load_%s" % m.group(1))
-                walk("load_" + m.group(1), m.group(1), seen, out)
-            for w in set(re.findall(r"\b([A-Za-z_]\w*)\b", l)):
-                if w in funcs and w not in PLUMBING and w != fname and not w.startswith("load_") and downloads(w):
-                    walk(w, package, seen, out)
-
-    dotnet11 = open(os.path.join(launcher, "wine/dotnet11.rs"), encoding="utf-8").read()
-    wine_rs = open(os.path.join(launcher, "wine.rs"), encoding="utf-8").read()
-    own = re.findall(r'verb == "([a-z0-9_]+)"', wine_rs)
-    if own != ["dotnet11"]:
-        sys.exit("windowsarcadeloader: the launcher installs %s itself, the code here reads dotnet11" % own)
-    url = re.search(r'^const URL: &str = "([^"]+)";$', dotnet11, re.M)
-    sha = re.search(r'^const SHA256: &str = "([0-9a-f]{64})";$', dotnet11, re.M)
-    if not (url and sha and '.join("winetricks/dotnet11");' in dotnet11
-            and 'let file = cache.join("dotnetfx.exe");' in dotnet11):
-        sys.exit("windowsarcadeloader: dotnet11.rs no longer names its file as read here")
+    consts = {}
+    for t in wine_src.values():
+        for name, body in CONST.findall(t):
+            items = [(f, u, h, "") for f, u, h in DL.findall(body)] + \
+                    [tuple(value(x) for x in m) for m in LIT.findall(body)]
+            if not items:
+                sys.exit("windowsarcadeloader: the Download %s is in a form not read here" % name)
+            consts[name] = items
+    users = wine_src["tricks.rs"] + wine_src["dotnet11.rs"]
     rows = set()
-    for verb in sorted({v for g in games.values() for v in g[3]}):
-        if verb == "dotnet11":
-            found = [("dotnet11", url.group(1), sha.group(1), "dotnetfx.exe")]
-        else:
-            if "load_" + verb not in funcs:
-                sys.exit("windowsarcadeloader: winetricks has no verb %s" % verb)
-            found = []
-            walk("load_" + verb, verb, set(), found)
-        for folder, u, s, f in found:
+    for name, items in consts.items():
+        if not re.search(r"&\[?%s\b|\b%s\[|\(%s\)|\b%s\.|&%s\b" % ((name,) * 5), users):
+            sys.exit("windowsarcadeloader: the Download %s is used nowhere read here" % name)
+        for folder, u, h, f in items:
             f = f or u.rsplit("/", 1)[-1]
-            for what, value in (("folder", folder), ("URL", u), ("checksum", s), ("file", f)):
-                if "$" in value or " " in value:
-                    sys.exit("windowsarcadeloader: %s's %s %r is not plain text" % (verb, what, value))
-            if not re.fullmatch(r"[0-9a-f]{64}", s) or not u.startswith("https://") or "/" in f:
-                sys.exit("windowsarcadeloader: %s downloads %s %s, a form not read here" % (verb, u, s))
-            rows.add((verb, folder + "/" + f, s, u))
+            if not (re.fullmatch(r"[a-z0-9_]+", folder) and re.fullmatch(r"[0-9a-f]{64}", h)
+                    and u.startswith("https://") and " " not in u and re.fullmatch(r"[^ /$]+", f)):
+                sys.exit("windowsarcadeloader: %s downloads %s %s, a form not read here" % (name, u, h))
+            rows.add((folder + "/" + f, h, u))
     seen_path = {}
-    for verb, path, s, u in rows:
-        if seen_path.setdefault(path, (s, u)) != (s, u):
-            sys.exit("windowsarcadeloader: two files at %s in winetricks' cache" % path)
+    for path, h, u in rows:
+        if seen_path.setdefault(path, (h, u)) != (h, u):
+            sys.exit("windowsarcadeloader: two files at %s in the cache" % path)
     with open(os.environ["WAL_FILES_OUT"], "w", encoding="utf-8") as out:
         # Its first line is the loader's pin alone: the admin's script reads it
         # (tools/windows-arcade-admin.sh) to fetch the loader at the same commit.
         out.write("# windowsarcadeloader %s\n"
-                  "# Each verb's downloads, from winetricks at %s and the loader at\n"
-                  "# that commit (cores/arcade-sets.sh). Made, never typed:\n"
-                  "# <verb> <cache folder>/<file> <sha256> <url>\n"
-                  % (os.environ["WAL_COMMIT"], hashlib.sha256(open(winetricks, "rb").read()).hexdigest()))
+                  "# Every file its verb installer downloads, from the loader at that\n"
+                  "# commit (cores/arcade-sets.sh). Made, never typed:\n"
+                  "# <cache folder>/<file> <sha256> <url>\n" % os.environ["WAL_COMMIT"])
         for r in sorted(rows):
             out.write(" ".join(r) + "\n")
-    print("! %d profiles (%d with a pad layout of their own), %d verbs, %d files (%d lines)" % (
+    print("! %d profiles (%d with a pad layout of their own), %d verbs, %d files" % (
         len(games), sum(g[5] for g in games.values()), len({v for g in games.values() for v in g[3]}),
-        len(seen_path), len(rows)), file=sys.stderr)
+        len(rows)), file=sys.stderr)
 PY
 } > "${file}"
 
@@ -1283,10 +1244,10 @@ bad=$(grep -v '^[#!]' "${file}" | grep -vcE "${FORM}" || true)
 if [[ "${CORE}" == windowsarcadeloader ]]; then
     files=$(grep -vc '^#' "${WAL_FILES_OUT}")
     bad=$(grep -v '^#' "${WAL_FILES_OUT}" |
-        grep -vcE '^[a-z0-9_]+ [a-z0-9_]+/[^ /]+ [0-9a-f]{64} https://[^ ]+$' || true)
+        grep -vcE '^[a-z0-9_]+/[^ /]+ [0-9a-f]{64} https://[^ ]+$' || true)
     (( files >= 25 && bad == 0 )) ||
         { echo "${CORE}: ${WAL_FILES_OUT} has ${files} lines, ${bad} not in its form" >&2; exit 1; }
-    echo "${CORE}: ${files} files the verbs download -> ${WAL_FILES_OUT}"
+    echo "${CORE}: ${files} files the launcher's verbs download -> ${WAL_FILES_OUT}"
 fi
 empty=$(grep -v '^[#!]' "${file}" | grep -cE '^[a-z0-9_]+ [wn] [-gx]( b[0-9]+)?$' || true)
 echo "${CORE}: ${count} sets (${empty} with nothing to check) at ${COMMIT} -> ${file}"

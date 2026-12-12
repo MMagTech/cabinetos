@@ -1,4 +1,4 @@
-ge-proton-wine-lgpl: COPYING.LIB from github.com/ValveSoftware/wine at a47c73f52fd7b2efafc1c560710f3a5099ae51e0
+ge-proton-wine-lgpl: COPYING.LIB from github.com/ValveSoftware/wine at 66fd96e326cbc1ca2eb2a09b09b12deaf01f963e
 
 		  GNU LESSER GENERAL PUBLIC LICENSE
 		       Version 2.1, February 1999

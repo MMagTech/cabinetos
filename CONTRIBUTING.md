@@ -139,9 +139,9 @@ Loader** is not built either: the image build unpacks its developers' own
 AppImage at a pinned release (`build_files/install-linuxloader.sh`), and its
 catalogue comes from its source at that release
 (`cores/arcade-sets.sh linuxloader <dir>`). **Windows Arcade's Wine** is not
-built: the image build unpacks GE-Proton's own release and takes winetricks,
-each at a pin (`build_files/install-windowsarcadeloader.sh`). The loader's
-catalogue and its files list come from the loader's source and winetricks'
+built: the image build unpacks GE-Proton's own release at a pin
+(`build_files/install-windowsarcadeloader.sh`). The loader's catalogue and
+its files list come from the loader's source
 (`cores/arcade-sets.sh windowsarcadeloader <dir>`), and the files list is
 tracked as `cores/windows-arcade-files.txt`, which the library owner's
 script reads: after a pin move, copy the made `windowsarcadeloader.files`
@@ -524,10 +524,10 @@ runs `checks.yml`, a few seconds each:
   until 2026-11-10.
 - **Windows Arcade files list** (in `checks.yml`): `cores/arcade-sets.sh
   windowsarcadeloader` makes the list of files the games' Windows setups
-  install, from the pinned loader and winetricks, and it must be
+  install, from the pinned loader's own installer code, and it must be
   `cores/windows-arcade-files.txt`, which the library owner's script reads.
   A pin move that changes it fails until the tracked copy is the made one.
-  It fetches the loader's profiles and winetricks from GitHub.
+  It fetches the loader's source from GitHub.
 
 **A check's first week is report only.** Until the end of the date in
 `checks.yml`'s `REPORT_ONLY_UNTIL` (2026-10-25, UTC; `build-frontend.yml`

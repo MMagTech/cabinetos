@@ -10,8 +10,7 @@
 # -listxml), cores/build-sm2emu.sh (sm2-emu's pin), cores/build-supermodel.sh
 # (Supermodel's), cores/build-xemu-chihiro.sh (xemu-chihiro's),
 # build_files/install-linuxloader.sh (Linux Loader's) and
-# cores/build-windowsarcadeloader.sh with build_files/
-# install-windowsarcadeloader.sh's winetricks (windowsarcadeloader's). When none of it
+# cores/build-windowsarcadeloader.sh (windowsarcadeloader's). When none of it
 # differs from the base, it says so and stops. Otherwise it makes every
 # catalogue at the base and here, and asks
 # the frontend this run compiled, with this pull request's rule, which
@@ -53,8 +52,6 @@ inputs() {
     git -C "${ROOT}" show "${rev}:build_files/install-linuxloader.sh" 2>/dev/null |
         grep -E '^readonly LINUXLOADER_(REPO|COMMIT)=' || true
     git -C "${ROOT}" show "${rev}:cores/build-windowsarcadeloader.sh" 2>/dev/null | grep -E '^(REPO|COMMIT)=' || true
-    git -C "${ROOT}" show "${rev}:build_files/install-windowsarcadeloader.sh" 2>/dev/null |
-        grep -E '^readonly WINETRICKS_(URL|SHA256)=' || true
 }
 
 if [[ "$(inputs "${BASE}" | sha256sum)" == "$(inputs HEAD | sha256sum)" ]]; then

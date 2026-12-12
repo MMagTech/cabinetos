@@ -105,8 +105,8 @@ FROM ghcr.io/ublue-os/bazzite:45.20261125@sha256:b0c3d9928a0214c65283747ab9d92f8
 #                                2026-11-26.
 #   11. Windows Arcade  ~600 MB  windowsarcadeloader built at a pin by
 #                                build-windowsarcadeloader.yml, with its
-#                                catalogue and files list, and GE-Proton11-14
-#                                and winetricks, pinned. Not yet in an image:
+#                                catalogue and files list, and GE-Proton11-17,
+#                                pinned. Not yet in an image:
 #                                GE-Proton's Wine tree is 1.6 GB on disk and
 #                                its release 599 MB gzipped; the loader's
 #                                dist/ was 76 MB on disk, both on the A9 in
@@ -208,10 +208,9 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 # Windows Arcade: windowsarcadeloader, built from source at a pin by
 # build-windowsarcadeloader.yml, its catalogue and files list, from the
-# payload, and the Wine it runs games in, GE-Proton11-14 with winetricks,
-# pinned by checksum, about 1.6 GB on disk. A layer of its own after Linux
-# Loader's, the largest CabinetOS adds, moving only when one of its pins
-# does. build_files/install-windowsarcadeloader.sh says why.
+# payload, and the Wine it runs games in, GE-Proton11-17, pinned by
+# checksum, about 1.6 GB on disk. A layer of its own after Linux Loader's,
+# the largest CabinetOS adds, moving only when one of its pins does. build_files/install-windowsarcadeloader.sh says why.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/install-windowsarcadeloader.sh

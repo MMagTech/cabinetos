@@ -29,8 +29,8 @@
 # flags, the `.windowsloader` file, the layers and their order, the profile
 # keys the console writes and that unknown keys are refused, the variables it
 # sets (WAL_DESKTOP_UNMANAGED, WAL_PLAYER_PADS), the run folder, the stop on
-# SIGTERM, the shared prefix's verbs, the winetricks it runs, dotnet11's cache,
-# and build.sh's line for TMNT's bridge. Then that the lock did not move, every
+# SIGTERM, the shared prefix's verbs, that it installs them itself and where it
+# keeps their installers, and build.sh's line for TMNT's bridge. Then that the lock did not move, every
 # file build.sh installs is there, and the launcher's libraries resolve in
 # Fedora 45. WHAT IT CANNOT: that a game runs. That is seen on the A9.
 #
@@ -41,11 +41,12 @@
 set -euo pipefail
 
 REPO=https://github.com/aderumier/windowsarcadeloader.git
-# 2026-11-23, "Runner: GE-Proton11-14 by default": the commit the trial of
-# 2026-11-26 built and ran on the A9. To move it: a run of the games on the A9,
-# the runner it names (install-windowsarcadeloader.sh's GE-Proton pin moves with
-# it), and cores/windows-arcade-files.txt made again (cores/arcade-sets.sh).
-COMMIT=2bfe0694bce3c603163cad390624a8ad416852f9
+# v0.15, 2026-12-10: his newest release when the update started
+# (docs/decisions/2026-12-11-windowsarcadeloader-newest-release.md, which says
+# how a move is tested). To move it: the runner it names
+# (install-windowsarcadeloader.sh's GE-Proton pin moves with it), and
+# cores/windows-arcade-files.txt made again (cores/arcade-sets.sh).
+COMMIT=0dbc4ba5f04f809c1af8b816d6fe4f219df63704
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC_ROOT="${CABINETOS_CORE_SRC:-$ROOT/.core-src}"
@@ -86,6 +87,9 @@ need $L/src/main.rs '"--root" => args.root'
 # (Cargo.toml's [[bin]], build.sh's dist/arcade-launcher).
 need $L/Cargo.toml 'name = "arcade-launcher"'
 need build.sh 'dist/arcade-launcher'
+# Its Windows launcher only with WINDOWS_LAUNCHER set: not built here.
+# shellcheck disable=SC2016 # build.sh's own text
+need build.sh 'if [ -n "$WINDOWS_LAUNCHER" ]; then'
 need $L/src/main.rs '"--profile" => args.layers.push'
 grep -qE '\["run", .*"prepare".*\]\.contains\(&c\.as_str\(\)\)' "$SRC/$L/src/main.rs" ||
     { echo "windowsarcadeloader: main.rs no longer takes run and prepare" >&2; fail=1; }
@@ -136,8 +140,11 @@ need crates/loader/src/main.rs 'std::env::var("WAL_DESKTOP_UNMANAGED").is_ok_and
 # The console's order of the players' pads (players.rs).
 need $L/src/players.rs 'pub const ORDER_ENV: &str = "WAL_PLAYER_PADS";'
 need $L/src/players.rs 'std::env::var(ORDER_ENV)'
-# The run folder, where some games write (main.rs).
-need $L/src/main.rs 'wine.prefix.join("drive_c/wal").join(system.name()).join(profile.slug())'
+# The run folder, where some games write (main.rs): with no suffix for the
+# console's one instance (split.rs, suffix, which names only a second one on).
+need $L/src/main.rs 'wine.prefix.join("drive_c/wal").join(system.name()).join(profile.slug() + &split::suffix(opts.instance))'
+need $L/src/split.rs 'Some(n) if n > 1 => format!("-{n}"),'
+need $L/src/split.rs '_ => String::new(),'
 # The stop: SIGTERM or SIGINT (ctrlc with its "termination" feature) sets the
 # flag the game loop reads, and that runs wineserver -k (main.rs).
 need $L/Cargo.toml 'ctrlc = { version = "3", features = ["termination"] }'
@@ -146,24 +153,25 @@ awk '/if \(hub\.exit_requested \|\| stop\.load\(Ordering::SeqCst\)\) && !killing
      on && NR <= on + 5 && /let _ = wine\.wineserver\("-k"\);/ {ok=1} END {exit !ok}' "$SRC/$L/src/main.rs" ||
     { echo "windowsarcadeloader: its stop no longer runs wineserver -k" >&2; fail=1; }
 # The runner and the shared prefix, where the console's root links them
-# (defaults.yaml, embedded in the launcher), and the winetricks it runs: the
-# runner's own bin/winetricks first (wine.rs, apply_tricks).
-need $L/src/defaults.yaml 'runner: GE-Proton11-14-x86_64'
+# (defaults.yaml, embedded in the launcher).
+need $L/src/defaults.yaml 'runner: GE-Proton11-17-x86_64'
 need $L/src/defaults.yaml 'runners_dir: wine-runners'
 need $L/src/defaults.yaml 'prefix: wine-prefix/full'
 need $L/src/defaults.yaml 'payloads_dir: dist/payloads'
 need $L/src/defaults.yaml 'prefix_tricks: ['
-need $L/src/wine.rs 'let winetricks = [self.runner.join("bin/winetricks"), self.runner.with_file_name("winetricks")]'
 # GE-Proton's own FFmpeg, last unless lib64_dirs names it first (wine.rs).
 need $L/src/wine.rs 'for extra in ["lib/x86_64-linux-gnu", "lib/i386-linux-gnu"] {'
 need $L/src/wine.rs 'let lib64 = if config.lib64_dirs.is_empty() {'
-# dotnet11 is the launcher's own verb, its installer cached by XDG_CACHE_HOME,
-# not W_CACHE (wine.rs, dotnet11.rs); the only verb winetricks does not run.
-need $L/src/wine.rs 'if verb == "dotnet11" {'
-[ "$(grep -o 'verb == "' "$SRC/$L/src/wine.rs" | wc -l)" -eq 1 ] ||
-    { echo "windowsarcadeloader: apply_tricks installs a verb other than dotnet11 itself" >&2; fail=1; }
-need $L/src/wine/dotnet11.rs 'std::env::var_os("XDG_CACHE_HOME")'
-need $L/src/wine/dotnet11.rs '.join("winetricks/dotnet11");'
+# Every verb is the launcher's own (wine.rs, apply_tricks: wine/tricks.rs),
+# its installers taken from the cache under XDG_CACHE_HOME's winetricks/ when
+# their checksum matches (wine/downloads.rs), where the console unpacks the
+# admin's file; .NET 1.1's too (wine/dotnet11.rs).
+need $L/src/wine.rs 'let installer = tricks::Tricks::new(self);'
+need $L/src/wine.rs 'if !installer.install(verb).with_context(|| format!("installing {verb}"))? {'
+need $L/src/wine/downloads.rs 'Ok(std::env::var_os("XDG_CACHE_HOME")'
+need $L/src/wine/downloads.rs '.join("winetricks"))'
+need $L/src/wine/downloads.rs 'if file.is_file() && sha256_file(&file)? == download.sha256 {'
+need $L/src/wine/dotnet11.rs 'super::downloads::Download { package: "dotnet11", url: URL, sha256: SHA256, file: "dotnetfx.exe" }'
 # TMNT's bridge, the one line of build.sh run in the Mono container.
 MCS_LINE='mcs -target:library -sdk:2 -out:dist/payloads/WAL.DirectInput.dll.tmp tools/tmnt-direct-input/InputBridge.cs'
 need build.sh "$MCS_LINE"
@@ -214,9 +222,12 @@ run_in "$BUILDER" 'PATH=/stand-in:$PATH ./build.sh' -v "$stand_in":/stand-in:Z
 # The crates are the ones its Cargo.lock pins: the build did not move them.
 git -C "$SRC" diff --quiet -- Cargo.lock ||
     { echo "the build changed windowsarcadeloader's Cargo.lock" >&2; exit 1; }
-# Every file build.sh installs into dist/ is there.
+# Every file build.sh installs into dist/ is there, but for the Windows
+# launcher (dist/arcade-launcher.exe), which it builds only with
+# WINDOWS_LAUNCHER set, for running the loader on Windows (checked above).
 mapfile -t built < <(
-    sed -n 's|.*install_file "[^"]*" \(dist/[^" ]*\).*|\1|p' "$SRC/build.sh" | grep -v '\$'
+    sed -n 's|.*install_file "[^"]*" \(dist/[^" ]*\).*|\1|p' "$SRC/build.sh" | grep -v '\$' |
+        grep -vx 'dist/arcade-launcher.exe'
     sed -n 's|^for f in \(.*\); do$|\1|p' "$SRC/build.sh" | tr ' ' '\n' | sed 's|^|dist/payloads/|'
     echo dist/payloads/WAL.DirectInput.dll
 )
