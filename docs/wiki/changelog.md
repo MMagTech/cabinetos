@@ -4,6 +4,12 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** Settings, About, Credits names Vita3K, the PlayStation Vita's
+  emulator, which was missing from the list. The licence texts the console
+  carries now include every project it credits.
+
 ## 2026.12.12.2 {#v2026-12-12-2}
 
 - **Changed:** Windows Arcade games run on windowsarcadeloader's newest
