@@ -61,10 +61,7 @@ an emulator closes sends the console straight back to Home" (2026.11.23).
 updates", landed with them, docs only. Save channels need RomM 5.5 or newer; a console on an older RomM holds it back (#721). What players
 should know is kept in the pinned Discussion #731, "Save channels: known
 gaps", updated as RomM and Sigil land. docs/wiki/changelog.md lists every
-image with a change a player can see. Open: #590, "A Wii Remote turned
-on after a Wii game starts is ignored by the game", waits in Later; fix it
-only in the console's own code, never by patching Dolphin (MMagTech,
-2026-10-25). What the A9 runs now is not written here: read it from the
+image with a change a player can see. What the A9 runs now is not written here: read it from the
 console before a test. The machines' addresses are in his local notes. His
 standing rule: every check and every comment is written out in full each
 time it is asked for, never referred to.

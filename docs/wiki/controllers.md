@@ -51,6 +51,9 @@ it was used in that game, the game pauses until any pad resumes it. A
 controller nobody touched in the game can go to sleep, or be switched off
 with its Home button, without pausing it.
 
+**Turn on every controller before you press Play.** A controller turned on
+after the game starts may do nothing in it until you start the game again.
+
 On PS1, PS2, Saturn, SNES and NES, players 3 and 4 only work in games made for more than two players, as on the real console. On Genesis, they work in the four-player games the console knows (more are added as they are tried); any other Genesis game keeps two players. If a controller doesn't work in a game, turn off every controller except the two playing, and restart the game.
 
 Settings, Controllers, **Controllers** lists each controller with its player.
