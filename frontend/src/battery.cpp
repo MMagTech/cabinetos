@@ -54,13 +54,14 @@ struct Watched {
     bool noService = false;   // bluez said no Battery Service: never asked again
     Clock::time_point wanted;
     Clock::time_point next;   // when to ask bluez; a new pad's is now
-    int early = 0;            // asks at kSoon so far, while bluez had no level
+    int early = 0;            // asks at kSoon so far
 };
 constexpr auto kEvery = std::chrono::minutes(1);
-// A pad bluez has not read yet (it has only just connected): soon, not in a
-// minute, so the bar fills a few seconds after the pad comes on; kEarly
-// times at most, then once a minute like the rest, so a pad bluez never
-// gets a level from costs no more than one that it does.
+// A pad that has only just connected: asked every kSoon, kEarly times, then
+// once a minute like the rest. bluez may have no level yet, and an Xbox
+// Series pad's first is wrong (50% for about 4 s, then its 100%; the
+// reference console, 2026-12-12, #815), so a first answer does not end
+// these. A pad bluez never gets a level from costs no more than one it does.
 constexpr auto kSoon = std::chrono::seconds(5);
 constexpr int kEarly = 6;
 constexpr auto kForget = std::chrono::seconds(10);
@@ -144,7 +145,7 @@ Clock::duration askBluez() {
         const int was = w.reading.segments;
         w.noService = !b.service;
         w.reading.segments = segmentsOf(b.percent, was);
-        const bool soon = b.service && b.percent < 0 && w.early < kEarly;
+        const bool soon = b.service && w.early < kEarly;
         if (soon) ++w.early;
         w.next = Clock::now() + (soon ? kSoon : kEvery);
         if (w.reading.segments != was || w.noService)
