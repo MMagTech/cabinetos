@@ -1083,5 +1083,12 @@ index in docs/decisions/, then docs/PROJECT.md for anything before
 - LinkUp's program (`linkup/`) is MIT, like the frontend. It links GStreamer (LGPL) and is its own program
   for another reason: a firewall can tell it from RomM. Its test vectors keep their own terms, named at the
   top of `linkup/noise-vectors.txt`.
-- The `Containerfile`, `Justfile`, `disk_config/` and `.github/workflows/`
-  derive from the Universal Blue image template (Apache-2.0).
+- The `Containerfile`, `Justfile`, `disk_config/` and the build workflows
+  (`build.yml`, `build-disk.yml`) derive from the Universal Blue image
+  template (Apache-2.0), and each says so at its head.
+- `tools/xbox-eeprom.py` is xemu's EEPROM generator translated into Python,
+  so it keeps that file's LGPL (v2 or later), as its head says.
+- Code taken from another project keeps its copyright and licence lines at
+  the head of the file, says where it came from and at which version, and
+  says what was changed; its licence text goes in `licences/SOURCES`, and the
+  project in `docs/LICENCES.md`.

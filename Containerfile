@@ -4,6 +4,10 @@
 # top of Bazzite. The reference machine is a GEEKOM A9 Pro, but nothing here may
 # assume it.
 #
+# Derived from the Universal Blue image-template (Apache-2.0):
+#   https://github.com/ublue-os/image-template
+# and changed for CabinetOS. The licence text: licences/ublue-image-template.txt.
+#
 # Bazzite is used for its kernel, graphics stack, controller drivers and power
 # handling. Its desktop and its Steam integration are removed. See
 # docs/PROJECT.md for the full rationale.

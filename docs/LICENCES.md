@@ -79,10 +79,30 @@ this project makes to GPL source.
 | Licence | MIT |
 | Source | This repository |
 
-Covers `frontend/`, `cores/`, `build_files/`, `ci/` and `tools/`. Our
-`Justfile`, `.github/workflows/` and `disk_config/` derive from
-[ublue-os/image-template](https://github.com/ublue-os/image-template), which is
-Apache-2.0.
+Covers `frontend/`, `cores/`, `build_files/`, `ci/` and `tools/`, with
+these exceptions:
+
+- **`tools/xbox-eeprom.py` is LGPL v2 or later, not MIT.** It is xemu's
+  `hw/xbox/eeprom_generation.c` at v0.8.136, translated into Python and
+  changed; its head carries that file's copyright and licence, and the text
+  is `licences/xemu-eeprom-lgpl.txt`. It ran once, to make the Xbox EEPROM
+  (below), and does not ship.
+- **The `Containerfile`, `Justfile`, `disk_config/` and the build workflows**
+  (`.github/workflows/build.yml`, `build-disk.yml`) derive from
+  [ublue-os/image-template](https://github.com/ublue-os/image-template),
+  Apache-2.0, and were changed for CabinetOS, as each file's head says. The
+  text is `licences/ublue-image-template.txt`.
+- **`frontend/src/libretro.h` and `libretro_vulkan.h`** are libretro's API
+  headers, MIT (below).
+- **Two copies used only while building or checking, never shipped:**
+  `build_files/selinux-fedora44/`, the list of types and the file rules of
+  Fedora 44's SELinux policy (Fedora's `selinux-policy`, GPL v2), read by
+  `build_files/labels-old-consoles-know.sh`; and `ci/romm-api.json`, the
+  parts of RomM's own API description the console's client uses (RomM is
+  AGPL v3), read by `ci/check-romm-api.py`.
+- The test vectors in `linkup/noise-vectors.txt` keep their own terms,
+  written at its head; the Wii bridge, `wiibridge/`, is GPL v2 or later
+  (below).
 
 ## The base image
 
@@ -99,6 +119,9 @@ formerly ChimeraOS). The `steam` package itself is Valve's bootstrapper,
 redistributed by Bazzite and Fedora under Valve's terms; the Steam client it
 downloads, and everything Steam installs, are under the Steam Subscriber
 Agreement and are never part of this image.
+
+**gamescope**, Valve's compositor the console's picture goes through, is
+the base's own package, BSD 2-clause.
 
 ## Emulator cores
 
@@ -146,8 +169,8 @@ here. See `frontend/src/catalog.cpp`.
 
 | What | Where it comes from | Licence |
 |---|---|---|
-| **The screen looks** (#122), `/usr/share/cabinetos/shaders/` | RetroArch's GLSL shaders from [libretro/glsl-shaders](https://github.com/libretro/glsl-shaders) at `435612fe4f10`, unmodified, read at run time and never compiled into the frontend; `frontend/data/shaders/`, fetched by `tools/fetch-shaders.py` | Each file's own: **public domain** for crt-lottes (Timothy Lottes), lcd3x (Gigaherz) and sharp-bilinear-simple; **GPL** for crt-easymode and its halation version (EasyMode), crt-geom (cgwg, Themaister, DOLLS), zfast-crt and zfast-lcd (Greg Hogan), crt-aperture (EasyMode), crt-guest-dr-venom (guest.r), the Game Boy dot-matrix (Harlequin) and its colour version (LuigiRa, GPL v3 or later); crt-guest-dr-venom's colour tables (LUTs) are torridgristle's, with no licence stated. lcd-grid-v2 (cgwg) and some helper passes of halation and guest carry no header; cgwg distributes his shaders under the GPL (his note in crt-geom), and the helpers are parts of GPL works, so they are treated as GPL |
-| **The Vectrex screen sheets** (#224), `/usr/share/cabinetos/vectrex/` | the `Game Overlay` folder of [libretro/overlay-borders](https://github.com/libretro/overlay-borders) (`1080 GCE Vectrex`) at `385490fa8`, 38 PNG files, unmodified, fetched at build time by `tools/fetch-vectrex-overlays.py` (as the shaders are); which sheet belongs to which game is this project's own table, `frontend/data/vectrex-overlays.json`, after Cabinet's | **MIT** for the drawings, which are vector recreations by THK and Gigapig of the HyperSpin community, cut for RetroArch by thatman84 (credited in each file's `.cfg`, and the attribution libretro asked for in its issue #6). **The designs underneath are GCE's, 1982 to 1984, and belong to Smith Engineering**, under the same non-commercial permission as the system ROM (above); ten sheets carry the titles and marks of the games' licensors (Paramount, Namco, Atari, Konami, Cinematronics) as the printed sheets did |
+| **The screen looks** (#122), `/usr/share/cabinetos/shaders/` | RetroArch's GLSL shaders from [libretro/glsl-shaders](https://github.com/libretro/glsl-shaders) at `435612fe4f10`, unmodified, read at run time and never compiled into the frontend; `frontend/data/shaders/`, fetched by `tools/fetch-shaders.py` | Each file's own: **public domain** for crt-lottes (Timothy Lottes), lcd3x (Gigaherz) and sharp-bilinear-simple; **GPL** for crt-easymode and its halation version (EasyMode), crt-geom (cgwg, Themaister, DOLLS), zfast-crt and zfast-lcd (Greg Hogan), crt-aperture (EasyMode), crt-guest-dr-venom (guest.r), the Game Boy dot-matrix (Harlequin) and its colour version (LuigiRa, GPL v3 or later); crt-guest-dr-venom's colour tables (LUTs) are torridgristle's, with no licence stated. lcd-grid-v2 (cgwg) and some helper passes of halation and guest carry no header; cgwg distributes his shaders under the GPL (his note in crt-geom), and the helpers are parts of GPL works, so they are treated as GPL. The repository has no licence file of its own to fetch; the GNU GPL texts in `licences/` (`mame-gpl2.txt` for version 2, `pcsx2.txt` for version 3) are the ones these headers name |
+| **The Vectrex screen sheets** (#224), `/usr/share/cabinetos/vectrex/` | the `Game Overlay` folder of [libretro/overlay-borders](https://github.com/libretro/overlay-borders) (`1080 GCE Vectrex`) at `385490fa8`, 38 PNG files, unmodified, fetched at build time by `tools/fetch-vectrex-overlays.py` (as the shaders are); which sheet belongs to which game is this project's own table, `frontend/data/vectrex-overlays.json`, after Cabinet's | **MIT** for the drawings, which are vector recreations by THK and Gigapig of the HyperSpin community, cut for RetroArch by thatman84 (credited in each file's `.cfg`, and the attribution libretro asked for in its issue #6); the repository's MIT text is `licences/overlay-borders.txt`. **The designs underneath are GCE's, 1982 to 1984, and belong to Smith Engineering**, under the same non-commercial permission as the system ROM (above); ten sheets carry the titles and marks of the games' licensors (Paramount, Namco, Atari, Konami, Cinematronics) as the printed sheets did |
 | **PPSSPP system files** — fonts, VFPU tables, `compat.ini`, the atlases | PPSSPP's own `assets/`, installed by `cores/build-core.sh` | GPL v2 or later, as PPSSPP (the PSP fonts carry no licence of their own; the Japanese and Latin ones were replaced in 2020 by a PPSSPP contributor's) |
 | **FFmpeg**, statically linked inside PPSSPP | the prebuilt `ffmpeg/linux/x86_64` in PPSSPP's own tree | LGPL v2.1 or later |
 | **Noto Sans** and Noto Sans CJK, the interface type | already in the Bazzite base; nothing is bundled | SIL Open Font License 1.1 |
@@ -156,7 +179,7 @@ here. See `frontend/src/catalog.cpp`.
 | **PCSX2**, linked into `cabinetos-ps2.so` | upstream `PCSX2/pcsx2` at v2.8.2, built by `cores/build-pcsx2.sh` | GPL v3 or later |
 | **PCSX2's resources** — `GameIndex.yaml`, the Redump database, fonts, GS shaders | PCSX2's own `bin/resources` | GPL v3 or later, as PCSX2, except its fonts and flags: Roboto (Apache 2.0), Twemoji (Apache 2.0 code, CC BY 4.0 artwork, credited in its licence file), promptfont (OFL 1.1), the flag icons (MIT); `fa-solid-900.ttf` (Font Awesome) carries no licence file at that version |
 | **PCSX2's game patches**, `patches.zip` | built by `cores/build-pcsx2.sh` from `PCSX2/pcsx2_patches` at `9f82a4d2b8a2`, as PCSX2's own releases carry it | none stated: the repository has no licence file. Community-written patches, distributed by PCSX2 with every release |
-| **rapidyaml** and **c4core**, carried beside the emulator | Fedora's packages, copied because the Bazzite base lacks them | MIT |
+| **rapidyaml** and **c4core**, carried beside the emulator | Fedora's packages, copied because the Bazzite base lacks them: rapidyaml 0.10.0 and c4core 0.2.8, whose texts are fetched at those releases | MIT; one file of c4core's (`src/c4/ext/sg14/inplace_function.h`) is under the Boost Software License, its `LICENSE-BOOST.txt` |
 | **RPCS3**, in `/usr/lib/cabinetos/rpcs3` | the RPCS3 team's official Linux build `0.0.42-20076-1707d7fc` (release `build-1707d7fc…` of `RPCS3/rpcs3-binaries-linux`), unmodified, pinned by checksum in `build_files/install-rpcs3.sh`; source is `RPCS3/rpcs3` at commit `1707d7fc883ef48ff21bdcbb0141a3211ae09cb2` | GPL v2 |
 | **The libraries RPCS3's build carries** (Qt 6, FFmpeg, SDL 3, OpenCV, OpenAL and others, in its `usr/lib`) | bundled by the RPCS3 team in the same build, unchanged | each under its own licence, as RPCS3 ships them (Qt LGPL v3, FFmpeg LGPL v2.1 or later, SDL zlib) |
 | **xemu's blank Xbox hard drive**, `/usr/share/cabinetos/xemu/xbox_hdd.qcow2` | `xbox_hdd.qcow2` from `xemu-project/xemu-dashboard` release `v20260516-0955`, unmodified, pinned by checksum in `build_files/install-xemu-drive.sh`. It holds the open-source xemu-dashboard and nothing of Microsoft's | MIT, with the libraries the dashboard is built from (nxdk and others) under their own licences, as xemu-dashboard ships them |
@@ -164,7 +187,7 @@ here. See `frontend/src/catalog.cpp`.
 | **The libraries compiled into AnyBOR's core** (libvpx, libpng, zlib, libogg, libvorbis, a RAR5 reader, miniz, LZ4, libco, dlmalloc and others) | AnyBOR's own vendored sources at the core's pinned commit, linked statically by its own build, unchanged. Their full notices are compiled into the core, which writes them out as `anybor-license-notices.txt` in the console's save folder | each under its own licence, as `LICENSES.md` in AnyBOR's repository lists them |
 | **FinalBurn Neo's high-score list**, `/usr/lib/cabinetos/cores/fbneo/hiscore.dat` | FinalBurn Neo's own `metadata/hiscore.dat` at the core's pinned commit, unchanged, put beside the core by `cores/build-core.sh` | as FinalBurn Neo, whose repository states no other licence for it. Its header credits Leezer and the unofficial hiscore.dat of highscore.mameworld.info, which it is based on, with FinalBurn Neo's own additions marked |
 | **Dolphin's `Sys` folder** — per-game settings, the Wii's `shared2` files, shaders, the cheat code handler | Dolphin's own `Data/Sys` at the core's pinned commit, installed by `cores/build-core.sh` | GPL v2 or later, as Dolphin, except the GameCube fonts (Droid Sans, Apache 2.0, `GC/font-licenses.txt`) |
-| **The Xbox EEPROM**, `/usr/share/cabinetos/xemu/eeprom.bin` | made once by this project's `tools/xbox-eeprom.py`, the way xemu makes one | MIT, as CabinetOS |
+| **The Xbox EEPROM**, `/usr/share/cabinetos/xemu/eeprom.bin` | made once by this project's `tools/xbox-eeprom.py`, which is xemu's own EEPROM generator translated into Python | Data the tool made: random keys and serial numbers, and xemu's default settings block. The tool is LGPL v2 or later, as the xemu file it comes from (`licences/xemu-eeprom-lgpl.txt`) |
 | **Xenia Edge**, in `/usr/lib/cabinetos/xenia` | its developer's official Linux build, release `4ad875a` of `has207/xenia-edge` (`xenia_edge_linux.AppImage`), unmodified, pinned by checksum in `build_files/install-xenia.sh`; source is `has207/xenia-edge` at commit `4ad875acb557910b42d39749787bc55a4b75d6e7` | BSD 3-Clause |
 | **The libraries Xenia Edge's build carries** (GTK 3, GLib, cairo, SDL 3, X11 libraries and others, in its `usr/lib`) | bundled by Edge's own AppImage build, unchanged | each under its own licence, as Edge ships them (GTK, GLib and cairo LGPL, SDL zlib, the X11 libraries MIT) |
 | **Vita3K**, in `/usr/lib/cabinetos/vita3k` | its developers' official Linux build, numbered build `4210` of `Vita3K/Vita3K-builds` (`Vita3K-x86_64.AppImage`), unpacked without its launcher and unmodified apart from one link naming its own Vulkan loader, pinned by checksum in `build_files/install-vita3k.sh`; source is `Vita3K/Vita3K` at commit `649d7d69b2da2eb55f17233376f861a3a32cf12a` | GPL v2 or later |
@@ -308,6 +331,15 @@ the frontend for RetroAchievements (#74): the copy in
 `1433173220a7`), with its `LICENSE` beside it and the files left out listed in
 its `VERSION`. It is the library RetroArch, Dolphin and PCSX2 use.
 
+**libretro's API headers** (MIT, the RetroArch team) are compiled into the
+frontend: it is the frontend half of the contract every core is built
+against. `frontend/src/libretro.h` is RetroArch's
+`libretro-common/include/libretro.h` at `b89692c53291`, unmodified;
+`frontend/src/libretro_vulkan.h` is its `libretro_vulkan.h` at
+`f2c420915417`, changed only by a note and the include of `libretro.h`
+beside it, as the file says. Their licence is the head of each file, and
+`licences/libretro-api.txt` and `libretro-api-vulkan.txt`.
+
 **Sigil** (github.com/rommapp/argosy-sigil, MPL 2.0) is compiled into the
 frontend for Switch saves (#346): the copy in `frontend/third_party/sigil/`,
 unmodified, at commit `a82df252bc48` (the one RomM builds in), with its
@@ -417,3 +449,15 @@ at the pinned release on 2026-12-08 (#812), and the licence files of
 libaltsound, libdmdutil, libdof, libserum, libvni, libpupdmd, libzedmd and
 bgfx on their repositories' main branches, not at the commits the build pins; the rest of the libraries its build carries are
 credited by what their projects publish and were not checked one by one.
+
+**Every file of this repository was searched for code from elsewhere on
+2026-12-11**: copyright and licence lines, comments naming another project or
+saying "ported", "based on" or "taken from", links to other repositories, and
+the commit history; the files a project usually copies (QR, SHA-1, RC4,
+the PS2 host layer, the libretro headers, the Xbox tools) were read against
+the sources they name. What that changed: `tools/xbox-eeprom.py` was found to
+be xemu's LGPL code translated, and now says so; the libretro headers, the
+Vectrex sheets', rapidyaml's, c4core's and the image template's texts were
+added to `licences/`; Sigil's text is fetched at the commit the copy is; the
+`Containerfile` and `disk_config/` were marked as the template's; the Noise
+vectors carry flynn/noise's notice; and Vita3K and gamescope are on both lists.
