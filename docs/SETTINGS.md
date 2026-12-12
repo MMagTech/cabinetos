@@ -281,9 +281,12 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
     pad. While someone streams the guns leave the row, as the Wii Remotes
     do.
   - **Which pads show one:** any whose Linux driver reports its battery,
-    which covers Xbox, Switch-type (an 8BitDo in Switch mode included),
-    PlayStation and Steam pads; Wii Remotes, read by the console itself;
-    and a few more through SDL. **Which do not:** a pad whose driver says
+    which covers Xbox over classic Bluetooth, Switch-type (an 8BitDo in
+    Switch mode included), PlayStation and Steam pads; Wii Remotes, read by
+    the console itself; a few more through SDL; and a Bluetooth LE pad
+    that sends its battery on Bluetooth's Battery Service, such as an Xbox
+    Series pad, read from bluez once a minute, never with a bolt (#815).
+    **Which do not:** a pad whose driver says
     nothing (an 8BitDo Lite 2 in its own mode, most wired pads and clones)
     and every pad from Remote Play, whose stand-in reports a battery that
     is not the real pad's. They show their label alone, so you still see

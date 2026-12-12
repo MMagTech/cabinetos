@@ -504,6 +504,7 @@ std::vector<Held> held() {
         Held h;
         h.player = static_cast<int>(i);
         h.key = s.key;
+        if (s.key.rfind("bt:", 0) == 0) h.address = s.key.substr(3);
         h.dir = gDir[s.id];
         h.gp = it->second;
         {
