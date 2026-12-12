@@ -344,8 +344,7 @@ void App::noticeLowBattery(float dt) {
             };
             for (const players::Held& h : players::held()) {
                 if (h.stream || h.key.empty()) continue;
-                battery::Reading r = battery::kernel(h.dir);
-                if (r.segments == 0) r = battery::sdl(h.gp);
+                const battery::Reading r = battery::pad(h.dir, h.gp, h.address);
                 warn(h.key, "P" + std::to_string(h.player + 1), r.low() && !r.charging,
                      r.segments >= 2);
             }

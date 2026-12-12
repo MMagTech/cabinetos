@@ -360,10 +360,14 @@ log: btmgmt, which finds Wii Remotes, is still there :: timeout 5 btmgmt --help 
 # and "Powered:" from show, "Device <address> <name>" lines from devices
 # (Paired as a filter; wiiremote.cpp reads the name at a fixed column), and
 # "Name:", "Paired:" and "Connected:" from info. A paired pad is asked about,
-# which changes nothing.
+# which changes nothing. battery.cpp also reads info's "Battery Percentage:
+# 0x15 (21)" line and the Battery Service's UUID (0000180f-...) for a
+# Bluetooth LE pad the kernel gives no battery (#815); bluez prints that line
+# only while such a pad is connected, so the tv: line below checks it.
 log: bluetoothctl still answers in the lines the console reads :: s=$(bluetoothctl show); d=$(bluetoothctl devices Paired); m=$(sed -n '1s/^Device \([0-9A-F:]\{17\}\) .*/\1/p' <<<"$d"); out=$(grep -qE '^Controller ([0-9A-F]{2}:){5}[0-9A-F]{2} ' <<<"$s" || echo "show: no Controller line"; grep -qE '^[[:space:]]+Powered: (yes|no)$' <<<"$s" || echo "show: no Powered line"; [ -n "$m" ] || echo "devices Paired: no Device <address> <name> line: $d"; if [ -n "$m" ]; then i=$(bluetoothctl info "$m"); for k in Name Paired Connected; do grep -qE "^[[:space:]]+$k: " <<<"$i" || echo "info: no $k line"; done; fi); [ -z "$out" ] || { echo "$out"; exit 1; }
 log: The Wii Remote's rule still comes after every rule that opens controller nodes, and the bridge can make its stand-ins :: out=$(for f in $( (ls /usr/lib/udev/rules.d; ls /etc/udev/rules.d 2>/dev/null) | grep '\.rules$' | LC_ALL=C sort -u | LC_ALL=C awk '$0 > "99-cabinetos-wii-remote.rules"'); do for d in /etc/udev/rules.d /usr/lib/udev/rules.d; do [ -e "$d/$f" ] && { awk -v f="$f" '/hidraw/ && !/^[[:space:]]*#/ { if (match($0, /idVendor}=="[0-9a-fA-F]+"/)) { if (tolower(substr($0, RSTART+12, RLENGTH-13)) != "057e") next } print f; exit }' "$d/$f"; break; }; done; done; [ -r /dev/uhid ] && [ -w /dev/uhid ] || echo "the console cannot open /dev/uhid"); [ -z "$out" ] || { echo "$out"; exit 1; }
 tv: A Bluetooth pad: turn on a paired pad; it connects and moves around Home
+tv: An Xbox Series pad over Bluetooth: its battery shows beside its P in the top bar within a minute
 tv: Rumble: a game that rumbles still rumbles on that pad
 # The bridge's stand-in, which 72-cabinetos-wii-remote.rules opens to the
 # seat: until the Fedora 45 base a base rule opened it, and when that rule

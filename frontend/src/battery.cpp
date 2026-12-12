@@ -2,6 +2,7 @@
 
 #include <linux/netlink.h>
 #include <poll.h>
+#include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -17,6 +18,9 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <vector>
+
+#include "bluetooth.h"
 
 namespace battery {
 namespace {
@@ -41,8 +45,30 @@ struct Entry {
     std::string model;
 };
 
+using Clock = std::chrono::steady_clock;
+
+// Rule 3's pads, by Bluetooth address: a pad is here while a frame asks for
+// it, and goes once none has for kForget (gone, or the kernel answers now).
+struct Watched {
+    Reading reading;
+    bool noService = false;   // bluez said no Battery Service: never asked again
+    Clock::time_point wanted;
+    Clock::time_point next;   // when to ask bluez; a new pad's is now
+    int early = 0;            // asks at kSoon so far, while bluez had no level
+};
+constexpr auto kEvery = std::chrono::minutes(1);
+// A pad bluez has not read yet (it has only just connected): soon, not in a
+// minute, so the bar fills a few seconds after the pad comes on; kEarly
+// times at most, then once a minute like the rest, so a pad bluez never
+// gets a level from costs no more than one that it does.
+constexpr auto kSoon = std::chrono::seconds(5);
+constexpr int kEarly = 6;
+constexpr auto kForget = std::chrono::seconds(10);
+
 std::mutex gLock;
 std::map<std::string, Entry> gByDevice;   // the HID device's sysfs dir -> its reading
+std::map<std::string, Watched> gWatched;  // rule 3: the pad's address -> bluez's reading
+int gWake = -1;                           // an eventfd: a new pad for rule 3
 std::once_flag gStarted;
 
 // Every battery the kernel has for a device (scope Device: never the machine's
@@ -92,12 +118,55 @@ void scan() {
     gByDevice = std::move(now);
 }
 
+// Rule 3: asks bluez for every pad that is due, outside the lock, since
+// each is a process. A pad no frame has asked for in kForget is dropped
+// here. Returns how long until the next one is due.
+Clock::duration askBluez() {
+    std::vector<std::string> due;
+    {
+        std::lock_guard<std::mutex> lk(gLock);
+        const Clock::time_point now = Clock::now();
+        for (auto it = gWatched.begin(); it != gWatched.end();) {
+            if (now - it->second.wanted > kForget) {
+                it = gWatched.erase(it);
+                continue;
+            }
+            if (!it->second.noService && now >= it->second.next) due.push_back(it->first);
+            ++it;
+        }
+    }
+    for (const std::string& address : due) {
+        const bt::Battery b = bt::battery(address);
+        std::lock_guard<std::mutex> lk(gLock);
+        auto it = gWatched.find(address);
+        if (it == gWatched.end()) continue;
+        Watched& w = it->second;
+        const int was = w.reading.segments;
+        w.noService = !b.service;
+        w.reading.segments = segmentsOf(b.percent, was);
+        const bool soon = b.service && b.percent < 0 && w.early < kEarly;
+        if (soon) ++w.early;
+        w.next = Clock::now() + (soon ? kSoon : kEvery);
+        if (w.reading.segments != was || w.noService)
+            std::fprintf(stderr, "[battery] %s over Bluetooth: %s\n", address.c_str(),
+                         w.noService ? "no Battery Service"
+                                     : (std::to_string(w.reading.segments) + " of 4").c_str());
+    }
+    std::lock_guard<std::mutex> lk(gLock);
+    Clock::duration wait = Clock::duration::max();
+    const Clock::time_point now = Clock::now();
+    for (const auto& [address, w] : gWatched)
+        if (!w.noService) wait = std::min(wait, w.next > now ? w.next - now : Clock::duration{});
+    return wait;
+}
+
 // The kernel's own events, the ones udev hears: a battery added, gone or
-// changed says so here, so nothing is read on a timer. Without the socket (it
-// cannot fail on a normal system) a minute's re-read stands in.
+// changed says so here, so the kernel's are not read on a timer. Without the
+// socket (it cannot fail on a normal system) a minute's re-read stands in.
+// The wake is a new pad for rule 3, and the timeout bluez's next ask.
 void run() {
     scan();
-    const int fd = ::socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_KOBJECT_UEVENT);
+    int fd = ::socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_KOBJECT_UEVENT);
     sockaddr_nl addr{};
     addr.nl_family = AF_NETLINK;
     addr.nl_groups = 1;
@@ -105,13 +174,31 @@ void run() {
         std::fprintf(stderr, "[battery] no kernel events (%s); reading every minute\n",
                      std::strerror(errno));
         if (fd >= 0) ::close(fd);
-        for (;;) {
-            std::this_thread::sleep_for(std::chrono::minutes(1));
-            scan();
-        }
+        fd = -1;
     }
+    Clock::time_point rescan = Clock::now() + kEvery;
     char buf[8192];
     for (;;) {
+        Clock::duration wait = askBluez();
+        if (fd < 0) {
+            const Clock::time_point now = Clock::now();
+            if (now >= rescan) {
+                scan();
+                rescan = now + kEvery;
+            }
+            wait = std::min(wait, rescan - now);
+        }
+        int timeout = -1;
+        if (wait != Clock::duration::max())
+            timeout = static_cast<int>(
+                std::chrono::duration_cast<std::chrono::milliseconds>(wait).count()) + 1;
+        pollfd fds[2] = {{fd, POLLIN, 0}, {gWake, POLLIN, 0}};   // poll skips a -1
+        if (::poll(fds, 2, timeout) <= 0) continue;
+        if (fds[1].revents & POLLIN) {
+            uint64_t n;
+            (void)::read(gWake, &n, sizeof n);
+        }
+        if (!(fds[0].revents & POLLIN)) continue;
         const ssize_t n = ::recv(fd, buf, sizeof buf - 1, 0);
         if (n <= 0) continue;
         buf[n] = '\0';
@@ -123,24 +210,7 @@ void run() {
     }
 }
 
-}  // namespace
-
-void start() {
-    std::call_once(gStarted, [] { std::thread(run).detach(); });
-}
-
-std::string deviceDir(const char* sdlPath) {
-    if (!sdlPath) return {};
-    const std::string path = sdlPath;
-    // The input device's parent and the hidraw node's device are both the HID
-    // device, which is what a pad's battery entry hangs from.
-    if (path.rfind("/dev/input/", 0) == 0)
-        return realDir("/sys/class/input/" + path.substr(11) + "/device/device");
-    if (path.rfind("/dev/hidraw", 0) == 0)
-        return realDir("/sys/class/hidraw/" + path.substr(5) + "/device");
-    return {};
-}
-
+// Rule 1, as the worker last found it.
 Reading kernel(const std::string& dir) {
     if (dir.empty()) return {};
     std::lock_guard<std::mutex> lk(gLock);
@@ -148,6 +218,7 @@ Reading kernel(const std::string& dir) {
     return it == gByDevice.end() ? Reading{} : it->second.reading;
 }
 
+// Rule 2.
 Reading sdl(SDL_Gamepad* gp) {
     Reading r;
     if (!gp) return r;
@@ -166,6 +237,63 @@ Reading sdl(SDL_Gamepad* gp) {
         default:
             break;
     }
+    return r;
+}
+
+// Rule 3's reading, as last found; a pad not watched yet is from now on,
+// and the worker is woken to ask at once. So is one nobody asked for in
+// kForget: the worker drops such a pad only when it next wakes, which can be
+// a minute away, and a pad turned off and on again with new batteries in
+// that minute must not show the old ones.
+Reading bluetooth(const std::string& address) {
+    if (address.empty()) return {};
+    bool added = false;
+    Reading r;
+    {
+        std::lock_guard<std::mutex> lk(gLock);
+        const Clock::time_point now = Clock::now();
+        auto [it, isNew] = gWatched.try_emplace(address);
+        if (!isNew && now - it->second.wanted > kForget) {
+            it->second = Watched{};
+            isNew = true;
+        }
+        it->second.wanted = now;
+        if (isNew) it->second.next = now;
+        added = isNew;
+        r = it->second.reading;
+    }
+    if (added && gWake >= 0) {
+        const uint64_t one = 1;
+        (void)::write(gWake, &one, sizeof one);
+    }
+    return r;
+}
+
+}  // namespace
+
+void start() {
+    std::call_once(gStarted, [] {
+        gWake = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+        std::thread(run).detach();
+    });
+}
+
+std::string deviceDir(const char* sdlPath) {
+    if (!sdlPath) return {};
+    const std::string path = sdlPath;
+    // The input device's parent and the hidraw node's device are both the HID
+    // device, which is what a pad's battery entry hangs from.
+    if (path.rfind("/dev/input/", 0) == 0)
+        return realDir("/sys/class/input/" + path.substr(11) + "/device/device");
+    if (path.rfind("/dev/hidraw", 0) == 0)
+        return realDir("/sys/class/hidraw/" + path.substr(5) + "/device");
+    return {};
+}
+
+Reading pad(const std::string& dir, SDL_Gamepad* gp, const std::string& address) {
+    Reading r = kernel(dir);
+    if (r.segments == 0) r = sdl(gp);
+    if (r.segments == 0) r = bluetooth(address);
     return r;
 }
 
@@ -226,6 +354,37 @@ int test() {
     check(segmentsOfWii(0x54) == 3 && segmentsOfWii(0x44) == 3, "Wii: 0x44-0x54 is three");
     check(segmentsOfWii(0x43) == 2 && segmentsOfWii(0x33) == 2, "Wii: 0x33-0x43 is two");
     check(segmentsOfWii(0x32) == 1 && segmentsOfWii(0) == 1, "Wii: under 0x33 is the last");
+    // Rule 3: `bluetoothctl info` as bluez 5.87 prints it on the reference
+    // console for an Xbox Series pad (2026-12-10) and a DualSense, a classic
+    // pad; the addresses made up.
+    const std::string xbox =
+        "Device AA:BB:CC:DD:EE:01 (public)\n"
+        "\tName: Xbox Wireless Controller\n"
+        "\tConnected: yes\n"
+        "\tUUID: Device Information        (0000180a-0000-1000-8000-00805f9b34fb)\n"
+        "\tUUID: Battery Service           (0000180f-0000-1000-8000-00805f9b34fb)\n"
+        "\tUUID: Human Interface Device    (00001812-0000-1000-8000-00805f9b34fb)\n"
+        "\tModalias: usb:v045Ep0B13d0523\n";
+    const bt::Battery low = bt::batteryOf(xbox + "\tBattery Percentage: 0x15 (21)\n");
+    check(low.service && low.percent == 21 && segmentsOf(low.percent, 0) == 1,
+          "Bluetooth: the Xbox pad's 0x15 (21) is 21%, the warning");
+    const bt::Battery full = bt::batteryOf(xbox + "\tBattery Percentage: 0x64 (100)\n");
+    check(full.service && full.percent == 100, "Bluetooth: 0x64 (100) is 100%");
+    const bt::Battery early = bt::batteryOf(xbox);
+    check(early.service && early.percent == -1 && segmentsOf(early.percent, 0) == 0,
+          "Bluetooth: a pad bluez has not read yet has the service and no reading");
+    const bt::Battery classic = bt::batteryOf(
+        "Device AA:BB:CC:DD:EE:02 (public)\n"
+        "\tName: DualSense Wireless Controller\n"
+        "\tUUID: Human Interface Device... (00001124-0000-1000-8000-00805f9b34fb)\n");
+    check(!classic.service && classic.percent == -1,
+          "Bluetooth: a classic pad has no Battery Service, so it is never asked again");
+    check(bt::batteryOf(xbox + "\tBattery Percentage: 0x15\n").percent == -1 &&
+              bt::batteryOf(xbox + "\tBattery Percentage: 0x65 (101)\n").percent == -1 &&
+              bt::batteryOf(xbox + "\tBattery Percentage: ()\n").percent == -1,
+          "Bluetooth: a line not in bluez's shape, or past 100%, is no reading");
+    check(bt::batteryOf("").percent == -1 && !bt::batteryOf("").service,
+          "Bluetooth: no answer at all is no reading");
     std::printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;
 }

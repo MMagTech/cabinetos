@@ -63,6 +63,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 
 ### Controls
 
+- [a-pads-battery-from-the-first-place-that-knows](2026-12-12-a-pads-battery-from-the-first-place-that-knows.md): a pad's battery comes from the kernel, then SDL, then bluez's Battery Service reading, asked once a minute only for a pad the first two have nothing for; UPower stays off.
 - [wii-remote-outside-wii-games](2026-10-24-wii-remote-outside-wii-games.md): a Wii Remote starts only Wii games, holding HOME on one opens the pause menu in every game, and a game's line says *Needs a controller* when only Remotes are on.
 - [wii-remote-games-grey-while-off](2026-12-04-wii-remote-games-grey-while-off.md): a Wii game that needs a Wii Remote is greyed whenever no Remote is on and lights up as one comes on, saying *Turn on a Wii Remote* or *Needs a Wii Remote*.
 - [search-follows-the-tile](2026-12-04-search-follows-the-tile.md): Search finds a game its system's grid shows greyed, greyed and saying why, rather than leaving it out.

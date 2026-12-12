@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** an Xbox Series controller connected over Bluetooth shows its
+  battery in the top bar, and the low-battery notice warns when it runs low.
+  This matters because the controller turns its own rumble off when its
+  batteries get low. The same works for any Bluetooth controller that
+  reports its battery the way the Xbox one does (#815).
+
 ## 2026.12.12.2 {#v2026-12-12-2}
 
 - **Changed:** Windows Arcade games run on windowsarcadeloader's newest
