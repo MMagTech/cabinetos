@@ -4,6 +4,15 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.12 {#v2026-12-12}
+
+- **Changed:** Windows Arcade games run on windowsarcadeloader's newest
+  release and a newer Wine. It knows more games, some games that stopped on
+  an error screen at start now play, and most games start sooner. The first
+  Windows Arcade game you start after updating brings the console's Windows
+  setup up to date first, once. The Windows files already in RomM stay good,
+  so there is nothing to redo (#762).
+
 ## 2026.12.11 {#v2026-12-11}
 
 - **New:** Philips CD-i games play, on RomM's `philips-cd-i` platform. Put
