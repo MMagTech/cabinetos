@@ -143,17 +143,17 @@ depends on the system, by what RomM's save library (Sigil) does for it:
 | Dreamcast | Yes, RomM converts it |
 | Game Boy | Yes, RomM converts it |
 | Game Boy Color | Yes, RomM converts it |
-| Game Boy Advance | Same emulator only |
-| Game Gear | Same emulator only |
-| Genesis / Mega Drive | Same emulator only |
-| Master System | Same emulator only |
-| Sega 32X | Same emulator only |
+| Game Boy Advance | Yes, RomM converts it |
+| Game Gear | Yes, RomM converts it |
+| Genesis / Mega Drive | Yes, RomM converts it |
+| Master System | Yes, RomM converts it |
+| Sega 32X | Yes, RomM converts it |
 | Sega CD | Yes, RomM converts it |
 | Saturn | Yes, RomM converts it |
 | NES | Yes, the same file |
 | SNES | Yes, the same file |
 | Nintendo 64 | Yes, RomM converts it |
-| Nintendo DS | Same emulator only |
+| Nintendo DS | Yes, RomM converts it |
 | Nintendo 3DS | Yes, when RomM knows the title ID |
 | GameCube | Yes, RomM converts it |
 | Wii | Yes, RomM converts it |

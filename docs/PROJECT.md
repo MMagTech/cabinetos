@@ -17511,12 +17511,8 @@ and what changed from the proposal.
 | Wii Remotes, through the bridge | nothing (the bridge hides them) | not SDL's |
 | Sunshine's stand-in pad | 100%, Discharging, always (the real pad's light was amber) | |
 
-So **the kernel first, as the proposal said**; SDL only for a pad the kernel
-has nothing for (my note on the issue had it the other way round, from
-reading SDL's API rather than its Linux source, which has no battery code
-for pads the kernel drives). **Read on a worker thread, woken by the
-kernel's own uevents, not polled** (reading a HID battery's capacity can ask
-the pad over the air). **A stream's pad is always label only.** **Wii
+**Which reading a pad shows, and how often each is read:** moved to
+[decisions/2026-12-12-a-pads-battery-from-the-first-place-that-knows.md](decisions/2026-12-12-a-pads-battery-from-the-first-place-that-knows.md). **Wii
 Remotes: the console app reads them itself on Home** (wiiremote.cpp already
 asked each for its status on connect); it asks again once a minute while
 one is on and out of a game. No bridge change: in a game Dolphin has them.

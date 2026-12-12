@@ -10,6 +10,14 @@ one you install, so you only ever install the newest.
   emulator, which was missing from the list. The licence texts the console
   carries now include every project it credits.
 
+## 2026.12.12.4 {#v2026-12-12-4}
+
+- **Fixed:** an Xbox Series controller connected over Bluetooth shows its
+  battery in the top bar, and the low-battery notice warns when it runs low.
+  This matters because the controller turns its own rumble off when its
+  batteries get low. The same works for any Bluetooth controller that
+  reports its battery the way the Xbox one does (#815).
+
 ## 2026.12.12.2 {#v2026-12-12-2}
 
 - **Changed:** Windows Arcade games run on windowsarcadeloader's newest

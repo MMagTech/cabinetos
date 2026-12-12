@@ -47,10 +47,7 @@ float App::settleBatteryRow(float sc, float dt) {
     }
     for (const players::Held& h : players::held()) {
         battery::Reading r;
-        if (!h.stream) {
-            r = battery::kernel(h.dir);
-            if (r.segments == 0) r = battery::sdl(h.gp);
-        }
+        if (!h.stream) r = battery::pad(h.dir, h.gp, h.address);
         row.push_back({"pad:" + (h.key.empty() ? std::to_string(h.player) : h.key),
                        "P" + std::to_string(h.player + 1), r});
     }

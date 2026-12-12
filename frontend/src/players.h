@@ -201,6 +201,7 @@ struct Held {
     int player = -1;
     std::string key;    // the pad, across a reconnect (its address or serial)
     std::string dir;
+    std::string address;   // its Bluetooth address, from the key; empty for a wired pad
     SDL_Gamepad* gp = nullptr;
     bool stream = false;   // a stream's pad: its battery entry is Sunshine's, not the pad's
 };
