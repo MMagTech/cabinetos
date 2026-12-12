@@ -376,6 +376,8 @@ int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) 
         // the core leaves it idle (gLeverOnStick: Flycast's arcade boards),
         // never in a light-gun game, where Flycast aims with it.
         uint32_t own = gSwapAAndY ? swapAAndY(pad.buttons) : pad.buttons;
+        if (gLeverOnStick && gStickIsLever[port] && !consoleGuns())
+            own |= leverFromStick(pad.leftX, pad.leftY);
         uint32_t buttons = own | gunPresses(port);
         if (gGunStartOnPad) {
             if (const int n = gunAt(port); n >= 0) {
