@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.22.4 {#v2026-12-22-4}
 
 - **Fixed:** in some Wii games a
   [Wii Balance Board](controllers.md#wii-balance-board) that was already on was
