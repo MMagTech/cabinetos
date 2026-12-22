@@ -1099,12 +1099,14 @@ fi
 if [ "$CORE" = dolphin ]; then
     # Each replacement in this patch is literal and must match exactly once,
     # or the build stops: a patch that matches nothing is a green build
-    # without it.
+    # without it. Its lines are those that start with a bar, which is taken
+    # off: nothing in this block may start in the first column (above).
     patch_once() {
         FROM="$2" TO="$3" perl -0pi -e '
-            my $n = () = /\Q$ENV{FROM}\E/g;
+            my ($from, $to) = map { join "", map { s/^ *\|//r } grep { /^ *\|/ } split /^/ } @ENV{"FROM", "TO"};
+            my $n = () = /\Q$from\E/g;
             die "matched $n times\n" unless $n == 1;
-            s/\Q$ENV{FROM}\E/$ENV{TO}/;
+            s/\Q$from\E/$to/;
         ' "$SRC/$1" || {
             echo "dolphin patch did not apply to $1; upstream shape changed" >&2
             exit 1
@@ -1122,47 +1124,57 @@ if [ "$CORE" = dolphin ]; then
     # has it from upstream; it is then no longer needed and the build stops
     # here (docs/decisions/2026-12-22-dolphin-remote-comes-back-on-a-press.md).
     REAL=Source/Core/Core/HW/WiimoteReal/WiimoteReal
-    patch_once $REAL.h '  std::atomic<bool> m_is_linked = false;
-' '  std::atomic<bool> m_is_linked = false;
-  std::atomic<u16> m_unlinked_buttons = 0;  // cabinetos: held now, no game having it
-'
-    patch_once $REAL.cpp 'static void HandleWiimoteDisconnect(int index);
-' 'static void HandleWiimoteDisconnect(int index);
-static bool IsDataReport(const Report& rpt);
-static ButtonData GetButtons(Report& rpt);
-'
-    patch_once $REAL.cpp '    m_read_reports.Push(std::move(rpt));
-  }
-
-  return result != 0;
-' '    m_read_reports.Push(std::move(rpt));
-  }
-  else if (result > 0)
-  {
-    rpt.resize(result);
-    if (IsDataReport(rpt))
-      m_unlinked_buttons = GetButtons(rpt).hex;
-  }
-
-  return result != 0;
-'
-    patch_once $REAL.cpp 'ButtonData Wiimote::GetCurrentlyPressedButtons()
-{
-  Report& rpt = m_last_input_report;
-' 'ButtonData Wiimote::GetCurrentlyPressedButtons()
-{
-  return m_is_linked ? GetButtons(m_last_input_report) : ButtonData{m_unlinked_buttons.load()};
-}
-
-static ButtonData GetButtons(Report& rpt)
-{
-'
-    patch_once $REAL.cpp 'void Wiimote::EmuStop()
-{
-' 'void Wiimote::EmuStop()
-{
-  m_unlinked_buttons = 0;
-'
+    patch_once $REAL.h '
+        |  std::atomic<bool> m_is_linked = false;
+    ' '
+        |  std::atomic<bool> m_is_linked = false;
+        |  std::atomic<u16> m_unlinked_buttons = 0;  // cabinetos: held now, no game having it
+    '
+    patch_once $REAL.cpp '
+        |static void HandleWiimoteDisconnect(int index);
+    ' '
+        |static void HandleWiimoteDisconnect(int index);
+        |static bool IsDataReport(const Report& rpt);
+        |static ButtonData GetButtons(Report& rpt);
+    '
+    patch_once $REAL.cpp '
+        |    m_read_reports.Push(std::move(rpt));
+        |  }
+        |
+        |  return result != 0;
+    ' '
+        |    m_read_reports.Push(std::move(rpt));
+        |  }
+        |  else if (result > 0)
+        |  {
+        |    rpt.resize(result);
+        |    if (IsDataReport(rpt))
+        |      m_unlinked_buttons = GetButtons(rpt).hex;
+        |  }
+        |
+        |  return result != 0;
+    '
+    patch_once $REAL.cpp '
+        |ButtonData Wiimote::GetCurrentlyPressedButtons()
+        |{
+        |  Report& rpt = m_last_input_report;
+    ' '
+        |ButtonData Wiimote::GetCurrentlyPressedButtons()
+        |{
+        |  return m_is_linked ? GetButtons(m_last_input_report) : ButtonData{m_unlinked_buttons.load()};
+        |}
+        |
+        |static ButtonData GetButtons(Report& rpt)
+        |{
+    '
+    patch_once $REAL.cpp '
+        |void Wiimote::EmuStop()
+        |{
+    ' '
+        |void Wiimote::EmuStop()
+        |{
+        |  m_unlinked_buttons = 0;
+    '
     echo "patched: a real Remote or board a game let go comes back on a button press"
 
     # NOT A PATCH, CHECKS (#618). A Triforce game leans on four things here,
