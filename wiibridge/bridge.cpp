@@ -124,6 +124,18 @@ void ackToGame(Remote& r, uint8_t reportId) {
     toGame(r, ack, sizeof ack);
 }
 
+// A Remote's own reports come over Bluetooth about a millisecond apart.
+constexpr auto kAnswerGap = std::chrono::milliseconds(1);
+
+void sendAnswer(Remote& r) {
+    Paced& p = r.answers;
+    if (p.left.empty() || std::chrono::steady_clock::now() < p.due) return;
+    const std::vector<uint8_t> rep = std::move(p.left.front());
+    p.left.pop_front();
+    toGame(r, rep.data(), rep.size());
+    p.due = std::chrono::steady_clock::now() + kAnswerGap;
+}
+
 namespace {
 
 void drop(Remote& r) {
@@ -253,7 +265,7 @@ void rescan() {
 // wait in the kernel, as they did when the bridge slept between them, so
 // nothing lands between two of them or overtakes one. Only the other Remotes
 // go on (#480).
-bool held(const Remote& r) { return r.replaying || r.miiAnswers.busy(); }
+bool held(const Remote& r) { return r.replaying || r.answers.busy(); }
 
 // How long poll may wait: until the next paced report is due, or a held
 // Remote's gap is over, and never more than 100 ms. To the nanosecond
@@ -263,7 +275,7 @@ timespec pollWait() {
     std::chrono::nanoseconds wait = std::chrono::milliseconds(100);
     for (const auto& r : gRemotes) {
         if (r->replaying) wait = std::min(wait, std::chrono::nanoseconds(r->replay.due - now));
-        if (r->miiAnswers.busy()) wait = std::min(wait, std::chrono::nanoseconds(r->miiAnswers.due - now));
+        if (r->answers.busy()) wait = std::min(wait, std::chrono::nanoseconds(r->answers.due - now));
         if (r->putBackAt != std::chrono::steady_clock::time_point{})
             wait = std::min(wait, std::chrono::nanoseconds(r->putBackAt - now));
     }
@@ -342,7 +354,7 @@ void pass() {
             continue;
         }
         replayNext(r);
-        miiAnswer(r);
+        sendAnswer(r);
         putBack(r);
         ++i;
     }

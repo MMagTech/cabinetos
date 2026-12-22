@@ -367,6 +367,34 @@ int main() {
     run(50);
     check(gRemotes.size() == 1, "an off Remote's stand-in went");
 
+    // The game's key, kept by the bridge, answered as late as a real board would.
+    const Pair realK = socketPair(), uhidK = socketPair();
+    auto keyed = std::make_unique<Remote>();
+    keyed->node = "null";
+    keyed->plain = true;
+    keyed->real = realK.bridge;
+    keyed->uhid = uhidK.bridge;
+    gRemotes.push_back(std::move(keyed));
+    const auto keyAnswers = [&] {
+        uhid_event ev{};
+        int n = 0;
+        while (::recv(uhidK.test, &ev, sizeof ev, MSG_DONTWAIT) > 0) n += ev.u.input2.data[0] == 0x22;
+        return n;
+    };
+    for (const auto& write : {std::vector<uint8_t>{0x16, 0x04, 0xa4, 0x00, 0xf0, 0x01, 0xaa},
+                              std::vector<uint8_t>{0x16, 0x04, 0xa4, 0x00, 0x40, 0x06, 1, 2, 3, 4, 5, 6}}) {
+        const int64_t written = wallNs();
+        fromTheGame(uhidK.test, write);
+        int came = 0;
+        while (!(came = keyAnswers()) && wallNs() - written < 500 * kMs) run(1);
+        check(wallNs() - written >= 12 * kMs - kSlew, "a key write was answered sooner than a real board answers one");
+        run(20);
+        check(came + keyAnswers() == 1, "a key write was not answered once");
+    }
+    uint8_t kept[64];
+    check(::recv(realK.test, kept, sizeof kept, MSG_DONTWAIT) < 0, "the game's key went to the Remote");
+    gRemotes.pop_back();
+
     // 5. Let go.
     char dir[] = "/tmp/wiibridge-test-XXXXXX";
     check(::mkdtemp(dir) != nullptr, "no scratch folder");

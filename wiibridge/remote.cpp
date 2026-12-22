@@ -121,6 +121,19 @@ void sentOurs(Remote& r, const uint8_t* d, size_t n) {
     r.swallowUntil = std::chrono::steady_clock::now() + std::chrono::seconds(1);
 }
 
+// THE GAME'S KEY WRITES ARE ANSWERED NO SOONER THAN A REAL ONE ANSWERS THEM
+// (#866). The bridge keeps them (fromGame), and an answer at once let Skate It's
+// one read of a Balance Board's calibration in between two of them: it was then
+// scrambled with half a key, and the game never knew anybody's weight. Measured on
+// the VM, 2026-12-22: at once, 17 of 30 starts lost it (1 of 9 with the machine
+// quiet, 16 of 21 with it busy); after 12 ms, none of 30.
+constexpr auto kKeyAnswer = std::chrono::milliseconds(12);
+
+void keyAnswer(Remote& r) {
+    r.answers.left.push_back({0x22, r.btn1, r.btn2, 0x16, 0x00});
+    r.answers.due = std::chrono::steady_clock::now() + kKeyAnswer;
+}
+
 // From the game (Dolphin, Cemu) to the Remote.
 void fromGame(Remote& r, const uint8_t* d, size_t n) {
     if (n < 1) return;
@@ -188,7 +201,7 @@ void fromGame(Remote& r, const uint8_t* d, size_t n) {
             ensurePlain(r);
             r.enc = true;
             r.keyDirty = true;
-            ackToGame(r, 0x16);
+            keyAnswer(r);
             std::fprintf(stderr, "[wiibridge] %s: game turned encryption on (kept from the Remote)\n",
                          r.uniq.c_str());
             return;
@@ -201,7 +214,7 @@ void fromGame(Remote& r, const uint8_t* d, size_t n) {
                 if (at >= 0x40 && at < 0x50) r.keyData[at - 0x40] = p[i];
             }
             r.keyDirty = true;
-            ackToGame(r, 0x16);
+            keyAnswer(r);
             return;
         }
         if (reg == 0xf0 && count >= 1 && p[0] == 0x55) r.enc = false;
