@@ -4,6 +4,15 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** once a Wii game let go of a
+  [Wii Balance Board](controllers.md#wii-balance-board), or of a
+  [Wii Remote](controllers.md#wii-remotes) left alone for about five minutes,
+  nothing brought it back until you quit. Press its button and the game takes
+  it again. If it had switched off, the first press turns it on and the next
+  one brings it back to the game (#866).
+
 ## 2026.12.22.3 {#v2026-12-22-3}
 
 - **Fixed:** a [Wii Balance Board](controllers.md#wii-balance-board) was

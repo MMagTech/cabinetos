@@ -65,6 +65,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [a-refused-openbor-game-closes](2026-12-09-a-refused-openbor-game-closes.md): a game AnyBOR will not play is closed with "Couldn't start this game", known by AnyBOR's error line, checked at every pin.
 - [cd-i-in-opencdi](2026-12-10-cd-i-in-opencdi.md): CD-i plays in OpenCDi, not same_cdi, with two patches of ours offered back: changing discs, and the PLAY CD-I click its own program makes.
 - [cd-i-pal-or-ntsc-by-region](2026-12-10-cd-i-pal-or-ntsc-by-region.md): a CD-i game runs NTSC when RomM lists USA or Japan, PAL otherwise, never by its file name.
+- [dolphin-remote-comes-back-on-a-press](2026-12-22-dolphin-remote-comes-back-on-a-press.md): one patch to Dolphin lets a button press bring back a real Wii Remote or board a game let go, as on a Wii.
 
 ### Controls
 

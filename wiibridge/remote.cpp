@@ -338,10 +338,9 @@ void fromReal(Remote& r, uint8_t* d, size_t n) {
 // bluetoothd is asked to disconnect, and the Remote turns off; its stand-in stays
 // (see detach), and a button brings it back to the same stand-in.
 //
-// A GAME DOES NOT PICK IT UP AGAIN YET: Dolphin ignores the Remote's buttons once
-// it has let go (WiimoteReal.cpp, Read drops reports while unlinked, since 2019),
-// so after an idle drop the game is left with hold HOME, Exit. This still saves
-// the batteries, and is the whole of a Wii's behaviour the day Dolphin listens.
+// A BUTTON BRINGS IT BACK TO THE GAME, as on a Wii, through our patch to Dolphin
+// (#866, cores/build-core.sh, its dolphin block): without it Dolphin hears nothing
+// from a Remote once a game has let it go.
 //
 // NOT A BALANCE BOARD: it stays on (board.cpp, boardStaysOn).
 void checkDropped(Remote& r) {
