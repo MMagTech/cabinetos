@@ -253,6 +253,7 @@ void rescan() {
         const std::string uevent = readFile("/sys/class/hidraw/" + node + "/device/uevent");
         const std::string name = field(uevent, "HID_NAME");
         if (name.rfind(kPrefix, 0) != 0 && !isBoardName(name)) continue;
+        if (gHoldBoards && isBoardName(name)) continue;                  // a game is starting: board.cpp
         if (field(uevent, "HID_PHYS") == kPhys) continue;                // one of ours
         if (field(uevent, "HID_ID").rfind("0005:", 0) != 0) continue;    // Bluetooth only
         adopt(node, uevent);
@@ -335,6 +336,7 @@ void pass() {
                 }
                 case UHID_OPEN:
                     r.open = true;
+                    boardOpened(r);
                     break;
                 case UHID_CLOSE:
                     r.open = false;
@@ -356,6 +358,7 @@ void pass() {
         replayNext(r);
         sendAnswer(r);
         putBack(r);
+        offerBoard(r);
         ++i;
     }
 }
@@ -378,6 +381,8 @@ int main(int argc, char** argv) {
     }
     ::signal(SIGTERM, [](int) { gStop = 1; });
     ::signal(SIGINT, [](int) { gStop = 1; });
+    ::signal(SIGUSR1, [](int) { gHoldBoards = 1; });
+    ::signal(SIGUSR2, [](int) { gHoldBoards = 0; });
     ::signal(SIGPIPE, SIG_IGN);
     ::signal(SIGCHLD, SIG_IGN);   // bluetoothctl, reaped by the kernel
     std::fprintf(stderr, "[wiibridge] started\n");

@@ -29,6 +29,7 @@
 #include "vectrexsheets.h"
 #include "vkhost.h"
 #include "wii.h"
+#include "wiiboard.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -281,6 +282,8 @@ void App::watchCoreRefusal() {
 void App::followRemotesInGame() {
     wiiremote::setGameRunning(playing && session.platformSlug == "wii");
     wiiremote::setInGame(playing || standaloneRun.active());
+    if (wiiremote::boardsHeld() && !wiiboard::stillWaits(playing, cab::Core::shared().framesRun()))
+        wiiremote::holdBoards(false);
     if (!wiiremote::takeHomeHold()) return;
     if (standaloneRun.active() && !standalonePaused) openStandaloneMenu();
     else if (playing || standalonePaused || overlayOpen) toggleOverlay();

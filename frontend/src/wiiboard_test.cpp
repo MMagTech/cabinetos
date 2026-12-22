@@ -44,6 +44,10 @@ int test() {
     setPaired({});
     check(!anyPaired() && known().empty(), "removed, there is none");
 
+    check(stillWaits(true, 0) && stillWaits(true, 599), "a starting game is shown no board for ten seconds");
+    check(!stillWaits(true, 600), "then it is");
+    check(!stillWaits(false, 0), "and it waits for no game that did not start or has ended");
+
     const std::string on = "[BalanceBoard]\nSource = 2\n", off = "[BalanceBoard]\nSource = 0\n";
     check(withBoardSlot("", true) == on, "no file yet: the board's slot and nothing else");
     check(withBoardSlot("", false).empty(), "no board and no file: nothing written");

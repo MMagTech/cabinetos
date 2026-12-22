@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <signal.h>
+
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -91,6 +93,11 @@ struct Remote {
     std::chrono::steady_clock::time_point putBackAt{};
     bool putBackMode = false;
     bool putBackSaid = false;   // logged once per connection
+    // A board offered to the game that has it open (board.cpp, offerBoard): how
+    // many times, whether its button is held for it now, and when that changes.
+    int offers = 0;
+    bool offering = false;
+    std::chrono::steady_clock::time_point offerAt{};
 };
 
 // bridge.cpp: a report to the real Remote, one to the stand-in, the
@@ -117,14 +124,19 @@ void sentOurs(Remote& r, const uint8_t* d, size_t n);
 
 // board.cpp: whether a Bluetooth name is a Balance Board's, the id its stand-in
 // has, whether that stand-in should go, whether it stays on when a game lets it
-// go, and its light, and putting it on.
+// go, and its light, and putting it on; a game opening its stand-in, and its
+// button pressed for it until the game takes it, once a pass.
 bool isBoardName(const std::string& name);
+extern volatile sig_atomic_t gHoldBoards;   // a Wii game is starting: no board has a stand-in
 bool boardLetsGo(const Remote& r);
 bool boardStaysOn(const Remote& r);
 // A light report's second byte as a board gets it: its light on, the rest
 // (rumble, which a board has none of) as asked.
 uint8_t boardLight(uint8_t asked);
 void lightBoard(Remote& r);
+constexpr uint8_t kBoardButton = 0x08;   // its front button, a Remote's A
+void boardOpened(Remote& r);
+void offerBoard(Remote& r);
 constexpr unsigned kBoardStandIn = 0x0000;
 
 // mii.cpp: where the Miis are kept, a read or a write of the Remote's Mii

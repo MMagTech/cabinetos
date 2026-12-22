@@ -6,6 +6,11 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **Fixed:** in some Wii games a
+  [Wii Balance Board](controllers.md#wii-balance-board) that was already on was
+  seen but never felt your weight. Every game made for the board now gets it
+  about ten seconds after it starts, or as soon as it will take it. There is
+  nothing to press (#866).
 - **Fixed:** once a Wii game let go of a
   [Wii Balance Board](controllers.md#wii-balance-board), or of a
   [Wii Remote](controllers.md#wii-remotes) left alone for about five minutes,

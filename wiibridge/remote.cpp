@@ -274,6 +274,7 @@ void fromReal(Remote& r, uint8_t* d, size_t n) {
     if (hasButtons && n >= 3) {
         r.btn1 = d[1];
         r.btn2 = d[2];
+        if (r.offering) d[2] |= kBoardButton;
     }
     if (id == 0x22 && n >= 5 && r.swallowAcks > 0 &&
         std::chrono::steady_clock::now() < r.swallowUntil) {

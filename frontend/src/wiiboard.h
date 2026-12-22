@@ -9,6 +9,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,11 @@ bool anyPaired();
 // boardStaysOn).
 std::vector<std::string> follow(const std::vector<std::string>& on, bool wiiGame,
                                 std::chrono::steady_clock::time_point now);
+
+// WHETHER A BOARD STILL WAITS for the game that is starting (wiiremote.h,
+// holdBoards): until ten seconds of it have run, counted in its own frames, so
+// a game held on "Press (A) to continue" or paused does not use them up.
+bool stillWaits(bool playing, uint64_t framesRun);
 
 // --wii-board-test
 int test();

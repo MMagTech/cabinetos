@@ -10,6 +10,7 @@ namespace wiiboard {
 namespace {
 
 constexpr auto kIdleOff = std::chrono::minutes(5);
+constexpr uint64_t kWaitFrames = 600;   // 10 s at 60 a second, 12 at 50
 
 struct On {
     std::string address;
@@ -77,5 +78,7 @@ std::vector<std::string> follow(const std::vector<std::string>& on, bool wiiGame
     }
     return off;
 }
+
+bool stillWaits(bool playing, uint64_t framesRun) { return playing && framesRun < kWaitFrames; }
 
 }  // namespace wiiboard
