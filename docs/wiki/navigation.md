@@ -113,7 +113,8 @@ use them, and L3+R3 is the pause menu.
 | Hold it + **X** (left face button) | Screenshot, also with the pause menu open |
 
 State, rewind, fast forward and screenshot shortcuts work in the built-in
-emulators (3DS: no rewind). In the games that run as
+emulators (3DS: no rewind; GameCube, Wii and PlayStation 2: no rewind or fast
+forward). In the games that run as
 [programs of their own](systems.md#programs-of-their-own), only the tap works; use the pause
 menu for the rest.
 

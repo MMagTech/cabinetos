@@ -72,7 +72,8 @@ Examples:
 ## Save states
 
 A save state remembers its disc. Loading one puts that disc in first, so a
-state made on disc 2 comes back on disc 2 wherever you load it.
+state made on disc 2 comes back on disc 2 wherever you load it. GameCube does
+this too, though its games change discs by themselves.
 
 On **3DO** a state can only load on its own disc: the console says
 *That state is on Disc 3*. Insert and restart on that disc, then Load latest

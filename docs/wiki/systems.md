@@ -236,8 +236,8 @@ A game that came only as a `.spk` can't be played.
 | | Save states, rewind, fast forward | Screen looks | Achievements |
 |---|---|---|---|
 | 2600 to Saturn, N64, Dreamcast, PS1, PSP, DS (built-in emulators) | Yes | Most | Yes |
-| PS2 | No | No | Yes |
-| GameCube, Wii | No | No | Yes |
+| PS2 | States; no rewind or fast forward | No | Yes |
+| GameCube, Wii | States; no rewind or fast forward | No | Yes |
 | 3DS | States and fast forward; no rewind | No | No |
 | OpenBOR | States and fast forward; no rewind | Yes | No |
 | Philips CD-i | Yes | Yes | No |

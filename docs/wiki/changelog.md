@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** [save states](saves.md#save-states) for GameCube, Wii and PS2, in
+  the pause menu, on the game's page and with **Resume**. There is no rewind.
+  A state may not load after an update changes the emulator, and on GameCube
+  and Wii it can freeze the game instead of being refused, so keep using the
+  game's own save too (#872).
+
 ## 2026.12.23.4 {#v2026-12-23-4}
 
 - **New:** go back to the version before a bad update: Settings, **System**,
