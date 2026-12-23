@@ -40,6 +40,7 @@ constexpr float kKeyGap = 12.0f;         // the keyboard's
 constexpr float kKeyRadius = 16.0f;      // the keyboard's
 constexpr float kKeyFocusScale = 1.06f;  // the keyboard's
 
+constexpr float kAppear = 0.280f;        // Settings' own arrival
 constexpr float kShake = 0.40f;
 
 }  // namespace
@@ -56,14 +57,16 @@ void PinScreen::open(Mode mode, std::string title, std::string detail) {
     row_ = 0;
     col_ = 0;
     shake_ = 0.0f;
-    fade_.open();
+    appear_.from = appear_.to = 0.0f;
+    appear_.elapsed = 0.0f;
+    appear_.retarget(1.0f, kAppear);
     focus_.settle(1.0f);
 }
 
-// The dots stay as they were while it fades; open() empties them.
 void PinScreen::close() {
-    if (open_) fade_.close();
     open_ = false;
+    typed_.clear();
+    first_.clear();
 }
 
 void PinScreen::reject(const std::string& why) {
@@ -167,7 +170,7 @@ PinScreen::Outcome PinScreen::key(Nav n) {
 void PinScreen::tick(float dt) {
     if (!open_) deleteHold_.stop();
     if (deleteHold_.due(dt)) deleteOne();
-    fade_.tick(dt);
+    appear_.tick(dt);
     focus_.tick(dt);
     shake_ = std::max(0.0f, shake_ - dt);
     if (lockLeft_ > 0.0f) {
@@ -177,8 +180,8 @@ void PinScreen::tick(float dt) {
 }
 
 void PinScreen::draw(Ctx& c) {
-    if (!onScreen()) return;
-    const float a = fade_.appear.value();
+    if (!open_) return;
+    const float a = appear_.value();
     const float W = ui::kCanvasWidth, H = ui::kCanvasHeight;
     const float sc = c.sc;
     using ui::TextStyle;
@@ -214,7 +217,7 @@ void PinScreen::draw(Ctx& c) {
 
     // ---- The scrim and the glass --------------------------------------
     c.r.setContentAlpha(1.0f);
-    c.r.draw(ui::Rect{0, 0, W, H, 0, ui::Color::black(0.55f * dim())});
+    c.r.draw(ui::Rect{0, 0, W, H, 0, ui::Color::black(0.55f * a)});
     c.r.setContentAlpha(a);
     // THE PAUSE MENU'S PANEL (design::menuPanel), shared with the question
     // panel so a PIN followed by a question reads as one thing.

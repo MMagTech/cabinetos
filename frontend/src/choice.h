@@ -36,10 +36,6 @@ public:
     // answer destroys something, start on the harmless one.
     void open(std::string title, std::string detail, std::vector<std::string> options,
               int focus = 0);
-    // Taking another box's place: the dim starts as that box left it, and
-    // when one is still `going` this one waits for it, so two sets of words
-    // are never on screen at once. Call after open (App::askChoice does).
-    void follow(float dim, bool going) { fade_.follow(dim, going); }
     // A value on the right of each answer ("Connected"), turning the column
     // into a list: labels go to the left. Call after open; empty for none.
     void setValues(std::vector<std::string> values) { values_ = std::move(values); }
@@ -139,31 +135,12 @@ public:
     void changeTitle(std::string title);
     // The detail line alone, keeping the answers and focus.
     void setDetail(std::string detail) { detail_ = std::move(detail); }
-    // It takes no more presses and fades out, its dim with it. A level of the
-    // pause menu, or a question over it, goes first, and then the menu's
-    // rows fade back in.
+    // A level of the pause menu fades out, then the menu's rows fade back in.
     void close();
-    // Still fading out after close(). Drawn, and nothing more: not visible(),
-    // which is what holds presses back from a game.
-    bool leaving() const { return !overMenu_ && !withMenu_ && fade_.leaving(); }
-    // Another box takes its place: gone sooner, and the dim is that one's.
-    void makeWay();
-    // How dark it makes what is behind it, 0 to 1.
-    float dim() const { return fade_.dim.value(); }
-    // A box of its own that is showing, coming or going.
-    bool onScreen() const { return !overMenu_ && !withMenu_ && (open_ || leaving()); }
-    // How much of the pause menu shows under a question closing over it.
-    float menuUnder() const;
-    // The pause menu is up under this (the App sets it as it draws the menu).
-    void setMenuUnder(bool on) { menuIsUnder_ = on; }
     // The pause menu is closing with a level of it or a question over it up:
     // either fades with the menu's panel instead, and the menu's rows stay
-    // hidden (App::drawPauseMenu). One an answer has just closed as well.
+    // hidden (App::drawPauseMenu).
     void closeWithMenu() {
-        if (!open_ && !leaving()) return;
-        // From what shows of it now: the menu's fade takes it the rest of the way.
-        if (leaving()) fade_.appear.settle(shown());
-        leavesInHalves_ = false;
         open_ = false;
         withMenu_ = true;
     }
@@ -172,15 +149,17 @@ public:
     // box goes: the dim stays, or the whole screen pulses bright and dark behind the swap.
     void fadeAway(float seconds) {
         fading_ = true;
-        fade_.dim.settle(1.0f);
-        fade_.appear.smooth = true;
-        fade_.appear.retarget(0.0f, seconds);
+        dimHeld_ = true;
+        appear_.smooth = true;
+        appear_.retarget(0.0f, seconds);
     }
+    // The panel replacing one that faded away keeps the dim as it was. Call after open.
+    void holdDim() { dimHeld_ = true; }
     // Nothing left of it, at once (the pause menu opening again).
     void forget();
     bool isOpen() const { return open_; }
     // Open, or a level of the pause menu still fading out.
-    bool visible() const { return open_ || (overMenu_ && fade_.appear.value() > 0.001f); }
+    bool visible() const { return open_ || (overMenu_ && appear_.value() > 0.001f); }
     // A question over the pause menu, not a level of it, closed with the menu and still fading
     // with it. It takes no presses, so it is not visible().
     bool fadingWithMenu() const { return withMenu_ && !overMenu_ && menuFade_ > 0.001f; }
@@ -192,7 +171,7 @@ public:
     void tick(float dt);
     // For a capture: the resting frame.
     void settle() {
-        fade_.settle();
+        appear_.settle(1.0f);
         focus_.settle(1.0f);
         scroll_.settle(static_cast<float>(top_));
     }
@@ -203,9 +182,7 @@ private:
     bool staysOpen_ = false;
     bool onlyA_ = false;
     bool fading_ = false;
-    bool menuIsUnder_ = false;
-    bool leavesInHalves_ = false;   // closed over the pause menu: it goes, then the menu comes
-    float shown() const;       // how much of a box of its own shows
+    bool dimHeld_ = false;
     bool busy_ = false;
     float spin_ = 0.0f;
     float fixedW_ = 0.0f;
@@ -239,7 +216,7 @@ private:
     design::Animated scroll_;
     bool scrollFresh_ = true;
     float scrolled();
-    design::BoxFade fade_;
+    design::Animated appear_;
     design::Animated focus_;
     design::LeftFocus left_;  // the answer focus just left
 

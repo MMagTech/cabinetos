@@ -25,7 +25,6 @@
 
 #include <unistd.h>
 
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -1799,32 +1798,6 @@ struct App {
     // cleared by every askChoice; set after it.
     std::function<void(int)> choiceStep;
     std::function<void()> choiceBack;
-    // The box and the pad that another took the place of, fading out
-    // (choiceflow.cpp).
-    screens::ChoiceScreen choiceGone;
-    screens::PinScreen pinGone;
-    struct MadeWay {
-        float dim = 0.0f;      // how dark they had made the screen
-        bool going = false;    // whether anything of them is still to fade
-        void add(const MadeWay& o) {
-            dim = std::max(dim, o.dim);
-            going = going || o.going;
-        }
-    };
-    template <class Box>
-    static MadeWay makeWayFrom(Box& box, Box& gone) {
-        if (!box.onScreen()) return {};
-        const float dim = box.dim();
-        gone = box;
-        gone.makeWay();
-        box.forget();
-        return {dim, gone.leaving()};
-    }
-    MadeWay makeWayForChoice();
-    MadeWay makeWayForPin();
-    void openPin(screens::PinScreen::Mode mode, const std::string& title,
-                 const std::string& detail);
-    void forgetLeavingBoxes();
     void askChoice(const std::string& title, const std::string& detail,
                    std::vector<std::string> options, int focus,
                    std::function<void(int)> then);

@@ -323,10 +323,10 @@ void App::runFrameLoop() {
             screens::Ctx actx{renderer, text, images, sc, &cards};
             accountScreen.draw(actx);
         }
-        // The question panel, over the account switcher, also while it fades
-        // out.
-        const bool boxesShow = !playing || overlayOpen || overlayFade.value() > 0.001f;
-        if (boxesShow) {
+        // The question panel, over the account switcher. A level of the pause
+        // menu also while it fades out, and with the menu as that closes.
+        if (choiceScreen.visible() &&
+            (!playing || overlayOpen || overlayFade.value() > 0.001f)) {
             screens::Ctx cctx{renderer, text, images, sc, &cards};
             choiceScreen.draw(cctx);
             renderer.setContentAlpha(1.0f);
@@ -338,17 +338,9 @@ void App::runFrameLoop() {
         }
         // The PIN pad over all of it, the panel included: it can be opened
         // from the panel, and it covers the screen.
-        if (!playing) {
+        if (pinScreen.isOpen() && !playing) {
             screens::Ctx pctx{renderer, text, images, sc, &cards};
             pinScreen.draw(pctx);
-            renderer.setContentAlpha(1.0f);
-        }
-        // What either took the place of, over it: under it, its dim would
-        // darken the box still fading out (choiceflow.cpp).
-        if (boxesShow) {
-            screens::Ctx gctx{renderer, text, images, sc, &cards};
-            choiceGone.draw(gctx);
-            if (!playing) pinGone.draw(gctx);
             renderer.setContentAlpha(1.0f);
         }
 

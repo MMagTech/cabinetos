@@ -58,68 +58,6 @@ struct Animated {
     }
 };
 
-// A BOX IN THE MIDDLE OF THE SCREEN COMING AND GOING, with the dim it puts
-// over what is behind it: the question panel's and the PIN pad's (choice.h,
-// pin.h). The dim is apart from the box so that one box can follow another
-// with the dim staying as it is; without that the screen behind flashes
-// bright between the two (#862).
-struct BoxFade {
-    static constexpr float kIn = 0.280f;        // Settings' own arrival
-    static constexpr float kOut = kIn;
-    static constexpr float kMakeWay = 0.140f;   // out, with another box waiting
-    Animated appear, dim;
-
-    void open() {
-        leaving_ = false;
-        wait_ = 0.0f;
-        appear = Animated{};
-        appear.retarget(1.0f, kIn);
-        dim = appear;
-    }
-    // Opened in another's place: the dim starts as that one left it, and
-    // while it is still `going` this one waits, so two sets of words are
-    // never on screen at once.
-    void follow(float dimWas, bool going) {
-        dim.settle(dimWas);
-        dim.retarget(1.0f, kIn);
-        wait_ = going ? kMakeWay : 0.0f;
-    }
-    void close(float seconds = kOut) {
-        leaving_ = true;
-        appear.smooth = dim.smooth = true;
-        appear.retarget(0.0f, seconds);
-        dim.retarget(0.0f, seconds);
-    }
-    // Another box takes its place: gone sooner, and the dim is that one's.
-    void makeWay() {
-        appear.settle(appear.value());
-        close(kMakeWay);
-        dim.settle(0.0f);
-    }
-    void forget() {
-        leaving_ = false;
-        appear.settle(0.0f);
-        dim.settle(0.0f);
-    }
-    // The resting frame, for a capture.
-    void settle() {
-        leaving_ = false;
-        wait_ = 0.0f;
-        appear.settle(1.0f);
-        dim.settle(1.0f);
-    }
-    bool leaving() const { return leaving_ && (appear.value() > 0.001f || dim.value() > 0.001f); }
-    void tick(float dt) {
-        if (wait_ > 0.0f) wait_ -= dt;
-        else appear.tick(dt);
-        dim.tick(dt);
-    }
-
-private:
-    bool leaving_ = false;
-    float wait_ = 0.0f;
-};
-
 // THE ITEM FOCUS JUST LEFT, fading out while the new one fades in. A list's
 // focus animation starts again from nothing at every move, so drawing only
 // the focused item with it dropped the one you left in a single frame.

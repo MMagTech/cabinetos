@@ -14,43 +14,7 @@ void App::askChoice(const std::string& title, const std::string& detail,
     choiceThen = std::move(then);
     choiceStep = nullptr;
     choiceBack = nullptr;
-    const MadeWay was = makeWayForChoice();
     choiceScreen.open(title, detail, std::move(options), focus);
-    if (was.dim > 0.0f) choiceScreen.follow(was.dim, was.going);
-}
-
-// ONE BOX AFTER ANOTHER (an answer that asks again, a PIN and then a
-// question): the first fades out, then the next fades in, and the dim behind
-// them stays as it is. The first goes on fading as a copy of itself, so the
-// next can have the box. Until #862 the first was gone in one frame and the
-// screen behind flashed bright between the two.
-//
-// A PIN pad over a box that is still open leaves that box where it is.
-App::MadeWay App::makeWayForChoice() {
-    MadeWay was = makeWayFrom(choiceScreen, choiceGone);
-    if (!pinScreen.isOpen()) was.add(makeWayFrom(pinScreen, pinGone));
-    return was;
-}
-
-App::MadeWay App::makeWayForPin() {
-    MadeWay was = makeWayFrom(pinScreen, pinGone);
-    if (!choiceScreen.isOpen()) was.add(makeWayFrom(choiceScreen, choiceGone));
-    return was;
-}
-
-void App::openPin(screens::PinScreen::Mode mode, const std::string& title,
-                  const std::string& detail) {
-    const MadeWay was = makeWayForPin();
-    pinScreen.open(mode, title, detail);
-    if (was.dim > 0.0f) pinScreen.follow(was.dim, was.going);
-}
-
-// What is still fading out, gone: it is in the picture a dissolve just took.
-void App::forgetLeavingBoxes() {
-    choiceGone.forget();
-    pinGone.forget();
-    if (choiceScreen.leaving()) choiceScreen.forget();
-    if (pinScreen.leaving()) pinScreen.forget();
 }
 
 void App::choiceOutcome(screens::ChoiceScreen::Outcome o) {

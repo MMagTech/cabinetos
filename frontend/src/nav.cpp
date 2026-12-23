@@ -222,9 +222,7 @@ void App::tickScreens(float dt, screens::Ctx& ctx) {
     linkupPlay.tick(dt);
     linkupRunOwn.tick(dt);
     pinScreen.tick(dt);
-    pinGone.tick(dt);
     choiceScreen.tick(dt);
-    choiceGone.tick(dt);
     raList.tick(dt);
     downloadsPanel.tick(dt);
     tabDissolve.tick(dt);
@@ -392,9 +390,6 @@ void App::startDissolve(bool contentWaits) {
     tabDissolve.elapsed = 0.0f;
     tabDissolve.retarget(0.0f, kTabDissolve);
     if (contentWaits) tabSince = 0.0f;
-    // A box closed by the press that asked for this is in the copy, and goes
-    // with it.
-    forgetLeavingBoxes();
 }
 
 void App::dissolveTo(std::function<void()> change) {

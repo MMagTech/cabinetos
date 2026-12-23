@@ -49,24 +49,8 @@ public:
     // `title` says what is being asked, e.g. "Enter the PIN"; `detail` says
     // what for ("To switch to MMagTech"), or is empty.
     void open(Mode mode, std::string title, std::string detail);
-    // It takes no more presses and fades out. The question panel's way
-    // (ChoiceScreen, choice.h), with the same names, since a PIN is often
-    // followed by a question and they pass the dim between them.
     void close();
     bool isOpen() const { return open_; }
-    bool leaving() const { return fade_.leaving(); }
-    bool onScreen() const { return open_ || leaving(); }
-    float dim() const { return fade_.dim.value(); }
-    void follow(float dim, bool going) { fade_.follow(dim, going); }
-    void makeWay() {
-        open_ = false;
-        fade_.makeWay();
-    }
-    // Nothing left of it, at once.
-    void forget() {
-        open_ = false;
-        fade_.forget();
-    }
     Mode mode() const { return mode_; }
 
     // The four digits last entered. In Choose mode, the confirmed PIN.
@@ -92,10 +76,7 @@ public:
     Outcome typeDigit(char c);
 
     // For a capture: the resting frame, not one part-way through arriving.
-    void settle() {
-        fade_.settle();
-        focus_.settle(1.0f);
-    }
+    void settle() { appear_.settle(1.0f); focus_.settle(1.0f); }
 
     void tick(float dt);
     // Draws the whole layer, background included. Call it last, over
@@ -115,7 +96,7 @@ private:
     std::string message_;      // under the dots: an error, or a prompt
     int row_ = 0, col_ = 0;    // focus on the pad, 4 rows of 3
     float lockLeft_ = 0.0f;
-    design::BoxFade fade_;
+    design::Animated appear_;
     design::Animated focus_;
     float shake_ = 0.0f;       // seconds of shake left
     design::HeldRepeat deleteHold_;

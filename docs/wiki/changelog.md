@@ -14,8 +14,7 @@ one you install, so you only ever install the newest.
 - **Changed:** the list of versions no longer shows for a second at every
   start. It shows only after a start that went wrong, for five seconds, so an
   older version can be picked with a keyboard (#862).
-- **Changed:** questions and the PIN pad fade away when you answer them, and
-  the screens with a QR code fade in and out (#862).
+- **Changed:** the screens with a QR code fade in and out (#862).
 
 ## 2026.12.22.4 {#v2026-12-22-4}
 

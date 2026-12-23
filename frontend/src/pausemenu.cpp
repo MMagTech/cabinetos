@@ -91,7 +91,7 @@ void App::closeOverlay(bool cue) {
     if (cue && overlayOpen) powerCue(sound::Cue::Back);
     overlayOpen = false;
     overlayFade.retarget(0.0f, overlayFadeSeconds);
-    if (playing || standalonePaused) choiceScreen.closeWithMenu();
+    if ((playing || standalonePaused) && choiceScreen.isOpen()) choiceScreen.closeWithMenu();
 }
 
 // AS A SETTINGS CHOICE ROW BEHAVES (settings.cpp): left and right stop at
@@ -167,7 +167,8 @@ void App::toggleOverlay(SDL_JoystickID opener) {
     // A question asked over the menu goes with it (Change disc), and a
     // level of it fades with its panel (Controls), over a game of ours or
     // an emulator of its own.
-    if (!overlayOpen && (playing || standalonePaused)) choiceScreen.closeWithMenu();
+    if (!overlayOpen && (playing || standalonePaused) && choiceScreen.isOpen())
+        choiceScreen.closeWithMenu();
     // Only on the way IN: the list must not change under a panel that is
     // still fading out.
     if (overlayOpen) {
@@ -391,17 +392,14 @@ void App::drawPauseScrim() {
 // Drawn after presentScene, so it is over the game's picture. The panel is
 // solid, not glass (below).
 void App::drawPauseMenu(float sc) {
+    const float ovl = overlayFade.value();
     // A LEVEL OF IT (Controls, choice.h, setOverPauseMenu) is drawn in this
     // panel, which stays: only the rows give way to the level's, and come
     // back as it goes. Over an emulator of its own too, which is paused
     // rather than playing (standalone_play.cpp).
     const bool inGame = playing || standalonePaused;
     const bool level = inGame && choiceScreen.overPauseMenu();
-    choiceScreen.setMenuFade(overlayFade.value());
-    choiceScreen.setMenuUnder(inGame && overlayOpen);
-    // A QUESTION OVER IT THAT CLOSES GOES FIRST, and then the menu comes back
-    // (ChoiceScreen::menuUnder), as from a level of it.
-    const float ovl = overlayFade.value() * (inGame && !level ? choiceScreen.menuUnder() : 1.0f);
+    choiceScreen.setMenuFade(ovl);
     const float rowsA = ovl * (level ? choiceScreen.menuRows() : 1.0f);
     // NOT UNDER A QUESTION ASKED OVER IT (Change disc, #162; LinkUp's panels
     // over the host's game): the panel takes its place, and the menu's words
