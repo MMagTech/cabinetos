@@ -82,6 +82,7 @@ for expected in \
     /usr/libexec/cabinetos-boot-menu \
     /usr/lib/systemd/system/cabinetos-boot-menu.service \
     /usr/lib/systemd/system/cabinetos-boot-good.service \
+    /usr/lib/systemd/system/cabinetos-boot-names.service \
     /usr/share/cabinetos/boot-menu.cfg \
     /usr/share/polkit-1/rules.d/61-cabinetos-update.rules \
     /usr/libexec/cabinetos-files \
@@ -143,10 +144,11 @@ do
         exit 1
     fi
 done
-# Two units here are on at every start of every console: a portable install
+# Three units here are on at every start of every console: a portable install
 # fills its drive (cabinetos-grow-root, which does nothing off a USB drive),
-# and the boot menu hides on a normal start (cabinetos-boot-menu).
-systemctl enable cabinetos-grow-root.service cabinetos-boot-menu.service
+# and the boot menu hides on a normal start and names its versions rightly
+# (cabinetos-boot-menu, cabinetos-boot-names).
+systemctl enable cabinetos-grow-root.service cabinetos-boot-menu.service cabinetos-boot-names.service
 
 # ---------------------------------------------------------------------------
 # The licences, INSIDE the image.
@@ -590,7 +592,7 @@ fi
 # these; every one is in the base today and none is something we install, so
 # a strip pass or a base bump that took one away would ship a console whose
 # update row says "Couldn't check" for a reason nobody would connect to it.
-for needed in bootc skopeo jq ostree flock chpasswd mountpoint semanage grub2-editenv; do
+for needed in bootc skopeo jq ostree flock chpasswd mountpoint semanage grub2-editenv fsfreeze; do
     if command -v "${needed}" >/dev/null 2>&1; then
         log "  ok: ${needed} ($(command -v "${needed}"))"
     else

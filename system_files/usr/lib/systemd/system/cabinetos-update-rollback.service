@@ -16,6 +16,8 @@ ExecStart=/usr/libexec/cabinetos-update rollback
 # Unconfined, as the check and the download run
 # (cabinetos-update-download.service says why).
 SELinuxContext=system_u:unconfined_r:unconfined_t:s0
-# Two boot entries written again: seconds, on a slow disk too. The session
-# waits a little longer than this (rollbackflow.cpp).
-TimeoutStartSec=60
+# bootc swaps the two versions in a second, then goes through every file it
+# stores: 34 s on a slow virtual disk. Stopping it there would call a rollback
+# that has happened a failed one, so the limit is far off. The session waits a
+# little longer than this (rollbackflow.cpp).
+TimeoutStartSec=300

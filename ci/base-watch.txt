@@ -215,6 +215,9 @@ tv: Roll back: with two versions that have it, Settings, System, Roll back resta
 # custom.cfg, and grubenv keeps our mark (cabinetos-boot-menu). GRUB's files
 # are root's, so the check is what our unit said.
 log: The boot menu is set up to hide :: l=$(journalctl -b -o cat -t cabinetos-boot-menu 2>/dev/null); case "$l" in *"left as it is"*|*"always shows"*) echo "$l"; exit 1 ;; esac; systemctl -q is-active cabinetos-boot-menu.service || { echo "cabinetos-boot-menu.service did not run"; exit 1; }
+# ostree leaves the old names when two versions share a kernel
+# (cabinetos-boot-names.service puts them right).
+log: The boot menu names each version rightly :: for e in /boot/loader/entries/*.conf; do v=$(cat "/sysroot$(sed -n 's/^options .*ostree=\([^ ]*\).*/\1/p' "$e")/usr/share/cabinetos/version" 2>/dev/null) || continue; grep -q "^title CabinetOS $v " "$e" || { echo "$e does not name $v"; exit 1; }; done
 # Where a new console takes its updates from is set at its first start
 # (system_files/usr/libexec/cabinetos-update-source): bootc status --json's
 # booted image, transport and signature and its other deployments, and

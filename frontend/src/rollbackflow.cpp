@@ -14,8 +14,8 @@
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
 namespace {
-// Root's own limit is 60 s (cabinetos-update-rollback.service).
-constexpr int kRollbackAnswerSeconds = 65;
+// Root's own limit is 300 s (cabinetos-update-rollback.service).
+constexpr int kRollbackAnswerSeconds = 305;
 // Two minutes of Home, or of what was started from it: long enough to have
 // seen a console that comes up and then falls over.
 constexpr double kGoodStartSeconds = 120.0;
@@ -108,10 +108,9 @@ void App::noticeRolledBack() {
 void App::askRolledBackWhenFree() {
     if (rolledBackTo.empty() || here() != Screen::Home || !freeToAsk()) return;
     prefs::set("rollback_asked", std::to_string(rollback::record().at));
-    askChoice("Rolled back to " + rolledBackTo, "Something broken? Make a diagnostic report?",
-              {"Yes", "No"}, 0, [this](int k) {
-                  if (k == 0) openReport();
-              });
+    askChoice("Restored " + rolledBackTo, "", {"Diagnostic report", "Close"}, 0, [this](int k) {
+        if (k == 0) openReport();
+    });
     rolledBackTo.clear();
 }
 

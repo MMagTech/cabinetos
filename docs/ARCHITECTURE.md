@@ -843,7 +843,11 @@ at every start, which keeps `/usr/share/cabinetos/boot-menu.cfg` copied to
 `/boot/grub2/cabinetos.cfg` and one line in `custom.cfg` that reads it. Two
 minutes after Home is up the frontend starts `cabinetos-boot-good.service`
 (`App::markGoodStart`), which sets `cabinetos_good` in `grubenv`; GRUB hides
-the menu when it is set, and takes it back at every start.
+the menu when it is set, and takes it back at every start. ostree leaves the
+old names on its boot entries when two versions share a kernel, so
+`cabinetos-boot-names.service` has the same script put each entry's own
+version in its title at shutdown, after ostree's last write, and every start
+looks again.
 
 Where a console takes its updates from is set once, at the first start of a
 new console, however the image reached its drive: the installer ISO, or a

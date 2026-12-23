@@ -3,7 +3,7 @@
 # The root half of rolling back (#862), run against stand-ins: that the
 # version rolled back from is never offered or fetched, that a rollback is
 # refused when it would not go back, and that the boot menu's mark falls back
-# to showing the menu.
+# to showing the menu and its names are the versions they start.
 #
 #   ci/check-rollback.sh [folder holding cabinetos-update and cabinetos-boot-menu]
 #
@@ -132,5 +132,25 @@ boot; is "GRUB took it back: left at 0" 0 "$(mark)"
 good; boot; is "GRUB could not take it back: off" off "$(mark)"
 good; is "and off stays off" off "$(mark)"
 is "greenboot's own line is untouched" 1 "$(grep -c '^boot_success=0$' "${T}/grub2/grubenv")"
+
+echo "--- the names in the boot menu"
+# As ostree leaves them after a rollback between two versions with one kernel:
+# the links swapped, the titles not.
+entry() {  # file, version in the title, place, link
+    printf 'title CabinetOS %s (ostree:%s)\nversion 1\noptions root=UUID=x ostree=/ostree/boot.0/default/k/%s quiet\n' \
+        "$2" "$3" "$4" >"${T}/entries/$1.conf"
+}
+version_at() { mkdir -p "${T}/sysroot/ostree/boot.0/default/k/$1/usr/share/cabinetos"; echo "$2" >"${T}/sysroot/ostree/boot.0/default/k/$1/usr/share/cabinetos/version"; }
+titles() { cat "${T}/entries/"*.conf | sed -n 's/^title //p' | xargs; }
+names() { "${LIBEXEC}/cabinetos-boot-menu" names; }
+rm -rf "${T}/entries" "${T}/sysroot"; mkdir -p "${T}/entries"
+version_at 0 2026.12.23; version_at 1 2026.12.23.2
+entry ostree-2 2026.12.23.2 0 0; entry ostree-1 2026.12.23 1 1
+names >/dev/null; is "each entry has the name of what it starts" \
+    "CabinetOS 2026.12.23.2 (ostree:1) CabinetOS 2026.12.23 (ostree:0)" "$(titles)"
+is "and starts what it did" "0 1" "$(sed -n 's/.*default.k.\([01]\) quiet$/\1/p' "${T}/entries/ostree-2.conf" "${T}/entries/ostree-1.conf" | xargs)"
+is "right names are left alone" "" "$(names)"
+entry ostree-2 2026.12.23.2 0 0; boot; is "a start puts them right too" 0 "$(grep -c '^title CabinetOS 2026.12.23.2 ' "${T}/entries/ostree-2.conf")"
+entry ostree-2 2026.12.23.2 0 7; names; is "an entry that leads nowhere is left alone" 1 "$(grep -c '^title CabinetOS 2026.12.23.2 ' "${T}/entries/ostree-2.conf")"
 
 exit "${failed}"

@@ -1047,9 +1047,9 @@ Network, since 2026-11-15.
     newest, System update says "Skipped 2026.12.23" and offers nothing, and
     nothing on the console takes it. The next version is offered as usual,
     and after it the row is back. An update waiting for a restart is thrown
-    away. The first start afterwards asks once on Home, "Rolled back to
-    2026.12.22.4" / "Something broken? Make a diagnostic report?" / **Yes** ·
-    No, and the report names both versions
+    away. The first start afterwards says once on Home, "Restored
+    2026.12.22.4" / **Diagnostic report** · Close, and the report names both
+    versions
     (`docs/decisions/2026-12-22-roll-back-and-the-boot-menu.md`).
   - **Root:** the session runs as `cabinet`, so the image carries
     `/usr/libexec/cabinetos-update` (`check`, `download`, `rollback`), run by
