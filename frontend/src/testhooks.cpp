@@ -306,7 +306,9 @@ void App::walkNavScript() {
                      static_cast<int>(here()), barFocused ? "focused" : "not focused",
                      barSlot, pinScreen.isOpen() ? ", PIN pad open" : "",
                      overlayOpen && powerMenu ? ", Power menu open" : "");
-        // A capture shows the pad at rest, not part-way through its fade.
+        // A capture shows the pad at rest, not part-way through its fade,
+        // and nothing of a closed one.
+        forgetLeavingBoxes();
         if (pinScreen.isOpen()) pinScreen.settle();
         if (choiceScreen.isOpen()) choiceScreen.settle();
     }

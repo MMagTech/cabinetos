@@ -106,6 +106,7 @@ TESTS=(
     --tailscale-switch-test
     --sunshine-log-test
     --update-romm-test
+    --rollback-test
     --game-events-test
     --romm-snapshots-test
     --game-codes-test

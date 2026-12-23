@@ -348,7 +348,6 @@ void App::linkupInviteEnded(const std::string& who) {
     linkupWaitEndsIn = kBoxLeaves + kWaitEndsGap;
     linkupWaitEndsThen = [&, who, lineGoes]() {
         linkupPanel(linkup::inviteEnded(who), "", {}, 0, [lineGoes](int) { lineGoes(); });
-        choiceScreen.holdDim();
         choiceScreen.setPrompt("Press", "A", "to continue");
         choiceScreen.setOnlyA(true);
     };

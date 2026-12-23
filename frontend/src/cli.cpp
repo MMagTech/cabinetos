@@ -47,6 +47,7 @@
 #include "sunshinelog.h"
 #include "tilt.h"
 #include "tokenrevoke.h"
+#include "rollback.h"
 #include "update.h"
 #include "vdualsense.h"
 #include "vgun.h"
@@ -264,6 +265,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             tailscaleSwitchTestMode = true;
         } else if (SDL_strcmp(argv[i], "--update-romm-test") == 0) {
             updateRommTestMode = true;
+        } else if (SDL_strcmp(argv[i], "--rollback-test") == 0) {
+            rollbackTestMode = true;
         } else if (SDL_strcmp(argv[i], "--load-state") == 0 && i + 1 < argc) {
             loadStateAfter = SDL_atoi(argv[++i]);
         } else if (SDL_strcmp(argv[i], "--sync-test") == 0) {
@@ -551,6 +554,7 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             // (tools/ui-loop.sh). A `version` file here stands in for the
             // image's own. update.h.
             update::setDir(argv[++i]);
+            rollback::setDir(argv[i]);   // and what rolling back reads
         } else if (SDL_strcmp(argv[i], "--files-dir") == 0 && i + 1 < argc) {
             // File access's state and password read from here instead, for
             // the same reason as --update-dir. files.h.

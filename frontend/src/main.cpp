@@ -87,6 +87,7 @@ int App::run(int argc, char** argv) {
                                                   .tailscaleSwitchTestMode =
                                                       tailscaleSwitchTestMode,
                                                   .updateRommTestMode = updateRommTestMode,
+                                                  .rollbackTestMode = rollbackTestMode,
                                                   .padsSeconds = padsSeconds,
                                                   .firstRunRulesMode = firstRunRulesMode,
                                                   .firstRunWriteMode = firstRunWriteMode,
@@ -158,6 +159,7 @@ int App::run(int argc, char** argv) {
     // from Steam, a crash): the session script starts gamescope composed
     // (cabinetos-session, #304).
 
+    noticeRolledBack();   // first: it clears what the next would call a failure
     noticeAppliedUpdate();
     settleTabsAtStart();
 

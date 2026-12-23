@@ -14,7 +14,7 @@ void App::askPin(const std::string& title, const std::string& detail,
     pinExpect.clear();
     if (!accounts::pinIsSet() || (pinUnlocked && !always)) { then(); return; }
     pinThen = std::move(then);
-    pinScreen.open(screens::PinScreen::Mode::Check, title, detail);
+    openPin(screens::PinScreen::Mode::Check, title, detail);
     std::fprintf(stderr, "[pin] asked: %s\n", title.c_str());
 }
 
@@ -22,7 +22,7 @@ void App::askCode(const std::string& code, const std::string& title,
                   const std::string& detail, std::function<void()> then) {
     pinExpect = code;
     pinThen = std::move(then);
-    pinScreen.open(screens::PinScreen::Mode::Check, title, detail);
+    openPin(screens::PinScreen::Mode::Check, title, detail);
     std::fprintf(stderr, "[pin] code asked: %s\n", title.c_str());
 }
 
@@ -30,7 +30,7 @@ void App::choosePin(const std::string& title, const std::string& detail,
                     std::function<void()> then) {
     pinExpect.clear();
     pinThen = std::move(then);
-    pinScreen.open(screens::PinScreen::Mode::Choose, title, detail);
+    openPin(screens::PinScreen::Mode::Choose, title, detail);
 }
 
 // DEVELOPER ACCESS NEEDS A PIN TO EXIST (MMagTech, 2026-10-07). It hands

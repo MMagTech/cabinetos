@@ -29,6 +29,7 @@ struct EarlyProbeOptions {
     bool gpuChoiceTestMode = false;
     bool tailscaleSwitchTestMode = false;
     bool updateRommTestMode = false;
+    bool rollbackTestMode = false;
     int padsSeconds = 0;
     bool firstRunRulesMode = false;
     bool firstRunWriteMode = false;

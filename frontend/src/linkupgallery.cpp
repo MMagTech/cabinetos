@@ -590,8 +590,9 @@ void App::linkupGalleryShow(int index) {
 
     // Everything put back, so a scene owes nothing to the one before it.
     if (keyboard.isOpen()) keyboard.cancel();
-    if (pinScreen.isOpen()) pinScreen.close();
+    pinScreen.forget();
     choiceScreen.forget();
+    forgetLeavingBoxes();
     choiceThen = nullptr;
     choiceBack = nullptr;
     menuNotice.text.clear();

@@ -179,8 +179,8 @@ void App::pollRemotePlay() {
                 pinCodeCancel = [id]() {
                     remoteplay::later([id]() { return remoteplay::decline(id); }, nullptr);
                 };
-                pinScreen.open(screens::PinScreen::Mode::Check, "Pair a device",
-                               "Enter the code from Moonlight");
+                openPin(screens::PinScreen::Mode::Check, "Pair a device",
+                        "Enter the code from Moonlight");
                 sound::play(sound::Cue::Activate);
                 break;
             }

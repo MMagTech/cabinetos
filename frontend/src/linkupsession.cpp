@@ -852,8 +852,8 @@ void App::linkupFriendPicture(bool on) {
 // The picture is all there is: nothing of this window shows, and the frame loop does little else.
 bool App::linkupPictureOnly() {
     return linkupSide == LinkupSide::Friend && linkupStreamUp && here() == Screen::LinkUpPlay &&
-           linkupPlay.shows() == screens::LinkUpPlayScreen::Shows::Picture && !choiceScreen.visible() && !pinScreen.isOpen() &&
-           menuNotice.text.empty();
+           linkupPlay.shows() == screens::LinkUpPlayScreen::Shows::Picture && !choiceScreen.visible() && !choiceScreen.leaving() &&
+           !choiceGone.leaving() && !pinScreen.onScreen() && menuNotice.text.empty();
 }
 
 bool App::linkupPictureBehind() {

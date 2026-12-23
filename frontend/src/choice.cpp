@@ -20,8 +20,8 @@ constexpr float kButtonH = 88.0f;
 constexpr float kButtonGap = 12.0f;
 constexpr float kButtonRadius = 16.0f;
 constexpr float kFocusScale = 1.04f;
-constexpr float kAppear = 0.280f;
-// Back from a level of the pause menu: its rows out, then the menu's in.
+// Back from a level of the pause menu, or a question over it: its words out,
+// then the menu's in.
 constexpr float kBackFade = 0.400f;
 // MORE THAN THIS SCROLLS, for a Wi-Fi list in a crowded building.
 constexpr int kMaxVisible = 6;
@@ -34,7 +34,7 @@ void ChoiceScreen::open(std::string title, std::string detail,
     staysOpen_ = false;
     onlyA_ = false;
     fading_ = false;
-    dimHeld_ = false;
+    leavesInHalves_ = false;
     titleChange_ = 10.0f;
     busy_ = false;
     fixedW_ = 0.0f;
@@ -58,10 +58,7 @@ void ChoiceScreen::open(std::string title, std::string detail,
     slot_ = options_.empty() ? 0 : std::clamp(focus, 0, static_cast<int>(options_.size()) - 1);
     top_ = std::max(0, slot_ - (kMaxVisible - 1));
     scrollFresh_ = true;
-    appear_.smooth = false;
-    appear_.from = appear_.to = 0.0f;
-    appear_.elapsed = 0.0f;
-    appear_.retarget(1.0f, kAppear);
+    fade_.open();
     focus_.settle(1.0f);
     left_.reset(slot_);
 }
@@ -84,34 +81,52 @@ float ChoiceScreen::scrolled() {
 
 // GOING IN, THE MENU'S ROWS GO AT ONCE AS THE LEVEL'S FADE IN. COMING
 // BACK, ONE AFTER THE OTHER: the level's rows fade out over the first half
-// of `appear_` running back down, then the menu's fade in over the second,
+// of `fade_.appear` running back down, then the menu's fade in over the second,
 // eased in and out so each half takes as long. The panel under them never
 // goes. (A fade across, both at once, did not look right: MMagTech at the
 // TV, 2026-10-25.)
 float ChoiceScreen::menuRows() const {
     if (!overMenu_) return 1.0f;
-    return open_ || withMenu_ ? 0.0f : std::clamp(1.0f - 2.0f * appear_.value(), 0.0f, 1.0f);
+    return open_ || withMenu_ ? 0.0f : std::clamp(1.0f - 2.0f * fade_.appear.value(), 0.0f, 1.0f);
 }
 
 float ChoiceScreen::levelShown() const {
-    return open_ || withMenu_ ? appear_.value()
-                              : std::clamp(2.0f * appear_.value() - 1.0f, 0.0f, 1.0f);
+    return open_ || withMenu_ ? fade_.appear.value()
+                              : std::clamp(2.0f * fade_.appear.value() - 1.0f, 0.0f, 1.0f);
 }
 
 void ChoiceScreen::close() {
-    open_ = false;
     withMenu_ = false;
-    if (overMenu_) {
-        appear_.smooth = true;
-        appear_.retarget(0.0f, kBackFade);
-    }
+    if (!open_) return;
+    open_ = false;
+    leavesInHalves_ = !overMenu_ && menuIsUnder_;
+    fade_.close(overMenu_ || leavesInHalves_ ? kBackFade : design::BoxFade::kOut);
+}
+
+void ChoiceScreen::makeWay() {
+    fade_.appear.settle(shown());
+    leavesInHalves_ = false;
+    open_ = false;
+    fade_.makeWay();
+}
+
+float ChoiceScreen::shown() const {
+    const float v = fade_.appear.value();
+    return leavesInHalves_ ? std::clamp(2.0f * v - 1.0f, 0.0f, 1.0f) : v;
+}
+
+float ChoiceScreen::menuUnder() const {
+    return leaving() && leavesInHalves_
+               ? std::clamp(1.0f - 2.0f * fade_.appear.value(), 0.0f, 1.0f)
+               : 1.0f;
 }
 
 void ChoiceScreen::forget() {
     open_ = false;
     overMenu_ = false;
     withMenu_ = false;
-    appear_.settle(0.0f);
+    leavesInHalves_ = false;
+    fade_.forget();
     stopGlide();
 }
 
@@ -258,7 +273,7 @@ void ChoiceScreen::changeTitle(std::string title) {
 
 void ChoiceScreen::tick(float dt) {
     titleChange_ = std::min(titleChange_ + dt, 10.0f);
-    appear_.tick(dt);
+    fade_.tick(dt);
     focus_.tick(dt);
     scroll_.tick(dt);
     left_.track(slot_, dt);
@@ -332,7 +347,7 @@ void ChoiceScreen::drawMenuRows(Ctx& c, float a) {
 }
 
 void ChoiceScreen::draw(Ctx& c) {
-    if (!visible() && !fadingWithMenu()) return;
+    if (!visible() && !leaving() && !fadingWithMenu()) return;
     using ui::TextStyle;
     if (overMenu_) {
         // It fades in over the menu's panel, and fades with the menu itself.
@@ -341,7 +356,7 @@ void ChoiceScreen::draw(Ctx& c) {
     }
     // Closed with the pause menu, it goes as the menu does (closeWithMenu). It vanished at once, and
     // the menu's own rows showed for the rest of the menu's fade.
-    const float a = appear_.value() * (withMenu_ ? menuFade_ : 1.0f);
+    const float a = shown() * (withMenu_ ? menuFade_ : 1.0f);
     const float W = ui::kCanvasWidth, H = ui::kCanvasHeight, sc = c.sc;
 
     // The detail may be more than one line, split at '\n' (Sign out's two).
@@ -414,7 +429,7 @@ void ChoiceScreen::draw(Ctx& c) {
     const float px = (W - frame.panelW) * 0.5f, py = (H - panelH) * 0.5f;
 
     c.r.setContentAlpha(1.0f);
-    c.r.draw(ui::Rect{0, 0, W, H, 0, ui::Color::black(0.55f * (dimHeld_ && !withMenu_ ? 1.0f : a))});
+    c.r.draw(ui::Rect{0, 0, W, H, 0, ui::Color::black(0.55f * dim() * (withMenu_ ? menuFade_ : 1.0f))});
     c.r.setContentAlpha(a);
     // THE PAUSE MENU'S PANEL (design::menuPanel). The keyboard's black glass
     // was tried first (*"forgotten about"*), then the account panel's frosted

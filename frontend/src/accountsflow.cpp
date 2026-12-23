@@ -486,10 +486,12 @@ void App::takeAccountResults() {
                 // from: Remove an account stayed greyed out until Settings
                 // was left and re-entered. MMagTech, on the A9.
                 buildSettings();
-                if (stack.size() > 1) stack.pop_back();
-                accountsOpen = true;
-                barFocused = true;
-                barSlot = BarAccount;
+                dissolveTo([this]() {
+                    if (here() == Screen::AddAccount) stack.pop_back();
+                    accountsOpen = true;
+                    barFocused = true;
+                    barSlot = BarAccount;
+                });
                 // NO NOTE. "<name> was added. Choose them to switch." used
                 // to sit under the list; MMagTech, 2026-09-24: it looked
                 // bad and said what scanning the code had just done. Their
@@ -569,10 +571,12 @@ void App::pressAddAccountRow() {
     // The same route as the chip's Add user, PIN included.
     // Back from the pairing screen returns here, because it
     // is pushed.
-    askPin("Enter the PIN", "To add an account", [&]() {
-        addAccountScreen.open();
-        stack.push_back(Screen::AddAccount);
-        startAddAccount();
+    askPin("Enter the PIN", "To add an account", [this]() {
+        dissolveTo([this]() {
+            addAccountScreen.open();
+            stack.push_back(Screen::AddAccount);
+            startAddAccount();
+        });
     });
     sound::play(sound::Cue::Activate);
 }
@@ -618,15 +622,17 @@ void App::pressAddAccount() {
     // from Settings alike. MMagTech, 2026-09-24: without it,
     // anyone holding the controller could add themselves; with no
     // PIN, anyone can, which is the no-PIN rule everywhere.
-    askPin("Enter the PIN", "To add an account", [&]() {
+    askPin("Enter the PIN", "To add an account", [this]() {
         // THE PANEL CLOSES AND A SCREEN OPENS. Leaving the panel
         // up behind a pairing code would put the list somebody is
         // about to change underneath the thing changing it.
-        accountsOpen = false;
-        barFocused = false;
-        addAccountScreen.open();
-        stack.push_back(Screen::AddAccount);
-        startAddAccount();
+        dissolveTo([this]() {
+            accountsOpen = false;
+            barFocused = false;
+            addAccountScreen.open();
+            stack.push_back(Screen::AddAccount);
+            startAddAccount();
+        });
     });
     sound::play(sound::Cue::Activate);
 }
