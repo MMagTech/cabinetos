@@ -39,8 +39,8 @@ Your games, saves and settings stay as they are.
 
 - The version you left is skipped. System update says *Skipped ...* and does
   not offer it again. The next version is offered as usual.
-- After the restart, Home asks once whether to make a diagnostic report. It
-  helps to get the fault fixed.
+- After the restart, Home says once which version was restored and offers a
+  **Diagnostic report**. It helps to get the fault fixed.
 - The row shows only when there is an older version on the console that can
   roll back too, so it first appears after your second update from the one
   that added it. After a rollback it is gone until the next update.

@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.23.3 {#v2026-12-23-3}
 
 - **New:** go back to the version before a bad update: Settings, **System**,
   **Roll back to ...**, then **Restart**. The version you left is skipped, and
