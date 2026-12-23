@@ -1133,13 +1133,14 @@ void App::setUpLoadedGame(LaunchContext& c) {
         c.user, launchJob.platformFsSlug, launchJob.romId, launchJob.coreName);
     session.fileSaves = std::move(c.restored);
     if (c.launchTag) session.saveTag = c.launchTag;
-    session.snapshots = catalog::snapshotsAllowed(launchJob.coreName.c_str());
+    session.snapshots = catalog::snapshotsAllowed(launchJob.coreName.c_str(),
+                                                  launchJob.platformSlug);
     // A Vectrex game's screen sheet (#224), read and uploaded here behind the
     // curtain; any other game drops the last one's.
     vectrexsheets::prepare(launchJob.platformSlug, launchJob.md5, launchJob.title,
                            launchJob.fsStem);
     if (!session.snapshots)
-        std::fprintf(stderr, "[state] no save states on this system, true to the console\n");
+        std::fprintf(stderr, "[state] no save states on this system\n");
     // THE DISCS, and the start disc checked against what the core says:
     // a core that took no start disc, or one put in before the first
     // frame by design (Saturn), gets it now, before any frame has run.

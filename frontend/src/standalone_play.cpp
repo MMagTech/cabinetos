@@ -256,7 +256,8 @@ void App::startStandalone(const cab::standalone::Emulator& emu) {
     else if (starting.couldNotUseNewest) menuNotice.say(kCouldNotUseNewest, Tone::Problem);
     // No save states: the pause menu has no Save state or Load latest state
     // (open question 25; Switch fails its rule).
-    session.snapshots = catalog::snapshotsAllowed(launchJob.coreName.c_str());
+    session.snapshots = catalog::snapshotsAllowed(launchJob.coreName.c_str(),
+                                                  launchJob.platformSlug);
     // The baseline: what changes between here and the end is what the
     // game saved. See GameSession.
     if (!root.empty()) {

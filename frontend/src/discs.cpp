@@ -5,6 +5,7 @@
 #include "app.h"
 #include "core.h"
 #include "disc.h"
+#include "libretro.h"
 #include "storage.h"
 
 // THE NEXT LAUNCH'S DISC, set by Start over on disc N and taken by the
@@ -53,6 +54,43 @@ void discSwapNow(GameSession& sess, int n, const char* why) {
                  n, why, opened ? "yes" : "no (already open?)", idx, set ? "set" : "REFUSED",
                  closed ? "yes" : "no", core.discIndex());
     syncDiscFromCore(sess);
+}
+
+int gameCubeDiscNow(const GameSession& sess) {
+    size_t size = 0;
+    const uint8_t* memory =
+        cab::Core::shared().memoryPointer(RETRO_MEMORY_SYSTEM_RAM, &size);
+    return disc::discInMemory(memory, size, sess.discs);
+}
+
+// DOLPHIN CLOSES THE LID A SECOND OF PLAY AFTER IT IS TOLD TO (DVDInterface,
+// ChangeDisc), and a state loaded before that takes the waiting disc away with
+// it. So the game runs that second here, unseen and unheard, just before the
+// state replaces it. By the disc's file and not its place in the list, from
+// the end: the port adds each game's discs to one list and never empties it
+// (Boot.cpp, disk_paths).
+bool gameCubeDiscIn(const GameSession& sess, int n) {
+    cab::Core& core = cab::Core::shared();
+    const disc::Disc* d = disc::byNumber(sess.discs, n);
+    if (!d) return false;
+    int idx = core.discCount() - 1;
+    for (; idx >= 0; --idx) {
+        const std::string path = core.discPath(idx);
+        if (path.substr(path.find_last_of('/') + 1) == d->file) break;
+    }
+    if (idx < 0) return false;
+    core.setDiscEjected(true);
+    const bool set = core.setDiscIndex(idx);
+    const bool closed = core.setDiscEjected(false);
+    std::fprintf(stderr, "[disc] GameCube disc %d for the state: index %d %s, lid %s\n", n, idx,
+                 set ? "set" : "REFUSED", closed ? "closing" : "NOT closing");
+    if (!set || !closed) return false;
+    const double fps = core.avInfo().fps > 0 ? core.avInfo().fps : 60.0;
+    for (int f = static_cast<int>(fps * 1.25); f > 0; --f) {
+        core.runFrame();
+        core.drainAudio();
+    }
+    return true;
 }
 
 // ---- Change disc in play (#162, #398) --------------------------------------

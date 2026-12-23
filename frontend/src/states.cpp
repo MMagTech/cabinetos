@@ -36,6 +36,14 @@ bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
         const int want = disc::discInStateName(name);
         if (want > 0 && want != sess.disc) discSwapNow(sess, want, "for the state");
     }
+    // GAMECUBE (#872): Dolphin neither keeps the disc in a state nor checks it.
+    if (!sess.discs.empty() && sess.discChange == disc::Change::Automatic) {
+        const int want = disc::discInStateName(name);
+        if (want > 0 && want != gameCubeDiscNow(sess) && !gameCubeDiscIn(sess, want)) {
+            gStateOnDisc = want;
+            return false;
+        }
+    }
     if (!sess.discs.empty() && sess.discChange == disc::Change::StartOver) {
         const int want = disc::discInStateName(name);
         if (want > 0 && want != sess.disc) {
@@ -98,6 +106,16 @@ void saveStateNow(GameSession& sess, PressWriter& files, MenuNotice& notice) {
         notice.say("Not while the disc is changing", Tone::Info);
         return;
     }
+    // GAMECUBE CHANGES ITS OWN DISCS, so which one is in is asked now, and a
+    // state that could not say its disc is not made (#872).
+    const bool ownDiscs =
+        !sess.discs.empty() && sess.discChange == disc::Change::Automatic;
+    const int onDisc = ownDiscs ? gameCubeDiscNow(sess) : sess.disc;
+    if (ownDiscs && onDisc == 0) {
+        std::fprintf(stderr, "[state] which GameCube disc is in could not be read\n");
+        notice.say("Couldn't save the state", Tone::Problem);
+        return;
+    }
     PressWriter::State st{{}, {}, sess.stateDir, "", 0, sess, storage::currentUser(), nullptr};
     // A REFUSAL IS A FAILURE, NOT A SYSTEM WITHOUT STATES (#222). A core
     // with no states at all says a size of 0 (Game & Watch, VeMUlator), and
@@ -134,7 +152,7 @@ void saveStateNow(GameSession& sess, PressWriter& files, MenuNotice& notice) {
         rommKeptStem(sess.fsStem.empty() ? sanitisedStem(sess.title) : sess.fsStem);
     // AND ITS DISC, on a game with several (#162): "Panzer Dragoon (Disc 2)
     // [...]". It travels with the state, so loading it puts that disc in.
-    if (!sess.discs.empty()) base += disc::stateNamePart(sess.disc);
+    if (!sess.discs.empty()) base += disc::stateNamePart(onDisc);
     st.stem = base + " [" + pressStamp(&st.madeMs) + "]";
     // THE PICTURE (#99): the game's own frame, the menu not in it, upright
     // and in the shape the TV shows it in (#725). Kept beside the state, so a

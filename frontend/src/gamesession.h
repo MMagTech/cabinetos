@@ -78,8 +78,8 @@ struct GameSession {
     // Empty means: do not upload, we cannot vouch for it.
     std::string saveTag;
     std::string stateTag;
-    // False on PlayStation 2, GameCube and later: no Save state, no Load
-    // latest state, true to those consoles. See catalog::snapshotsAllowed.
+    // False where a system has no Save state and no Load latest state
+    // (catalog::snapshotsAllowed).
     bool snapshots = true;
     // Where this person's copies live, which is no longer beside the ROM.
     //

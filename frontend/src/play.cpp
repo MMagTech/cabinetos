@@ -745,7 +745,8 @@ bool App::readGameInput(cab::Core& core) {
     // every libretro core, so it is stated unconditionally
     // rather than behind a test somebody has to remember.
     stateHoldJustEnded = false;
-    if (fastForward && !session.snapshots) {
+    if (fastForward &&
+        !catalog::fastForwardAllowed(session.core.c_str(), session.platformSlug)) {
         if (!fastForwardSaid) menuNotice.say("No fast forward for this system", Tone::Info);
         fastForwardSaid = true;
         fastForward = false;
@@ -765,7 +766,7 @@ bool App::readGameInput(cab::Core& core) {
     if (rewindAvailable < 0 && core.running() && core.framesRun() > 0) {
         const bool shortcutsOn = shortcuts::enabled();
         const bool allowed = shortcutsOn && session.snapshots &&
-                             catalog::rewindAllowed(session.core.c_str());
+                             catalog::rewindAllowed(session.core.c_str(), session.platformSlug);
         const size_t sz = allowed ? core.stateSize() : 0;
         rewindAvailable = allowed && sz > 0 ? 1 : 0;
         rewindLastFrame = core.framesRun();

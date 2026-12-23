@@ -1211,7 +1211,8 @@ int savePickTest() {
         const OwnForm cdi = form("opencdi", "philips-cd-i", "Hotel Mario.chd", false);
         check(cdi.files.empty() && cdi.form.sigil == "opencdi" && cdi.tag == "opencdi" &&
                   catalog::emulatorTag("opencdi") == std::string("opencdi") &&
-                  catalog::snapshotsAllowed("opencdi") && catalog::rewindAllowed("opencdi") &&
+                  catalog::snapshotsAllowed("opencdi", "philips-cd-i") &&
+                  catalog::rewindAllowed("opencdi", "philips-cd-i") &&
                   takes(answer("Hotel Mario.srm", unmarked(8192)), false, cdi) &&
                   !takes(answer("Hotel Mario.srm", unmarked(32768)), false, cdi) &&
                   !takes(answer("Hotel Mario.srm", {}), false, cdi),
@@ -1436,7 +1437,8 @@ int savePickTest() {
                   !inBor("ffac/4153/Saves") && !inBor("Saves/ffac.sav") &&
                   !inBor("/4153/Saves/ffac.sav") && !inBor("ffac//Saves/ffac.sav") &&
                   catalog::emulatorTag("anybor") == std::string("anybor") &&
-                  catalog::snapshotsAllowed("anybor") && !catalog::rewindAllowed("anybor"),
+                  catalog::snapshotsAllowed("anybor", "openbor") &&
+                  !catalog::rewindAllowed("anybor", "openbor"),
               "OpenBOR: each game's Saves/, not AnyBOR's own files; states, no rewind");
         // Triforce (#618): the cards, the board's backup and the media
         // board's memory at the top of Dolphin's `User/Triforce/`, in RomM's
@@ -1454,8 +1456,20 @@ int savePickTest() {
                   !inTri("backup_GNLE82.bin") && !inTri("segaboot.gcm") &&
                   !inTri("tricard_GKPJ6E_deck.json") && !inTri("sub/tricard_GNLE82.bin") &&
                   triForm.aloneAsItIs && triForm.boardMemory &&
-                  !catalog::snapshotsAllowed("dolphin"),
+                  !catalog::snapshotsAllowed("dolphin", "triforce"),
               "Triforce: a player's cards and the boards' memory, one file as it is, no states");
+        // GameCube and Wii in that same core have states (#872), under the
+        // name their saves already have, with no rewind and no fast forward.
+        for (const char* slug : {"ngc", "wii"})
+            check(catalog::snapshotsAllowed("dolphin", slug) &&
+                      !catalog::rewindAllowed("dolphin", slug) &&
+                      !catalog::fastForwardAllowed("dolphin", slug) &&
+                      catalog::emulatorTag("dolphin") == std::string("dolphin") &&
+                      catalog::saveTag("dolphin") == std::string("dolphin"),
+                  (std::string(slug) + ": states, no rewind, no fast forward").c_str());
+        check(catalog::fastForwardAllowed("azahar", "3ds") &&
+                  !catalog::fastForwardAllowed("dolphin", "triforce"),
+              "fast forward stays on the 3DS, and off Triforce");
         const catalog::SaveForm gcForm = catalog::saveForm("dolphin", "ngc");
         const char* gcRoot = catalog::directorySaveRoot("dolphin", "ngc", "47414C45");
         check(!gcForm.aloneAsItIs && !gcForm.boardMemory && gcRoot &&

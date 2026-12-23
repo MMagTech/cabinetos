@@ -171,28 +171,33 @@ const char* emulatorTag(const char* core) {
         // machine and loads only in the OpenCDi that made it, as for MAME.
         {"opencdi", "opencdi"},                    // 12b4a2b4, 0.4.4
         //
-        // PS2 and GameCube have no states at all (snapshotsAllowed), by open
-        // question 25, so they need no tag here.
+        // GameCube and Wii, under the name their saves already travel by. A
+        // state is Dolphin's own, for its build and no other, and Dolphin's
+        // port takes a wrong one without a word (retro_unserialize always
+        // says yes): the risk the player is told of
+        // (docs/decisions/2026-12-23-states-on-gamecube-wii-and-ps2.md).
+        {"dolphin", "dolphin"},
     };
     for (const auto& t : kTags)
         if (std::strcmp(t.core, core) == 0) return t.tag;
     return nullptr;
 }
 
-bool snapshotsAllowed(const char* core) {
+bool snapshotsAllowed(const char* core, const std::string& platformSlug) {
     if (!core) return true;
-    // True to the machines: memory-card consoles, and everything after them.
-    // Not the 3DS, a handheld, by MMagTech's decision of 2026-10-20, though
-    // its states may not survive an emulator update (emulatorTag). And every
-    // emulator run as a program of its own, sm2-emu's Model 2, Supermodel's
-    // Model 3 and xemu-chihiro's Chihiro among them, whose pause menu has
+    // NOT TRIFORCE, in the core that plays GameCube: it keeps a player's card
+    // and the board's backup out of a state (#618).
+    if (std::strcmp(core, "dolphin") == 0 && platformSlug == "triforce") return false;
+    // Nor PS2, whose bridge to PCSX2 makes none, nor every emulator run as a
+    // program of its own, sm2-emu's Model 2, Supermodel's Model 3
+    // and xemu-chihiro's Chihiro among them, whose pause menu has
     // no Save state or Load latest state (MMagTech, 2026-10-29; Chihiro
     // 2026-11-25, #619), Linux Loader's Lindbergh (2026-11-26, #620) and
     // windowsarcadeloader's Windows arcade boards (2026-11-26, #762: a Windows
     // program under Wine cannot be frozen and put back as an emulated machine
     // can), and Visual Pinball X's tables (#812: no save states, no mid-game
     // save).
-    static const char* const kNoSnapshots[] = {"pcsx2", "dolphin", "eden", "rpcs3", "xemu",
+    static const char* const kNoSnapshots[] = {"pcsx2", "eden", "rpcs3", "xemu",
                                                "xenia", "cemu", "vita3k", "sm2emu",
                                                "supermodel", "xemu-chihiro", "linuxloader",
                                                "windowsarcadeloader", "vpinball"};
@@ -201,8 +206,8 @@ bool snapshotsAllowed(const char* core) {
     return true;
 }
 
-bool rewindAllowed(const char* core) {
-    if (!snapshotsAllowed(core)) return false;
+bool rewindAllowed(const char* core, const std::string& platformSlug) {
+    if (!snapshotsAllowed(core, platformSlug)) return false;
     if (!core) return true;
     // NO REWIND WHERE A STATE TAKES LONGER THAN A FRAME: rewind takes one
     // every half second of play (pace.cpp), and each one holds the frame
@@ -216,10 +221,19 @@ bool rewindAllowed(const char* core) {
     // its 192 MiB (Final Fight and Cadillacs, measured on the A9, #819),
     // which is not the rewind every other game has
     // (docs/decisions/2026-12-09-no-rewind-for-openbor.md).
-    static const char* const kNoRewind[] = {"azahar", "anybor"};
+    // Dolphin's hold all of the console's memory, 24 MB on GameCube and 88 MB
+    // on Wii before anything else, so they would keep less still.
+    static const char* const kNoRewind[] = {"azahar", "anybor", "dolphin"};
     for (const char* c : kNoRewind)
         if (std::strcmp(c, core) == 0) return false;
     return true;
+}
+
+bool fastForwardAllowed(const char* core, const std::string& platformSlug) {
+    if (!snapshotsAllowed(core, platformSlug)) return false;
+    // GameCube and Wii had none before they had states, and states change
+    // nothing about it.
+    return !core || std::strcmp(core, "dolphin") != 0;
 }
 
 const char* saveTag(const char* core) {
@@ -230,8 +244,8 @@ const char* saveTag(const char* core) {
 
     // SINCE 2026-09-23 EVERY LIBRETRO CORE WITH STATES HAS A STATE TAG, so
     // every one of them is answered by the line above, and this table is only
-    // for the cores with no state tag: PS2 and GameCube, which have no states
-    // at all, and the emulators of their own below. Until that day it also held
+    // for the ones with no state tag: PS2, which has no states, and the
+    // emulators of their own below. Until that day it also held
     // Flycast, 3DO, FBNeo, MAME 2003-Plus, Beetle NGP and Beetle Saturn as
     // saves-only, when their states stayed local; their history is in git and
     // in docs/PROJECT.md, *The save audit*.
@@ -240,9 +254,9 @@ const char* saveTag(const char* core) {
     // a board's NVRAM, a cartridge's battery), which is why saves could travel
     // before states did.
     struct { const char* core; const char* tag; } kSaveTags[] = {
-        // PlayStation 2's memory card and GameCube's, and these two tags were
-        // READ OFF THE ROWS ALREADY ON THE SERVER rather than derived from the
-        // pattern above — they are plainly `pcsx2` and `dolphin`, with no
+        // PlayStation 2's memory card. This tag, and GameCube's in emulatorTag,
+        // were READ OFF THE ROWS ALREADY ON THE SERVER rather than derived from
+        // the pattern above: they are plainly `pcsx2` and `dolphin`, with no
         // `-native` suffix, because Cabinet for Mac tagged them that way and its
         // comment said why: "PCSX2 rather than Cabinet, because the format is
         // PCSX2's and another PCSX2 could read it."
@@ -252,15 +266,10 @@ const char* saveTag(const char* core) {
         // the tag NOT included — so the tag is what stops two emulators'
         // uploads being confused for one another, and the name is what decides
         // which row is overwritten.
-        //
-        // NOTE these are not state tags and must never become them. Neither
-        // system has states on this console (open question 25), and a state
-        // from either would not have loaded in the Mac's build anyway.
         {"pcsx2", "pcsx2"},
-        {"dolphin", "dolphin"},
         // Switch, in Eden. No Cabinet app plays Switch, so there is no row to
         // match and the name is this console's to choose: the emulator's own,
-        // as the two above are. The save is a zip of the game's save folder
+        // as the one above is. The save is a zip of the game's save folder
         // and the device's, Sigil's unit for Eden (dirsave.h,
         // ZipShape::Switch), travelling the way PSP's does (open question 32,
         // decision D).
