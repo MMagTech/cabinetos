@@ -6,6 +6,7 @@
 // The one player-to-slot table, which the library goes by too. No PCSX2 in it.
 #include "../ps2/CabinetPS2Slots.h"
 
+#include "fileio.h"
 #include "lightgun.h"
 #include "netblock.h"
 #include "rumble.h"
@@ -19,6 +20,7 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <filesystem>
+#include <unistd.h>
 
 #include <json-c/json.h>
 
@@ -74,7 +76,16 @@ struct Api {
     void     (*plugGun)(unsigned) = nullptr;
     void     (*setGun)(unsigned, int, int, float, float, unsigned) = nullptr;
     int      (*gunPicture)(float*, float*, float*, float*) = nullptr;
+    // Optional: save states (#872). A library without them refuses each one.
+    int      (*saveState)(const char*, unsigned) = nullptr;
+    int      (*loadState)(const char*, unsigned) = nullptr;
 } gApi;
+
+// Where a state passes between PCSX2 and the frontend, in the game's scratch
+// folder, and what the last one answered (cps2_save_state).
+std::string gStatePath;
+int gStateResult = 0;
+constexpr unsigned kStateWaitMs = 5000;
 
 // THE GUN'S BUTTONS CROSS THE WIRE AS lightgun.h HAS THEM, which is the order
 // frontend/ps2/CabinetPS2Host.h writes its gun's bits in, kGunTrigger to
@@ -168,6 +179,10 @@ bool ps2::load(const std::string& soPath) {
     gApi.setGun = reinterpret_cast<decltype(gApi.setGun)>(dlsym(gHandle, "cps2_set_gun"));
     gApi.gunPicture =
         reinterpret_cast<decltype(gApi.gunPicture)>(dlsym(gHandle, "cps2_gun_picture"));
+    gApi.saveState =
+        reinterpret_cast<decltype(gApi.saveState)>(dlsym(gHandle, "cps2_save_state"));
+    gApi.loadState =
+        reinterpret_cast<decltype(gApi.loadState)>(dlsym(gHandle, "cps2_load_state"));
 
     if (!ok) {
         dlclose(gHandle);
@@ -204,6 +219,8 @@ bool ps2::startGame(const std::string& discPath, const std::string& biosDir,
     if (!gHandle) { gError = "no PlayStation 2 emulator is loaded"; return false; }
 
     gFrameSerial = 0;
+    gStatePath = scratchDir + "/console.p2s";
+    gStateResult = 0;
     if (gApi.setWidescreen) gApi.setWidescreen(widescreen ? 1 : 0);
     if (gApi.setDiscCode) gApi.setDiscCode(discCode.c_str());
     if (!gApi.start(discPath.c_str(), biosDir.c_str(), memcardsDir.c_str(), memoryCard.c_str(),
@@ -274,6 +291,24 @@ void ps2::setGun(int port, bool present, bool onPicture, float x, float y, uint1
 bool ps2::gunPicture(float out[4]) {
     return gHandle && gApi.gunPicture && gApi.gunPicture(&out[0], &out[1], &out[2], &out[3]) != 0;
 }
+
+bool ps2::saveState(std::vector<uint8_t>& out) {
+    out.clear();
+    gStateResult = gHandle && gApi.saveState ? gApi.saveState(gStatePath.c_str(), kStateWaitMs) : 0;
+    if (gStateResult == 1) out = cab::readBytes(gStatePath);
+    ::unlink(gStatePath.c_str());
+    return !out.empty();
+}
+
+bool ps2::loadState(const std::vector<uint8_t>& data) {
+    gStateResult = 0;
+    if (!gHandle || !gApi.loadState || !cab::writeBytes(gStatePath, data)) return false;
+    gStateResult = gApi.loadState(gStatePath.c_str(), kStateWaitMs);
+    ::unlink(gStatePath.c_str());
+    return gStateResult == 1;
+}
+
+bool ps2::stateCardBusy() { return gStateResult == 2; }
 
 bool ps2::hasWidescreenPatch() {
     return gHandle && gApi.hasWidescreenPatch && gApi.hasWidescreenPatch() != 0;

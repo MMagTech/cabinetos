@@ -8,6 +8,7 @@
 #include "core.h"
 #include "core_state.h"
 #include "multitap.h"
+#include "ps2.h"
 #include "vkhost.h"
 
 #include <algorithm>
@@ -88,12 +89,16 @@ using namespace corestate;
 // whole state inside retro_serialize_size, its emulation loop and all, so on
 // OpenGL that call needs the core's context current as retro_serialize does.
 size_t Core::stateSize() const {
+    // PCSX2 has no size to ask for before a state is made; not 0, which is a
+    // core with no states (saveStateNow).
+    if (gIsPs2) return gameLoaded_ ? 1 : 0;
     if (!gameLoaded_ || !g.serialize_size) return 0;
     CoreContext in;
     return g.serialize_size();
 }
 
 bool Core::saveState(std::vector<uint8_t>& out) {
+    if (gIsPs2) return gameLoaded_ && ps2::saveState(out);
     if (!gameLoaded_ || !g.serialize_size || !g.serialize) return false;
     const uint64_t soundBefore = gAudioFrames;
     bool saved;
@@ -172,6 +177,7 @@ bool Core::writeClock(const std::vector<uint8_t>& data) {
 }
 
 bool Core::loadState(const std::vector<uint8_t>& data) {
+    if (gIsPs2) return gameLoaded_ && !data.empty() && ps2::loadState(data);
     if (!gameLoaded_ || !g.unserialize || data.empty()) return false;
     bool loaded;
     {

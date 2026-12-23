@@ -123,6 +123,11 @@ void remember(const storage::User& u, int romId, int disc, int count);
 // state and needs no record beside it. Only on games with several discs.
 std::string stateNamePart(int disc);
 int discInStateName(const std::string& name);
+// The same for a game whose discs the console does not change (PlayStation 2,
+// until #871): the disc its own file says it is, "Star Ocean (Disc 2).iso",
+// for `base`, the state's name so far. Nothing when the file names no disc or
+// `base` has one. A state made today then says its disc once it matters.
+std::string stateNamePartOfFile(const std::string& base, const std::string& file);
 
 // WHICH DISC A GAMECUBE GAME IS ON, from the start of the console's memory: a
 // disc's own first 32 bytes are kept there, the game's code first, the disc's

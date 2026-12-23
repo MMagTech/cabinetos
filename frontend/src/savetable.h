@@ -371,7 +371,7 @@ std::vector<SaveFile> saveFiles(const std::string& slug, const std::string& core
 // REPLACES the earlier rule, which shared a tag only where the build was
 // proved identical and left most cores' states on the console.
 //
-// Returns nullptr for a core with no states (PS2) or one not yet in
+// Returns nullptr for a core with no states or one not yet in
 // the table, and a state from those stays on the console.
 const char* emulatorTag(const char* manifestCoreName);
 
@@ -398,8 +398,7 @@ const char* emulatorTag(const char* manifestCoreName);
 // MMagTech's decision that states upload under Cabinet's tag whether or not
 // the other device can load them (savetable.cpp, emulatorTag). So this answers
 // from emulatorTag for all of them, and holds its own tags only for the
-// ones with no state tag: PS2, which has no states, and the emulators of
-// their own (Switch, PlayStation 3, Xbox and the rest; the
+// ones with no state tag, the emulators of their own (Switch, PlayStation 3, Xbox and the rest; the
 // table in savetable.cpp).
 //
 // Returns nullptr when even a save should stay local.
@@ -493,9 +492,8 @@ SaveForm saveForm(const char* manifestCoreName, const std::string& platformSlug)
 // coreReadsBattery).
 SaveCheck batteryCheck(const std::string& platformSlug);
 
-// WHETHER THIS SYSTEM OFFERS SAVE STATES AT ALL. False for PlayStation 2, for
-// Triforce, and for every emulator run as a program of its own, and the pause
-// menu then has no Save state or Load latest state to press. By the core and
+// WHETHER THIS SYSTEM OFFERS SAVE STATES AT ALL. False for Triforce
+// and for every emulator run as a program of its own, and the pause menu then has no Save state or Load latest state to press. By the core and
 // RomM's platform, since Dolphin plays GameCube, Wii and Triforce.
 //
 // A STATE MAY NOT OUTLIVE AN EMULATOR UPDATE, on any system, and the game's own
@@ -511,7 +509,7 @@ bool snapshotsAllowed(const char* manifestCoreName, const std::string& platformS
 bool rewindAllowed(const char* manifestCoreName, const std::string& platformSlug);
 
 // Whether the fast forward shortcut works: where there are states, but not on
-// GameCube and Wii.
+// GameCube, Wii and PlayStation 2.
 bool fastForwardAllowed(const char* manifestCoreName, const std::string& platformSlug);
 
 }  // namespace catalog

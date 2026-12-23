@@ -37,6 +37,7 @@
 
 #include "common/Assertions.h"
 #include "common/Console.h"
+#include "common/Error.h"
 #include "common/FileSystem.h"
 #include "common/MemorySettingsInterface.h"
 #include "common/Path.h"
@@ -62,8 +63,10 @@
 #include "pcsx2/MTGS.h"
 #include "pcsx2/Patch.h"
 #include "pcsx2/PerformanceMetrics.h"
+#include "pcsx2/SaveState.h"
 #include "pcsx2/SIO/Pad/Pad.h"
 #include "pcsx2/SIO/Pad/PadDualshock2.h"
+#include "pcsx2/SIO/Sio.h"
 #include "pcsx2/VMManager.h"
 
 // libX11's one call this layer makes, declared by hand: Xlib.h defines `None`,
@@ -128,6 +131,25 @@ namespace
 	// every frame. Served by the GS thread's next present, or while paused by
 	// the CPU thread queueing the readback onto the GS thread.
 	std::atomic<bool> s_capture_requested{false};
+
+	// The save state asked for (#872), one at a time: set by the frontend's
+	// thread, taken by the CPU thread, which fills in the result.
+	struct StateRequest
+	{
+		std::string path;
+		bool save = false;
+		bool waiting = false; // asked for and not yet taken
+		bool done = false;
+		CabinetPS2::StateResult result = CabinetPS2::StateResult::Failed;
+	};
+	std::mutex s_state_lock;
+	std::condition_variable s_state_done;
+	StateRequest s_state;
+	// Frames still to run after a load before the game is held. A state brings
+	// back the console's memory and not the picture on the screen, so a game
+	// held at once is held on black. CPU thread only.
+	constexpr int kFramesToAPicture = 4;
+	int s_frames_to_hold = 0;
 
 	std::atomic<bool> s_stop_requested{false};
 	std::atomic<bool> s_paused{false};
@@ -420,6 +442,64 @@ void Host::RunOnCPUThread(std::function<void()> function, bool block /* = false 
 	function();
 }
 
+// The state asked for, made or loaded on the CPU thread, between frames or
+// while paused, where pcsx2-qt does it too (EmuThread::saveState). True when
+// one was loaded.
+static bool ServeState()
+{
+	std::string path;
+	bool save;
+	{
+		std::lock_guard<std::mutex> lock(s_state_lock);
+		if (!s_state.waiting)
+			return false;
+		s_state.waiting = false;
+		path = s_state.path;
+		save = s_state.save;
+	}
+
+	CabinetPS2::StateResult result = CabinetPS2::StateResult::Done;
+	std::string why;
+	if (MemcardBusy::IsBusy())
+	{
+		result = CabinetPS2::StateResult::CardBusy;
+		why = "the memory card is busy";
+	}
+	else if (save)
+	{
+		VMManager::SaveState(path.c_str(), false, false, [&](const std::string& error) {
+			result = CabinetPS2::StateResult::Failed;
+			why = error;
+		});
+	}
+	else
+	{
+		// NOT VMManager::LoadState, which restarts the game when it refuses a
+		// state. This checks the state's format first and leaves the game be.
+		Error error;
+		if (SaveState_UnzipFromDisk(path, &error))
+		{
+			s_paused.store(true);
+			s_frames_to_hold = kFramesToAPicture;
+		}
+		else
+		{
+			result = CabinetPS2::StateResult::Failed;
+			why = error.GetDescription();
+		}
+	}
+	if (result != CabinetPS2::StateResult::Done)
+		std::fprintf(stderr, "[ps2] state not %s: %s\n", save ? "saved" : "loaded", why.c_str());
+
+	{
+		std::lock_guard<std::mutex> lock(s_state_lock);
+		s_state.result = result;
+		s_state.done = true;
+	}
+	s_state_done.notify_all();
+	return !save && result == CabinetPS2::StateResult::Done;
+}
+
 void Host::PumpMessagesOnCPUThread()
 {
 	// The one place the emulator gives the frontend the CPU thread between
@@ -433,6 +513,17 @@ void Host::PumpMessagesOnCPUThread()
 	if (s_stop_requested.load() && VMManager::GetState() == VMState::Running)
 	{
 		VMManager::SetState(VMState::Stopping);
+		return;
+	}
+
+	// The frame that just ran is not the loaded state's, and the few after it
+	// are only for the picture, so none is one to award anything on.
+	if (ServeState())
+		return;
+	if (s_frames_to_hold > 0)
+	{
+		if (--s_frames_to_hold == 0 && s_paused.load())
+			VMManager::SetState(VMState::Paused);
 		return;
 	}
 
@@ -574,6 +665,7 @@ static bool RunOnCPUThread(const CabinetPS2::Config& config, std::string* error)
 	// A game left from the pause menu was paused when it stopped; the next
 	// one must not start that way.
 	s_paused.store(false);
+	s_frames_to_hold = 0;
 	s_widescreen_patch.store(false);
 	s_frames.store(0);
 	s_dumped = 0;
@@ -857,9 +949,10 @@ static bool RunOnCPUThread(const CabinetPS2::Config& config, std::string* error)
 				// from here, the thread that may feed it.
 				if (s_capture_requested.exchange(false))
 					MTGS::RunOnGSThread(ReadBackFrame);
+				const bool loaded = ServeState();
 				if (s_stop_requested.load())
 					VMManager::SetState(VMState::Stopping);
-				else if (!s_paused.load())
+				else if (loaded || !s_paused.load())
 					VMManager::SetState(VMState::Running);
 				else
 					std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -998,6 +1091,36 @@ bool CabinetPS2::CaptureFrame(unsigned timeout_ms)
 	}
 	s_capture_requested.store(false);
 	return false;
+}
+
+static CabinetPS2::StateResult AskForState(const std::string& path, bool save, unsigned timeout_ms)
+{
+	if (!s_running.load())
+		return CabinetPS2::StateResult::Failed;
+	std::unique_lock<std::mutex> lock(s_state_lock);
+	s_state = {path, save, true, false, CabinetPS2::StateResult::Failed};
+	if (!s_state_done.wait_for(lock, std::chrono::milliseconds(timeout_ms), [] { return s_state.done; }))
+	{
+		// Not taken yet, it never will be; taken, it is waited for, since the
+		// CPU thread is at the file.
+		if (s_state.waiting)
+		{
+			s_state.waiting = false;
+			return CabinetPS2::StateResult::Failed;
+		}
+		s_state_done.wait(lock, [] { return s_state.done; });
+	}
+	return s_state.result;
+}
+
+CabinetPS2::StateResult CabinetPS2::SaveStateTo(const std::string& path, unsigned timeout_ms)
+{
+	return AskForState(path, true, timeout_ms);
+}
+
+CabinetPS2::StateResult CabinetPS2::LoadStateFrom(const std::string& path, unsigned timeout_ms)
+{
+	return AskForState(path, false, timeout_ms);
 }
 
 void CabinetPS2::RequestStop()

@@ -327,6 +327,19 @@ int cps2_capture_frame(unsigned timeout_ms)
 	return CabinetPS2::CaptureFrame(timeout_ms) ? 1 : 0;
 }
 
+// A save state (#872), PCSX2's own file at `path`, made or loaded, and waited
+// for. 1 when it is done, 2 when the memory card is busy, 0 when it failed.
+// After a load the machine is paused until cps2_set_paused(0).
+int cps2_save_state(const char* path, unsigned timeout_ms)
+{
+	return path ? static_cast<int>(CabinetPS2::SaveStateTo(path, timeout_ms)) : 0;
+}
+
+int cps2_load_state(const char* path, unsigned timeout_ms)
+{
+	return path ? static_cast<int>(CabinetPS2::LoadStateFrom(path, timeout_ms)) : 0;
+}
+
 // Fills `dest` with up to `max_frames` stereo frames and returns how many were
 // written. Interleaved 16-bit, the same shape every libretro core produces.
 unsigned cps2_drain_audio(int16_t* dest, unsigned max_frames)

@@ -176,7 +176,15 @@ const char* emulatorTag(const char* core) {
         // port takes a wrong one without a word (retro_unserialize always
         // says yes): the risk the player is told of
         // (docs/decisions/2026-12-23-states-on-gamecube-wii-and-ps2.md).
+        //
+        // THIS NAME AND PCSX2'S WERE READ OFF THE SAVES ALREADY ON THE SERVER,
+        // with no `-native`, because Cabinet for Mac tagged its cards that way:
+        // "PCSX2 rather than Cabinet, because the format is PCSX2's and another
+        // PCSX2 could read it."
         {"dolphin", "dolphin"},
+        // PlayStation 2, the same way. PCSX2 refuses a state of another format
+        // by itself, and its format moves less often than its version.
+        {"pcsx2", "pcsx2"},
     };
     for (const auto& t : kTags)
         if (std::strcmp(t.core, core) == 0) return t.tag;
@@ -188,16 +196,15 @@ bool snapshotsAllowed(const char* core, const std::string& platformSlug) {
     // NOT TRIFORCE, in the core that plays GameCube: it keeps a player's card
     // and the board's backup out of a state (#618).
     if (std::strcmp(core, "dolphin") == 0 && platformSlug == "triforce") return false;
-    // Nor PS2, whose bridge to PCSX2 makes none, nor every emulator run as a
-    // program of its own, sm2-emu's Model 2, Supermodel's Model 3
-    // and xemu-chihiro's Chihiro among them, whose pause menu has
-    // no Save state or Load latest state (MMagTech, 2026-10-29; Chihiro
+    // Nor every emulator run as a program of its own, sm2-emu's Model 2,
+    // Supermodel's Model 3 and xemu-chihiro's Chihiro among them, whose pause
+    // menu has no Save state or Load latest state (MMagTech, 2026-10-29; Chihiro
     // 2026-11-25, #619), Linux Loader's Lindbergh (2026-11-26, #620) and
     // windowsarcadeloader's Windows arcade boards (2026-11-26, #762: a Windows
     // program under Wine cannot be frozen and put back as an emulated machine
     // can), and Visual Pinball X's tables (#812: no save states, no mid-game
     // save).
-    static const char* const kNoSnapshots[] = {"pcsx2", "eden", "rpcs3", "xemu",
+    static const char* const kNoSnapshots[] = {"eden", "rpcs3", "xemu",
                                                "xenia", "cemu", "vita3k", "sm2emu",
                                                "supermodel", "xemu-chihiro", "linuxloader",
                                                "windowsarcadeloader", "vpinball"};
@@ -222,8 +229,9 @@ bool rewindAllowed(const char* core, const std::string& platformSlug) {
     // which is not the rewind every other game has
     // (docs/decisions/2026-12-09-no-rewind-for-openbor.md).
     // Dolphin's hold all of the console's memory, 24 MB on GameCube and 88 MB
-    // on Wii before anything else, so they would keep less still.
-    static const char* const kNoRewind[] = {"azahar", "anybor", "dolphin"};
+    // on Wii before anything else, so they would keep less still; and PCSX2
+    // writes each of its own to a file.
+    static const char* const kNoRewind[] = {"azahar", "anybor", "dolphin", "pcsx2"};
     for (const char* c : kNoRewind)
         if (std::strcmp(c, core) == 0) return false;
     return true;
@@ -231,9 +239,9 @@ bool rewindAllowed(const char* core, const std::string& platformSlug) {
 
 bool fastForwardAllowed(const char* core, const std::string& platformSlug) {
     if (!snapshotsAllowed(core, platformSlug)) return false;
-    // GameCube and Wii had none before they had states, and states change
-    // nothing about it.
-    return !core || std::strcmp(core, "dolphin") != 0;
+    // GameCube, Wii and PS2 had none before they had states, and states change
+    // nothing about it; PCSX2 also keeps its own pace, which nothing here sets.
+    return !core || (std::strcmp(core, "dolphin") != 0 && std::strcmp(core, "pcsx2") != 0);
 }
 
 const char* saveTag(const char* core) {
@@ -244,8 +252,8 @@ const char* saveTag(const char* core) {
 
     // SINCE 2026-09-23 EVERY LIBRETRO CORE WITH STATES HAS A STATE TAG, so
     // every one of them is answered by the line above, and this table is only
-    // for the ones with no state tag: PS2, which has no states, and the
-    // emulators of their own below. Until that day it also held
+    // for the ones with no state tag, the emulators of their own below. Until
+    // that day it also held
     // Flycast, 3DO, FBNeo, MAME 2003-Plus, Beetle NGP and Beetle Saturn as
     // saves-only, when their states stayed local; their history is in git and
     // in docs/PROJECT.md, *The save audit*.
@@ -254,22 +262,9 @@ const char* saveTag(const char* core) {
     // a board's NVRAM, a cartridge's battery), which is why saves could travel
     // before states did.
     struct { const char* core; const char* tag; } kSaveTags[] = {
-        // PlayStation 2's memory card. This tag, and GameCube's in emulatorTag,
-        // were READ OFF THE ROWS ALREADY ON THE SERVER rather than derived from
-        // the pattern above: they are plainly `pcsx2` and `dolphin`, with no
-        // `-native` suffix, because Cabinet for Mac tagged them that way and its
-        // comment said why: "PCSX2 rather than Cabinet, because the format is
-        // PCSX2's and another PCSX2 could read it."
-        //
-        // Matching them is the whole point. A card written here has to land in
-        // the row Cabinet's Mac app wrote, and RomM matches a row by filename with
-        // the tag NOT included — so the tag is what stops two emulators'
-        // uploads being confused for one another, and the name is what decides
-        // which row is overwritten.
-        {"pcsx2", "pcsx2"},
         // Switch, in Eden. No Cabinet app plays Switch, so there is no row to
         // match and the name is this console's to choose: the emulator's own,
-        // as the one above is. The save is a zip of the game's save folder
+        // as PCSX2's and Dolphin's are. The save is a zip of the game's save folder
         // and the device's, Sigil's unit for Eden (dirsave.h,
         // ZipShape::Switch), travelling the way PSP's does (open question 32,
         // decision D).

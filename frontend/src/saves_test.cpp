@@ -1467,6 +1467,12 @@ int savePickTest() {
                       catalog::emulatorTag("dolphin") == std::string("dolphin") &&
                       catalog::saveTag("dolphin") == std::string("dolphin"),
                   (std::string(slug) + ": states, no rewind, no fast forward").c_str());
+        check(catalog::snapshotsAllowed("pcsx2", "ps2") &&
+                  !catalog::rewindAllowed("pcsx2", "ps2") &&
+                  !catalog::fastForwardAllowed("pcsx2", "ps2") &&
+                  catalog::emulatorTag("pcsx2") == std::string("pcsx2") &&
+                  catalog::saveTag("pcsx2") == std::string("pcsx2"),
+              "ps2: states, no rewind, no fast forward");
         check(catalog::fastForwardAllowed("azahar", "3ds") &&
                   !catalog::fastForwardAllowed("dolphin", "triforce"),
               "fast forward stays on the 3DS, and off Triforce");

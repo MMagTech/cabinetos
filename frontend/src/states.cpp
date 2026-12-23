@@ -13,6 +13,7 @@
 #include "fileio.h"
 #include "app.h"
 #include "proc.h"
+#include "ps2.h"
 #include "savepush.h"
 #include "screenparts.h"
 #include "statefile.h"
@@ -70,7 +71,11 @@ bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
     return ok;
 }
 
+// PCSX2's refusal, which lasts about five seconds of play, so it says so.
+static const char* const kCardBusy = "The memory card is busy. Try again in a moment";
+
 std::string stateRefusedText() {
+    if (cab::Core::shared().isPs2() && ps2::stateCardBusy()) return kCardBusy;
     return gStateOnDisc > 0 ? "That state is on Disc " + std::to_string(gStateOnDisc)
                             : std::string("Couldn't load that state");
 }
@@ -122,7 +127,9 @@ void saveStateNow(GameSession& sess, PressWriter& files, MenuNotice& notice) {
     // that is still "No save states". One that has them and would not make
     // this one (Flycast's "Serializer overflow", #222) failed, and says so.
     if (!core.saveState(st.core) || st.core.empty()) {
-        if (core.stateSize() == 0) {
+        if (core.isPs2() && ps2::stateCardBusy()) {
+            notice.say(kCardBusy, Tone::Info);
+        } else if (core.stateSize() == 0) {
             std::fprintf(stderr, "[state] this core cannot serialize\n");
             notice.say("No save states for this system", Tone::Info);
         } else {
@@ -152,7 +159,8 @@ void saveStateNow(GameSession& sess, PressWriter& files, MenuNotice& notice) {
         rommKeptStem(sess.fsStem.empty() ? sanitisedStem(sess.title) : sess.fsStem);
     // AND ITS DISC, on a game with several (#162): "Panzer Dragoon (Disc 2)
     // [...]". It travels with the state, so loading it puts that disc in.
-    if (!sess.discs.empty()) base += disc::stateNamePart(onDisc);
+    base += sess.discs.empty() ? disc::stateNamePartOfFile(base, sess.romFile)
+                               : disc::stateNamePart(onDisc);
     st.stem = base + " [" + pressStamp(&st.madeMs) + "]";
     // THE PICTURE (#99): the game's own frame, the menu not in it, upright
     // and in the shape the TV shows it in (#725). Kept beside the state, so a
@@ -482,18 +490,22 @@ void App::pumpStandaloneShot() {
 // A state picked before the game started, loaded once the core runs, and
 // the hold after any load (the frame loop calls this every frame).
 void App::loadPendingStates() {
+    // A frame has run, so there is a machine to put a state in. PS2 in its own
+    // window hands over no frames to count, and its sound says it runs.
+    auto gameStarted = [] {
+        const cab::Core& core = cab::Core::shared();
+        return core.running() && (core.isPs2() || core.framesRun() >= 1);
+    };
     // THE STATE PICKED ON THE LAUNCH SCREEN goes in once the core is
     // running, the same way Load latest state does, by id.
-    if (pendingStateId && playing && cab::Core::shared().running() &&
-        cab::Core::shared().framesRun() >= 1 && !stateLoad.running.load()) {
+    if (pendingStateId && playing && gameStarted() && !stateLoad.running.load()) {
         beginLoadLatestState(stateLoad, session, liveClient, menuNotice, pendingStateId);
         pendingStateId = 0;
         if (stateLoad.running.load()) stateHoldWaiting = true;
     }
     // ONE OF THIS CONSOLE'S OWN STATES, picked on the game's page (#88):
     // read off the disk, so there is nothing to wait for.
-    if (!pendingStatePath.empty() && playing && cab::Core::shared().running() &&
-        cab::Core::shared().framesRun() >= 1 && !stateLoad.running.load()) {
+    if (!pendingStatePath.empty() && playing && gameStarted() && !stateLoad.running.load()) {
         const std::vector<uint8_t> bytes = cab::readBytes(pendingStatePath);
         const bool ok = !bytes.empty() && loadStateOnItsDisc(session, pendingStatePath, bytes);
         std::fprintf(stderr, "[state] picked on the game's page: %s -> %s\n",
@@ -503,8 +515,7 @@ void App::loadPendingStates() {
         stateLoad.loaded = ok;   // and it waits on that frame, as any load does
         pendingStatePath.clear();
     }
-    if (pendingResume && playing && cab::Core::shared().running() &&
-        cab::Core::shared().framesRun() >= 1 && !stateLoad.running.load()) {
+    if (pendingResume && playing && gameStarted() && !stateLoad.running.load()) {
         pendingResume = false;
         if (session.snapshots) {
             std::fprintf(stderr, "[resume] loading the newest state, if there is one\n");

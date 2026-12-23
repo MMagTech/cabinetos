@@ -75,6 +75,15 @@ std::string stoppedWhy();
 // card as it was when the game started.
 void stopGame();
 
+// A SAVE STATE (#872), PCSX2's own file as bytes: made, or loaded, while the
+// caller waits. False when PCSX2 would not. After a load the machine is paused
+// until setPaused(false).
+bool saveState(std::vector<uint8_t>& out);
+bool loadState(const std::vector<uint8_t>& data);
+// Whether the last one was refused because the game had just written to its
+// memory card. PCSX2 waits about five seconds of play after a write.
+bool stateCardBusy();
+
 // WIDESCREEN, PER GAME (#368). Every game whose PCSX2 patch file has a
 // "Widescreen 16:9" section plays widescreen (#217); the pause menu offers
 // "Widescreen: On / Off" on exactly those games, because some patches widen

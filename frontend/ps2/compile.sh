@@ -197,7 +197,8 @@ int main(int argc, char** argv) {
     if (!h) { printf("dlopen FAILED: %s\n", dlerror()); return 1; }
     const char* needed[] = {"cps2_start","cps2_stop","cps2_running","cps2_set_pad",
                             "cps2_take_frame","cps2_drain_audio","cps2_version",
-                            "cps2_gun_game","cps2_set_guns","cps2_set_gun", 0};
+                            "cps2_gun_game","cps2_set_guns","cps2_set_gun",
+                            "cps2_save_state","cps2_load_state", 0};
     for (int i = 0; needed[i]; i++)
         if (!dlsym(h, needed[i])) { printf("missing %s\n", needed[i]); return 1; }
     printf("dlopen ok, every entry point resolves\n");
