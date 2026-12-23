@@ -206,6 +206,15 @@ log: The update check still finds every layer of the running image on the consol
 # checked here, when these move.
 log: The console still reads which image and channel it booted :: o=$(sed -n 's/.*ostree=\([^ ]*\).*/\1/p' /proc/cmdline); f="$(readlink -f "/sysroot$o").origin"; out=$(grep -qE '^container-image-reference=.+:[^:/]+$' "$f" 2>/dev/null || echo "no container-image-reference=<image>:<tag> in ${f}"; jq -er '.version | strings' /usr/share/ublue-os/image-info.json >/dev/null 2>&1 || echo "no version in /usr/share/ublue-os/image-info.json"); [ -z "$out" ] || { echo "$out"; exit 1; }
 tv: System update: press System update in Settings, System; it checks, then says Up to date
+# Roll back (#862): `bootc rollback` and the status fields it is read back
+# from (cabinetos-update), and the boot entries the row reads as the ordinary
+# user (frontend/src/rollback.cpp).
+log: The console can read which versions it holds :: n=0; for e in /boot/loader/entries/*.conf; do d=$(readlink -f "/sysroot$(sed -n 's/^options .*ostree=\([^ ]*\).*/\1/p' "$e")"); [ -s "$d/usr/share/cabinetos/version" ] && n=$((n + 1)); done; [ "$n" -gt 0 ] || { echo "no boot entry leads to a version"; exit 1; }
+tv: Roll back: with two versions that have it, Settings, System, Roll back restarts into the older one, and System update there says Skipped
+# The boot menu, hidden after a good start: bootupd's grub.cfg reads
+# custom.cfg, and grubenv keeps our mark (cabinetos-boot-menu). GRUB's files
+# are root's, so the check is what our unit said.
+log: The boot menu is set up to hide :: l=$(journalctl -b -o cat -t cabinetos-boot-menu 2>/dev/null); case "$l" in *"left as it is"*|*"always shows"*) echo "$l"; exit 1 ;; esac; systemctl -q is-active cabinetos-boot-menu.service || { echo "cabinetos-boot-menu.service did not run"; exit 1; }
 # Where a new console takes its updates from is set at its first start
 # (system_files/usr/libexec/cabinetos-update-source): bootc status --json's
 # booted image, transport and signature and its other deployments, and
