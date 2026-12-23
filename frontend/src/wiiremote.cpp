@@ -165,6 +165,8 @@ std::vector<Remote> gRemotes;
 std::atomic<bool> gGame{false};     // a Wii game: Dolphin has the Remotes
 std::atomic<bool> gInGame{false};   // any game: HOME held is the menu
 std::atomic<bool> gHomeHold{false};
+std::atomic<pid_t> gBridge{0};         // the Wii bridge (startBridge)
+std::atomic<bool> gBoardsHeld{false};   // a Wii game is starting (holdBoards)
 std::once_flag gStarted;
 
 void send(int fd, std::initializer_list<uint8_t> report) {
@@ -494,7 +496,9 @@ void startBridge() {
         ::execl(path.c_str(), path.c_str(), miis.c_str(), static_cast<char*>(nullptr));
         std::_Exit(127);
     }
-    if (pid > 0) std::fprintf(stderr, "[wiiremote] bridge started (%s, pid %d)\n", path.c_str(), pid);
+    if (pid <= 0) return;
+    gBridge = pid;
+    std::fprintf(stderr, "[wiiremote] bridge started (%s, pid %d)\n", path.c_str(), pid);
 }
 
 void start() {
@@ -518,6 +522,15 @@ void setGameRunning(bool running) {
         r.homeFired = true;   // a HOME still held from the game does nothing here
     }
 }
+
+void holdBoards(bool hold) {
+    if (gBoardsHeld.exchange(hold) == hold) return;
+    if (gBridge > 0) ::kill(gBridge, hold ? SIGUSR1 : SIGUSR2);
+    std::fprintf(stderr, "[wiiboard] %s\n", hold ? "kept from the game while it starts"
+                                                 : "shown to the game from now on");
+}
+
+bool boardsHeld() { return gBoardsHeld; }
 
 void setInGame(bool inGame) {
     if (gInGame == inGame) return;

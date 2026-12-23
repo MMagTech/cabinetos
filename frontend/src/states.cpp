@@ -18,6 +18,7 @@
 #include "statefile.h"
 #include "storage.h"
 #include "timewords.h"
+#include "wiiremote.h"
 
 // A SAVE STATE GOES IN ON ITS OWN DISC (#162 item 9). The disc is in the
 // state's name ("(Disc 2)"), so a state from any device carries it; it is
@@ -56,6 +57,8 @@ bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
     if (ok && !sess.discs.empty()) syncDiscFromCore(sess);
     // The memory jumped, and what each achievement was waiting for with it.
     if (ok) ra::stateLoaded(parts.progress, parts.progressSize);
+    // The game is past its start, so a Balance Board need not wait (#866).
+    if (ok) wiiremote::holdBoards(false);
     return ok;
 }
 

@@ -92,6 +92,12 @@ void setInGame(bool inGame);
 // Whether a Wii game runs, as setGameRunning last said.
 bool gameRunning();
 
+// THE BALANCE BOARD WAITS while a Wii game starts (#866; why is in
+// wiibridge/board.cpp): from true to false the bridge shows Dolphin no board.
+// Told only when it changes.
+void holdBoards(bool hold);
+bool boardsHeld();
+
 // True once per hold: HOME held about a second on any Remote while any game
 // runs. In a Wii game a press of HOME is the game's own HOME menu, as on a
 // Wii. In any other game the Remote plays nothing, and the hold is its way to

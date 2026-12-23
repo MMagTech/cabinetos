@@ -124,6 +124,18 @@ void ackToGame(Remote& r, uint8_t reportId) {
     toGame(r, ack, sizeof ack);
 }
 
+// A Remote's own reports come over Bluetooth about a millisecond apart.
+constexpr auto kAnswerGap = std::chrono::milliseconds(1);
+
+void sendAnswer(Remote& r) {
+    Paced& p = r.answers;
+    if (p.left.empty() || std::chrono::steady_clock::now() < p.due) return;
+    const std::vector<uint8_t> rep = std::move(p.left.front());
+    p.left.pop_front();
+    toGame(r, rep.data(), rep.size());
+    p.due = std::chrono::steady_clock::now() + kAnswerGap;
+}
+
 namespace {
 
 void drop(Remote& r) {
@@ -241,6 +253,7 @@ void rescan() {
         const std::string uevent = readFile("/sys/class/hidraw/" + node + "/device/uevent");
         const std::string name = field(uevent, "HID_NAME");
         if (name.rfind(kPrefix, 0) != 0 && !isBoardName(name)) continue;
+        if (gHoldBoards && isBoardName(name)) continue;                  // a game is starting: board.cpp
         if (field(uevent, "HID_PHYS") == kPhys) continue;                // one of ours
         if (field(uevent, "HID_ID").rfind("0005:", 0) != 0) continue;    // Bluetooth only
         adopt(node, uevent);
@@ -253,7 +266,7 @@ void rescan() {
 // wait in the kernel, as they did when the bridge slept between them, so
 // nothing lands between two of them or overtakes one. Only the other Remotes
 // go on (#480).
-bool held(const Remote& r) { return r.replaying || r.miiAnswers.busy(); }
+bool held(const Remote& r) { return r.replaying || r.answers.busy(); }
 
 // How long poll may wait: until the next paced report is due, or a held
 // Remote's gap is over, and never more than 100 ms. To the nanosecond
@@ -263,7 +276,7 @@ timespec pollWait() {
     std::chrono::nanoseconds wait = std::chrono::milliseconds(100);
     for (const auto& r : gRemotes) {
         if (r->replaying) wait = std::min(wait, std::chrono::nanoseconds(r->replay.due - now));
-        if (r->miiAnswers.busy()) wait = std::min(wait, std::chrono::nanoseconds(r->miiAnswers.due - now));
+        if (r->answers.busy()) wait = std::min(wait, std::chrono::nanoseconds(r->answers.due - now));
         if (r->putBackAt != std::chrono::steady_clock::time_point{})
             wait = std::min(wait, std::chrono::nanoseconds(r->putBackAt - now));
     }
@@ -323,6 +336,7 @@ void pass() {
                 }
                 case UHID_OPEN:
                     r.open = true;
+                    boardOpened(r);
                     break;
                 case UHID_CLOSE:
                     r.open = false;
@@ -342,8 +356,9 @@ void pass() {
             continue;
         }
         replayNext(r);
-        miiAnswer(r);
+        sendAnswer(r);
         putBack(r);
+        offerBoard(r);
         ++i;
     }
 }
@@ -366,6 +381,8 @@ int main(int argc, char** argv) {
     }
     ::signal(SIGTERM, [](int) { gStop = 1; });
     ::signal(SIGINT, [](int) { gStop = 1; });
+    ::signal(SIGUSR1, [](int) { gHoldBoards = 1; });
+    ::signal(SIGUSR2, [](int) { gHoldBoards = 0; });
     ::signal(SIGPIPE, SIG_IGN);
     ::signal(SIGCHLD, SIG_IGN);   // bluetoothctl, reaped by the kernel
     std::fprintf(stderr, "[wiibridge] started\n");

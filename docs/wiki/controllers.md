@@ -235,7 +235,10 @@ menus, and the game still needs its Wii Remote.
 Turn the board on with its front button, before you start the game or during it.
 Its blue light stays on while it is connected, and its battery shows in the top
 bar as **WB**. It stays on when you quit a game, so the next board game takes
-it without a press. Left on for five minutes with no Wii game running, it is
+it without a press. A game gets the board about ten seconds after it starts, or
+as soon as it will take one after that. If a game asks for the board later,
+press its front button.
+Left on for five minutes with no Wii game running, it is
 switched off; the front button brings it back.
 
 ## In-game shortcuts

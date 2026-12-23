@@ -17,7 +17,9 @@
 //   4. A Balance Board (board.cpp): known by its name, and its Mii reads go to
 //      it, never answered with player 1's Miis. Whatever light the game asks
 //      for, its own stays on. Off, its stand-in stays while a game has it open
-//      and goes when none has; a Remote's stays either way.
+//      and goes when none has; a Remote's stays either way. While a Wii game
+//      starts, a board that is on has none (gHoldBoards), and a Remote keeps its own.
+//      Then its button is pressed for it until the game takes it (offerBoard).
 //   5. A game lets a Remote and a board go (Dolphin's reset after the game's
 //      own report mode, then two seconds quiet): the Remote is switched off,
 //      the board is not (board.cpp, boardStaysOn). bluetoothctl is a stand-in
@@ -361,11 +363,92 @@ int main() {
     detach(r2);
     run(50);
     check(gRemotes.size() == 2, "a board's stand-in went while a game had it open");
+    gHoldBoards = 1;
+    run(50);
+    check(gRemotes.size() == 2, "a board's stand-in went as a game started while another had it open");
+    gHoldBoards = 0;
     standIn(UHID_CLOSE);
     check(gRemotes.size() == 1 && !gRemotes[0]->board, "an off board's stand-in stayed with no game holding it");
+    // A Wii game is starting: a board that is on has no stand-in, a Remote keeps its own.
+    const Pair realH = socketPair(), uhidH = socketPair();
+    auto waits = std::make_unique<Remote>();
+    waits->node = "null";
+    waits->board = true;
+    waits->real = realH.bridge;
+    waits->uhid = uhidH.bridge;
+    gRemotes.push_back(std::move(waits));
+    run(50);
+    check(gRemotes.size() == 2, "a board that is on lost its stand-in with no game starting");
+    gHoldBoards = 1;
+    run(50);
+    check(gRemotes.size() == 1 && !gRemotes[0]->board, "a starting game was shown a board, or no Remote");
+    gHoldBoards = 0;
     detach(*gRemotes[0]);
     run(50);
     check(gRemotes.size() == 1, "an off Remote's stand-in went");
+
+    // A board is offered, its button pressed for it, until the game takes it.
+    const Pair realO = socketPair(), uhidO = socketPair();
+    auto offered = std::make_unique<Remote>();
+    offered->node = "null";
+    offered->board = offered->open = true;
+    offered->real = realO.bridge;
+    offered->uhid = uhidO.bridge;
+    Remote& o = *offered;
+    gRemotes.push_back(std::move(offered));
+    const auto presses = [&] {
+        uhid_event ev{};
+        int down = 0, up = 0;
+        while (::recv(uhidO.test, &ev, sizeof ev, MSG_DONTWAIT) > 0) ++(ev.u.input2.data[2] & 0x08 ? down : up);
+        return std::pair{down, up};
+    };
+    boardOpened(o);
+    run(50);
+    check(presses() == std::pair{0, 0}, "a board was offered as the game opened it");
+    o.offerAt = {};
+    run(1);
+    const uint8_t idle[3] = {0x30, 0, 0};
+    (void)::send(realO.test, idle, sizeof idle, 0);
+    run(300);
+    check(presses() == std::pair{2, 1}, "a board no game has taken was not offered once, pressed through its own report");
+    fromTheGame(uhidO.test, {0x17, 0x00, 0x00, 0x17, 0x70, 0x00, 0x01});   // a look, then refused
+    o.offerAt = {};
+    run(300);
+    check(presses().first == 1, "a board a game looked at and refused was not offered again");
+    fromTheGame(uhidO.test, {0x12, 0x04, 0x34});
+    run(20);
+    o.offerAt = {};
+    run(50);
+    check(presses() == std::pair{0, 0}, "a board the game had taken was offered again");
+    gRemotes.pop_back();
+
+    // The game's key, kept by the bridge, answered as late as a real board would.
+    const Pair realK = socketPair(), uhidK = socketPair();
+    auto keyed = std::make_unique<Remote>();
+    keyed->node = "null";
+    keyed->plain = true;
+    keyed->real = realK.bridge;
+    keyed->uhid = uhidK.bridge;
+    gRemotes.push_back(std::move(keyed));
+    const auto keyAnswers = [&] {
+        uhid_event ev{};
+        int n = 0;
+        while (::recv(uhidK.test, &ev, sizeof ev, MSG_DONTWAIT) > 0) n += ev.u.input2.data[0] == 0x22;
+        return n;
+    };
+    for (const auto& write : {std::vector<uint8_t>{0x16, 0x04, 0xa4, 0x00, 0xf0, 0x01, 0xaa},
+                              std::vector<uint8_t>{0x16, 0x04, 0xa4, 0x00, 0x40, 0x06, 1, 2, 3, 4, 5, 6}}) {
+        const int64_t written = wallNs();
+        fromTheGame(uhidK.test, write);
+        int came = 0;
+        while (!(came = keyAnswers()) && wallNs() - written < 500 * kMs) run(1);
+        check(wallNs() - written >= 12 * kMs - kSlew, "a key write was answered sooner than a real board answers one");
+        run(20);
+        check(came + keyAnswers() == 1, "a key write was not answered once");
+    }
+    uint8_t kept[64];
+    check(::recv(realK.test, kept, sizeof kept, MSG_DONTWAIT) < 0, "the game's key went to the Remote");
+    gRemotes.pop_back();
 
     // 5. Let go.
     char dir[] = "/tmp/wiibridge-test-XXXXXX";
