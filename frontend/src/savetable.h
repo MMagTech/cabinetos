@@ -371,7 +371,7 @@ std::vector<SaveFile> saveFiles(const std::string& slug, const std::string& core
 // REPLACES the earlier rule, which shared a tag only where the build was
 // proved identical and left most cores' states on the console.
 //
-// Returns nullptr for a core with no states (PS2, GameCube) or one not yet in
+// Returns nullptr for a core with no states or one not yet in
 // the table, and a state from those stays on the console.
 const char* emulatorTag(const char* manifestCoreName);
 
@@ -398,8 +398,7 @@ const char* emulatorTag(const char* manifestCoreName);
 // MMagTech's decision that states upload under Cabinet's tag whether or not
 // the other device can load them (savetable.cpp, emulatorTag). So this answers
 // from emulatorTag for all of them, and holds its own tags only for the
-// cores with no state tag: PS2 and GameCube, which have no states at all, and
-// the emulators of their own (Switch, PlayStation 3, Xbox and the rest; the
+// ones with no state tag, the emulators of their own (Switch, PlayStation 3, Xbox and the rest; the
 // table in savetable.cpp).
 //
 // Returns nullptr when even a save should stay local.
@@ -493,28 +492,24 @@ SaveForm saveForm(const char* manifestCoreName, const std::string& platformSlug)
 // coreReadsBattery).
 SaveCheck batteryCheck(const std::string& platformSlug);
 
-// WHETHER THIS SYSTEM OFFERS SAVE STATES AT ALL — docs/PROJECT.md, open
-// question 25. False for PlayStation 2, GameCube and anything later, and the
-// pause menu then has no Save state or Load latest state to press.
+// WHETHER THIS SYSTEM OFFERS SAVE STATES AT ALL. False for Triforce
+// and for every emulator run as a program of its own, and the pause menu then has no Save state or Load latest state to press. By the core and
+// RomM's platform, since Dolphin plays GameCube, Wii and Triforce.
 //
-// DECIDED 2026-09-21 and made visible 2026-09-23, by MMagTech: *"even though it
-// would anger most people we should follow the logic of no snapshots for these
-// types of systems and keep them true to the consoles."* The reasons are in the
-// question: a PCSX2 state breaks when the image updates the emulator, these
-// consoles have memory cards every game uses, and their states open nowhere
-// else. PRECISELY: no states where they cannot be trusted to load, because
-// they could not travel to Cabinet (GameCube: a different Dolphin on the Mac) or
-// break when the emulator updates (PS2: embedded PCSX2, not libretro). PSP and
-// DS are later consoles and keep theirs, because theirs are proven portable. A
-// new emulator is checked against that rule the day it lands. The 3DS is the
-// exception, by MMagTech's decision of 2026-10-20: a handheld, it has states,
-// though an Azahar update can strand them (savetable.cpp, emulatorTag).
-bool snapshotsAllowed(const char* manifestCoreName);
+// A STATE MAY NOT OUTLIVE AN EMULATOR UPDATE, on any system, and the game's own
+// save is the one to rely on: MMagTech's decision of 2026-12-23, which replaced
+// "true to the consoles" of 2026-09-21
+// (docs/decisions/2026-12-23-states-on-gamecube-wii-and-ps2.md).
+bool snapshotsAllowed(const char* manifestCoreName, const std::string& platformSlug);
 
 // Whether a game on this core may rewind: never where snapshotsAllowed is
-// false, nor where making a state takes longer than a frame, since rewind
-// makes one every half second (Azahar, savetable.cpp). The pause shortcut then
-// says "No rewind for this system" (play.cpp).
-bool rewindAllowed(const char* manifestCoreName);
+// false, nor where a state takes longer than a frame to make or is too big to
+// keep enough of, since rewind makes one every half second (savetable.cpp).
+// The rewind shortcut then says "No rewind for this system" (play.cpp).
+bool rewindAllowed(const char* manifestCoreName, const std::string& platformSlug);
+
+// Whether the fast forward shortcut works: where there are states, but not on
+// GameCube, Wii and PlayStation 2.
+bool fastForwardAllowed(const char* manifestCoreName, const std::string& platformSlug);
 
 }  // namespace catalog

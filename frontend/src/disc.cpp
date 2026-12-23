@@ -457,6 +457,18 @@ int discInStateName(const std::string& name) {
     return std::atoi(head.substr(num, e - num).c_str());
 }
 
+std::string stateNamePartOfFile(const std::string& base, const std::string& file) {
+    const int n = discInStateName(stemOf(file));
+    return n > 0 && discInStateName(base) == 0 ? stateNamePart(n) : std::string();
+}
+
+int discInMemory(const uint8_t* memory, size_t size, const std::vector<Disc>& discs) {
+    static const uint8_t kMark[4] = {0xC2, 0x33, 0x9F, 0x3D};
+    if (!memory || size < 32 || std::memcmp(memory + 28, kMark, sizeof kMark) != 0) return 0;
+    const int n = memory[6] + 1;
+    return byNumber(discs, n) ? n : 0;
+}
+
 std::string ofText(int disc, int count) {
     return "Disc " + std::to_string(disc) + " of " + std::to_string(count);
 }
@@ -592,6 +604,29 @@ int test() {
               "a state with no disc");
         check(discInStateName("Game (Disc 1) (Disc 3) [x].state") == 3, "the last one");
         check(ofText(2, 4) == "Disc 2 of 4", "Disc 2 of 4");
+    }
+    {   // A PS2 game's state says the disc it was started on (#872).
+        check(stateNamePartOfFile("Star Ocean", "Star Ocean (Disc 2).iso") == " (Disc 2)",
+              "the file's own disc");
+        check(stateNamePartOfFile("Star Ocean (Disc 2)", "Star Ocean (Disc 2).iso").empty(),
+              "not twice");
+        check(stateNamePartOfFile("Kessen Part 2", "Kessen Part 2.iso").empty(),
+              "a title's own number is no disc");
+    }
+    {   // GameCube's disc, from the console's memory (#872).
+        const auto d = fromNames({"RE4 (Disc 1).rvz", "RE4 (Disc 2).rvz"});
+        std::vector<uint8_t> m(64, 0);
+        const char code[] = "G4BE08";
+        std::copy(code, code + 6, m.begin());
+        check(discInMemory(m.data(), m.size(), d) == 0, "no GameCube mark, no disc");
+        m[28] = 0xC2; m[29] = 0x33; m[30] = 0x9F; m[31] = 0x3D;
+        check(discInMemory(m.data(), m.size(), d) == 1, "number 0 is disc 1");
+        m[6] = 1;
+        check(discInMemory(m.data(), m.size(), d) == 2, "number 1 is disc 2");
+        m[6] = 2;
+        check(discInMemory(m.data(), m.size(), d) == 0, "a disc the game does not have");
+        check(discInMemory(m.data(), 16, d) == 0 && discInMemory(nullptr, 0, d) == 0,
+              "too little memory, or none");
     }
     std::printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;

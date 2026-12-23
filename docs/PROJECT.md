@@ -222,8 +222,9 @@ down. "Look now at" is where the code or a later decision moved on.
   for PS2 2026-10-04 (#226, "PS2: show the picture without copying every
   frame off the graphics chip"). Look now at: `frontend/src/overlaywin.h`.
 - **25. Save states, and whether the modern systems should have them at
-  all.** "DECIDED for PS2 and everything after it": no states where they
-  cannot be trusted to load ("MADE VISIBLE 2026-09-23"). The part left "OPEN
+  all.** GameCube, Wii and PS2 have them since
+  [2026-12-23](decisions/2026-12-23-states-on-gamecube-wii-and-ps2.md);
+  emulators run as programs of their own do not. The part left "OPEN
   for the cartridge era" was answered under question 13 on 2026-09-23:
   states on every libretro core. Resume was never built. Look now at:
   `frontend/src/savetable.cpp`.
@@ -13472,63 +13473,7 @@ a save state would be. **The difference is what is lost, not whether it can be
 lost** — one resume point that regenerates the next time somebody plays, against
 a save they deliberately made and expected to keep.
 
-#### DECIDED: no visible save states for PlayStation 2, GameCube, or anything after
-
-Three reasons, in order of how much they cost if ignored:
-
-1. **THE STATE BREAKS WHEN THE IMAGE UPDATES.** A PCSX2 state is tied to the
-   emulator build as well as to the disc. Push an image, PCSX2 moves, and
-   everyone's states silently stop loading. **That is data loss on this
-   project's release schedule rather than on the player's** — and it is the kind
-   that is discovered long after the update, by someone who cannot get back to
-   what they had. A memory card survives an emulator upgrade. This alone settles
-   it.
-2. **These consoles have real save systems and every game uses them.** A PS2 or
-   GameCube game has save points. The problem save states were invented for —
-   a cartridge with no battery, where a state is the only way to stop mid-level
-   — does not exist here.
-3. **States do not travel and the library is meant to.** A memory card opens on
-   the Mac and on an Apple TV. A PCSX2 state from this build does not open
-   anywhere else, so shipping it through RomM would put a file in the library
-   that only one machine can read.
-
-**So item 2 on the PlayStation 2 list is closed by DELETION rather than by
-work**, which is the outcome this project keeps arriving at when MMagTech
-simplifies something.
-
-#### MADE VISIBLE 2026-09-23, AND THE RULE STATED PRECISELY
-
-**The pause menu on PS2 and GameCube is now Resume and Exit to Home**, nothing
-to press that only says no. `catalog::snapshotsAllowed`, a list of two.
-MMagTech: *"even though it would anger most people we should follow the logic
-of no snapshots for these types of systems and keep them true to the
-consoles."*
-
-**"And anything after" is NOT the rule, and taken literally it was wrong:** PSP
-and DS are later than PS2, and their states are proven against Cabinet's and
-travel today. The two share a different property, recalled by MMagTech and
-confirmed in Cabinet's source the same day:
-
-- **PS2 is not a libretro core.** It is upstream PCSX2 embedded, and its states
-  are tied to that exact build, so an image update breaks them.
-- **GameCube runs a different Dolphin on each side.** Cabinet for Mac builds
-  upstream `dolphin-emu/dolphin` for Metal (`tools/build-dolphin-mac.sh`);
-  CabinetOS runs the libretro Dolphin core. A state from one does not open in
-  the other.
-
-**So the rule: no save states where they cannot be trusted to load, because
-they cannot travel to Cabinet or will break when the emulator updates, on a
-console that has a real save system of its own.** A new emulator is checked
-against that the day it lands (PS3, Switch and the like will fail it), and
-goes on the list if it does.
-
-**The exception: the Nintendo 3DS has states, by MMagTech's decision of
-2026-10-20.** Azahar's fail the rule (a state loads only in the Azahar commit
-that made it, so an emulator update can strand them), and he chose states
-anyway, as on every other handheld here, with backwards compatibility not
-promised; a stranded one says *Couldn't load that state*. No rewind: a 3DS
-state takes 270 to 850 ms on the A9 (`catalog::rewindAllowed`). Question 50,
-"Full features".
+Which systems have save states moved to [docs/decisions/2026-12-23-states-on-gamecube-wii-and-ps2.md](decisions/2026-12-23-states-on-gamecube-wii-and-ps2.md).
 
 #### WHAT PEOPLE ACTUALLY WANT IS RESUME, WHICH IS A DIFFERENT FEATURE
 

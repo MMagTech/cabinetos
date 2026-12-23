@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -35,7 +37,8 @@ enum class Change {
     StartOver,   // no disk control in the core (3DO): Start over only
     Automatic,   // the game asks for its disc by name (GameCube): no menu,
                  // no remembered disc, no "Disc N of M" (Dolphin's port never
-                 // says which disc it put in)
+                 // says which disc it put in; discInMemory reads it for a
+                 // save state)
 };
 
 // HOW "START OVER ON DISC N" BOOTS DISC N.
@@ -120,6 +123,17 @@ void remember(const storage::User& u, int romId, int disc, int count);
 // state and needs no record beside it. Only on games with several discs.
 std::string stateNamePart(int disc);
 int discInStateName(const std::string& name);
+// The same for a game whose discs the console does not change (PlayStation 2,
+// until #871): the disc its own file says it is, "Star Ocean (Disc 2).iso",
+// for `base`, the state's name so far. Nothing when the file names no disc or
+// `base` has one. A state made today then says its disc once it matters.
+std::string stateNamePartOfFile(const std::string& base, const std::string& file);
+
+// WHICH DISC A GAMECUBE GAME IS ON, from the start of the console's memory: a
+// disc's own first 32 bytes are kept there, the game's code first, the disc's
+// number counted from 0 at byte 6 and GameCube's mark at byte 28. 0 when they
+// are not there, or name a disc the game does not have.
+int discInMemory(const uint8_t* memory, size_t size, const std::vector<Disc>& discs);
 
 // "Disc 2 of 4".
 std::string ofText(int disc, int count);

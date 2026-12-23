@@ -186,6 +186,23 @@ namespace CabinetPS2
 	/// paused, and waits for it up to `timeout_ms`. TakeFrame then has it.
 	bool CaptureFrame(unsigned timeout_ms);
 
+	/// A SAVE STATE (#872), PCSX2's own file, written to or read from `path`,
+	/// running or paused. PCSX2 makes and takes one only on its CPU thread, so
+	/// the caller waits here for that thread, up to `timeout_ms`.
+	///
+	/// A game that has just written to its memory card is refused, as PCSX2
+	/// refuses it: a state from the middle of that can cost the card. A state
+	/// from a PCSX2 of another state format is refused with the game untouched.
+	/// After a load the machine is left paused; SetPaused lets it go on.
+	enum class StateResult
+	{
+		Failed = 0,
+		Done = 1,
+		CardBusy = 2,
+	};
+	StateResult SaveStateTo(const std::string& path, unsigned timeout_ms);
+	StateResult LoadStateFrom(const std::string& path, unsigned timeout_ms);
+
 	/// A controller, in **exactly** the shape the frontend already produces.
 	///
 	/// This mirrors `PadState` in frontend/src/core.h field for field, and

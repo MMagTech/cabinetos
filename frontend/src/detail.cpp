@@ -178,7 +178,7 @@ void App::loadDetailStates(int romId) {
         if (!liveClient.haveToken()) return;
         // The facts are asked for every game, playable or not; the states
         // and the save only where there is a core to have written them.
-        const char* tag = cov.core && catalog::snapshotsAllowed(cov.core)
+        const char* tag = cov.core && catalog::snapshotsAllowed(cov.core, g.platformSlug)
             ? catalog::emulatorTag(cov.core) : nullptr;
         const char* saveTag = cov.core ? catalog::saveTag(cov.core) : nullptr;
         detailStates.wantRom = romId;
@@ -186,7 +186,7 @@ void App::loadDetailStates(int romId) {
         detailStates.wantSaveTag = saveTag ? saveTag : "";
         detailStates.wantSlug = g.platformSlug;
         detailStates.wantStateDir =
-            cov.core && catalog::snapshotsAllowed(cov.core)
+            cov.core && catalog::snapshotsAllowed(cov.core, g.platformSlug)
                 ? storage::statesDir(storage::currentUser(), g.platformFsSlug, romId, cov.core)
                 : std::string();
         startDetailStates();

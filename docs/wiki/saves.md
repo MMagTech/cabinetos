@@ -87,8 +87,14 @@ lost:
 - States made in other apps stay on RomM as they are and are not shown here: a
   state loads only in the emulator that made it.
 - There is no autosave: leaving a game keeps its save, not a state.
-- A 3DS state may not load after an update changes the emulator; the console
-  says *Couldn't load that state*.
+- A 3DS, PS2, GameCube or Wii state may not load after an update changes the
+  emulator. On 3DS and PS2 the console says *Couldn't load that state*. On
+  GameCube and Wii the emulator does not say, and the game may freeze: quit it
+  and start from its own save. The game's own save is the one to rely on.
+- A state does not hold a GameCube, Wii or PS2 game's own save. Loading an old
+  state leaves your memory card as it is now.
+- On PS2, a state cannot be made or loaded for about five seconds after the game
+  saves to its memory card: *The memory card is busy. Try again in a moment*.
 
 With [In-game shortcuts](navigation.md#in-game-shortcuts) on, the shortcut
 button with **R1** saves a state and with **L1** loads the newest.
@@ -98,7 +104,7 @@ button with **R1** saves a state and with **L1** loads the newest.
 On systems with save states, with In-game shortcuts on: hold the shortcut
 button and **L2** to rewind up to about 15 seconds, or **R2** to play at about
 four times speed. Rewind is kept in memory only. The 3DS has fast forward but
-no rewind.
+no rewind. PS2, GameCube and Wii have neither.
 
 ## Offline
 
