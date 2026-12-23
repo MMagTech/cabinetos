@@ -4,6 +4,18 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.23.4 {#v2026-12-23-4}
+
+- **New:** go back to the version before a bad update: Settings, **System**,
+  **Roll back to ...**, then **Restart**. The version you left is skipped, and
+  the next one is offered as usual. The row shows once the version before
+  yours can roll back too, so look for it after your next update
+  ([Roll back a bad update](updates.md#roll-back-a-bad-update), #862).
+- **Changed:** the list of versions no longer shows for a second at every
+  start. It shows only after a start that went wrong, for five seconds, so an
+  older version can be picked with a keyboard (#862).
+- **Changed:** the screens with a QR code fade in and out (#862).
+
 ## 2026.12.22.4 {#v2026-12-22-4}
 
 - **Fixed:** in some Wii games a

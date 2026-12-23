@@ -345,7 +345,8 @@ void App::drawKeyboardAndDissolve() {
     // picture, as Home and a grid do, and nothing slides or jumps under
     // the fade (MMagTech on the TV, 2026-12-15). openDetail closes the
     // keyboard once the copy is taken.
-    const bool switching = (pendingDest >= 0 || pendingDetail >= 0 || pendingDetailBack) &&
+    const bool switching = (pendingDest >= 0 || pendingDetail >= 0 || pendingDetailBack ||
+                            pendingScreen) &&
                            !playing && renderer.sceneCaptured();
     const bool keyboardInCopy = pendingDetail >= 0;
     if (switching && !keyboardInCopy) {
@@ -379,20 +380,44 @@ void App::drawKeyboardAndDissolve() {
     if (safeGuides) renderer.drawSafeAreaGuides();
 }
 
+// The copy just taken starts to fade over what comes next. `contentWaits`:
+// the new screen's content arrives once the copy is mostly gone, as after a
+// top-bar switch; a game's page times its own.
+void App::startDissolve(bool contentWaits) {
+    if (!snapTaken) return;
+    snapTaken = false;
+    tabDissolve.from = tabDissolve.to = 1.0f;
+    tabDissolve.elapsed = 0.0f;
+    tabDissolve.retarget(0.0f, kTabDissolve);
+    if (contentWaits) tabSince = 0.0f;
+}
+
+void App::dissolveTo(std::function<void()> change) {
+    if (pendingScreen) return;
+    if (shotMode) change();
+    else pendingScreen = std::move(change);
+}
+
+void App::dissolveBack() {
+    dissolveTo([this, from = here()]() {
+        if (here() == from && stack.size() > 1) stack.pop_back();
+    });
+}
+
 // A top-bar switch asked for: this frame still shows the old screen, so
 // copy it, THEN switch. The next frame draws the new screen with this
 // copy dissolving over it.
 void App::takePendingSwitch() {
+    if (pendingScreen) {
+        const std::function<void()> change = std::move(pendingScreen);
+        pendingScreen = nullptr;
+        startDissolve(/*contentWaits=*/true);
+        change();
+    }
     if (pendingDetail >= 0 || pendingDetailBack) {
-        if (snapTaken) {
-            snapTaken = false;
-            tabDissolve.from = tabDissolve.to = 1.0f;
-            tabDissolve.elapsed = 0.0f;
-            tabDissolve.retarget(0.0f, kTabDissolve);
-            // Back to a grid or Home: its content arrives as a top-bar
-            // switch's does. Into the page: the page times its own.
-            if (pendingDetailBack) tabSince = 0.0f;
-        }
+        // Back to a grid or Home: its content arrives as a top-bar
+        // switch's does. Into the page: the page times its own.
+        startDissolve(/*contentWaits=*/pendingDetailBack);
         if (pendingDetail >= 0) {
             openDetail(pendingDetail);
         } else if (stack.size() > 1) {
@@ -422,13 +447,7 @@ void App::takePendingSwitch() {
         pendingDetailBack = false;
     }
     if (pendingDest >= 0) {
-        if (snapTaken) {
-            snapTaken = false;
-            tabDissolve.from = tabDissolve.to = 1.0f;
-            tabDissolve.elapsed = 0.0f;
-            tabDissolve.retarget(0.0f, kTabDissolve);
-            tabSince = 0.0f;
-        }
+        startDissolve(/*contentWaits=*/true);
         // Leaving Search: its keyboard goes on drawing, sliding down.
         if (here() == Screen::Search && keyboard.isOpen()) {
             keyboard.keepForSlide();

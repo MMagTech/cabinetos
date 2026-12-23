@@ -100,9 +100,11 @@ void App::pressWhatsNew() {
     // the newest, and the newest is the top of the page (MMagTech,
     // 2026-10-19). The code never changes, so it is made once
     // (tools/make-wiki-qr.py), and B is the way back.
-    whatsNewScreen.open();
-    whatsNewScreen.setText("What's new", {"Scan to read what changed."}, "");
-    whatsNewScreen.setBaked(wikiqr::Which::WhatsNew);
-    stack.push_back(Screen::WhatsNew);
+    dissolveTo([this]() {
+        whatsNewScreen.open();
+        whatsNewScreen.setText("What's new", {"Scan to read what changed."}, "");
+        whatsNewScreen.setBaked(wikiqr::Which::WhatsNew);
+        stack.push_back(Screen::WhatsNew);
+    });
     sound::play(sound::Cue::Activate);
 }

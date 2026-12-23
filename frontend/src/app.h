@@ -84,6 +84,7 @@ struct json_object;
 #include "remoteplay.h"
 #include "report.h"
 #include "rewind.h"
+#include "rollback.h"
 #include "romm.h"
 #include "savepicture.h"
 #include "screens.h"
@@ -397,6 +398,8 @@ struct App {
     bool tailscaleSwitchTestMode = false;
     // --update-romm-test: which RomM an update waits for (update.h, #346).
     bool updateRommTestMode = false;
+    // --rollback-test: what rolling back offers and skips (rollback.h, #862).
+    bool rollbackTestMode = false;
     // Opens the overlay and takes Exit to Home, so the whole leave-a-game path
     // can be proved on a machine with nothing attached.
     bool overlayExitDemo = false;
@@ -1592,6 +1595,13 @@ struct App {
     // What that screen should say once it is open. See refuseLaunch.
     std::string pendingDetailNotice;
     void openDetailSoon(int cardIndex);
+    // THE FOUR QR SCREENS (qrlink.h) COME AND GO THE SAME WAY: `change` is
+    // run at the end of the frame, once that frame is copied. All of what
+    // opening one does goes in it, since the frame's own watchers take a
+    // screen that is not up yet for one that was left (pollTailscale).
+    std::function<void()> pendingScreen;
+    void dissolveTo(std::function<void()> change);
+    void dissolveBack();
     void refreshKeeps();
     look::Appearance appearance{};
     static int savedHour(const char* key, int fallback);
@@ -1878,12 +1888,19 @@ struct App {
     bool updReadyAfterGame = false;  // ...and it landed during a game
     std::string updStartNotice;      // "Updated to", once Home is up
     Tone updStartTone = Tone::Done;
+    // ROLLING BACK (#862, rollbackflow.cpp): when root was asked, epoch
+    // seconds, 0 when it was not; the version Home still has to ask about;
+    // and when Home was first up, for the boot menu.
+    int64_t rollbackAskedAt = 0;
+    std::string rolledBackTo;
+    uint64_t homeUpAt = 0;
+    bool goodStartSaid = false;
     static int64_t prefNum(const char* key);
     static std::string updBytes(int64_t b);
     static std::string updOf(int64_t done, int64_t total);
     static std::string updVersionSize(const std::string& version, int64_t size);
     std::string updChecked();
-    bool updFoundNewer();
+    rollback::Find updFind();
     // HELD BACK (#346): an update that needs a newer RomM than the server's
     // says "Needs RomM 5.5 or newer." and Download is greyed out until the
     // server is updated.
@@ -2198,7 +2215,7 @@ struct App {
     bool tsEndsSoon(const tailscale::Status& st);
     screens::SettingsRow tailscaleRow(bool inUse);
     void buildSettings();
-    void startUpdate(bool download, bool automatic);
+    void startUpdate(update::Op op, bool automatic);
     void askUpdateDownload();
     void askUpdateReady();
     void setFiles(bool on);
@@ -2509,6 +2526,7 @@ struct App {
     void recoverPowerCutSaves();
     void applyStartColour();
     void noticeAppliedUpdate();
+    void noticeRolledBack();
     void sayStartProblem();
     void settleTabsAtStart();
     int shutDown(char** argv);
@@ -2539,6 +2557,7 @@ struct App {
     void resetContentFade();
     void drawKeyboardAndDissolve();
     void takePendingSwitch();
+    void startDissolve(bool contentWaits);
     // batteryrow.cpp
     float settleBatteryRow(float sc, float dt);
     void drawBatteryRow(float& leftOfChip, float rowW, float sc);
@@ -2555,9 +2574,18 @@ struct App {
     void readUpdateCheckAtStart();
     void tickUpdateTimer(float dt);
     void pollUpdate();
+    bool freeToAsk();
     void askReadyWhenFree();
     void sayUpdatedTo();
     void pressUpdate();
+    // rollbackflow.cpp
+    std::optional<screens::SettingsRow> rollbackRow();
+    void pressRollback();
+    void startRollback();
+    void followRollback(const update::Status& s);
+    void rollbackFailed();
+    void askRolledBackWhenFree();
+    void markGoodStart();
     // access.cpp
     void startAccessAtBoot();
     void pollAccess();
@@ -2583,6 +2611,7 @@ struct App {
     void pollReport();
     void stopReport();
     void pressReport();
+    void openReport();
     // controllers.cpp
     bool interceptControllers(const SDL_Event& e);
     void noticeLowBattery(float dt);

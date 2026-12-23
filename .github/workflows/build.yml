@@ -151,6 +151,11 @@ jobs:
             sh -c 'head -1 "$1" | grep -q "^#!.*sh" && echo "$1"' _ {} \; \
             | xargs -r shellcheck -e SC1091
 
+      # Rolling back (#862): the version left is never offered again, and the
+      # boot menu's mark falls back to showing the menu.
+      - name: Roll back and the boot menu, against stand-ins
+        run: ci/check-rollback.sh
+
       # The Python that ships (the diagnostic report and its privacy scrubber,
       # cabinetos-steam-libraries) and the Python in the tree: parsed, so a
       # syntax slip fails here and not on a console making a report (#487,

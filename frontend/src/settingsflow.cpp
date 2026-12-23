@@ -474,6 +474,8 @@ void App::buildSettings() {
             return r;
         }(),
     };
+    // Straight under System update, when there is a version to go back to.
+    if (std::optional<Row> back = rollbackRow()) sys.insert(sys.begin() + 1, *back);
     // ONLY WHILE STEAM IS HIDDEN (#223, MMagTech 2026-10-03): the one way
     // to bring the tile back. Somebody who never hid it never sees it.
     if (steam::available() && steam::hidden())
@@ -618,6 +620,8 @@ void App::applySetting(const screens::Result& res) {
         pressCredits();
     } else if (res.value == SetUpdate) {
         pressUpdate();
+    } else if (res.value == SetRollback) {
+        pressRollback();
     } else if (res.value == SetServer) {
         pressServer();
     } else if (res.value == SetGameEvents) {

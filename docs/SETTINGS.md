@@ -1038,12 +1038,27 @@ Network, since 2026-11-15.
   - **Afterwards:** on the first start after an update, the booted version is
     compared with the one installed. Match: the pill "Updated to
     2026.09.28". Not: "Update didn't apply".
+  - **Roll back to 2026.12.22.4** (#862): a row under System update, shown
+    only when the version before this one is still on the console, is older,
+    and can roll back too. The PIN when one is set, then "Roll back to
+    2026.12.22.4?" / "The console restarts." / **Restart** · Cancel, focus on
+    Cancel. Restart is the Power menu's. If it cannot, the pill says
+    "Couldn't roll back". The version left is skipped: while it is the
+    newest, System update says "Skipped 2026.12.23" and offers nothing, and
+    nothing on the console takes it. The next version is offered as usual,
+    and after it the row is back. An update waiting for a restart is thrown
+    away. The first start afterwards says once on Home, "Restored
+    2026.12.22.4" / **Diagnostic report** · Close, and the report names both
+    versions
+    (`docs/decisions/2026-12-22-roll-back-and-the-boot-menu.md`).
   - **Root:** the session runs as `cabinet`, so the image carries
-    `/usr/libexec/cabinetos-update` (`check`, `download`), run by two oneshot
-    units, `cabinetos-update-check.service` and
-    `cabinetos-update-download.service`, and a polkit rule,
+    `/usr/libexec/cabinetos-update` (`check`, `download`, `rollback`), run by
+    a oneshot unit each, `cabinetos-update-check.service`,
+    `cabinetos-update-download.service` and
+    `cabinetos-update-rollback.service`, and a polkit rule,
     `61-cabinetos-update.rules`, that lets `cabinet` at the console (not over
-    SSH) START those two units and nothing else. The answer is one file,
+    SSH) START those units, and the one that marks a good start for the boot
+    menu, and nothing else. The answer is one file,
     `/run/cabinetos-update/status`, key=value lines, which the frontend reads
     twice a second. **Proved from the TV on 2026-09-25**: pressed, started,
     checked as root, answered, in 0.75 s.

@@ -334,7 +334,9 @@ something besides `.md` files, `docs/` and `fork-kit/`):
   `cores/`, over every shell script in `system_files/` (picked by its
   first line), and over the installer's `%pre` in
   `disk_config/iso.toml`; and every Python file, the ones that ship
-  included, is parsed. `just lint` runs the first two commands.
+  included, is parsed. `just lint` runs the first two commands. And
+  `ci/check-rollback.sh`: root's half of rolling back, and the boot menu's,
+  run against stand-ins for bootc and GRUB.
 - **The frontend** (`build-frontend.yml`): it compiles the frontend and the
   Wii bridge and LinkUp's program in the builder, runs LinkUp's Noise test and the console's probe
   against the pinned LinkUp server (both report only until 2026-11-14),
@@ -622,12 +624,16 @@ Every published image stays on the registry under its version tag.
     docker://ghcr.io/mmagtech/cabinetos:<version> docker://ghcr.io/mmagtech/cabinetos:latest
   ```
   `testing` still points at the bad image until it moves too.
-- **One console**, over Developer access: `sudo bootc rollback && sudo
-  systemctl reboot` boots the image it ran before its last update; `sudo
+- **One console**, from its Settings, System: Roll back, once two versions
+  that have it are on the console. Its own check then skips the version it
+  left. Over Developer access, `sudo bootc rollback && sudo systemctl reboot`
+  boots the same image but skips nothing: that console is offered the bad
+  image again until `latest` moves. `sudo
   bootc switch ghcr.io/mmagtech/cabinetos:<version>` pins it to a version
-  until it is switched back to `:testing` or `:latest`. A console that rolled
-  back is offered the bad image again by its own update check until `latest`
-  moves.
+  until it is switched back to `:testing` or `:latest`.
+- **A console that does not reach Settings:** switched off within two
+  minutes of starting, it shows its boot menu for five seconds at the next
+  start, and a keyboard picks the older version, for that start only.
 
 ## The rules
 

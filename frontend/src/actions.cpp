@@ -30,6 +30,10 @@ void App::apply(const screens::Result& res) {
             } else if (stack.size() > 1 && here() == Screen::Detail && !shotMode) {
                 pendingDetailBack = true;
                 sound::play(sound::Cue::Back);
+            } else if (here() == Screen::AddAccount || here() == Screen::TailscaleSignIn ||
+                       here() == Screen::Report || here() == Screen::WhatsNew) {
+                dissolveBack();
+                sound::play(sound::Cue::Back);
             } else if (here() == Screen::Search) {
                 // B FROM SEARCH'S RESULTS goes Home the way B from its keys
                 // does, keyboard and all. Popping the screen alone left the

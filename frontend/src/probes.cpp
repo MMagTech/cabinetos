@@ -38,6 +38,7 @@
 #include "storage.h"
 #include "tailscale.h"
 #include "timezone.h"
+#include "rollback.h"
 #include "update.h"
 #include "vectrexsheets.h"
 #include "volume.h"
@@ -689,6 +690,7 @@ std::optional<int> earlyProbe(const EarlyProbeOptions& o) {
     const bool gpuChoiceTestMode = o.gpuChoiceTestMode;
     const bool tailscaleSwitchTestMode = o.tailscaleSwitchTestMode;
     const bool updateRommTestMode = o.updateRommTestMode;
+    const bool rollbackTestMode = o.rollbackTestMode;
     const int padsSeconds = o.padsSeconds;
     const bool firstRunRulesMode = o.firstRunRulesMode;
     const bool firstRunWriteMode = o.firstRunWriteMode;
@@ -720,6 +722,7 @@ std::optional<int> earlyProbe(const EarlyProbeOptions& o) {
     if (gpuChoiceTestMode) return cab::gpu::test();
     if (tailscaleSwitchTestMode) return tailscale::test();
     if (updateRommTestMode) return update::test();
+    if (rollbackTestMode) return rollback::test();
     if (padsSeconds > 0) return players::report(padsSeconds);
     if (firstRunRulesMode) return firstRunRules();
     if (firstRunWriteMode) return firstRunWriteTest();

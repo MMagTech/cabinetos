@@ -43,6 +43,7 @@ void App::runFrameLoop() {
         dt = std::min(dt, 0.1f);
 
         pollPower();
+        markGoodStart();
         followDrives();
         followStopAsk();
         waitForUploadsToPowerDown();
@@ -198,7 +199,7 @@ void App::runFrameLoop() {
         updPoll -= dt;
         tickUpdateTimer(dt);
         if (updPoll <= 0.0f) {
-            updPoll = 0.5f;
+            updPoll = rollbackAskedAt ? 0.1f : 0.5f;   // the screen is black for it
             pollAccess();
             remotePlayHandover();
             pollReport();
@@ -207,6 +208,7 @@ void App::runFrameLoop() {
             pollUpdate();
         }
         askReadyWhenFree();
+        askRolledBackWhenFree();
         noticeLowBattery(dt);
         sayUpdatedTo();
         sayStartProblem();
