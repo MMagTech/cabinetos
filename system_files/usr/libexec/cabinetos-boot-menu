@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#
+# The boot menu, hidden on a normal start and shown after one that went wrong
+# (#862), so an older version can be picked with a keyboard.
+#
+#   cabinetos-boot-menu start   at every start: GRUB reads our few lines
+#   cabinetos-boot-menu good    this start went well: hide the menu next time
+#
+# Run by cabinetos-boot-menu.service and cabinetos-boot-good.service.
+#
+# WHAT IT WRITES, all in /boot/grub2:
+#   cabinetos.cfg  a copy of /usr/share/cabinetos/boot-menu.cfg, which says
+#                  what GRUB does with it
+#   custom.cfg     one line at its end that reads cabinetos.cfg. bootupd's
+#                  grub.cfg already reads custom.cfg and leaves it to the
+#                  machine; the portable image keeps its Secure Boot entry
+#                  there (ci/make-portable-image.sh), so the rest of the file
+#                  is never touched.
+#   grubenv        the mark, cabinetos_good
+#
+# A FAULT IN IT LEAVES THE MENU SHOWING. No mark, no file, or lines GRUB
+# cannot read all mean the menu. The one way it could stay hidden after a bad
+# start is GRUB being unable to take the mark back (its save_env cannot write
+# to some disks), so every start looks: a mark still there from the start
+# before means just that, and it is set to "off" for good, which is the menu
+# as Bazzite has it.
+
+set -euo pipefail
+
+GRUB_DIR=/boot/grub2
+SOURCE=/usr/share/cabinetos/boot-menu.cfg
+# Whether the mark was looked at this boot: `good` sets it again later in the
+# boot, and a second `start` must not take that for GRUB's failure.
+LOOKED=/run/cabinetos-boot-menu.looked
+# Set only by ci/check-rollback.sh.
+if [[ -n "${CABINETOS_BOOT_MENU_TEST:-}" ]]; then
+    GRUB_DIR="${CABINETOS_BOOT_MENU_TEST}/grub2"
+    SOURCE="${CABINETOS_BOOT_MENU_TEST}/boot-menu.cfg"
+    LOOKED="${CABINETOS_BOOT_MENU_TEST}/looked"
+fi
+readonly CONFIG="${GRUB_DIR}/cabinetos.cfg" CUSTOM="${GRUB_DIR}/custom.cfg" ENV="${GRUB_DIR}/grubenv"
+# shellcheck disable=SC2016 # GRUB's variable, not the shell's
+readonly LINE='if [ -f $prefix/cabinetos.cfg ]; then source $prefix/cabinetos.cfg; fi'
+
+say() { echo "cabinetos-boot-menu: $*"; }
+
+mark() { grub2-editenv "${ENV}" list | sed -n 's/^cabinetos_good=//p'; }
+
+# $1 replaced whole with what comes in, so a power cut leaves the old file or
+# the new one.
+replace() {
+    local tmp
+    tmp=$(mktemp "$1.XXXXXX")
+    cat >"${tmp}"
+    chmod 0600 "${tmp}"
+    sync "${tmp}"
+    mv -f "${tmp}" "$1"
+}
+
+# A console whose grub.cfg does not read custom.cfg, or has no grubenv, is
+# not one bootupd set up: left as it is.
+if [[ ! -f "${ENV}" ]] || ! grep -q 'custom\.cfg' "${GRUB_DIR}/grub.cfg" 2>/dev/null; then
+    say "no bootupd grub.cfg here: left as it is"
+    exit 0
+fi
+
+# In the unit's own mount namespace (PrivateMounts=), so /boot stays
+# read-only for everything else.
+[[ -w "${GRUB_DIR}" ]] || mount -o remount,bind,rw /boot
+
+case "${1:-}" in
+    start)
+        if [[ ! -e "${LOOKED}" ]]; then
+            touch "${LOOKED}"
+            if [[ "$(mark)" == 1 ]] && cmp -s "${SOURCE}" "${CONFIG}" && grep -qxF "${LINE}" "${CUSTOM}" 2>/dev/null; then
+                grub2-editenv "${ENV}" set cabinetos_good=off
+                say "GRUB could not take the mark back: the menu always shows here"
+            fi
+        fi
+        if ! cmp -s "${SOURCE}" "${CONFIG}"; then
+            replace "${CONFIG}" <"${SOURCE}"
+            say "wrote ${CONFIG}"
+        fi
+        if ! grep -qxF "${LINE}" "${CUSTOM}" 2>/dev/null; then
+            # `$a\` ends the last line if nothing does, so ours is not glued to it.
+            # shellcheck disable=SC1003 # a sed command, not an escape
+            { if [[ -f "${CUSTOM}" ]]; then sed '$a\' "${CUSTOM}"; fi; echo "${LINE}"; } | replace "${CUSTOM}"
+            say "${CUSTOM} reads it"
+        fi
+        ;;
+    good)
+        if [[ "$(mark)" == off ]]; then
+            say "off on this console: nothing to do"
+        else
+            grub2-editenv "${ENV}" set cabinetos_good=1
+            say "a good start: the next one hides the menu"
+        fi
+        ;;
+    *) echo "usage: cabinetos-boot-menu start|good" >&2; exit 2 ;;
+esac

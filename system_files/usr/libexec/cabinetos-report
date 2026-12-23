@@ -760,8 +760,15 @@ def section_summary(root, settings, frontend_lines):
     else:
         feats.append("Steam not set up")
     first_run = read_json(os.path.join(root, "config", "first-run.json")) or {}
+    # The last rollback (#862), as /usr/libexec/cabinetos-update wrote it down.
+    rolled = dict(l.split("=", 1) for l in
+                  (read("/var/lib/cabinetos-update/rolled-back") or "").splitlines() if "=" in l)
     pairs = [
         ("CabinetOS", version),
+        ("Rolled back", "from %s to %s, %s" % (
+            rolled.get("from", "?"), rolled.get("to", "?"),
+            time.strftime("%Y-%m-%d %H:%M", time.localtime(int(rolled.get("at") or 0))))
+         if rolled else "never"),
         ("Image", (booted_ref.group(1) if booted_ref else "unknown")),
         ("Digest", digest.group(1) if digest else "unknown"),
         ("Bazzite", "%s %s" % (info.get("image-name", ""), info.get("version", info.get("image-tag", "")))),
