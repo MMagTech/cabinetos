@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.24.4 {#v2026-12-24-4}
 
 - **Fixed:** **Resume** on a PlayStation 2 game could come up as a black
   screen with the game's sound still playing. The picture is there now (#878).
