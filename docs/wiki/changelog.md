@@ -21,7 +21,7 @@ one you install, so you only ever install the newest.
   download. The files in your library are not changed. Press **Play** or
   **Download** as for any game; the row says *Converting…* first. It has to
   be turned on in RomM 5.5 or newer
-  ([Games RomM converts](systems.md#games-romm-converts), #877).
+  ([Games RomM converts](romm.md#games-romm-converts), #877).
 - **Changed:** a game in one of those formats is greyed with *Needs
   conversion turned on in RomM* until it is. 3DS `.cia` games were not shown
   at all before, and Switch ones looked playable but did not start. Every
@@ -271,7 +271,7 @@ one you install, so you only ever install the newest.
   on your server as a zip of its whole download, or as its one `.pak`, and
   scan. X attacks, A jumps and B does the special move; L2, R2, L3 and R3 do
   a character's special moves for you. Saves and high scores sync, and save
-  states work. More in [OpenBOR](systems.md#openbor) (#819).
+  states work. More in [OpenBOR](openbor.md) (#819).
 
 ## 2026.12.10 {#v2026-12-10}
 

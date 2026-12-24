@@ -26,7 +26,7 @@ your library. These things matter to CabinetOS:
 5. **Systems with more to set up.** Some keep more than a game file on the
    server: [Pinball](pinball.md) (a folder for each table),
    [Linux Arcade](linux-arcade.md) and [Windows Arcade](windows-arcade.md)
-   (a file you make once, as firmware), [OpenBOR](systems.md#openbor)
+   (a file you make once, as firmware), [OpenBOR](openbor.md)
    (each game as one zip), and Switch, PS3 and Xbox 360 games with their
    [updates and DLC](game-updates-and-dlc.md) (`update` and `dlc` folders).
 6. **Manuals.** A game's manual in RomM, found by the ScreenScraper scraper or
@@ -38,6 +38,44 @@ your library. These things matter to CabinetOS:
    apart on the console.
 
 Covers come from RomM too. A game with no cover shows a coloured tile.
+
+## Games RomM converts
+
+No emulator here opens these four formats, but RomM can turn them into ones
+that play. It converts a copy as the console downloads the game, and never
+changes the files in your library.
+
+| System | You have | The console gets |
+|---|---|---|
+| Switch | `.nsz` | `.nsp` |
+| Switch | `.xcz` | `.xci` |
+| Nintendo 3DS | `.cia` | `.cci` |
+| PSP | `.zso` | `.iso` |
+
+Press Play or Download as for any game. The row says *Converting…* while RomM
+works, from a few seconds to a few minutes for a big game, and then downloads.
+It happens once: the copy on the drive plays from then on, offline too.
+
+**Turning it on, for whoever runs the server.** It needs RomM 5.5 or newer.
+
+1. Set the environment variable `ROM_CONVERTO_ENABLED=true` on RomM's
+   container and start it again.
+2. In RomM's settings, turn on **Download-time conversion**, or set
+   `download_conversion_enabled: true` under `converto:` in its `config.yml`.
+3. **For Switch**, put your keys in RomM's Switch firmware as `prod.keys`, by
+   that exact name.
+
+The greyed games light up within a minute or so. Until then they say *Needs
+conversion turned on in RomM*.
+
+**Big games.** RomM refuses a game when four times its size is more than the
+room it keeps for converted games, 20 GB as it comes, so an NSZ over about
+5 GB says *The server couldn't convert this game*. Raise **Cache size limit
+(GB)** in the same settings (`cache_max_size_gb` in `config.yml`) to at least
+four times your biggest game.
+
+A Switch game's updates and DLC are not converted: keep those as `.nsp`
+([Game updates and DLC](game-updates-and-dlc.md)).
 
 ## What the console reads and writes
 
