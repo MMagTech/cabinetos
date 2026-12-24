@@ -44,6 +44,9 @@ EXEMPT=(
     'frontend/src/romm_*'
     'frontend/src/remoteplay.cpp'
     'ci/check-romm-paths.sh'
+    # A self-test's pretend RomM, as romm_codes_test.cpp's: it answers these
+    # paths, and checks which ones the console asked for.
+    'frontend/src/convert_test.cpp'
     # RomM's API as it is written out on purpose: the client's uses list, the
     # copy of RomM's description, and the check that reads both.
     'ci/check-romm-api.py'
