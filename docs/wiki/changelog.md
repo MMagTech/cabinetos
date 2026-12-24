@@ -4,6 +4,20 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.24 {#v2026-12-24}
+
+- **New:** Switch games kept as `.nsz` or `.xcz`, Nintendo 3DS games kept as
+  `.cia` and PSP games kept as `.zso` play, converted by RomM as they
+  download. The files in your library are not changed. Press **Play** or
+  **Download** as for any game; the row says *Converting…* first. It has to
+  be turned on in RomM 5.5 or newer
+  ([Games RomM converts](systems.md#games-romm-converts), #877).
+- **Changed:** a game in one of those formats is greyed with *Needs
+  conversion turned on in RomM* until it is. 3DS `.cia` games were not shown
+  at all before, and Switch ones looked playable but did not start. Every
+  reason a game can be greyed, and what to do about it, is now in one place
+  ([A game is greyed out](troubleshooting.md#a-game-is-greyed-out), #877).
+
 ## 2026.12.23.5 {#v2026-12-23-5}
 
 - **New:** [save states](saves.md#save-states) for GameCube, Wii and PS2, in
