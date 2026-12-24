@@ -25,9 +25,11 @@
 #include <utility>
 #include <vector>
 
+#include "app.h"
 #include "arcadematch.h"
 #include "cache.h"
 #include "catalog.h"
+#include "convert.h"
 #include "disc.h"
 #include "fileio.h"
 #include "library.h"
@@ -663,6 +665,72 @@ static void windowsFolder(LaunchJob& job, romm::Client& client, const int id,
     if (windowsSetupSays(job, setup, gameId, detail)) finish(job, client, user);
 }
 
+// A GAME'S FILE FETCHED CONVERTED (convert.h, #877), to `dest`, and noted in
+// the game's record. `path` is the file's own content path; `more` is what the
+// game's other files still to come weigh. False when the job has ended, Failed
+// with its words or cancelled.
+//
+// THE ROOM IS ASKED WHEN RomM SAYS HOW BIG THE CONVERTED FILE IS, which it
+// knows only once it has made it: a 0.6 GB CIA comes down as 1.07 GB. A
+// Download is asked again whether it may be kept, at that size.
+static bool fetchConverted(LaunchJob& job, romm::Client& client, const int id,
+                           const std::string& path, const std::string& format,
+                           const romm::ConvertedFile& from, const std::string& dest,
+                           const std::string& location, const int64_t more) {
+    job.converts = true;
+    job.got = 0;
+    job.total = 0;
+    job.stage = LaunchJob::Stage::Converting;
+    std::fprintf(stderr, "[convert] asking RomM for %s as %s\n", from.file.c_str(),
+                 format.c_str());
+    bool roomAsked = false;
+    std::string noRoom, err;
+    const std::string asked =
+        path + (path.find('?') == std::string::npos ? "?" : "&") + "format=" + format;
+    const convert::Fetched got = convert::fetch(
+        client, asked, dest,
+        [&](int64_t have, int64_t total) {
+            if (total > 0 && !roomAsked) {
+                roomAsked = true;
+                const int64_t all = total + more;
+                if (job.keepWhenReady)
+                    if (const cache::KeepVerdict v = cache::mayKeep(location, id, all); !v.allowed)
+                        noRoom = "Needs " + App::gigabytes(v.shortfallBytes) + " more space";
+                if (noRoom.empty() &&
+                    !cache::makeRoom(location,
+                                     all + static_cast<int64_t>(static_cast<double>(all) *
+                                                                cache::kOverheadFraction),
+                                     id))
+                    noRoom = "Not enough space";
+                if (noRoom.empty()) job.stage = LaunchJob::Stage::Downloading;
+            }
+            if (total > 0 && noRoom.empty()) {
+                job.got = have;
+                job.total = total + more;
+            }
+            return !job.cancel.load() && noRoom.empty();
+        },
+        &err);
+    if (got == convert::Fetched::Done) {
+        struct stat st;
+        const int64_t size = ::stat(dest.c_str(), &st) == 0 ? st.st_size : 0;
+        convert::keep(id, {from.file, from.from, size});
+        std::fprintf(stderr, "[convert] %s came as %s, %lld bytes from %lld\n", from.file.c_str(),
+                     format.c_str(), static_cast<long long>(size),
+                     static_cast<long long>(from.from));
+        return true;
+    }
+    if (cancelled(job)) return false;
+    std::fprintf(stderr, "[convert] %s as %s: %s\n", from.file.c_str(), format.c_str(),
+                 noRoom.empty() ? err.c_str() : noRoom.c_str());
+    job.message = !noRoom.empty()                          ? noRoom
+                  : got == convert::Fetched::NoRoom        ? "Not enough space"
+                  : got == convert::Fetched::Refused       ? convert::kCouldNotConvert
+                                                           : "Couldn't download this game";
+    job.stage = LaunchJob::Stage::Failed;
+    return false;
+}
+
 // The copies are const, as the lambda's were.
 // WHAT A FOLDER GAME STARTS, of its files `mine` (name, size) in `entry`: a
 // disc's sheet (.cue, .gdi) over its tracks, then a file the emulator lists,
@@ -1235,8 +1303,16 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                 entry.substr(0, slash == std::string::npos ? 0 : slash + 1) +
                 storage::entryName(id, job.title);
             std::string as;
-            for (const romm::RomFile& f : disc::plan(files).fetch)
+            for (const romm::RomFile& f : disc::plan(files).fetch) {
                 if (f.sizeBytes == est.st_size) { as = storage::safeSegment(f.fileName); break; }
+                // Or the copy RomM converted of it (convert.h).
+                const std::string format = convert::formatFor(slug, f.fileName);
+                if (format.empty() ||
+                    !convert::isHere(entry, convert::kept(id, f.fileName), f.sizeBytes))
+                    continue;
+                as = storage::safeSegment(convert::nameAs(f.fileName, format));
+                break;
+            }
             // An entry collapsed from a name with no ending already has the
             // folder's name, so the file steps aside first.
             std::string from = entry;
@@ -1259,7 +1335,41 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
             const disc::Plan plan = disc::plan(files);
             std::vector<std::pair<const romm::RomFile*, std::string>> fetch;
             int64_t fetchBytes = 0;
+            // THE FILE RomM CONVERTS (convert.h, #877), when the emulator opens
+            // none of the game's files as they are. The others on the list
+            // stay on the server, since nothing here opens them. One that
+            // cannot be converted ends the job before anything comes down.
+            const romm::RomFile* convertedOf = convert::pick(plan.fetch, slug, validExts);
+            std::string convertedTo;
+            if (convertedOf) {
+                const std::string format = convert::formatFor(slug, convertedOf->fileName);
+                const std::string name =
+                    storage::safeSegment(convert::nameAs(convertedOf->fileName, format));
+                const romm::ConvertedFile was = convert::kept(id, convertedOf->fileName);
+                const bool here =
+                    convert::isHere(entry + "/" + name, was, convertedOf->sizeBytes);
+                if (!here) {
+                    convertedTo = entry + "/" + name;
+                    if (const char* why = convert::refusal(slug, convertedOf->fileName)) {
+                        std::fprintf(stderr, "[convert] %s: %s\n",
+                                     convertedOf->fileName.c_str(), why);
+                        job.message = why;
+                        job.stage = LaunchJob::Stage::Failed;
+                        return;
+                    }
+                }
+                mine.emplace_back(name, here ? was.size : convertedOf->sizeBytes);
+            } else if (plan.fetch.size() == 1) {
+                if (const char* why = convert::refusal(slug, plan.fetch[0].fileName)) {
+                    std::fprintf(stderr, "[convert] %s: %s\n",
+                                 plan.fetch[0].fileName.c_str(), why);
+                    job.message = why;
+                    job.stage = LaunchJob::Stage::Failed;
+                    return;
+                }
+            }
             for (const romm::RomFile& f : plan.fetch) {
+                if (convertedOf && !convert::formatFor(slug, f.fileName).empty()) continue;
                 const std::string name = storage::safeSegment(f.fileName);
                 mine.emplace_back(name, f.sizeBytes);
                 const std::string d = entry + "/" + name;
@@ -1308,6 +1418,22 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                 return;
             }
             int64_t done = 0;
+            if (!convertedTo.empty()) {
+                if (!fetchConverted(job, client, id, romm::Client::romFilePath(id, *convertedOf),
+                                    convert::formatFor(slug, convertedOf->fileName),
+                                    {convertedOf->fileName, convertedOf->sizeBytes, 0},
+                                    convertedTo, location, fetchBytes))
+                    return;
+                struct stat st;
+                done = ::stat(convertedTo.c_str(), &st) == 0 ? st.st_size : 0;
+                fetchBytes += done;
+            }
+            // The file it came from, down before the console asked for it
+            // converted: nothing here opens it.
+            if (convertedOf &&
+                ::unlink((entry + "/" + storage::safeSegment(convertedOf->fileName)).c_str()) == 0)
+                std::fprintf(stderr, "[convert] removed %s, which nothing here opens\n",
+                             convertedOf->fileName.c_str());
             for (const auto& [f, d] : fetch) {
                 std::string derr;
                 const int64_t before = done;
@@ -1328,11 +1454,11 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
             }
             job.got = 0;
             job.total = 0;
-            if (fetch.empty())
+            if (fetch.empty() && convertedTo.empty())
                 std::fprintf(stderr, "[launch] already downloaded, %zu files\n", mine.size());
             else
                 std::fprintf(stderr, "[launch] fetched %zu of the game's %zu files\n",
-                             fetch.size(), mine.size());
+                             fetch.size() + (convertedTo.empty() ? 0 : 1), mine.size());
             // THE ZIP THE OLD ROUTE KEPT, named after the folder, once
             // every file it held is here on its own. Only a zip.
             const std::string old = entry + "/" + storage::safeSegment(fsName);
@@ -1454,13 +1580,28 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // The download always builds the directory form first, because whether
     // it collapses is not knowable until the core has been asked whether it
     // opens its own archives.
+    //
+    // A FILE RomM CONVERTS (convert.h, #877) is kept under its converted name.
+    // One down before the console asked for it converted, which nothing here
+    // opens, goes first: a file entry with another ending, or the file itself
+    // in the game's folder.
+    const std::string format = convert::formatFor(slug, fsName);
+    const std::string gameFile = format.empty() ? fsName : convert::nameAs(fsName, format);
+    std::string entry = entryPath;
     struct stat est;
-    const bool entryIsFile =
-        ::lstat(entryPath.c_str(), &est) == 0 && !S_ISDIR(est.st_mode);
-    std::string dest = entryPath;
+    bool entryIsFile = ::lstat(entry.c_str(), &est) == 0 && !S_ISDIR(est.st_mode);
+    if (!format.empty() && entryIsFile && !endsWithNoCase(entry, ("." + format).c_str())) {
+        std::fprintf(stderr, "[convert] removed %s, which nothing here opens\n", entry.c_str());
+        storage::removeEntry(entry);
+        entry = entry.substr(0, entry.find_last_of('/') + 1) + storage::entryName(id, job.title);
+        job.entryPath = entry;
+        entryIsFile = false;
+    }
+    std::string dest = entry;
     if (!entryIsFile) {
-        storage::makeDirs(entryPath);
-        dest = entryPath + "/" + storage::safeSegment(fsName);
+        storage::makeDirs(entry);
+        dest = entry + "/" + storage::safeSegment(gameFile);
+        if (!format.empty()) ::unlink((entry + "/" + storage::safeSegment(fsName)).c_str());
     }
 
     // Already here and the right size? Then it is the same ROM: RomM told
@@ -1468,12 +1609,26 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // place. Re-fetching 112 MB to play the same game twice is not a
     // caching subtlety, it is just wrong.
     bool haveIt = false;
-    if (struct stat st; expectedSize > 0 && ::stat(dest.c_str(), &st) == 0)
+    if (struct stat st; !format.empty())
+        haveIt = convert::isHere(dest, convert::kept(id, fsName), expectedSize);
+    else if (expectedSize > 0 && ::stat(dest.c_str(), &st) == 0)
         haveIt = st.st_size == expectedSize;
 
     std::string err;
     if (cancelled(job)) return;
-    if (!haveIt) {
+    if (!haveIt && !format.empty()) {
+        if (const char* why = convert::refusal(slug, fsName)) {
+            std::fprintf(stderr, "[convert] %s: %s\n", fsName.c_str(), why);
+            job.message = why;
+            job.stage = LaunchJob::Stage::Failed;
+            return;
+        }
+        if (!fetchConverted(job, client, id,
+                            "/api/roms/" + std::to_string(id) + "/content/" +
+                                romm::encodeSegment(fsName),
+                            format, {fsName, expectedSize, 0}, dest, location, 0))
+            return;
+    } else if (!haveIt) {
         // ROOM FOR IT FIRST, which until the cache existed nothing checked:
         // the disk filled and stayed full. See cache.h for the policy.
         //
@@ -1532,8 +1687,9 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                      ::stat(dest.c_str(), &dst) == 0 ? static_cast<long long>(dst.st_size)
                                                      : -1LL);
     } else {
-        std::fprintf(stderr, "[launch] already downloaded, %lld bytes\n",
-                     static_cast<long long>(expectedSize));
+        std::fprintf(stderr, "[launch] already downloaded, %lld bytes%s\n",
+                     static_cast<long long>(expectedSize),
+                     format.empty() ? "" : " on RomM, converted here");
     }
 
     // IS IT A GAME AT ALL? Asked of the bytes, before a core is ever
@@ -1551,7 +1707,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
         std::string serr;
         if (romfile::sniffFile(dest, &serr) == romfile::Kind::NotAGame) {
             ::unlink(dest.c_str());
-            if (!entryIsFile) ::rmdir(entryPath.c_str());
+            if (!entryIsFile) ::rmdir(entry.c_str());
             job.message =
                 "this game's file is a web page, not a game. It needs "
                 "replacing on the server";
@@ -1584,7 +1740,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // drive could evict other games or say "Not enough space" for a game
     // already on it. Neither happens now. Anything the check is unsure of
     // unpacks, as before.
-    if (romfile::alreadyUnpacked(dest, entryPath, validExts, blockExtract, &primary)) {
+    if (romfile::alreadyUnpacked(dest, entry, validExts, blockExtract, &primary)) {
         std::fprintf(stderr, "[launch] already unpacked\n");
         job.romPath = primary;
         finish(job, client, user);
@@ -1610,7 +1766,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
         return;
     }
 
-    if (bool noRoom = false; !romfile::prepareFile(dest, entryPath, validExts, blockExtract,
+    if (bool noRoom = false; !romfile::prepareFile(dest, entry, validExts, blockExtract,
                                                    &primary, &kind, &err, job.cancel, &noRoom)) {
         std::fprintf(stderr, "[launch] file: %s\n", err.c_str());
         job.message = noRoom ? "Not enough space" : "Couldn't open this game's file";
@@ -1638,16 +1794,16 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // and the save filed under `nvram/lethalen.nv` now matches what every
     // other MAME frontend, and the reference implementation, already
     // writes.
-    if (primary == dest && countEntries(entryPath) == 1 && !blockExtract) {
-        const size_t dot = fsName.find_last_of('.');
-        const std::string ext = dot == std::string::npos ? "" : fsName.substr(dot);
-        const std::string tmp = entryPath + ".collapsing";
-        const std::string flat = entryPath + ext;
+    if (primary == dest && countEntries(entry) == 1 && !blockExtract) {
+        const size_t dot = gameFile.find_last_of('.');
+        const std::string ext = dot == std::string::npos ? "" : gameFile.substr(dot);
+        const std::string tmp = entry + ".collapsing";
+        const std::string flat = entry + ext;
         // The flat name is a mark too (unsettled.h), as the download's was.
-        if (!cab::keepsSizeWithBytes(entryPath) && !unsettled::note({flat}))
-            cab::syncDrive(entryPath);
+        if (!cab::keepsSizeWithBytes(entry) && !unsettled::note({flat}))
+            cab::syncDrive(entry);
         if (::rename(dest.c_str(), tmp.c_str()) == 0 &&
-            ::rmdir(entryPath.c_str()) == 0 &&
+            ::rmdir(entry.c_str()) == 0 &&
             ::rename(tmp.c_str(), flat.c_str()) == 0) {
             primary = flat;
             job.entryPath = flat;
@@ -1657,7 +1813,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
             // out loud because a layout that quietly does not hold is worse
             // than one that does not hold.
             std::fprintf(stderr, "[storage] could not flatten %s; leaving it a "
-                                 "directory\n", entryPath.c_str());
+                                 "directory\n", entry.c_str());
             ::rename(tmp.c_str(), dest.c_str());
         }
     }

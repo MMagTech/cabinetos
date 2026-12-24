@@ -11,6 +11,7 @@
 #include "cache.h"
 #include "catalog.h"
 #include "controls.h"
+#include "convert.h"
 #include "core.h"
 #include "disc.h"
 #include "discs.h"
@@ -172,7 +173,7 @@ int64_t keptBytes(const romm::Game& game, const cab::standalone::Emulator* emu,
         return cache::roomToUnpack(game.sizeBytes, 0);
     if (game.multiFile || (emu && emu->installs) ||
         !romfile::unpacksByName(game.fsName, validExts, blockExtract))
-        return game.sizeBytes;
+        return convert::sizeHere(game);
     romm::Client::Facts f;
     const int64_t unpacked = knownFacts(game.id, &f) && f.unpackedOf == game.sizeBytes
                                  ? f.unpacked
@@ -206,6 +207,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     job.cancel = false;
     job.got = 0;
     job.total = 0;
+    job.converts = false;
     job.title = game.name.empty() ? game.fsName : game.name;
     job.romId = game.id;
     job.platformFsSlug = game.platformFsSlug;
@@ -338,7 +340,7 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
     // the drive was plugged in, then played while it was not, is on the machine
     // twice — see cache::dedupe. Checked at the moment somebody presses Play
     // rather than when a drive appears, so there is no plug-in event to miss.
-    const cache::Placement placed = cache::dedupe(game.id, game.sizeBytes);
+    const cache::Placement placed = cache::dedupe(game.id, convert::sizeHere(game));
 
     // Already here? Then that is where it stays.
     //

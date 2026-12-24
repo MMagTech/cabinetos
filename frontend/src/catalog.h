@@ -80,16 +80,11 @@ enum class Support {
     // and saying why, rather than leaving it out.
     NeedsController,
     // The console runs this system, and no emulator here runs THIS GAME: an
-    // arcade set no emulator's catalogue has working (arcadematch.h), or a
-    // zip in Dreamcast's folder that is not a Flycast set. Also about one
-    // game, so also shown greyed.
+    // arcade set no emulator's catalogue has working (arcadematch.h), a zip in
+    // Dreamcast's folder that is not a Flycast set, or a file in a format its
+    // emulator cannot open and RomM does not convert (convert.h). Also about
+    // one game, so also shown greyed.
     UnsupportedGame,
-    // The console runs this system, and THIS GAME is one it lists nowhere: a
-    // 3DS game that is a CIA, by its name in RomM (ncch::namesCia; MMagTech,
-    // 2026-10-20: hidden, not greyed). Not playable and not shown greyed, so
-    // every list the console makes leaves it out after counting it, as the
-    // grids' paging needs (#471).
-    Hidden,
 };
 
 // Whether a platform's grid shows this game greyed, saying why, rather than
@@ -189,15 +184,12 @@ inline bool playable(const romm::Game& g) {
     return coverageFor(g).support == Support::Playable;
 }
 
-// Whether some of this platform's games may be Hidden (the 3DS's CIAs). RomM's
-// own count includes them, so such a platform's tile is counted from its list.
-bool hidesSomeGames(const romm::Platform& p);
-
 // Whether coverageFor(Game) answers this platform's games one by one, so that
-// some can be greyed or hidden while the platform plays: the arcade folders,
-// Dreamcast (its zips), Wii, Wii U and 3DS. Every other platform's games answer
-// as the platform does, and coverageFor(Game) asks this first, so a rule about
-// one game cannot be added without its platform here.
+// some can be greyed while the platform plays: the arcade folders, Dreamcast
+// (its zips), Wii, Wii U and the systems with a format RomM converts
+// (convert::handles). Every other platform's games answer as the platform
+// does, and coverageFor(Game) asks this first, so a rule about one game cannot
+// be added without its platform here.
 bool judgesEachGame(const std::string& slug);
 
 }  // namespace catalog

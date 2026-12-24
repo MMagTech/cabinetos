@@ -17,6 +17,7 @@
 #include "accounts.h"
 #include "cache.h"
 #include "catalog.h"
+#include "convert.h"
 #include "covercache.h"
 #include "gonegames.h"
 #include "library.h"
@@ -429,6 +430,10 @@ void App::followServer(float dt) {
                 }
             }
         }
+        // WHETHER RomM CONVERTS GAMES, heard the same way (#877), kept for a
+        // start with no server; what it greys follows by itself
+        // (followWhatPlaysOnScreen).
+        convert::remember();
         onlineAgainClock += dt;
         // THE SERVER WENT WHILE THE CONSOLE WAS ON: after a minute, so a
         // blip changes nothing, Home and the Library become the games on

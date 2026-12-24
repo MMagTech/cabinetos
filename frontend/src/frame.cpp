@@ -217,7 +217,7 @@ void App::runFrameLoop() {
         retryOwedUploads(dt);
         followServer(dt);
         followLibrary();
-        followControllersOnScreen();
+        followWhatPlaysOnScreen();
         tickLaunchBusy(dt);
         tickPauseMenu(dt);
         {

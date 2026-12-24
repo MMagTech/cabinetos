@@ -148,6 +148,13 @@ public:
     // fades with a screen the same. For a rectangle on whole pixels.
     void fillExact(float x, float y, float w, float h, const Color& c);
 
+    // LIGHT LYING ACROSS A ROW (#877), cut to `row`'s rounded corners: full
+    // from `from` to `to` (canvas points), fading to nothing over `soft`
+    // points past each. With `from` equal to `to` it is a glow with no flat
+    // part. `c`'s alpha is what it is on the screen, where a shape's reaches it
+    // squared (fillExact), too faint to see over a focused row.
+    void drawLight(const Rect& row, float from, float to, float soft, const Color& c);
+
     // Device pixels per design point for the frame in progress. Text has to
     // rasterise at device resolution to be crisp on a 4K set, so it needs this.
     float scale() const { return scale_; }
@@ -299,6 +306,7 @@ private:
     GLuint backdropProgram_ = 0;
     GLuint texturedProgram_ = 0;
     GLuint whiteTex_ = 0;   // one white pixel, what fillExact draws
+    GLuint rampTex_ = 0;    // nothing to full in one row, drawLight's edges
     float scale_ = 1.0f;
     float contentAlpha_ = 1.0f;   // what draws use: the two below, multiplied
     float contentRaw_ = 1.0f;

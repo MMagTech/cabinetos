@@ -53,7 +53,9 @@ open it a minute or more later.
 Games are in RomM's title order. **L2** and **R2** jump to the previous or
 next letter, and the index on the right shows where you are. Games that need a
 controller that is not there (a Wii Remote switched off or never paired, a
-light gun, a Wii U GamePad) are greyed, say why, and are listed last.
+light gun, a Wii U GamePad), or that RomM would have to convert first, are
+greyed, say why, and are listed last. What each reason means:
+[A game is greyed out](troubleshooting.md#a-game-is-greyed-out).
 
 Two games with the same name show the tags from their file names after the
 name, such as *(USA) (Rev 1)*; see [Your RomM server](romm.md). In the Arcade

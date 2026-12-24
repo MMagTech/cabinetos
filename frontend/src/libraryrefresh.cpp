@@ -2,7 +2,8 @@
 // out, its answer put into the live library when nothing is in front of it,
 // and Home's highlight kept on what it was on (#730, libraryrefresh.h). And
 // the same lists built again from what is in hand as the light guns come and
-// go (#575), and the Wii Remotes (#781): followControllersOnScreen.
+// go (#575), the Wii Remotes (#781), and RomM's converter (#877):
+// followWhatPlaysOnScreen.
 // --library-refresh-test is in libraryrefresh_test.cpp.
 
 #include "libraryrefresh.h"
@@ -19,6 +20,7 @@
 #include "covertiles.h"
 #include "cache.h"
 #include "catalog.h"
+#include "convert.h"
 #include "arcadematch.h"
 #include "favorites.h"
 #include "lightgun.h"
@@ -228,28 +230,30 @@ void App::takeLibraryRead(LibraryRead read) {
     if (!said.empty()) std::fprintf(stderr, "[library] RomM changed: %s\n", said.c_str());
 }
 
-unsigned App::controllersNow() {
+unsigned App::whatPlaysNow() {
     return (lightgun::playable() ? 1u : 0u) | (wiiremote::anyPaired() ? 2u : 0u) |
            (wiiremote::anyWithMotionPlus() ? 4u : 0u) | (wiiremote::anyOn() ? 8u : 0u) |
-           (wiiremote::anyOnWithMotionPlus() ? 16u : 0u) | (players::streaming() ? 32u : 0u);
+           (wiiremote::anyOnWithMotionPlus() ? 16u : 0u) | (players::streaming() ? 32u : 0u) |
+           (convert::on() ? 64u : 0u);
 }
 
-// WHAT THE CONSOLE SHOWS FOLLOWS THE CONTROLLERS: a light-gun game plays while
+// WHAT THE CONSOLE SHOWS FOLLOWS WHAT PLAYS HERE: a light-gun game plays while
 // a gun is there to play with (#575 rule 8), a Wii game that needs a Remote
-// while one is on (#781). Otherwise it is greyed in its grid and in Search,
-// and left off Home's rows. As that changes (controllersNow), all of them are
+// while one is on (#781), and a game in a format its emulator cannot open while
+// RomM converts it (#877), heard once a minute. Otherwise it is greyed in its grid and in Search,
+// and left off Home's rows. As that changes (whatPlaysNow), all of them are
 // built again from what is in hand, with no read of RomM: Home's Recent and
 // Favorites (showPlayable), the grid open or under a game's page
 // (gridOrder), and Search's results; a game's page follows by itself
-// (followControllersOnDetail). Nothing moves under the player: Home's
+// (followWhatPlaysOnDetail). Nothing moves under the player: Home's
 // highlight stays on its game as after a read (keepHomePlace), and the grid's
 // and Search's on theirs. It waits, as a read's answer does, until nothing is
 // in front of the library. Once a frame.
-void App::followControllersOnScreen() {
-    const unsigned now = controllersNow();
-    if (now == listsControllersSeen || !libraryMayChange()) return;
+void App::followWhatPlaysOnScreen() {
+    const unsigned now = whatPlaysNow();
+    if (now == listsPlaysSeen || !libraryMayChange()) return;
     const bool there = lightgun::playable();
-    listsControllersSeen = now;
+    listsPlaysSeen = now;
     const std::vector<int> recentWas = shelf, favoritesWas = favorites;
     const bool home = showPlayable(lib);
     if (home) keepHomePlace(recentWas, favoritesWas);
@@ -264,9 +268,10 @@ void App::followControllersOnScreen() {
     const bool search = !searchShown.query.empty() && searchShown.query == searchTyped;
     if (search) showSearchResults(/*again=*/true);
     std::fprintf(stderr,
-                 "[library] controllers changed (a light gun %s, Wii Remote %s): Home's rows %s "
+                 "[library] what plays changed (a light gun %s, Wii Remote %s, RomM %s): Home's rows %s "
                  "(Recent %zu, Favorites %zu)%s%s\n",
                  there ? "there" : "not there", wiiremote::anyOn() ? "on" : "off",
+                 convert::on() ? "converts" : "does not convert",
                  home ? "changed" : "as they were",
                  shelf.size(), favorites.size(), grid ? ", the grid again" : "",
                  search ? ", Search again" : "");

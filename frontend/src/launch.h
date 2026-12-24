@@ -32,11 +32,14 @@
 // bytes go straight to disk. The client was deliberately built synchronous so
 // that callers could do exactly this, the same way ImageCache already does.
 struct LaunchJob {
-    // SettingUpWindows: a Windows arcade game's Windows setup being built,
-    // once, after its download (standalone.h, windowsSetup).
+    // Converting: RomM making a file this console can play of the game's own,
+    // before a byte of it comes down (convert.h). SettingUpWindows: a Windows
+    // arcade game's Windows setup being built, once, after its download
+    // (standalone.h, windowsSetup).
     enum class Stage {
         Idle,
         Firmware,
+        Converting,
         Downloading,
         Unpacking,
         Installing,
@@ -53,6 +56,10 @@ struct LaunchJob {
     std::atomic<int64_t> got{0};
     std::atomic<int64_t> total{0};
     std::atomic<bool> cancel{false};
+    // The game's file comes converted (convert.h), from the moment RomM is
+    // asked for it to the end of the job: its row on the page glows, and
+    // moves between its words without a cut (detailscreen.h).
+    std::atomic<bool> converts{false};
 
     // The same fetch serves both things a person can ask for, because they are
     // the same fetch. Pressing Play on a game that is not here downloads it and
@@ -186,8 +193,9 @@ struct LaunchJob {
     }
     bool busy() const {
         const Stage st = stage.load();
-        return st == Stage::Firmware || st == Stage::Downloading || st == Stage::Unpacking ||
-               st == Stage::Installing || st == Stage::SettingUpWindows;
+        return st == Stage::Firmware || st == Stage::Converting || st == Stage::Downloading ||
+               st == Stage::Unpacking || st == Stage::Installing ||
+               st == Stage::SettingUpWindows;
     }
     // Finished, and not yet taken by the frame loop (takeFinishedJob): a
     // Ready game waits there while the curtain comes down. No new launch
@@ -211,7 +219,8 @@ bool beginLaunch(LaunchJob& job, romm::Client& client, const romm::Game& game,
 // open itself (`validExts`, `blockExtract`), the zip and what it unpacks to, by
 // RomM's list of its members as the game's page read it (romm_types.h,
 // Facts::unpacked), else the zip's own size again (cache::roomToUnpack); any
-// other game, its size.
+// other game, its size, or a converted one's (convert::sizeHere), which is not
+// known before RomM has converted it: the worker asks again once it is.
 int64_t keptBytes(const romm::Game& game, const cab::standalone::Emulator* emu,
                   const std::string& validExts, bool blockExtract);
 

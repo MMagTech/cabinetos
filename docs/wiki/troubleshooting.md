@@ -14,7 +14,7 @@ The system's name in a message is RomM's name for the platform.
 | *No PlayStation Vita font package on the server* | Add Sony's Vita font package (Sony names it `PSP2UPDAT.PUP`) as Vita firmware too. The Vita needs both files. |
 | *Couldn't install the PlayStation Vita firmware* | One of the Vita firmware files on the server is damaged or is not a Vita file. Replace it in RomM. |
 | *Encrypted 3DS games can't be played* | The dump is encrypted. Use a decrypted cartridge dump (`.3ds`, `.cci`, `.cxi`). |
-| *3DS CIA files can't be played* | A CIA has to be installed, which the console does not do. Use a decrypted cartridge dump instead. |
+| *The server couldn't convert this game* | RomM tried to turn the file into one the console can play and could not. For a Switch game, check that `prod.keys` is in RomM's Switch firmware under that exact name. A big game can be over RomM's limit: see [Games RomM converts](systems.md#games-romm-converts). Otherwise the file may be damaged. |
 | *No license for this game on the server* | Put the game's `.rap` file in the same RomM game folder as its PKG. |
 | *No Xbox BIOS on the server* | Add the MCPX boot ROM and a flash BIOS as Xbox firmware. |
 | *This game's file is a web page, not a game* | The file on the server is a saved download page. Replace it in RomM. |
@@ -26,12 +26,27 @@ The system's name in a message is RomM's name for the platform.
 | *No Chihiro BIOS on the server* | Add `chihiro.zip` and `seganetw.zip` as firmware for the Chihiro folder. See [Chihiro](arcade.md#chihiro). |
 | *No Triforce BIOS on the server* | Add `segaboot.gcm` as firmware for the Triforce folder. See [Triforce](arcade.md#triforce). |
 | *... doesn't match its set* (an arcade game) | The zip, or a Chihiro `.bin`, is not the game its name says. Use the set MAME 0.289 lists, under its own name. See [Arcade](arcade.md#setting-out-the-sets). |
-| *Not supported* (an arcade game) | No emulator here plays it, its emulator marks it as not working, or it was made for something other than a controller. A big Linux Arcade or Windows Arcade game can also show it when RomM gave up reading its zip: see [Linux Arcade](linux-arcade.md#setting-it-up-for-the-librarys-owner) or [Windows Arcade](windows-arcade.md#setting-it-up-for-the-librarys-owner). |
-| *Needs a light gun* (an arcade game) | The game is made for a light gun. Plug in a Sinden light gun: FinalBurn Neo's, MAME 2003-Plus's, MAME 0.289's, Flycast's (Naomi and Atomiswave), Model 2's, Model 3's, Chihiro's, Linux Arcade's and Windows Arcade's gun games then play. See [Sinden light guns](light-guns.md#which-games-take-a-gun). |
 | *Needs linux-arcade-files.tar on the server* | The game needs PhysX or FMOD. Make the file and add it to RomM: see [Linux Arcade](linux-arcade.md#setting-it-up-for-the-librarys-owner). |
 | *No Windows files on the server* | Add `windows-arcade-files.tar` to RomM: see [Windows Arcade](windows-arcade.md#setting-it-up-for-the-librarys-owner). |
 | *The Windows files on the server are out of date* | Download the script again, make the file again, and put it in RomM in place of the old one. See [Windows Arcade](windows-arcade.md#setting-it-up-for-the-librarys-owner). |
 | *Can't connect* (changing the RomM server's address) | Nothing answered at that address. Check the address and its port. |
+
+## A game is greyed out
+
+A greyed game says why beside its name and on its page. It lights up by itself
+once what it needs is there.
+
+| It says | What it needs |
+|---|---|
+| *Needs conversion turned on in RomM* | The game is in a format no emulator here opens, and RomM can convert it as it downloads. Whoever runs the server turns that on: see [Games RomM converts](systems.md#games-romm-converts). |
+| *3DS CIA files can't be played* | RomM cannot convert this one: it is a `.zcia`, or a CIA inside an archive. Put the plain `.cia` or a decrypted cartridge dump (`.3ds`, `.cci`, `.cxi`) in RomM instead. |
+| *Turn on a Wii Remote* | Press a button on your Wii Remote. |
+| *Needs a Wii Remote* | Pair one: see [Wii Remotes](controllers.md#wii-remotes). On a Wii U game it cannot be helped: Wii Remotes do not work there. |
+| *Needs MotionPlus* | A TechKen Remote, paired and on. MotionPlus does not work here on Nintendo's own Remotes. See [Wii Remotes](controllers.md#wii-remotes). |
+| *Needs a Wii U GamePad* | The game cannot be played without the GamePad's own screen, which is not supported. |
+| *Needs a light gun* | The game is made for a light gun. Plug in a Sinden light gun: FinalBurn Neo's, MAME 2003-Plus's, MAME 0.289's, Flycast's (Naomi and Atomiswave), Model 2's, Model 3's, Chihiro's, Linux Arcade's and Windows Arcade's gun games then play. See [Sinden light guns](light-guns.md#which-games-take-a-gun). |
+| *Not supported* (an arcade game) | No emulator here plays it, its emulator marks it as not working, or it was made for something other than a controller. A big Linux Arcade or Windows Arcade game can also show it when RomM gave up reading its zip: see [Linux Arcade](linux-arcade.md#setting-it-up-for-the-librarys-owner) or [Windows Arcade](windows-arcade.md#setting-it-up-for-the-librarys-owner). |
+| *Emulator not installed* | The Switch and Xbox emulators are still being installed: see [The Library](#the-library). |
 
 ## A game crashes, freezes or looks wrong
 
@@ -52,11 +67,6 @@ graphics under Linux:
   from Flathub on the first boot with internet (RomM alone is not enough), and
   try again every six hours.
   Leave the console on and connected.
-- **A Wii or Wii U game is greyed.** It needs a Wii Remote: *Turn on a Wii
-  Remote* means press a button on yours, *Needs a Wii Remote* means pair one.
-  Or it needs the Wii U GamePad (not supported). *Needs MotionPlus* means it requires MotionPlus,
-  which works only on TechKen Remotes here, not on Nintendo's own; see
-  [Wii Remotes](controllers.md#wii-remotes).
 - **The top bar says *Offline*.** The server cannot be reached. Games on the
   drive still play, and saves wait. See [Offline](library.md#offline).
 
