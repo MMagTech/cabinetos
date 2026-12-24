@@ -101,8 +101,8 @@ downloads anything new into the console's shared BIOS folder.
   `Game (Disc 1).chd`, `Game (Disc 2).chd`. The console fetches them all, keeps
   one save for the game, and changes discs from the pause menu. Discs are
   ordered by the `(Disc N)` in their names. Loose discs are separate games.
-  This works on PlayStation, Saturn, Dreamcast, Sega CD, 3DO, Philips CD-i and
-  GameCube: see
+  This works on PlayStation, PlayStation 2, Saturn, Dreamcast, Sega CD, 3DO,
+  Philips CD-i and GameCube: see
   [Games on several discs](discs.md).
 - **Switch `.nsz` and `.xcz`, 3DS `.cia` and PSP `.zso` play once RomM converts
   them**, which it does by itself when that is turned on: see

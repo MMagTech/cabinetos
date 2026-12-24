@@ -93,8 +93,8 @@ lost:
   and start from its own save. The game's own save is the one to rely on.
 - A state does not hold a GameCube, Wii or PS2 game's own save. Loading an old
   state leaves your memory card as it is now.
-- On PS2, a state cannot be made or loaded for about five seconds after the game
-  saves to its memory card: *The memory card is busy. Try again in a moment*.
+- On PS2, a state cannot be made or loaded, nor a disc changed, for about five
+  seconds after the game saves to its memory card: *The memory card is busy. Try again in a moment*.
 
 With [In-game shortcuts](navigation.md#in-game-shortcuts) on, the shortcut
 button with **R1** saves a state and with **L1** loads the newest.

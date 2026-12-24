@@ -33,9 +33,16 @@ static int gStateOnDisc = 0;   // set when a state was refused for its disc
 bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
                         const std::vector<uint8_t>& bytes) {
     gStateOnDisc = 0;
+    cab::Core& core = cab::Core::shared();
+    int discWithState = -1;
     if (!sess.discs.empty() && sess.discChange == disc::Change::Insert) {
         const int want = disc::discInStateName(name);
-        if (want > 0 && want != sess.disc) discSwapNow(sess, want, "for the state");
+        // PCSX2 PUTS THE DISC IN WITH THE STATE (#871), so one it refuses, or
+        // a memory card still saving, leaves the game on the disc it had.
+        if (want > 0 && want != sess.disc) {
+            if (core.isPs2()) discWithState = discIndexOf(sess, want);
+            else discSwapNow(sess, want, "for the state");
+        }
     }
     // GAMECUBE (#872): Dolphin neither keeps the disc in a state nor checks it.
     if (!sess.discs.empty() && sess.discChange == disc::Change::Automatic) {
@@ -59,10 +66,11 @@ bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
     // data alone, as every state before #279 is.
     statefile::Parts parts;
     if (!statefile::split(bytes, &parts)) return false;
-    cab::Core& core = cab::Core::shared();
-    const bool ok = parts.wrapped
-                        ? core.loadState(std::vector<uint8_t>(parts.core, parts.core + parts.coreSize))
-                        : core.loadState(bytes);
+    const bool ok =
+        parts.wrapped
+            ? core.loadState(std::vector<uint8_t>(parts.core, parts.core + parts.coreSize),
+                             discWithState)
+            : core.loadState(bytes, discWithState);
     if (ok && !sess.discs.empty()) syncDiscFromCore(sess);
     // The memory jumped, and what each achievement was waiting for with it.
     if (ok) ra::stateLoaded(parts.progress, parts.progressSize);
@@ -71,11 +79,8 @@ bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
     return ok;
 }
 
-// PCSX2's refusal, which lasts about five seconds of play, so it says so.
-static const char* const kCardBusy = "The memory card is busy. Try again in a moment";
-
 std::string stateRefusedText() {
-    if (cab::Core::shared().isPs2() && ps2::stateCardBusy()) return kCardBusy;
+    if (cab::Core::shared().isPs2() && ps2::cardBusy()) return kCardBusy;
     return gStateOnDisc > 0 ? "That state is on Disc " + std::to_string(gStateOnDisc)
                             : std::string("Couldn't load that state");
 }
@@ -127,7 +132,7 @@ void saveStateNow(GameSession& sess, PressWriter& files, MenuNotice& notice) {
     // that is still "No save states". One that has them and would not make
     // this one (Flycast's "Serializer overflow", #222) failed, and says so.
     if (!core.saveState(st.core) || st.core.empty()) {
-        if (core.isPs2() && ps2::stateCardBusy()) {
+        if (core.isPs2() && ps2::cardBusy()) {
             notice.say(kCardBusy, Tone::Info);
         } else if (core.stateSize() == 0) {
             std::fprintf(stderr, "[state] this core cannot serialize\n");
@@ -159,8 +164,7 @@ void saveStateNow(GameSession& sess, PressWriter& files, MenuNotice& notice) {
         rommKeptStem(sess.fsStem.empty() ? sanitisedStem(sess.title) : sess.fsStem);
     // AND ITS DISC, on a game with several (#162): "Panzer Dragoon (Disc 2)
     // [...]". It travels with the state, so loading it puts that disc in.
-    base += sess.discs.empty() ? disc::stateNamePartOfFile(base, sess.romFile)
-                               : disc::stateNamePart(onDisc);
+    if (!sess.discs.empty()) base += disc::stateNamePart(onDisc);
     st.stem = base + " [" + pressStamp(&st.madeMs) + "]";
     // THE PICTURE (#99): the game's own frame, the menu not in it, upright
     // and in the shape the TV shows it in (#725). Kept beside the state, so a
