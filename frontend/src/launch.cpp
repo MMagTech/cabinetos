@@ -842,7 +842,7 @@ void App::prepareSaveDirAndDiscs(LaunchContext& c) {
         restoreDirSave(launchJob.saves, c.launchTag, c.saveDir + "/" + c.dirSub,
                        launchJob.title, oldGameCubeCard, &c.startNotes,
                        zipShapeOf(launchJob.coreName, launchJob.platformSlug, launchJob.titleId),
-                       wiiKindOf(launchJob.titleId));
+                       launchJob.wiiKind);
 
     // AND THE SAVES THE CORE WRITES AS A FILE, which is most of the ones
     // on a real server and none of the ones this console used to handle.

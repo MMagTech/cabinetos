@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,7 @@
 #include "storage.h"
 #include "switchsave.h"
 #include "timewords.h"
+#include "wii.h"
 
 #include <sigil.h>
 
@@ -505,6 +507,23 @@ static std::map<std::string, std::vector<uint8_t>> sigilsUnit(
 // (saves.h, toOwnForm), another app's save in no channel, a battery's save
 // and its clock, Sigil's shape for Wii and 3DS zips (dirsave.h), and Switch
 // saves through Sigil (switchsave.h).
+// A Wii disc as far as its save folder goes: the header's code and magic, a
+// partition table naming one game partition, and its ticket's title ID.
+static std::vector<uint8_t> wiiDisc(const char* code, uint32_t kind) {
+    std::vector<uint8_t> d(0x50400, 0);
+    auto be32 = [&](size_t at, uint32_t v) {
+        for (int i = 0; i < 4; ++i) d[at + i] = static_cast<uint8_t>(v >> (24 - 8 * i));
+    };
+    std::memcpy(d.data(), code, 6);
+    be32(0x18, 0x5D1C9EA3u);
+    be32(0x40000, 1);
+    be32(0x40004, 0x40020 >> 2);
+    be32(0x40020, 0x50000 >> 2);
+    be32(0x501DC, kind);
+    std::memcpy(d.data() + 0x501E0, code, 4);
+    return d;
+}
+
 int savePickTest() {
     std::printf("which save a start continues from\n\n");
     int failures = savepick::test();
@@ -1708,10 +1727,9 @@ int savePickTest() {
         const std::vector<cab::ZipFile> wiiUnit = cab::toZipShape(ZipShape::Wii, wiiTree);
         check(wiiUnit.size() == 2 && wiiUnit[0].relPath == "57545245/data/banner.bin",
               "Wii: a push holds <title>/data/..., without the kind folder above it");
-        check(cab::fromZipShape(ZipShape::Wii, wiiKindOf("0001000157545245"), wiiUnit)[1].relPath ==
-                      "00010001/57545245/data/savefile.dat" &&
-                  wiiKindOf("52474C45") == "00010000",
-              "and a start puts it back under the title's kind: WiiWare's, a disc's");
+        check(cab::fromZipShape(ZipShape::Wii, "00010001", wiiUnit)[1].relPath ==
+                  "00010001/57545245/data/savefile.dat",
+              "and a start puts it back under the title's kind");
         check(cab::fromZipShape(ZipShape::Wii, "00010000", wiiTree)[0].relPath ==
                   wiiTree[0].relPath,
               "a zip in the folder's own shape, from before, is read as it is");
@@ -1740,6 +1758,142 @@ int savePickTest() {
                   zipShapeOf("eden", "switch", "") == ZipShape::Switch &&
                   zipShapeOf("ppsspp", "psp", "") == ZipShape::Folder,
               "which systems' zips take Sigil's shape: Wii, 3DS and Switch");
+    }
+
+    // THE FOLDER A WII SAVE GOES IN (#881; wii::saveKind), on discs written
+    // here, and the save put back in the wrong one before it.
+    std::printf("\na Wii save's folder, off the disc\n");
+    {
+        using cab::ZipShape;
+        using Bytes = std::vector<uint8_t>;
+        const std::string dir = std::string(root) + "/wii";
+        const std::string channelDisc = dir + "/plus.iso", plainDisc = dir + "/plain.iso";
+        const std::string unread = dir + "/unread.gcz";
+        cab::writeBytes(channelDisc, wiiDisc("RFPE01", 0x00010004));
+        cab::writeBytes(plainDisc, wiiDisc("RGLE01", 0x00010000));
+        cab::writeBytes(unread, Bytes(4096, 0x5a));
+        const std::string id = "52465045", code = "52465045";
+        const std::string none = dir + "/none";
+        check(wii::saveKind(id, channelDisc, none) == "00010004" &&
+                  wii::saveKind("52474C45", plainDisc, none) == "00010000" &&
+                  wii::saveKind("0001000157545245", unread, none) == "00010001",
+              "a disc that installs a channel, any other disc, WiiWare: each its own");
+        const std::string made = dir + "/made";
+        cab::writeBytes(made + "/00010004/" + code + "/content/title.tmd", Bytes{1});
+        check(wii::saveKind(id, unread, made) == "00010004" &&
+                  wii::saveKind(id, unread, none) == "00010000",
+              "a file it cannot read: the folder Dolphin made here, else the usual one");
+
+        // A console's folder for the game, `right` as Dolphin made it.
+        const int wiiGame = 881;
+        const Bytes older = {1, 1}, newer = {2, 2, 2}, banner = {7};
+        auto put = [&](const std::string& titles, const char* kind, const Bytes& save, bool tmd) {
+            const std::string at = titles + "/" + kind + "/" + code;
+            if (tmd) cab::writeBytes(at + "/content/title.tmd", Bytes{1});
+            cab::writeBytes(at + "/data/FitPlus0.dat", save);
+            cab::writeBytes(at + "/data/banner.bin", banner);
+        };
+        auto saveIn = [&](const std::string& titles, const char* kind) {
+            return cab::readBytes(titles + "/" + kind + "/" + code + "/data/FitPlus0.dat");
+        };
+        auto zipOf = [&](const std::string& path) {
+            std::vector<cab::ZipFile> files;
+            std::string e;
+            cab::readZip(cab::readBytes(path), &files, &e);
+            return files;
+        };
+        std::string zerr;
+
+        // 1. The stuck console: both folders, and an owed zip of both.
+        const std::string stuck = dir + "/stuck", titles = stuck + "/User/Wii/title";
+        put(titles, "00010000", older, false);
+        put(titles, "00010004", newer, true);
+        Bytes doubled;
+        cab::zipFiles({{code + "/data/FitPlus0.dat", older}, {code + "/data/banner.bin", banner},
+                       {code + "/data/FitPlus0.dat", newer}, {code + "/data/banner.bin", banner}},
+                      &doubled, &zerr);
+        cache::OwedPush owed;
+        owed.romId = wiiGame;
+        owed.hasSave = true;
+        owed.savePath = stuck + "/Wii Fit Plus.zip";
+        owed.saveName = "Wii Fit Plus.zip";
+        cab::writeBytes(owed.savePath, doubled);
+        cache::markPushOwed(u, owed, static_cast<int64_t>(doubled.size()));
+        check(zipOf(owed.savePath).size() == 4, "the stuck zip names each file twice");
+        setStrayWiiSaveAside(u, wiiGame, stuck, titles, id, "00010004");
+        const std::vector<cab::ZipFile> again = zipOf(owed.savePath);
+        bool right = again.size() == 2;
+        for (const cab::ZipFile& f : again)
+            if (f.relPath == code + "/data/FitPlus0.dat") right = right && f.bytes == newer;
+        check(right && cache::isPushOwed(u, wiiGame),
+              "it is made again from the game's own folder, and is still owed");
+        check(saveIn(titles, "00010004") == newer && !exists(titles + "/00010000/" + code) &&
+                  cab::readBytes(stuck + "/wrong-wii-folder/00010000/" + code +
+                                 "/data/FitPlus0.dat") == older,
+              "the game's save is untouched, and the stray is set aside whole");
+        put(titles, "00010000", older, false);
+        setStrayWiiSaveAside(u, wiiGame, stuck, titles, id, "00010004");
+        check(exists(stuck + "/wrong-wii-folder/00010000/" + code + "/data/FitPlus0.dat") &&
+                  exists(stuck + "/wrong-wii-folder/00010000/" + code + "-2/data/FitPlus0.dat"),
+              "a second stray does not replace the first");
+
+        // 2. Only the stray: a second console that never saved.
+        const std::string second = dir + "/second", titles2 = second + "/User/Wii/title";
+        put(titles2, "00010000", older, false);
+        setStrayWiiSaveAside(u, wiiGame + 1, second, titles2, id, "00010004");
+        check(saveIn(titles2, "00010004") == older && !exists(titles2 + "/00010000/" + code),
+              "a stray that is the only save goes where the game reads it");
+
+        // 3. A folder Dolphin made is never moved, whatever the kind says.
+        const std::string own2 = dir + "/own", titles3 = own2 + "/User/Wii/title";
+        put(titles3, "00010000", newer, true);
+        setStrayWiiSaveAside(u, wiiGame + 2, own2, titles3, id, "00010004");
+        check(saveIn(titles3, "00010000") == newer && !exists(own2 + "/wrong-wii-folder"),
+              "a folder Dolphin made stays where it is");
+
+        // 4. Two folders still there: no name twice, and nothing left out.
+        const std::vector<cab::ZipFile> two = cab::toZipShape(
+            ZipShape::Wii, {{"00010000/" + code + "/data/a", older}, {"00010004/" + code + "/data/a", newer}});
+        check(two.size() == 2 && two[0].relPath != two[1].relPath,
+              "a push never names a file twice");
+
+        // 5. Restore, play, send, and restore on a fresh console.
+        auto unitOf = [&](const Bytes& save) {
+            Bytes z;
+            cab::zipFiles({{code + "/data/FitPlus0.dat", save}, {code + "/data/banner.bin", banner}},
+                          &z, &zerr);
+            return z;
+        };
+        const std::string con = dir + "/con", conTitles = con + "/User/Wii/title";
+        const std::string kind = wii::saveKind(id, channelDisc, conTitles);
+        StartNotes sn;
+        restoreDirSave(fromChannel(51, unitOf(older), true), "dolphin", conTitles, "Fit",
+                       std::string(), &sn, ZipShape::Wii, kind);
+        check(saveIn(conTitles, "00010004") == older && !exists(conTitles + "/00010000"),
+              "a start puts RomM's save where the game reads it");
+        GameSession leaving;
+        leaving.title = "Fit";
+        leaving.saveDir = con;
+        leaving.dirSaveRoot = conTitles;
+        leaving.dirSaveCore = "dolphin";
+        leaving.dirSavePlatform = "wii";
+        leaving.dirSaveTitleId = id;
+        leaving.dirAtLaunch = listDirSave(leaving);
+        cab::writeBytes(conTitles + "/00010004/" + code + "/data/FitPlus0.dat", newer);
+        cab::writeBytes(conTitles + "/00010004/" + code + "/content/title.tmd", Bytes{1});
+        syncDirSave(leaving);
+        const std::vector<cab::ZipFile> sent = zipOf(con + "/Fit.zip");
+        std::set<std::string> names;
+        for (const cab::ZipFile& f : sent) names.insert(f.relPath);
+        check(leaving.saveChanged && names.size() == sent.size() &&
+                  names.count(code + "/data/FitPlus0.dat") == 1,
+              "leaving sends the new save, each file once");
+        const std::string fresh = dir + "/fresh/User/Wii/title";
+        StartNotes fn;
+        restoreDirSave(fromChannel(52, cab::readBytes(con + "/Fit.zip"), true), "dolphin", fresh,
+                       "Fit", std::string(), &fn, ZipShape::Wii,
+                       wii::saveKind(id, channelDisc, fresh));
+        check(saveIn(fresh, "00010004") == newer, "and a fresh console opens with that progress");
     }
 
     // SWITCH SAVES THROUGH SIGIL (switchsave.h; the Switch step of #346): the

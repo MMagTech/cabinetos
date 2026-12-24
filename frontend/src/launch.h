@@ -120,6 +120,9 @@ struct LaunchJob {
     // RomM's `title_id`, or the code this console read off the file when RomM
     // had none: Wii asks it which controller each player's port holds (wii.h).
     std::string titleId;
+    // A WII GAME'S SAVE FOLDER (wii::saveKind), read off its file by the
+    // worker before its saves are fetched; empty for every other game.
+    std::string wiiKind;
     // RomM's platform id: a Wii launch looks for the Mii Channel among its
     // games (copyMiisInto).
     int platformId = 0;

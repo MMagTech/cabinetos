@@ -166,7 +166,7 @@ struct StartNotes {
 // save, the zip syncDirSave makes. A restore that cannot read the picked
 // save that way leaves the console's own in place.
 // A ZIP IN SIGIL'S SHAPE (dirsave.h, ZipShape) is put back in the folder's
-// own; `shape` from zipShapeOf, `place` from wiiKindOf for a Wii game and
+// own; `shape` from zipShapeOf, `place` from wii::saveKind for a Wii game and
 // standalone::saveProfile for a Switch game.
 // A SAVE THAT IS ONE FILE AS IT IS, for a folder that travels that way
 // (SaveForm::aloneAsItIs), goes back under `alone`, the name the emulator
@@ -180,9 +180,16 @@ void restoreDirSave(const SaveFetch& fetched, const char* tag, const std::string
 // game (the Mii Channel's stays the folder's), a 3DS game and a Switch game.
 cab::ZipShape zipShapeOf(const std::string& core, const std::string& platform,
                          const std::string& titleId);
-// A Wii title's kind folder from RomM's `title_id`: the first eight of a
-// channel's sixteen digits (`00010001` for WiiWare), `00010000` for a disc.
-std::string wiiKindOf(const std::string& titleId);
+// A WII SAVE PUT BACK IN THE WRONG FOLDER BEFORE #881, when every disc's was
+// taken to be `00010000`: a start sets it aside, in `wrong-wii-folder/` in the
+// game's save folder, never deleted. Only a folder Dolphin did not make
+// (wii::madeByDolphin) beside `kind`, the game's own (wii::saveKind), whose
+// save always wins; the stray is moved there only when the game has none.
+// An owed zip made of both is made again from the game's own. On the launch
+// worker, before what is owed goes up (launch_routes.cpp).
+void setStrayWiiSaveAside(const storage::User& user, int romId, const std::string& saveDir,
+                          const std::string& titles, const std::string& titleId,
+                          const std::string& kind);
 std::vector<cab::DirEntry> listDirSave(const GameSession& sess);
 // WHAT A GAME SAVED IS GATHERED ON THIS CONSOLE FIRST, by the three below: a
 // save folder zipped (syncDirSave), the files a core wrote read back once it
