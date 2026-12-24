@@ -194,14 +194,24 @@ namespace CabinetPS2
 	/// refuses it: a state from the middle of that can cost the card. A state
 	/// from a PCSX2 of another state format is refused with the game untouched.
 	/// After a load the machine is left paused; SetPaused lets it go on.
-	enum class StateResult
+	///
+	/// `disc`, when it is not empty, is the state's own disc (#871), put in
+	/// just before the state. A state refused after that puts the disc the
+	/// game had back.
+	enum class Result
 	{
 		Failed = 0,
 		Done = 1,
 		CardBusy = 2,
 	};
-	StateResult SaveStateTo(const std::string& path, unsigned timeout_ms);
-	StateResult LoadStateFrom(const std::string& path, unsigned timeout_ms);
+	Result SaveStateTo(const std::string& path, unsigned timeout_ms);
+	Result LoadStateFrom(const std::string& path, const std::string& disc, unsigned timeout_ms);
+
+	/// ANOTHER DISC OF THE GAME (#871), by its file, running or paused, on the
+	/// CPU thread as a state is and refused as one is while the memory card is
+	/// busy. PCSX2 works its own tray, which takes some seconds of play after
+	/// this returns. Failed leaves the old disc in.
+	Result ChangeDisc(const std::string& disc, unsigned timeout_ms);
 
 	/// A controller, in **exactly** the shape the frontend already produces.
 	///

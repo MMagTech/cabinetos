@@ -53,3 +53,6 @@ void pumpStateLoad(StateLoad& load, GameSession& sess, MenuNotice& notice);
 bool loadStateOnItsDisc(GameSession& sess, const std::string& name,
                         const std::vector<uint8_t>& bytes);
 std::string stateRefusedText();
+// PCSX2's refusal of a state or a disc change (ps2::cardBusy), which lasts
+// about five seconds of play, so it says so.
+inline constexpr const char* kCardBusy = "The memory card is busy. Try again in a moment";

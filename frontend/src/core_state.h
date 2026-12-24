@@ -63,6 +63,10 @@ extern float gPs2Upscale;
 extern int gPs2Anisotropy;
 extern bool gPs2Widescreen;
 extern std::string gPs2DiscCode;
+// The files of the game's discs in the list's order, and which is in (#871,
+// core_discs.cpp); empty for a game on one disc.
+extern std::vector<std::string> gPs2Discs;
+extern int gPs2Disc;
 
 // Defined in core_options.cpp.
 void resetOptions();
