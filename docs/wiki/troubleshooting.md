@@ -14,7 +14,7 @@ The system's name in a message is RomM's name for the platform.
 | *No PlayStation Vita font package on the server* | Add Sony's Vita font package (Sony names it `PSP2UPDAT.PUP`) as Vita firmware too. The Vita needs both files. |
 | *Couldn't install the PlayStation Vita firmware* | One of the Vita firmware files on the server is damaged or is not a Vita file. Replace it in RomM. |
 | *Encrypted 3DS games can't be played* | The dump is encrypted. Use a decrypted cartridge dump (`.3ds`, `.cci`, `.cxi`). |
-| *The server couldn't convert this game* | RomM tried to turn the file into one the console can play and could not. For a Switch game, check that `prod.keys` is in RomM's Switch firmware under that exact name. A big game can be over RomM's limit: see [Games RomM converts](systems.md#games-romm-converts). Otherwise the file may be damaged. |
+| *The server couldn't convert this game* | RomM tried to turn the file into one the console can play and could not. For a Switch game, check that `prod.keys` is in RomM's Switch firmware under that exact name. A big game can be over RomM's limit: see [Games RomM converts](romm.md#games-romm-converts). Otherwise the file may be damaged. |
 | *No license for this game on the server* | Put the game's `.rap` file in the same RomM game folder as its PKG. |
 | *No Xbox BIOS on the server* | Add the MCPX boot ROM and a flash BIOS as Xbox firmware. |
 | *This game's file is a web page, not a game* | The file on the server is a saved download page. Replace it in RomM. |
@@ -38,7 +38,7 @@ once what it needs is there.
 
 | It says | What it needs |
 |---|---|
-| *Needs conversion turned on in RomM* | The game is in a format no emulator here opens, and RomM can convert it as it downloads. Whoever runs the server turns that on: see [Games RomM converts](systems.md#games-romm-converts). |
+| *Needs conversion turned on in RomM* | The game is in a format no emulator here opens, and RomM can convert it as it downloads. Whoever runs the server turns that on: see [Games RomM converts](romm.md#games-romm-converts). |
 | *3DS CIA files can't be played* | RomM cannot convert this one: it is a `.zcia`, or a CIA inside an archive. Put the plain `.cia` or a decrypted cartridge dump (`.3ds`, `.cci`, `.cxi`) in RomM instead. |
 | *Turn on a Wii Remote* | Press a button on your Wii Remote. |
 | *Needs a Wii Remote* | Pair one: see [Wii Remotes](controllers.md#wii-remotes). On a Wii U game it cannot be helped: Wii Remotes do not work there. |

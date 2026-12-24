@@ -20,7 +20,7 @@ Linux or Windows, and each kind needs setting up once, on a page of its own:
 | `naomi`, `naomi2`, `naomigd`, `atomiswave` | Sega Naomi, Naomi 2 and Naomi GD-ROM, and Sammy Atomiswave |
 | `stv` | Sega ST-V |
 | `model2`, `model3` | Sega Model 2 and Model 3 |
-| `chihiro` | Sega Chihiro ([below](#chihiro)) |
+| `chihiro` | Sega Chihiro ([below](#chihiro)). Its games play from the folders above too |
 | `triforce` | Triforce ([below](#triforce)) |
 | `lindbergh` | Sega Lindbergh ([Linux Arcade](linux-arcade.md)) |
 | `teknoparrot` | Games from Windows-based boards ([Windows Arcade](windows-arcade.md)) and from Linux-based boards such as Raw Thrills' ([Linux Arcade](linux-arcade.md)) |
