@@ -143,63 +143,30 @@ its saves still carry on here.
 
 Saves and states cross between CabinetOS consoles. With other apps, RomM's web
 player and the apps that keep their saves on RomM such as Argosy and Ludo, it
-depends on the system, by what RomM's save library (Sigil) does for it:
+depends on the system:
 
-| System | With other apps |
+| System | Saves shared with other apps |
 |---|---|
-| 3DO | Yes, the same file |
-| Arcade | No |
-| Atari 2600 | Yes, the same file |
-| Atari 7800 | Yes, the same file |
-| Dreamcast | Yes, RomM converts it |
-| Game Boy | Yes, RomM converts it |
-| Game Boy Color | Yes, RomM converts it |
-| Game Boy Advance | Yes, RomM converts it |
-| Game Gear | Yes, RomM converts it |
-| Genesis / Mega Drive | Yes, RomM converts it |
-| Master System | Yes, RomM converts it |
-| Sega 32X | Yes, RomM converts it |
-| Sega CD | Yes, RomM converts it |
-| Saturn | Yes, RomM converts it |
-| NES | Yes, the same file |
-| SNES | Yes, the same file |
-| Nintendo 64 | Yes, RomM converts it |
-| Nintendo DS | Yes, RomM converts it |
-| Nintendo 3DS | Yes, when RomM knows the title ID |
-| GameCube | Yes, RomM converts it |
-| Wii | Yes, RomM converts it |
-| Wii U | Yes, RomM converts it |
-| Switch | Yes, the console converts it |
-| Neo Geo Pocket Color | Yes, the same file |
-| PlayStation | Yes, RomM converts it |
-| PlayStation 2 | Yes, RomM converts it |
-| PSP | Yes, RomM converts it |
-| PlayStation Vita | Yes, RomM converts it |
-| PlayStation 3 | Yes, RomM converts it |
-| TurboGrafx-16 | Yes, the same file |
-| TurboGrafx-CD | Yes, the same file |
-| Vectrex | Yes, the same file |
-| Virtual Boy | Yes, the same file |
-| Xbox | Same emulator only |
-| Xbox 360 | Same emulator only |
-| Save states, on every system that has them | No |
+| Every system not named below | Yes |
+| Nintendo 3DS | Yes, when RomM knows the game's title ID |
+| Switch | Yes, the console converts them itself |
+| OpenBOR, Philips CD-i, Pinball, Xbox and Xbox 360 | Only when the other app uses the same emulator |
+| Arcade, every kind | No |
+| Save states, on any system | No |
 
-- **RomM converts it:** RomM turns the other app's save into the file the
-  console's emulator reads, and the console checks it before using it. A 3DS
-  save converts only when RomM knows the game's title ID.
-- **The console converts it (Switch):** RomM converts a Switch save only
-  when it knows the game's title ID, which it can't read from an encrypted
-  game, so the console reads it from the game with the keys on your server,
-  the ones Eden uses, and converts the save with the same library RomM uses.
-  Nothing about the game is written to RomM. A Switch save carries the part
-  every profile on the device shares too, such as Animal Crossing's island.
-- **The same file:** these saves travel as they are, and the console's check
-  decides whether its emulator reads one.
-- **Same emulator only, until RomM converts them:** these systems' emulators
-  keep different files.
-- **Arcade:** a board's memory carries nothing that says which emulator, or
-  which version of it, wrote it, so a save from another app is never used.
-  What an arcade game's save holds is on [Arcade](arcade.md).
+- **Yes:** RomM turns the other app's save into the file this console's
+  emulator reads, or hands it over as it is where the apps all use the same
+  file. The console checks it before using it.
+- **Switch:** RomM converts a Switch save only when it knows the game's title
+  ID, which it can't read from an encrypted game. The console reads the ID
+  itself, with the keys on your server, and writes nothing about the game to
+  RomM. The part every profile on the device shares, such as Animal Crossing's
+  island, comes with the save.
+- **Only the same emulator:** RomM does not convert these saves, and each
+  emulator keeps its own kind of file.
+- **Arcade:** nothing in a board's memory says which emulator, or which version
+  of it, wrote it, so a save from another app is never used. What an arcade
+  game's save holds is on [Arcade](arcade.md).
 - **Save states:** a state loads only in the emulator that made it, so states
   made in other apps stay on RomM as they are.
 
