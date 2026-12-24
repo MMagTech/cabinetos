@@ -55,7 +55,7 @@ public:
     // that matched four hundred shows the first page and says so.
     void setResults(const std::string& forQuery, std::vector<int> results, int total);
     // THE SAME QUERY'S RESULTS AGAIN, as a game starts or stops playing here
-    // (the controllers coming or going, App::followControllersOnScreen): focus stays on
+    // (the controllers coming or going, App::followWhatPlaysOnScreen): focus stays on
     // the game it was on, wherever that has gone; a game no longer there
     // leaves it on the place it had.
     void replaceResults(std::vector<int> results, int total);

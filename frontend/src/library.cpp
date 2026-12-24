@@ -387,20 +387,10 @@ static void buildPlatformTiles(Library& lib, bool say) {
         // THE COUNT COMES OFF THE PLATFORM, which is the finding that made all
         // of this cheap: it was there the whole time, and boot was fetching
         // sixteen hundred games to draw a number the server had already sent.
-        //
-        // EXCEPT WHERE SOME OF A PLATFORM'S GAMES ARE HIDDEN (the 3DS's CIAs,
-        // catalog::hidesSomeGames), which RomM's count includes: that
-        // platform's list is read and what shows is counted (readLibrary), so
-        // a server whose 3DS games are all CIAs gets "0 games", as a platform
-        // with none does.
-        int shown = romCount;
-        if (catalog::hidesSomeGames(p) && shown > 0)
-            if (const auto c = lib.counted.find(p.id); c != lib.counted.end())
-                shown = c->second.shown;
         char count[48];
-        std::snprintf(count, sizeof count, "%d game%s", shown, shown == 1 ? "" : "s");
+        std::snprintf(count, sizeof count, "%d game%s", romCount, romCount == 1 ? "" : "s");
         tile.detail = count;
-        tile.counted = shown;
+        tile.counted = romCount;
         // `tile.cover` is deliberately left empty. It used to be the first
         // cover among the platform's games, which cost a fetch per platform —
         // 1.55 s of a 1.8 s boot, measured against the reference server. The
@@ -412,9 +402,9 @@ static void buildPlatformTiles(Library& lib, bool say) {
         // A PLATFORM THAT CHANGED is asked for its cover again at the next
         // start (covercache.h), so its row forgets the one it has; now, only
         // when its tile has none.
-        covercache::Tile row{"", updatedAt, shown};
+        covercache::Tile row{"", updatedAt, romCount};
         if (const auto c = cacheWas.find(p.id); c != cacheWas.end()) {
-            if (c->second.updatedAt == updatedAt && c->second.romCount == shown) row = c->second;
+            if (c->second.updatedAt == updatedAt && c->second.romCount == romCount) row = c->second;
             else tile.coverAsked = false;
         }
         lib.tileCache[p.id] = row;
@@ -657,7 +647,6 @@ LibraryAsk askAgain(const Library& lib, const storage::User& who) {
     ask.who = who;
     ask.whole = false;
     ask.since = lib.newestUpdate;
-    ask.counted = lib.counted;
     for (const auto& [id, idx] : lib.byRomId) ask.inHand.insert(id);
     for (const auto& [id, p] : lib.playedHere) ask.playedHere.push_back(id);
     return ask;
@@ -711,22 +700,7 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
         if (ask.whole || over()) return r;
     }
     r.reached = true;
-    for (const romm::Platform& p : r.platforms) {
-        newer(p.updatedAt);
-        if (!catalog::hidesSomeGames(p) || p.romCount <= 0 || !catalog::playable(p)) continue;
-        // One request, only for such a platform, and again only when RomM's
-        // count of it moved.
-        if (const auto c = ask.counted.find(p.id);
-            c != ask.counted.end() && c->second.listed == p.romCount)
-            continue;
-        if (over()) return r;
-        std::vector<romm::Game> games;
-        if (!client.fetchGames(p.id, &games, &err)) { failed("a system's games"); continue; }
-        Counted c{p.romCount, 0};
-        for (const romm::Game& g : games)
-            if (catalog::coverageFor(g).support != catalog::Support::Hidden) ++c.shown;
-        r.counted[p.id] = c;
-    }
+    for (const romm::Platform& p : r.platforms) newer(p.updatedAt);
 
     // EACH LINDBERGH GAME'S PROGRAM AND EACH WINDOWS ARCADE GAME'S ID, asked
     // of RomM once per game, so a grid can tell a gun game before anything is
@@ -897,7 +871,6 @@ LibraryChanges putLibrary(Library& lib, LibraryRead read, const storage::User& w
         }
         lib.platforms = std::move(read.platforms);
         if (!sameList) savePlatforms(lib.platforms);
-        for (const auto& [id, c] : read.counted) lib.counted[id] = c;
         buildPlatformTiles(lib, /*say=*/read.whole);
         // A SYSTEM RENAMED IN RomM is renamed on every card of its games: a
         // favourite's entry is asked for only when the game itself changed.
@@ -1170,6 +1143,20 @@ std::string gameRecordJson(const romm::Game& g) {
             json_object_array_add(list, f);
         }
         json_object_object_add(o, "files", list);
+    }
+    // What of the game is here converted (convert.h), kept the same way.
+    const std::vector<romm::ConvertedFile>& converted =
+        !g.converted.empty() || !haveKept ? g.converted : kept.converted;
+    if (!converted.empty()) {
+        json_object* list = json_object_new_array();
+        for (const romm::ConvertedFile& c : converted) {
+            json_object* e = json_object_new_object();
+            json_object_object_add(e, "file", json_object_new_string(c.file.c_str()));
+            json_object_object_add(e, "from", json_object_new_int64(c.from));
+            json_object_object_add(e, "size", json_object_new_int64(c.size));
+            json_object_array_add(list, e);
+        }
+        json_object_object_add(o, "converted_files", list);
     }
     const std::string out = json_object_to_json_string_ext(o, JSON_C_TO_STRING_PRETTY);
     json_object_put(o);

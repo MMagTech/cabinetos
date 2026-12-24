@@ -51,6 +51,44 @@ downloads anything new into the console's shared BIOS folder.
   Philips CD-i and GameCube: see
   [Games on several discs](discs.md).
 
+## Games RomM converts
+
+No emulator here opens these four formats, but RomM can turn them into ones
+that play. It converts a copy as the console downloads the game, and never
+changes the files in your library.
+
+| System | You have | The console gets |
+|---|---|---|
+| Switch | `.nsz` | `.nsp` |
+| Switch | `.xcz` | `.xci` |
+| Nintendo 3DS | `.cia` | `.cci` |
+| PSP | `.zso` | `.iso` |
+
+Press Play or Download as for any game. The row says *Converting…* while RomM
+works, from a few seconds to a few minutes for a big game, and then downloads.
+It happens once: the copy on the drive plays from then on, offline too.
+
+**Turning it on, for whoever runs the server.** It needs RomM 5.5 or newer.
+
+1. Set the environment variable `ROM_CONVERTO_ENABLED=true` on RomM's
+   container and start it again.
+2. In RomM's settings, turn on **Download-time conversion**, or set
+   `download_conversion_enabled: true` under `converto:` in its `config.yml`.
+3. **For Switch**, put your keys in RomM's Switch firmware as `prod.keys`, by
+   that exact name.
+
+The greyed games light up within a minute or so. Until then they say *Needs
+conversion turned on in RomM*.
+
+**Big games.** RomM refuses a game when four times its size is more than the
+room it keeps for converted games, 20 GB as it comes, so an NSZ over about
+5 GB says *The server couldn't convert this game*. Raise **Cache size limit
+(GB)** in the same settings (`cache_max_size_gb` in `config.yml`) to at least
+four times your biggest game.
+
+A Switch game's updates and DLC are not converted: keep those as `.nsp`
+([Game updates and DLC](game-updates-and-dlc.md)).
+
 ## Every system
 
 | System | RomM slug | Emulator | Formats | BIOS, firmware or keys |
@@ -78,18 +116,18 @@ downloads anything new into the console's shared BIOS folder.
 | SNES | `snes` | Snes9x | sfc, smc, swc, fig, bs, st | None |
 | Nintendo 64 | `n64` | Mupen64Plus-Next | z64, n64, v64 | None |
 | Nintendo DS | `nds` | melonDS | nds, dsi, ids | Optional: `bios7.bin`, `bios9.bin`, `firmware.bin` |
-| Nintendo 3DS | `3ds` | Azahar | decrypted 3ds, cci, cxi or 3dsx, or the compressed zcci, zcxi, z3dsx | None. See [Nintendo 3DS](#nintendo-3ds) |
+| Nintendo 3DS | `3ds` | Azahar | decrypted 3ds, cci, cxi or 3dsx, or the compressed zcci, zcxi, z3dsx. [Converted by RomM](#games-romm-converts): cia | None. See [Nintendo 3DS](#nintendo-3ds) |
 | GameCube | `ngc` | Dolphin | rvz, iso, gcz, ciso, wia, gcm | None |
 | Wii | `wii` | Dolphin | rvz, iso, wbfs, wia, ciso, wad | None. See [Wii](#wii-and-wii-u) |
 | Wii U | `wiiu` | Cemu | wua | None (a `.wua` is already decrypted) |
-| Switch | `switch` | Eden | nsp, xci | **Required:** `prod.keys`. Optional: `title.keys`, and a firmware zip (any zip with *firmware* in its name) |
+| Switch | `switch` | Eden | nsp, xci. [Converted by RomM](#games-romm-converts): nsz, xcz | **Required:** `prod.keys`. Optional: `title.keys`, and a firmware zip (any zip with *firmware* in its name) |
 | Neo Geo Pocket Color | `neo-geo-pocket-color` | Beetle NGP | ngp, ngc, ngpc | None |
 | OpenBOR | `openbor` | AnyBOR | a game's whole download as a zip, its `.exe` and all, or its one `.pak` | None. See [OpenBOR](#openbor) |
 | Philips CD-i | `philips-cd-i` | OpenCDi | chd, cue, bin, iso | **Required:** `cdimono1.zip`, MAME's CD-i set (it carries the video cartridge's `vmpega.rom` too), or `cdi220b.rom` and `vmpega.rom`. See [Philips CD-i](#philips-cd-i) |
 | Pinball | `pinball` | Visual Pinball X | each table's folder (or a zip or 7z of it), with its one `.vpx` | None. A table that runs a real machine's ROM carries it in its own folder. See [Pinball](pinball.md) |
 | PlayStation | `psx` | PCSX ReARMed | chd, cue, bin, pbp, m3u, img, iso | Optional: `scph5501.bin` (or `scph5500`, `scph5502`, `scph1001`, `scph7001`, `scph101`). Without one it uses its own. |
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
-| PSP | `psp` | PPSSPP | iso, cso, chd, pbp | None |
+| PSP | `psp` | PPSSPP | iso, cso, chd, pbp. [Converted by RomM](#games-romm-converts): zso | None |
 | PlayStation Vita | `psvita` | Vita3K | zip or vpk, with its licence inside (NoNpDrm) | **Required:** both of Sony's files: the system software (`PSVUPDAT.PUP`) and the font package (Sony names it `PSP2UPDAT.PUP`), any names. See [PlayStation Vita](#playstation-vita) |
 | PlayStation 3 | `ps3` | RPCS3 | decrypted iso, or pkg | **Required:** `PS3UPDAT.PUP` (installed once). A PKG game also needs its `.rap` licence in the same RomM game folder, and a game that comes as a trial needs its unlock key, a small `.pkg`, there too. Updates and DLC in the game's `update` and `dlc` folders install when you press Play, each DLC with its `.rap` licence beside it ([Game updates and DLC](game-updates-and-dlc.md)). |
 | TurboGrafx-16 | `tg16` | Beetle PCE Fast | pce | None |
@@ -147,8 +185,9 @@ downloads anything new into the console's shared BIOS folder.
 
 - **Decrypted cartridge dumps play.** An encrypted dump does not, and says
   *Encrypted 3DS games can't be played*.
-- **`.cia` files do not show on the console.** One inside an archive says
-  *3DS CIA files can't be played*.
+- **`.cia` files play when RomM converts them**: see
+  [Games RomM converts](#games-romm-converts). A `.zcia`, or a CIA inside an
+  archive, is greyed: *3DS CIA files can't be played*.
 - **Updates and DLC do not play yet**: they come as `.cia` files.
 - **The two screens side by side**, the top screen on the left. Click L3 for
   the top screen alone, again for the bottom screen alone, and again for

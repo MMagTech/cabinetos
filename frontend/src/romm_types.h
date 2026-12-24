@@ -108,6 +108,15 @@ struct ChannelFiles {
     std::vector<int> files;   // empty: not known
 };
 
+// A FILE OF A GAME THIS CONSOLE HOLDS CONVERTED (convert.h, #877): its name and
+// size on RomM, and the size RomM's converter made of it, which is what is on
+// the disk.
+struct ConvertedFile {
+    std::string file;
+    int64_t from = 0;
+    int64_t size = 0;
+};
+
 struct Game {
     int id = 0;
     int platformId = 0;
@@ -195,6 +204,9 @@ struct Game {
     // the game's page has learned them (rememberChannelFiles), so a start
     // asks for the channels without asking for the game first.
     ChannelFiles channelFiles;
+    // What of this game the console holds converted (convert.h). In the
+    // game's record only, never from RomM.
+    std::vector<ConvertedFile> converted;
     // When RomM last changed the game's entry, and when the person asking last
     // played it (RomM's `rom_user.last_played`), both as RomM writes a time.
     // For what Home shows now, so neither goes in the game's record, which is

@@ -335,8 +335,8 @@ static std::string whyNotPlayable(const catalog::Coverage& cov) {
 void App::openDetail(int cardIndex) {
     if (cardIndex < 0 || cardIndex >= static_cast<int>(cards.size())) return;
     // Before the game is asked whether it plays, so a gun or a Wii Remote that
-    // comes or goes after is followed (followControllersOnDetail).
-    detailControllersSeen = controllersNow();
+    // comes or goes after is followed (followWhatPlaysOnDetail).
+    detailPlaysSeen = whatPlaysNow();
     screens::GameDetail d;
     d.cardIndex = cardIndex;
     d.romId = cards[cardIndex].id;
@@ -419,20 +419,21 @@ void App::openDetail(int cardIndex) {
     }
 }
 
-// A GAME'S PAGE FOLLOWS THE CONTROLLERS (App::controllersNow). An arcade
+// A GAME'S PAGE FOLLOWS WHAT PLAYS (App::whatPlaysNow). An arcade
 // light-gun game (#575 rule 8): Play while a gun its emulator is handed is
 // there to play with (plugged in, and nobody streaming), "Needs a light gun"
 // otherwise. A Wii game that needs a Remote (#781): Play while one is on,
-// "Turn on a Wii Remote" otherwise. The page asks again
-// (catalog::coverageFor) each time that changes while it is open. Asked only as it opened, it kept Play after its only gun
-// was unplugged, and Play then refused with a sound and no word; a gun
+// "Turn on a Wii Remote" otherwise. A game RomM has to convert (#877): Play
+// while RomM converts, "Needs conversion turned on in RomM" otherwise. The
+// page asks again (catalog::coverageFor) each time that changes while it is
+// open. Asked only as it opened, it kept Play after its only gun was unplugged, and Play then refused with a sound and no word; a gun
 // plugged in left "Needs a light gun" until the page was opened again. Not
 // while this game is downloading or starting: its progress, and the Stop on
 // it, are on the rows; asked again once that is over.
-void App::followControllersOnDetail() {
+void App::followWhatPlaysOnDetail() {
     const int romId = detailScreen.game().romId;
     if ((launchJob.busy() || launchJob.waiting()) && launchJob.romId == romId) return;
-    detailControllersSeen = controllersNow();
+    detailPlaysSeen = whatPlaysNow();
     for (const auto& g : games) {
         if (g.id != romId) continue;
         const catalog::Coverage cov = catalog::coverageFor(g);
@@ -440,7 +441,7 @@ void App::followControllersOnDetail() {
         const std::string reason = whyNotPlayable(cov);
         const screens::GameDetail& shown = detailScreen.game();
         if (playable == shown.playable && (playable || reason == shown.reason)) return;
-        std::fprintf(stderr, "[detail] %s: %s, the controllers having changed\n",
+        std::fprintf(stderr, "[detail] %s: %s, what plays here having changed\n",
                      shown.title.c_str(), playable ? "Play" : reason.c_str());
         detailScreen.setPlayable(playable, reason);
         // Its states and its save, asked for only where there is an
@@ -494,14 +495,17 @@ void App::showDetailProgress() {
             launchJob.stage.load() == LaunchJob::Stage::Installing;
         prog.settingUpWindows =
             launchJob.stage.load() == LaunchJob::Stage::SettingUpWindows;
+        prog.converting =
+            launchJob.stage.load() == LaunchJob::Stage::Converting;
+        prog.converts = launchJob.converts.load();
     }
     detailScreen.setProgress(prog);
 }
 
 void App::tickDetail(float dt) {
     detailScreen.tick(dt);
-    if (here() == Screen::Detail && controllersNow() != detailControllersSeen)
-        followControllersOnDetail();
+    if (here() == Screen::Detail && whatPlaysNow() != detailPlaysSeen)
+        followWhatPlaysOnDetail();
     // THE MANUAL (#364): gone with its page, or when a game starts;
     // otherwise it slides, and its file arrives.
     if (manualView.isOpen() &&

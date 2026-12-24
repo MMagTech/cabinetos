@@ -1,8 +1,8 @@
 #include "catalog.h"
 #include "arcadematch.h"
+#include "convert.h"
 #include "lindberghprograms.h"
 #include "catalog_internal.h"
-#include "ncch.h"
 #include "players.h"
 
 #include "standalone.h"
@@ -394,12 +394,9 @@ Coverage coverageFor(const romm::Platform& p) {
     }
     return answer(lookup(p.slug));
 }
-// The one platform whose CIA games are Hidden (coverageFor, below).
-static bool hidesCias(const std::string& slug) { return slug == "3ds"; }
-
 bool judgesEachGame(const std::string& slug) {
     return arcadematch::isArcadeSlug(slug) || slug == "dc" || slug == "wii" || slug == "wiiu" ||
-           hidesCias(slug);
+           convert::handles(slug);
 }
 
 Coverage coverageFor(const romm::Game& g) {
@@ -415,7 +412,7 @@ Coverage coverageFor(const romm::Game& g) {
     // needs a real Wii Remote, and plays while one is on (#781; #200,
     // PROJECT.md question 35): a Remote turned on after the game starts is
     // not seen (#590), so it greys while none is on and lights as one comes
-    // on (App::followControllersOnScreen). It says which: "Needs a Wii
+    // on (App::followWhatPlaysOnScreen). It says which: "Needs a Wii
     // Remote" with none paired, "Turn on a Wii Remote" with one paired. AND
     // NOT WHILE A STREAM PLAYS (#286): the Remote is by the TV, and the
     // person streaming is not. ONE THAT REQUIRES MOTIONPLUS plays only while
@@ -452,21 +449,20 @@ Coverage coverageFor(const romm::Game& g) {
                 break;
         }
     }
-    // A 3DS GAME THAT IS A CIA SHOWS NOWHERE (MMagTech, 2026-10-20): Azahar
-    // plays no CIA. By the name RomM gives the game in every list
-    // (ncch::namesCia), since a list carries no file's bytes. A folder game's
-    // files are not in RomM's lists, so a folder shows, and Play starts its
-    // playable file (Azahar lists no `cia`); a folder of only CIAs, or an
-    // archive whose name hides one, is refused after its download (ncch.h).
-    if (c.support == Support::Playable && hidesCias(g.platformSlug) && !g.multiFile &&
-        ncch::namesCia(g.fsName)) {
-        c.support = Support::Hidden;
-        c.reason = "3DS CIA files can't be played";
+    // A FORMAT ITS EMULATOR CANNOT OPEN plays when RomM converts it, and is
+    // greyed saying why when it does not (convert.h, #877). By the name RomM
+    // gives the game in every list, since a list carries no file's bytes. A
+    // folder game's files are not in RomM's lists, so it shows as it is and
+    // Play judges it (launch_routes.cpp); a file whose name hides what it is
+    // is refused after its download (ncch.h).
+    if (c.support == Support::Playable) {
+        if (const char* why = convert::refusal(g)) {
+            c.support = Support::UnsupportedGame;
+            c.reason = why;
+        }
     }
     return c;
 }
-
-bool hidesSomeGames(const romm::Platform& p) { return hidesCias(p.slug); }
 
 const char* shortReason(Support s) {
     switch (s) {
@@ -480,7 +476,6 @@ const char* shortReason(Support s) {
         case Support::NotInstalled: return "Core not built yet";
         case Support::NeedsController: return "Needs a Wii Remote";
         case Support::UnsupportedGame: return "Not supported";
-        case Support::Hidden: return "Not shown here";
     }
     return "Not playable here";
 }

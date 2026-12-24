@@ -19,6 +19,10 @@
 GET /api/heartbeat
   read SYSTEM.VERSION text
   read SAVE_SYNC object
+  read CONVERTO.ENABLED yesno
+
+GET /api/config
+  read CONVERTO.download_conversion_enabled yesno
 
 POST /api/auth/device/init
   send client_device_identifier text
@@ -156,7 +160,7 @@ GET /api/roms/identifiers
   read [] number
 
 GET /api/roms/{id}/content/{file_name}
-  query file_ids
+  query file_ids format
 
 GET /api/firmware
   query platform_id

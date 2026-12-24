@@ -47,7 +47,7 @@ Picking the disc already in the drive offers only *insert and restart*: it
 takes you back to that disc's title screen.
 
 **Insert only when the game asks.** A disc the game is not expecting can
-crash a PlayStation game, as it would hang a real console.
+crash a PlayStation or PlayStation 2 game, as it would hang a real console.
 
 Examples:
 
