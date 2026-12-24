@@ -19,7 +19,8 @@ using namespace design;   // NOLINT: the design system's names (design.h, motion
 void App::runGameFrame(cab::Core& core, float dt, bool rewinding) {
     // The light guns' calibration screen pauses the game under it, as the
     // pause menu does (guncalibration.cpp).
-    const bool frozen = overlayOpen || stateHold || stateHoldWaiting || gunCal.open();
+    const bool frozen = overlayOpen || stateHold ||
+                        (stateHoldWaiting && SDL_GetTicks() >= stateHoldFrom) || gunCal.open();
     core.setPaused(frozen);
     // Set when a paused frame was run only to redraw it; its sound is
     // dropped below, as rewind's is.

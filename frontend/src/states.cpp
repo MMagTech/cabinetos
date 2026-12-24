@@ -491,6 +491,17 @@ void App::pumpStandaloneShot() {
     standaloneShot.path.clear();
 }
 
+// The game held still while its state is fetched. PS2 RUNS A QUARTER OF A
+// SECOND FIRST (#878): PCSX2 stopped in its first frames and then given a
+// state drew nothing from then on, a black screen with sound, on 12 of 24
+// starts on the A9 and on none of 29 left to run first (2026-12-24). A state
+// that arrives sooner goes in while it runs.
+void App::holdForState() {
+    constexpr Uint64 kPs2RunsFirstMs = 250;
+    stateHoldWaiting = true;
+    stateHoldFrom = SDL_GetTicks() + (cab::Core::shared().isPs2() ? kPs2RunsFirstMs : 0);
+}
+
 // A state picked before the game started, loaded once the core runs, and
 // the hold after any load (the frame loop calls this every frame).
 void App::loadPendingStates() {
@@ -505,7 +516,7 @@ void App::loadPendingStates() {
     if (pendingStateId && playing && gameStarted() && !stateLoad.running.load()) {
         beginLoadLatestState(stateLoad, session, liveClient, menuNotice, pendingStateId);
         pendingStateId = 0;
-        if (stateLoad.running.load()) stateHoldWaiting = true;
+        if (stateLoad.running.load()) holdForState();
     }
     // ONE OF THIS CONSOLE'S OWN STATES, picked on the game's page (#88):
     // read off the disk, so there is nothing to wait for.
@@ -524,7 +535,7 @@ void App::loadPendingStates() {
         if (session.snapshots) {
             std::fprintf(stderr, "[resume] loading the newest state, if there is one\n");
             beginLoadLatestState(stateLoad, session, liveClient, menuNotice, 0, true);
-            if (stateLoad.running.load()) stateHoldWaiting = true;
+            if (stateLoad.running.load()) holdForState();
         }
     }
     if (stateLoad.loaded) {
