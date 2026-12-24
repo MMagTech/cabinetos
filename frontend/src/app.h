@@ -1471,6 +1471,10 @@ struct App {
     // then jump. Only ever set by a state load, so a system without states
     // never waits. The press that ends it is kept from the game.
     bool stateHold = false, stateHoldWaiting = false, stateHoldJustEnded = false;
+    // When `stateHoldWaiting` begins to hold the game still (SDL_GetTicks).
+    // At once, except on PS2 (holdForState, states.cpp).
+    Uint64 stateHoldFrom = 0;
+    void holdForState();
 
     // THE LIGHT GUNS' CALIBRATION SCREEN (#575 rules 12 and 13,
     // guncalibration.cpp): over everything, a game paused under it while it

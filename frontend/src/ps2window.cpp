@@ -87,7 +87,8 @@ void App::closePs2Window() {
 }
 
 // OVER PCSX2'S OWN WINDOW (#226) this window draws only what is over
-// the game: the pause menu, a notice, the curtain, the dim. With none
+// the game: the pause menu, a notice, the curtain, the dim, and a loaded
+// state's "Press (A) to continue" until it is pressed. With none
 // of them showing it draws nothing at all, as over an emulator of its
 // own, so gamescope shows PCSX2's picture straight and this loop does
 // not render 4K for nobody; the game above (pads, sound) still runs
@@ -98,7 +99,7 @@ void App::closePs2Window() {
 // True when this frame is done: the frame loop goes straight to the next.
 bool App::frameOverPs2Window() {
     if (ps2Window && playing) {
-        const bool over = overlayOpen || overlayFade.value() > 0.001f ||
+        const bool over = overlayOpen || stateHold || overlayFade.value() > 0.001f ||
                           curtain.value() > 0.001f || menuNotice.alpha() > 0.001f ||
                           raToast.alpha() > 0.001f || dimLayer.value() > 0.001f;
         if (overlayOpen != ps2InputOurs) {

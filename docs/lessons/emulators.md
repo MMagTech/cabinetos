@@ -345,6 +345,15 @@ code.
   unless it times itself to the screen; `DisableMailboxPresentation` is what
   makes it a queue. **Read which present mode the emulator actually got.**
 
+- **PCSX2 FROZEN IN ITS FIRST MOMENTS, THEN GIVEN A STATE, CAN STAY BLACK.**
+  The game runs, with sound, and draws nothing until it is closed. Home's
+  Resume did exactly that on 12 of 24 starts on the reference console and on
+  none of 29 that ran first (#878, 2026-12-24), so a PS2 game runs a quarter
+  of a second before it is held (`App::holdForState`, `states.cpp`). **It
+  only showed on the real screen:** 32 starts under a headless gamescope all
+  had a picture. In the log a black start takes about 33 ms between "Loading
+  GS" and "Mode Changed to NTSC", a good one about 2.
+
 - **REMOVING A COPY DOES NOT PROVE THE COPY WAS THE LIMIT.** Quality was held
   at 3x "until the copy goes"; with the copy gone, 5x still ran at 68 to 77%
   speed, because the GPU was at 99% (`/sys/class/drm/card1/device/
