@@ -579,8 +579,11 @@ constexpr float kDetailMinWait = 0.20f;
 // gives way to the download's fill, as bright as it was. How bright both are,
 // how long one crossing takes, how far the glow fades out to each side (of the
 // row's width), and how long the glow, the fill and the words take to come and
-// go. Starting values, to be judged on the television.
+// go. Judged on the television (MMagTech, 2026-12-23).
 constexpr float kConvertLight = 0.16f;
+// Behind the words the glow is only this much of itself, and it swells to the
+// whole as it clears them: at full it washed the white words out as it passed.
+constexpr float kConvertWordsLight = 0.30f;
 constexpr float kConvertSweep = 1.80f;
 constexpr float kConvertGlowReach = 0.30f;
 constexpr float kConvertFade = 0.45f;

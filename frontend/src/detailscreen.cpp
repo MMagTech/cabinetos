@@ -232,8 +232,10 @@ bool DetailScreen::rowBusy(int i) const {
     return progress_.action == Action::Download && rows_[i].action == Action::RemoveDownload;
 }
 
+static constexpr const char* kConverting = "Converting\xE2\x80\xA6";
+
 std::string DetailScreen::progressWords() const {
-    if (progress_.converting) return "Converting\xE2\x80\xA6";
+    if (progress_.converting) return kConverting;
     if (progress_.settingUpWindows) return "Setting up Windows\xE2\x80\xA6";
     if (progress_.installing) return "Installing\xE2\x80\xA6";
     if (progress_.unpacking) return "Unpacking\xE2\x80\xA6";
@@ -552,7 +554,13 @@ void DetailScreen::drawGlass(Ctx& c) {
             if (const float g = v.glow.value(); g > 0.0f) {
                 const float reach = w * design::kConvertGlowReach;
                 const float at = x - reach + v.sweep * (w + 2.0f * reach);
-                c.r.drawLight(row, at, at, reach, ui::Color::white(strength * g));
+                const float wordsEnd = x + design::kRowPadX +
+                                       c.text.measure(kConverting, ui::TextStyle::Title3, c.sc);
+                const float past = std::clamp((at - wordsEnd) / reach, 0.0f, 1.0f);
+                const float swell = design::kConvertWordsLight +
+                                    (1.0f - design::kConvertWordsLight) * past * past *
+                                        (3.0f - 2.0f * past);
+                c.r.drawLight(row, at, at, reach, ui::Color::white(strength * g * swell));
             }
             // It comes in with the glow's own soft edge leading it, which
             // sharpens into a fill's.
