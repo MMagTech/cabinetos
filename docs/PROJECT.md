@@ -357,7 +357,7 @@ down. "Look now at" is where the code or a later decision moved on.
   network by a patch), #524 ("Nintendo 3DS through Azahar's own libretro
   core (decrypted dumps)"). On 2026-10-20: states yes, by his decision (the
   exception to question 25), side by side, levels 1x, 3x and 6x; tested on
-  the TV with three of his games on Vulkan; CIAs hidden; conditions 4 and 5
+  the TV with three of his games on Vulkan; conditions 4 and 5
   met by his go for the testing image ("Build the damn thing already").
   On the TV in 2026.10.20.5: every 3DS game after the first used the first
   game's folders, fixed by a second patch (#534, "Azahar patch: each game
@@ -19956,32 +19956,8 @@ after (`--restore`).
   session, whose reaper kills the frontend at once, so a game left that way
   sends no save; it waits on the console and goes at that game's next exit.
 
-**3DS CIAs are hidden, not greyed (MMagTech, 2026-10-20, from his
-Discord testers):** a 3DS game that is a CIA by its name in RomM (`.cia`,
-`.zcia`, or an archive named `.cia.7z`, `.cia.zip` and the like) shows
-nowhere: not on the shelf, in Search, Recent, Continue, collections or
-favourites. Built as one answer, `catalog::Support::Hidden` from
-`catalog::coverageFor` (`ncch::namesCia`), which every list already asks
-after counting the game, so the grids' paging (#471) still counts it; the
-3DS tile is counted from its list (`catalog::hidesSomeGames`), so a server
-whose 3DS games are all CIAs gets "0 games", as a platform with none does.
-By the name, because a list carries no file's bytes. A folder game's files
-are not in RomM's lists (`files` is empty there), so a folder shows, and
-Play starts its playable file: Azahar lists no `cia` among its extensions
-at 2126.2, so a folder's CIA never outranks a `.3ds`. A folder of only CIAs,
-or an archive whose name hides one, is still refused after its download
-(`ncch.cpp`), as are encrypted dumps. Not built, measured: RomM 5.4.0's list
-takes `with_files=true`, which would let a folder of only CIAs hide too; on
-his library it adds 12% to every list (31.52 to 35.31 MB, 3.0 to 4.2 s for
-all 1,709 games), a cost on every system, so it waits on his call. **A fact
-for later, not built:** RomM 5.4.0 can serve a CIA converted to `.cci` when
-the server owner turns its converter on (`ROM_CONVERTO_ENABLED` and
-`download_conversion_enabled`, shown in a game's `download_formats`), which
-would make such a game playable; until the console asks for that, those
-games stay hidden too. Tested headless on the A9 against the write-test
-RomM with a made-up `.cia`: the 3DS shelf showed 4 of the server's 5, the
-Library tile "4 games", Search for its name left it out; his three games
-showed. The test file was deleted after.
+**3DS CIAs:** hidden from 2026-10-20 until 2026-12-23; RomM converts them now:
+[decisions/2026-12-23-romm-converts-what-we-cannot-open.md](decisions/2026-12-23-romm-converts-what-we-cannot-open.md).
 
 **L3 is held to swap, decided 2026-10-20 by the lead session**
 (`citra_swap_screen_mode` "Hold", `coreoptions.cpp`): with the core's
@@ -20021,7 +19997,8 @@ with those. Build the damn thing already." So every condition is met:
 
 - **(4) Accepted:** only decrypted cartridge dumps play. Encrypted dumps
   are refused after their download ("Encrypted 3DS games can't be
-  played"), CIAs are hidden (above), and updates and DLC do not play yet
+  played"), a CIA plays only as RomM converts it (above), and updates and
+  DLC do not play yet
   (#181, "Updates and DLC as separate files in RomM (Switch, PS3, Xbox
   360)", or Azahar's bundles in a stable release).
 - **(5) His call:** the 3DS emulator is built into the image, Azahar's own

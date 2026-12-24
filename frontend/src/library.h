@@ -27,13 +27,6 @@ struct PlayedHere {
     bool sent = false;
 };
 
-// A platform some of whose games show nowhere (catalog::hidesSomeGames):
-// RomM's count when its list was read, and how many of them show.
-struct Counted {
-    int listed = 0;
-    int shown = 0;
-};
-
 // As many as Home's Recent row holds, and as RomM is asked for.
 constexpr size_t kRecentGames = 16;
 
@@ -90,7 +83,6 @@ struct Library {
     std::vector<romm::Collection> collections;
     std::vector<romm::Collection> smartCollections;
     int me = 0;
-    std::map<int, Counted> counted;
     std::string newestUpdate;
     // The games left here that RomM's history may not have (App::playedJustNow).
     std::map<int, PlayedHere> playedHere;
@@ -104,7 +96,7 @@ int appendGame(Library& lib, const romm::Game& g);
 // Favorites taken from recentAll and favoritesAll, each of their cards asked
 // again whether it is greyed. Building calls it, and so does a change in what
 // plays, the light guns or a Wii Remote coming or going
-// (App::followControllersOnScreen). A card with
+// (App::followWhatPlaysOnScreen). A card with
 // no game behind it, the stand-in library's, always plays. True when a row
 // changed.
 bool showPlayable(Library& lib);
@@ -145,7 +137,6 @@ struct LibraryAsk {
     // what can have changed since the library in hand was read (askAgain).
     bool whole = true;
     std::string since;             // favourites RomM changed after this
-    std::map<int, Counted> counted;
     std::set<int> inHand;          // the games the library holds an entry for
     std::vector<int> playedHere;   // games to ask by themselves if RomM's history has them not
 };
@@ -158,7 +149,6 @@ struct LibraryRead {
     bool gotPlatforms = false;
     std::string platformsErr;
     std::vector<romm::Platform> platforms;
-    std::map<int, Counted> counted;
     bool gotCollections = false;
     std::vector<romm::Collection> collections;
     bool gotSmart = false;

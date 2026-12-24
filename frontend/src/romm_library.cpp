@@ -183,6 +183,13 @@ bool gameFromJson(const std::string& json, Game* out) {
         json_object* list = nullptr;
         if (json_object_object_get_ex(a, "members", &list)) out->members = parseMembers(list);
     }
+    if (json_object* list = nullptr; ok && json_object_object_get_ex(o, "converted_files", &list) &&
+                                     json_object_get_type(list) == json_type_array) {
+        for (size_t i = 0, n = json_object_array_length(list); i < n; ++i) {
+            json_object* c = json_object_array_get_idx(list, i);
+            out->converted.push_back({jstr(c, "file"), jint(c, "from"), jint(c, "size")});
+        }
+    }
     json_object_put(o);
     if (ok && out->platformSlug == "wiiu" && out->productCode.empty()) {
         bool known = false;

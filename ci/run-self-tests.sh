@@ -110,6 +110,7 @@ TESTS=(
     --game-events-test
     --romm-snapshots-test
     --game-codes-test
+    --convert-test
     --token-revoke-test
     --dualsense-test
 )

@@ -130,7 +130,8 @@ std::vector<Placement> findAll(int romId);
 // belongs in the cache on the internal disk. The console knows which even with
 // the drive in a drawer, because the keep record never leaves the internal disk.
 //
-// `expectedBytes` is RomM's `fs_size_bytes`. A copy that is not that size never
+// `expectedBytes` is RomM's `fs_size_bytes`, or a converted game's own size
+// (convert::sizeHere). A copy that is not that size never
 // wins, and **if NO copy is the right size nothing is deleted at all** — two
 // suspect files and a guess is the one move here that could actually cost
 // something, so the launch re-fetches instead.

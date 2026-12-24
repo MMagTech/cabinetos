@@ -33,6 +33,7 @@ void DetailScreen::open(GameDetail d) {
     onTrophy_ = false;
     ach_ = {};
     stateSlot_ = 0;
+    conversion_ = {};
     rebuildRows();
     focus_.settle(1.0f);
     left_.reset(focusKey());
@@ -113,6 +114,7 @@ void DetailScreen::tick(float dt) {
     appear_.tick(dt);
     details_.tick(dt);
     waited_ += dt;
+    tickConversion(dt);
 }
 
 // THE PAGE SOUNDS LIKE EVERY OTHER SCREEN (#389). It moved in silence: the
@@ -228,6 +230,70 @@ bool DetailScreen::rowBusy(int i) const {
     // first byte moves, so a page opened mid-download is built as kept and
     // has Remove download where Download was. The progress goes on that row.
     return progress_.action == Action::Download && rows_[i].action == Action::RemoveDownload;
+}
+
+std::string DetailScreen::progressWords() const {
+    if (progress_.converting) return "Converting\xE2\x80\xA6";
+    if (progress_.settingUpWindows) return "Setting up Windows\xE2\x80\xA6";
+    if (progress_.installing) return "Installing\xE2\x80\xA6";
+    if (progress_.unpacking) return "Unpacking\xE2\x80\xA6";
+    char buf[96];
+    const double g = static_cast<double>(progress_.got);
+    const double t = static_cast<double>(progress_.total);
+    if (progress_.total > 0) std::snprintf(buf, sizeof buf, "%.0f of %.0f MB", g / 1e6, t / 1e6);
+    else std::snprintf(buf, sizeof buf, "%.0f MB", g / 1e6);
+    return buf;
+}
+
+void DetailScreen::tickConversion(float dt) {
+    Conversion& v = conversion_;
+    const bool busy = progress_.active && progress_.converts;
+    if (busy)
+        for (int i = 0; i < static_cast<int>(rows_.size()); ++i) {
+            if (!rowBusy(i) || i == v.row) continue;
+            v = {};
+            v.row = i;
+            v.now = rows_[i].label;
+            v.words.settle(1.0f);
+        }
+    if (v.row < 0) return;
+    if (v.row >= static_cast<int>(rows_.size())) {
+        v = {};
+        return;
+    }
+    const bool glows = busy && progress_.converting;
+    const bool fills = busy && !progress_.converting && progress_.total > 0;
+    if (glows && v.glow.value() <= 0.0f) v.sweep = 0.0f;
+    v.glow.retarget(glows ? 1.0f : 0.0f, design::kConvertFade);
+    v.fill.retarget(fills ? 1.0f : 0.0f, design::kConvertFade);
+    if (fills)
+        v.frac = std::clamp(static_cast<float>(progress_.got) /
+                                static_cast<float>(progress_.total), 0.0f, 1.0f);
+    // The words. A download's count going up is the same words. A change that
+    // comes in the middle of a cross-fade waits for its end, as cutting in
+    // would jump. Unpacking says nothing here: a converted game has nothing to
+    // unpack, and the worker passes through it in a blink.
+    const int kind = !busy ? 0 : progress_.converting ? 1 : 2;
+    const bool changing = v.words.value() < 1.0f;
+    if (kind != v.kind && !changing) {
+        v.was = v.now;
+        v.wasBright = v.bright;
+        v.kind = kind;
+        v.words.settle(0.0f);
+        v.words.retarget(1.0f, design::kConvertFade);
+    }
+    if (kind == v.kind && !(busy && progress_.unpacking)) {
+        v.now = busy ? progressWords() : rows_[v.row].label;
+        v.bright = busy;
+    }
+    v.glow.tick(dt);
+    v.fill.tick(dt);
+    v.words.tick(dt);
+    if (v.glow.value() > 0.0f) {
+        v.sweep += dt / design::kConvertSweep;
+        // It runs on out of the row as it goes, and starts no other crossing.
+        if (v.sweep >= 1.0f) v.sweep = glows ? v.sweep - 1.0f : 1.0f;
+    }
 }
 
 void DetailScreen::draw(Ctx& c) {
@@ -477,8 +543,24 @@ void DetailScreen::drawGlass(Ctx& c) {
         // row's own surface fills from the left, so the thing you pressed is
         // the thing that is loading rather than a widget that appeared on it.
         const bool busy = rowBusy(i);
+        const bool converts = static_cast<int>(i) == conversion_.row;
         std::string label = rows_[i].label;
-        if (busy) {
+        if (converts) {
+            const Conversion& v = conversion_;
+            const ui::Rect row{x, ry, w, h, design::kRowRadius, ui::Color::white(0)};
+            const float strength = look::sheen(design::kConvertLight) * a;
+            if (const float g = v.glow.value(); g > 0.0f) {
+                const float reach = w * design::kConvertGlowReach;
+                const float at = x - reach + v.sweep * (w + 2.0f * reach);
+                c.r.drawLight(row, at, at, reach, ui::Color::white(strength * g));
+            }
+            // It comes in with the glow's own soft edge leading it, which
+            // sharpens into a fill's.
+            if (const float f = v.fill.value(); f > 0.0f && v.frac > 0.0f)
+                c.r.drawLight(row, x, x + w * v.frac,
+                              1.0f + w * design::kConvertGlowReach * (1.0f - f),
+                              ui::Color::white(strength * f));
+        } else if (busy) {
             if (progress_.total > 0) {
                 const float frac = std::clamp(
                     static_cast<float>(progress_.got) /
@@ -489,30 +571,30 @@ void DetailScreen::drawGlass(Ctx& c) {
                               ui::Color::white(look::sheen(0.22f * a))};
                 c.r.draw(fill);
             }
-            char buf[96];
-            const double g = static_cast<double>(progress_.got);
-            const double t = static_cast<double>(progress_.total);
-            if (progress_.settingUpWindows)
-                std::snprintf(buf, sizeof buf, "Setting up Windows\xE2\x80\xA6");
-            else if (progress_.installing)
-                std::snprintf(buf, sizeof buf, "Installing\xE2\x80\xA6");
-            else if (progress_.unpacking)
-                std::snprintf(buf, sizeof buf, "Unpacking\xE2\x80\xA6");
-            else if (progress_.total > 0)
-                std::snprintf(buf, sizeof buf, "%.0f of %.0f MB", g / 1e6, t / 1e6);
-            else
-                std::snprintf(buf, sizeof buf, "%.0f MB", g / 1e6);
-            label = buf;
+            label = progressWords();
         }
 
         const float base = ry + design::kRowPadY * s + c.text.ascent(ui::TextStyle::Title3, c.sc);
-        c.text.draw(c.r, label, x + design::kRowPadX, base, ui::TextStyle::Title3,
-                    ui::Color::white((on || busy ? 1.0f : 0.60f) * a), c.sc);
-        if (!busy && !rows_[i].value.empty()) {
+        const auto words = [&](const std::string& said, bool bright, float alpha) {
+            if (alpha > 0.0f)
+                c.text.draw(c.r, said, x + design::kRowPadX, base, ui::TextStyle::Title3,
+                            ui::Color::white((on || bright ? 1.0f : 0.60f) * a * alpha), c.sc);
+        };
+        float value = busy ? 0.0f : 1.0f;   // how much of the text on the right shows
+        if (converts) {
+            const Conversion& v = conversion_;
+            const float in = v.words.value();
+            words(v.was, v.wasBright, 1.0f - in);
+            words(v.now, v.bright, in);
+            value = (v.bright ? 0.0f : in) + (v.wasBright ? 0.0f : 1.0f - in);
+        } else {
+            words(label, busy, 1.0f);
+        }
+        if (value > 0.0f && !rows_[i].value.empty()) {
             const float vw = c.text.measure(rows_[i].value, ui::TextStyle::Callout, c.sc);
             c.text.draw(c.r, rows_[i].value, x + w - design::kRowPadX - vw, base,
                         ui::TextStyle::Callout,
-                        ui::Color::white(0.60f * a * details_.value()), c.sc);
+                        ui::Color::white(0.60f * a * value * details_.value()), c.sc);
         }
         y += rowH + design::kDetailRowGap;
     }

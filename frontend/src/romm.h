@@ -372,10 +372,15 @@ public:
     //
     // `noRoom`, when given, says whether it failed for want of room on the
     // drive (cab::noRoom), by the error its own write, flush or close got.
+    //
+    // ONLY A 200 IS THE FILE. RomM answers 202 with nothing in it while it
+    // converts one (convert.h), which any-status-under-300 saved as an empty
+    // game. `status`, when given, is the answer's, 0 when none came; an answer
+    // that is not the file is told to `onProgress` as no bytes of no total.
     using ProgressFn = std::function<bool(int64_t got, int64_t total)>;
     bool fetchToFile(const std::string& path, const std::string& destPath,
                      const ProgressFn& onProgress, std::string* err,
-                     bool* noRoom = nullptr) const;
+                     bool* noRoom = nullptr, long* status = nullptr) const;
 
 private:
     // Gives every Wii and GameCube game in `games` from `first` on a code:
@@ -497,6 +502,12 @@ std::string heardServerVersion();
 // the same block). Heard with the version, from the same heartbeat; false
 // before the first.
 bool heardServerChannels();
+// WHETHER THAT SERVER CONVERTS A GAME AS IT IS DOWNLOADED (#877): its converter
+// runs (the heartbeat's `CONVERTO.ENABLED`) and its owner has turned download
+// conversion on (`/api/config`, `CONVERTO.download_conversion_enabled`). False
+// before the first heartbeat, and on a RomM with neither. convert::on() is
+// what the console asks, which also knows an earlier start's answer.
+bool heardServerConverts();
 // WHETHER A SAVE OR A STATE IS ASKED OF THE SERVER AT ALL (#346, step 9;
 // decision 7 of 2026-11-15, answer 4 of 2026-11-17): only while it is there
 // (serverAway) and has said it has save channels. A RomM too old for them is

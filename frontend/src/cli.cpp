@@ -15,6 +15,7 @@
 #include "arcadematch.h"
 #include "arcadesettings.h"
 #include "controls.h"
+#include "convert.h"
 #include "core.h"
 #include "screenparts.h"
 #include "disc.h"
@@ -478,6 +479,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return romm::snapshotsTest();
         } else if (SDL_strcmp(argv[i], "--game-codes-test") == 0) {
             return romm::codesTest();
+        } else if (SDL_strcmp(argv[i], "--convert-test") == 0) {
+            return convert::test();
         } else if (SDL_strcmp(argv[i], "--token-revoke-test") == 0) {
             return tokenrevoke::test();
         } else if (SDL_strcmp(argv[i], "--romm-channels") == 0 && i + 1 < argc) {

@@ -266,7 +266,7 @@ int test() {
     const std::string coreDir = std::string(root) + "/cores";
     storage::makeDirs(coreDir);
     catalog::setCoreDirectory(coreDir.c_str());
-    for (const char* slug : {"nes", "snes", "genesis", "arcade", "3ds"})
+    for (const char* slug : {"nes", "snes", "genesis", "arcade"})
         if (const catalog::Coverage c = catalog::coverageFor(platform(1, slug, slug, 1)); c.core)
             cab::writeBytes(coreDir + "/" + catalog::coreFileName(c.core), std::string("core"));
     // And FinalBurn Neo's, with a catalogue holding a light-gun game (#575).
@@ -549,27 +549,12 @@ int test() {
         check(screen.focusedTile() == 1 && screen.visible()[1].title == "Arcade",
               "and the highlight stays on it, whatever its folders");
     }
-    // A platform that hides some of its games.
+    // What is asked for again.
     {
-        Library lib;
-        LibraryRead r = first;
-        r.platforms.push_back(platform(9, "3ds", "3DS", 8));
-        r.counted[9] = {8, 5};
-        putLibrary(lib, r, {});
-        const screens::Tile* t = tileOf(lib.platformTiles, "3DS");
-        check(t && t->detail == "5 games", "a system that hides some shows how many it shows");
+        Library lib = fresh();
         const LibraryAsk ask = askAgain(lib, me);
-        check(!ask.whole && ask.counted.count(9) && ask.counted.at(9).listed == 8 &&
-                  ask.inHand.count(21) && ask.inHand.count(11),
-              "asked again, RomM is not asked for its list, nor for the games in hand");
-        LibraryRead same = again(r);
-        same.counted.clear();
-        putLibrary(lib, same, {});
-        check(tileOf(lib.platformTiles, "3DS")->detail == "5 games", "and it still says so");
-        same.platforms.back().romCount = 9;
-        same.counted[9] = {9, 6};
-        putLibrary(lib, same, {});
-        check(tileOf(lib.platformTiles, "3DS")->detail == "6 games", "until its count moved");
+        check(!ask.whole && ask.inHand.count(21) && ask.inHand.count(11),
+              "asked again, RomM is not asked for the games in hand");
     }
     // A part that did not come.
     {
@@ -633,7 +618,7 @@ int test() {
                   !lib.cards[static_cast<size_t>(cardOf(lib, 32))].kept,
               "a downloaded game listed later has its mark");
     }
-    // THE LIGHT GUNS COMING AND GOING (#575, App::followControllersOnScreen): Home's
+    // THE LIGHT GUNS COMING AND GOING (#575, App::followWhatPlaysOnScreen): Home's
     // rows built again from what is in hand, a light-gun game taking its place
     // on each and giving it up; the highlight on its game; a grid's and
     // Search's focus on theirs.

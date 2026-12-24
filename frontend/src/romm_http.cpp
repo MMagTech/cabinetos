@@ -438,6 +438,7 @@ namespace {
 struct FileSink {
     FILE* f = nullptr;
     const Client::ProgressFn* progress = nullptr;
+    CURL* curl = nullptr;
     int64_t got = 0;
     int64_t total = 0;
     bool aborted = false;
@@ -461,15 +462,20 @@ int reportProgress(void* user, curl_off_t dlTotal, curl_off_t dlNow, curl_off_t,
     if (s->progress && *s->progress) {
         // A non-zero return aborts the transfer, which is what makes cancelling
         // a three gigabyte download possible at all.
-        if (!(*s->progress)(dlNow, dlTotal)) { s->aborted = true; return 1; }
+        long status = 0;
+        curl_easy_getinfo(s->curl, CURLINFO_RESPONSE_CODE, &status);
+        const bool file = status == 200;
+        if (!(*s->progress)(file ? dlNow : 0, file ? dlTotal : 0)) { s->aborted = true; return 1; }
     }
     return 0;
 }
 }  // namespace
 
 bool Client::fetchToFile(const std::string& path, const std::string& destPath,
-                         const ProgressFn& onProgress, std::string* err, bool* noRoom) const {
+                         const ProgressFn& onProgress, std::string* err, bool* noRoom,
+                         long* statusOut) const {
     if (noRoom) *noRoom = false;
+    if (statusOut) *statusOut = 0;
     CURL* c = curl_easy_init();
     if (!c) { if (err) *err = "curl init failed"; return false; }
 
@@ -486,6 +492,7 @@ bool Client::fetchToFile(const std::string& path, const std::string& destPath,
         return false;
     }
     sink.progress = &onProgress;
+    sink.curl = c;
 
     const Where at = where();
     const std::string url = encodeUrl(at.base + path);
@@ -515,6 +522,7 @@ bool Client::fetchToFile(const std::string& path, const std::string& destPath,
     noteTransport(c, rc);
     long status = 0;
     curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
+    if (statusOut) *statusOut = rc == CURLE_OK ? status : 0;
     // LISTED BEFORE IT TAKES ITS NAME (#559, fileio.h). The size is what
     // "already downloaded" checks, and on an exFAT or NTFS drive a renamed
     // file can be at its size after a power cut with its bytes never written.
@@ -523,7 +531,7 @@ bool Client::fetchToFile(const std::string& path, const std::string& destPath,
     // it waits for the drive. On btrfs and ext4 a cut file comes back short,
     // so neither is needed. A body that failed is thrown away, so only a
     // whole one is written out.
-    const bool whole = !sink.aborted && rc == CURLE_OK && status < 300;
+    const bool whole = !sink.aborted && rc == CURLE_OK && status == 200;
     bool written = whole && std::fflush(sink.f) == 0;
     if (whole && !written) sink.failed = errno;
     written = written && (cab::keepsSizeWithBytes(partPath) || unsettled::note({destPath}) ||
@@ -540,7 +548,7 @@ bool Client::fetchToFile(const std::string& path, const std::string& destPath,
         if (err) *err = "cancelled";
         return false;
     }
-    if (rc != CURLE_OK || status >= 300) {
+    if (!whole) {
         std::remove(partPath.c_str());
         if (err) {
             *err = rc != CURLE_OK ? curl_easy_strerror(rc)

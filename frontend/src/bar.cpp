@@ -396,7 +396,8 @@ void App::drawBar(bool gameUp, float sc, float dt) {
         // moves, and the download is a small ring that fills clockwise from
         // the top; no number. A down arrow inside was tried, drawn and then
         // as the font's glyph, and MMagTech found it horrible: the ring
-        // alone says it. Unpacking has no fraction to show, so a quarter of the
+        // alone says it. Unpacking has no fraction to show, nor has RomM
+        // converting the game before it comes down (#877), so a quarter of the
         // ring turns instead. A readout, not a control: nothing reaches it.
         if (ringUp) {
             const int64_t got = launchJob.got.load();
@@ -404,6 +405,7 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             // Installing has no fraction either (RPCS3 says nothing while
             // it works), nor has setting up Windows, so they turn the same way.
             const bool unpacking =
+                launchJob.stage.load() == LaunchJob::Stage::Converting ||
                 launchJob.stage.load() == LaunchJob::Stage::Unpacking ||
                 launchJob.stage.load() == LaunchJob::Stage::Installing ||
                 launchJob.stage.load() == LaunchJob::Stage::SettingUpWindows;

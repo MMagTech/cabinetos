@@ -32,14 +32,20 @@ int64_t jint(json_object* o, const char* key);
 std::vector<std::string> jstrs(json_object* o, const char* key);
 
 // What `/api/heartbeat` says (romm_pairing.cpp): the version under
-// `SYSTEM`, and whether the server has save channels (a `SAVE_SYNC` block).
-// False when the body is not JSON.
+// `SYSTEM`, whether the server has save channels (a `SAVE_SYNC` block), and
+// whether its converter runs (`CONVERTO`, `ENABLED`). False when the body is
+// not JSON.
 struct Heartbeat {
     bool hasSystem = false;
     std::string version;
     bool channels = false;
+    bool converter = false;
 };
 bool readHeartbeat(const std::string& body, Heartbeat* out);
+// Whether `/api/config` lets a download be converted (`CONVERTO`,
+// `download_conversion_enabled`), into `*allowed`: false when it does not say,
+// as before RomM 5.5. False when the body is not JSON.
+bool readConversionAllowed(const std::string& body, bool* allowed);
 
 // What a push's status and body say (romm_snapshots.cpp). readPushAnswer
 // fills `*out` from any answer; a body it cannot read is Refused, its first

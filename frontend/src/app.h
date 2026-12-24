@@ -700,9 +700,9 @@ struct App {
     bool manualShown = false;
     std::string detailManualPath;
     std::string detailManualTitle;
-    // The controllers (controllersNow) when the open page last asked whether
-    // its game plays (followControllersOnDetail).
-    unsigned detailControllersSeen = 0;
+    // What plays here (whatPlaysNow) when the open page last asked whether
+    // its game plays (followWhatPlaysOnDetail).
+    unsigned detailPlaysSeen = 0;
     screens::SearchScreen searchScreen;
     screens::AccountScreen accountScreen;
     screens::QrLinkScreen addAccountScreen;
@@ -854,7 +854,7 @@ struct App {
     void showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& err);
     // THE ANSWER THE RESULTS SHOW, every game in it, those this console cannot
     // start included, so the results can be shown again as what plays here
-    // changes (followControllersOnScreen): `again` keeps focus on its game.
+    // changes (followWhatPlaysOnScreen): `again` keeps focus on its game.
     SearchAnswer searchShown;
     void showSearchResults(bool again);
 
@@ -2542,7 +2542,7 @@ struct App {
     // detail.cpp
     void showDetailProgress();
     void tickDetail(float dt);
-    void followControllersOnDetail();
+    void followWhatPlaysOnDetail();
     // coverfill.cpp
     void drainCovers();
     // home.cpp
@@ -2906,14 +2906,15 @@ struct App {
     void takeLibraryRead(LibraryRead read);
     void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
-    void followControllersOnScreen();
-    // WHICH CONTROLLERS ARE THERE that decide whether a game plays here, one
-    // bit each: a light gun to play with (lightgun::playable), a Wii Remote
-    // paired and on (wiiremote.h, #781), a stream. Changes whenever one comes
-    // or goes. Cheap, once a frame.
-    static unsigned controllersNow();
-    // controllersNow when Home's rows, the grid and Search last followed it.
-    unsigned listsControllersSeen = 0;
+    void followWhatPlaysOnScreen();
+    // WHAT DECIDES WHETHER A GAME PLAYS HERE and can change while the console
+    // is on, one bit each: a light gun to play with (lightgun::playable), a Wii
+    // Remote paired and on (wiiremote.h, #781), a stream, RomM converting games
+    // (convert::on, #877). Changes whenever one comes or goes. Cheap, once a
+    // frame.
+    static unsigned whatPlaysNow();
+    // whatPlaysNow when Home's rows, the grid and Search last followed it.
+    unsigned listsPlaysSeen = 0;
     // notice.cpp
     void drawNotice(float sc);
     // idle.cpp
