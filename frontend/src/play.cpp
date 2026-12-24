@@ -99,8 +99,9 @@ void App::finishExit() {
         // Reported upstream: flyinghead/flycast#2541. THE LID IS CLOSED
         // AGAIN: Flycast keeps the lid too, and a lid left open started
         // the next Dreamcast game with it open (measured 2026-10-11).
+        // NOT PLAYSTATION 2, whose every start names its own disc (#871).
         cab::Core& core = cab::Core::shared();
-        if (core.hasDiscControl() && core.discIndex() > 0) {
+        if (core.hasDiscControl() && !core.worksOwnTray() && core.discIndex() > 0) {
             const bool opened = core.setDiscEjected(true);
             const bool set = core.setDiscIndex(0);
             const bool closed = core.setDiscEjected(false);

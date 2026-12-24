@@ -77,12 +77,17 @@ void stopGame();
 
 // A SAVE STATE (#872), PCSX2's own file as bytes: made, or loaded, while the
 // caller waits. False when PCSX2 would not. After a load the machine is paused
-// until setPaused(false).
+// until setPaused(false). `disc` is the state's own disc when another is in
+// (#871), put in with it; a state refused leaves the disc that was in.
 bool saveState(std::vector<uint8_t>& out);
-bool loadState(const std::vector<uint8_t>& data);
-// Whether the last one was refused because the game had just written to its
-// memory card. PCSX2 waits about five seconds of play after a write.
-bool stateCardBusy();
+bool loadState(const std::vector<uint8_t>& data, const std::string& disc = "");
+// ANOTHER DISC OF THE GAME (#871), by its file, while the game runs or is
+// paused. PCSX2 opens and closes its own tray, in some seconds of play after
+// this returns. False, with the old disc still in, when PCSX2 would not.
+bool changeDisc(const std::string& disc);
+// Whether the last of those was refused because the game had just written to
+// its memory card. PCSX2 waits about five seconds of play after a write.
+bool cardBusy();
 
 // WIDESCREEN, PER GAME (#368). Every game whose PCSX2 patch file has a
 // "Widescreen 16:9" section plays widescreen (#217); the pause menu offers

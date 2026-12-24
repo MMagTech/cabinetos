@@ -4,6 +4,16 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** PlayStation 2 games on several discs play as one game: **Change
+  disc** in the pause menu, one memory card for the whole game, and Play
+  carries on from the disc you were last on. Put every disc of the game in one
+  folder in RomM
+  ([Games on several discs](discs.md)). It was tested by script, on few games.
+  If a game does not carry on after a disc change, please report the game and
+  what happened (#871).
+
 ## 2026.12.23.5 {#v2026-12-23-5}
 
 - **New:** [save states](saves.md#save-states) for GameCube, Wii and PS2, in

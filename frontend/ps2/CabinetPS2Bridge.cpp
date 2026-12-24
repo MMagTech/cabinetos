@@ -337,7 +337,21 @@ int cps2_save_state(const char* path, unsigned timeout_ms)
 
 int cps2_load_state(const char* path, unsigned timeout_ms)
 {
-	return path ? static_cast<int>(CabinetPS2::LoadStateFrom(path, timeout_ms)) : 0;
+	return path ? static_cast<int>(CabinetPS2::LoadStateFrom(path, "", timeout_ms)) : 0;
+}
+
+// DISCS (#871), each optional for the frontend: an older library lacks them
+// and refuses every change. A state with its own disc, `disc` put in just
+// before it, and another disc put in while the game runs; both answer as
+// cps2_save_state does.
+int cps2_load_state_on_disc(const char* path, const char* disc, unsigned timeout_ms)
+{
+	return path && disc ? static_cast<int>(CabinetPS2::LoadStateFrom(path, disc, timeout_ms)) : 0;
+}
+
+int cps2_change_disc(const char* disc, unsigned timeout_ms)
+{
+	return disc ? static_cast<int>(CabinetPS2::ChangeDisc(disc, timeout_ms)) : 0;
 }
 
 // Fills `dest` with up to `max_frames` stereo frames and returns how many were

@@ -6,6 +6,8 @@
 #include "core.h"
 #include "disc.h"
 #include "libretro.h"
+#include "ps2.h"
+#include "states.h"
 #include "storage.h"
 
 // THE NEXT LAUNCH'S DISC, set by Start over on disc N and taken by the
@@ -113,10 +115,14 @@ void App::beginInsert(int n) {
     const bool opened = core.setDiscEjected(true);
     const double fps = core.avInfo().fps > 0 ? core.avInfo().fps : 60.0;
     session.discInserting = n;
+    // PCSX2 WORKS ITS OWN TRAY (#871) and is only told the disc, so there is
+    // no lid to hold open; and in its own window it counts no frames here.
+    const double wait = core.worksOwnTray() ? 0.0 : gDiscWaitSeconds;
     session.discCloseAt =
-        core.framesRun() + static_cast<uint64_t>(std::max(1.0, fps * gDiscWaitSeconds));
+        core.framesRun() +
+        (wait > 0.0 ? static_cast<uint64_t>(std::max(1.0, fps * wait)) : uint64_t{0});
     std::fprintf(stderr, "[disc] insert disc %d: lid open %s, closing in %.1fs of play\n", n,
-                 opened ? "yes" : "no (already open?)", gDiscWaitSeconds);
+                 opened ? "yes" : "no (already open?)", wait);
     menuNotice.say("Changing disc\xE2\x80\xA6", Tone::Busy);
 }
 
@@ -139,6 +145,8 @@ void App::pumpInsert() {
                  n, idx, set ? "set" : "REFUSED", closed ? "yes" : "no", core.discIndex());
     if (set && session.disc == n)
         menuNotice.say("Disc " + std::to_string(n) + " in", Tone::Done);
+    else if (core.isPs2() && ps2::cardBusy())
+        menuNotice.say(kCardBusy, Tone::Info);
     else
         menuNotice.say("Couldn't change the disc", Tone::Problem);
 }

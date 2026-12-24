@@ -9,7 +9,10 @@
 
 #include <cstdio>
 #include <string>
+#include <vector>
 
+#include "disc.h"
+#include "fileio.h"
 #include "guitar.h"
 #include "multitap.h"
 #include "ps2.h"
@@ -40,6 +43,29 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
         stem.erase(0, slash + 1);
     if (const size_t dot = stem.find_last_of('.'); dot != std::string::npos)
         stem.erase(dot);
+
+    // A GAME ON SEVERAL DISCS (#871) comes as the console's list, whose name
+    // is the game's and so the card's, whichever disc is in. PCSX2 reads no
+    // list, so its discs are read here and PCSX2 starts on one's own file, the
+    // disc the launch asked for (setInitialDisc) or the first.
+    std::string start = romPath;
+    gPs2Discs.clear();
+    gPs2Disc = 0;
+    if (romPath.size() > 4 && romPath.compare(romPath.size() - 4, 4, ".m3u") == 0) {
+        const std::string dir = romPath.substr(0, romPath.find_last_of('/') + 1);
+        const std::vector<uint8_t> text = readBytes(romPath);
+        for (const std::string& name : disc::readList(std::string(text.begin(), text.end())))
+            gPs2Discs.push_back(dir + name);
+        if (gPs2Discs.empty()) {
+            error_ = "no discs in " + romPath;
+            return false;
+        }
+        for (size_t i = 0; gInitialDisc >= 0 && i < gPs2Discs.size(); ++i)
+            if (gPs2Discs[i] == gInitialDiscPath) gPs2Disc = static_cast<int>(i);
+        start = gPs2Discs[static_cast<size_t>(gPs2Disc)];
+        std::fprintf(stderr, "[ps2] %zu discs, starting on %s\n", gPs2Discs.size(), start.c_str());
+    }
+    gInitialDisc = -1;
 
     // Firmware is shared and comes from RomM; the card is this person's and
     // this game's; the scratch is throwaway. Three places, deliberately.
@@ -88,7 +114,7 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
         upscale = 3.0f;
     }
 
-    if (!ps2::startGame(romPath, biosDir, saveDir, stem + ".ps2", scratchDir,
+    if (!ps2::startGame(start, biosDir, saveDir, stem + ".ps2", scratchDir,
                         gPs2ResourcesDir, upscale, gPs2Anisotropy, gPs2Widescreen,
                         gPs2DiscCode)) {
         error_ = ps2::error();

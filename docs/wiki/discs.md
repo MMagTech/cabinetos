@@ -64,6 +64,7 @@ Examples:
 | System | Change disc |
 |---|---|
 | PlayStation, Dreamcast, Sega CD | Insert and Insert and restart. |
+| PlayStation 2 | Insert and Insert and restart. The game sees its drive open and close, which takes several seconds. For about five seconds after the game saves, the disc stays as it is and the console says *The memory card is busy. Try again in a moment*. |
 | Saturn | Both. Opening the lid always takes a Saturn to its CD player screen, as on the real console: press **Start** there to boot the new disc, then load your save. Insert and restart skips that screen. |
 | Philips CD-i | Insert and Insert and restart. |
 | 3DO | Insert and restart only: its emulator cannot swap a disc during play. |

@@ -28,6 +28,7 @@
 #include "arcadematch.h"
 #include "cache.h"
 #include "catalog.h"
+#include "dirsave.h"
 #include "disc.h"
 #include "fileio.h"
 #include "library.h"
@@ -972,6 +973,24 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
             // every one of them must be here.
             discs = disc::readRecord(entryPath);
             if (discs.size() < 2) discs.clear();
+            if (discs.empty() && multiFile) {
+                // Or, with no record, as the folder holds them (disc::inFolder).
+                // Never a loose disc, a game of its own whatever its name says,
+                // which is a folder here too once its archive is unpacked.
+                std::vector<std::pair<std::string, int64_t>> here;
+                for (const cab::DirEntry& e : cab::listTree(entryPath))
+                    if (e.relPath.find('/') == std::string::npos)
+                        here.emplace_back(e.relPath, e.size);
+                const disc::Folder folder = disc::inFolder(here, expectedSize);
+                if (!folder.whole) {
+                    std::fprintf(stderr, "[disc] not every disc is in %s and the server cannot "
+                                         "be asked: %s\n", entryPath.c_str(), lerr.c_str());
+                    job.message = "Couldn't download this game";
+                    job.stage = LaunchJob::Stage::Failed;
+                    return;
+                }
+                discs = folder.discs;
+            }
             for (const disc::Disc& d : discs) {
                 if (storage::exists(entryPath + "/" + d.file)) continue;
                 std::fprintf(stderr, "[disc] %s is not here and the server cannot be asked: %s\n",

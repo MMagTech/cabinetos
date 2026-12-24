@@ -176,8 +176,13 @@ bool Core::writeClock(const std::vector<uint8_t>& data) {
     return true;
 }
 
-bool Core::loadState(const std::vector<uint8_t>& data) {
-    if (gIsPs2) return gameLoaded_ && !data.empty() && ps2::loadState(data);
+bool Core::loadState(const std::vector<uint8_t>& data, int disc) {
+    if (gIsPs2) {
+        const std::string path = discPath(disc);
+        if (!gameLoaded_ || data.empty() || !ps2::loadState(data, path)) return false;
+        if (!path.empty()) gPs2Disc = disc;
+        return true;
+    }
     if (!gameLoaded_ || !g.unserialize || data.empty()) return false;
     bool loaded;
     {

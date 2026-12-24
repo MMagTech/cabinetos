@@ -551,8 +551,9 @@ public:
     bool saveRunsFrame() const { return saveRunsFrame_; }
     // Returns false when the core rejects the bytes, which is the expected
     // failure for a state written by a different build of the same core — the
-    // exact thing the manifest exists to prevent.
-    bool loadState(const std::vector<uint8_t>& data);
+    // exact thing the manifest exists to prevent. `disc` is PlayStation 2's
+    // only: the list index of the state's own disc, put in with it (#871).
+    bool loadState(const std::vector<uint8_t>& data, int disc = -1);
 
     // The battery-backed save: a cartridge's save RAM, a PS1 memory card,
     // Saturn's internal backup. RETRO_MEMORY_SAVE_RAM, which is a DIFFERENT
@@ -593,7 +594,13 @@ public:
     // The core's disc drive, for a game on several discs handed over as a
     // list (disc.h). Index is the LIST's, from 0; the app maps it to the
     // disc's real number. All on the thread that drives runFor.
+    //
+    // PlayStation 2 answers them too (#871). PCSX2 reads no list, so Core reads
+    // it (startPs2Game) and hands PCSX2 each disc's own file; and PCSX2 works
+    // its own tray, so the lid calls do nothing and setDiscIndex is the whole
+    // change.
     bool hasDiscControl() const;
+    bool worksOwnTray() const;
     int discCount() const;          // 0 when the core has no drive to ask
     int discIndex() const;          // -1 when not known
     bool discEjected() const;

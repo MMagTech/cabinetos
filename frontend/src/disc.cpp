@@ -23,7 +23,10 @@ System systemFor(const std::string& slug) {
     // game asks (AutoDiscChange), given the whole list. OpenCDi (CD-i) has
     // the interface, set_initial_image and lists through the console's patch
     // (cores/build-core.sh, its opencdi block), registered before the load.
+    // PCSX2 (PS2) reads no list: Core reads it, starts PCSX2 on the asked
+    // disc's own file and changes it through the bridge (core_ps2.cpp, #871).
     if (slug == "psx") return {Change::Insert, Boot::InitialImage};
+    if (slug == "ps2") return {Change::Insert, Boot::InitialImage};
     if (slug == "philips-cd-i") return {Change::Insert, Boot::InitialImage};
     if (slug == "dc") return {Change::Insert, Boot::InitialImage};
     if (slug == "saturn") return {Change::Insert, Boot::SwapFirst};
@@ -375,6 +378,35 @@ std::vector<Disc> readRecord(const std::string& entryDir) {
     return fromNames(names, names);
 }
 
+Folder inFolder(const std::vector<std::pair<std::string, int64_t>>& files, int64_t gameBytes) {
+    // "(Disc 2)" and nothing looser: a title can end in "Part 2".
+    auto numbered = [](const std::string& name) { return discInStateName(stemOf(name)); };
+    Folder out;
+    std::vector<romm::RomFile> here;
+    int64_t bytes = 0;
+    for (const auto& [name, size] : files) {
+        bytes += size;
+        if (extOf(name) == "part") {
+            if (numbered(stemOf(name)) > 0) out.whole = false;
+            continue;
+        }
+        romm::RomFile f;
+        f.fileName = name;
+        f.sizeBytes = size;
+        f.topLevel = true;
+        here.push_back(f);
+    }
+    const std::vector<std::string> names = plan(here).discNames;
+    if (names.size() >= 2) {
+        out.discs = fromNames(names);
+        if (!missing(names).empty()) out.whole = false;
+    } else if (names.size() == 1 && numbered(names[0]) > 0) {
+        // Another disc is a good part of the game; a manual is not.
+        if (numbered(names[0]) > 1 || bytes + bytes / 2 < gameBytes) out.whole = false;
+    }
+    return out;
+}
+
 namespace {
 
 std::mutex gLock;
@@ -455,11 +487,6 @@ int discInStateName(const std::string& name) {
     while (e < head.size() && std::isdigit(static_cast<unsigned char>(head[e]))) ++e;
     if (e == num || e >= head.size() || head[e] != ')') return 0;
     return std::atoi(head.substr(num, e - num).c_str());
-}
-
-std::string stateNamePartOfFile(const std::string& base, const std::string& file) {
-    const int n = discInStateName(stemOf(file));
-    return n > 0 && discInStateName(base) == 0 ? stateNamePart(n) : std::string();
 }
 
 int discInMemory(const uint8_t* memory, size_t size, const std::vector<Disc>& discs) {
@@ -605,13 +632,36 @@ int test() {
         check(discInStateName("Game (Disc 1) (Disc 3) [x].state") == 3, "the last one");
         check(ofText(2, 4) == "Disc 2 of 4", "Disc 2 of 4");
     }
-    {   // A PS2 game's state says the disc it was started on (#872).
-        check(stateNamePartOfFile("Star Ocean", "Star Ocean (Disc 2).iso") == " (Disc 2)",
-              "the file's own disc");
-        check(stateNamePartOfFile("Star Ocean (Disc 2)", "Star Ocean (Disc 2).iso").empty(),
-              "not twice");
-        check(stateNamePartOfFile("Kessen Part 2", "Kessen Part 2.iso").empty(),
-              "a title's own number is no disc");
+    {   // PlayStation 2 (#871): the menu PlayStation has, one card, one list.
+        const System s = systemFor("ps2"), psx = systemFor("psx");
+        check(s.change == Change::Insert && s.boot == Boot::InitialImage &&
+                  s.change == psx.change && s.boot == psx.boot,
+              "PS2 changes discs as PlayStation does");
+        std::vector<romm::RomFile> f = {
+            {2, "Star Ocean (USA) (Disc 2).iso", 4, "game", true, {}},
+            {1, "Star Ocean (USA) (Disc 1).iso", 3, "game", true, {}}};
+        const Plan p = plan(f);
+        const auto d = fromNames(p.discNames);
+        check(p.fetch.size() == 2 && labels(d) == "Disc 1 | Disc 2",
+              "both discs fetched, disc 1 first: " + labels(d));
+        check(listFileName("Star Ocean") == "Star Ocean.m3u",
+              "the card is named after the game, not a disc");
+        f.pop_back();
+        check(plan(f).discNames.size() == 1, "a PS2 game on one disc has no list");
+        // What a PS2 state made before #871 was called.
+        check(discInStateName("Star Ocean (Disc 2) [2026-12-23 03-12-45-120].state") == 2,
+              "a state from before says its disc");
+    }
+    {   // A folder with no record, and no server to ask (#871).
+        const Folder both = inFolder({{"SO (Disc 2).iso", 40}, {"SO (Disc 1).iso", 30}}, 70);
+        check(both.whole && labels(both.discs) == "Disc 1 | Disc 2", "both discs here");
+        check(!inFolder({{"SO (Disc 2).iso", 40}}, 70).whole, "disc 2 alone");
+        check(!inFolder({{"SO (Disc 1).iso", 30}}, 70).whole, "disc 1 alone, the game bigger");
+        check(!inFolder({{"SO (Disc 1).iso", 30}, {"SO (Disc 2).iso.part", 9}}, 0).whole,
+              "disc 2 cut short");
+        const Folder one = inFolder({{"Kessen Part 2.iso", 30}, {"notes.txt", 1}}, 90);
+        check(one.whole && one.discs.empty(), "a game on one disc");
+        check(inFolder({{"SO (Disc 1).iso", 30}}, 33).whole, "RomM has disc 1 alone, and a manual");
     }
     {   // GameCube's disc, from the console's memory (#872).
         const auto d = fromNames({"RE4 (Disc 1).rvz", "RE4 (Disc 2).rvz"});

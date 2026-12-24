@@ -79,13 +79,17 @@ struct Api {
     // Optional: save states (#872). A library without them refuses each one.
     int      (*saveState)(const char*, unsigned) = nullptr;
     int      (*loadState)(const char*, unsigned) = nullptr;
+    // Optional: a game's other discs (#871). A library without them refuses
+    // each change.
+    int      (*loadStateOnDisc)(const char*, const char*, unsigned) = nullptr;
+    int      (*changeDisc)(const char*, unsigned) = nullptr;
 } gApi;
 
 // Where a state passes between PCSX2 and the frontend, in the game's scratch
-// folder, and what the last one answered (cps2_save_state).
+// folder, and what the last state or disc change answered (cps2_save_state).
 std::string gStatePath;
-int gStateResult = 0;
-constexpr unsigned kStateWaitMs = 5000;
+int gLastResult = 0;
+constexpr unsigned kWaitMs = 5000;
 
 // THE GUN'S BUTTONS CROSS THE WIRE AS lightgun.h HAS THEM, which is the order
 // frontend/ps2/CabinetPS2Host.h writes its gun's bits in, kGunTrigger to
@@ -183,6 +187,10 @@ bool ps2::load(const std::string& soPath) {
         reinterpret_cast<decltype(gApi.saveState)>(dlsym(gHandle, "cps2_save_state"));
     gApi.loadState =
         reinterpret_cast<decltype(gApi.loadState)>(dlsym(gHandle, "cps2_load_state"));
+    gApi.loadStateOnDisc = reinterpret_cast<decltype(gApi.loadStateOnDisc)>(
+        dlsym(gHandle, "cps2_load_state_on_disc"));
+    gApi.changeDisc =
+        reinterpret_cast<decltype(gApi.changeDisc)>(dlsym(gHandle, "cps2_change_disc"));
 
     if (!ok) {
         dlclose(gHandle);
@@ -220,7 +228,7 @@ bool ps2::startGame(const std::string& discPath, const std::string& biosDir,
 
     gFrameSerial = 0;
     gStatePath = scratchDir + "/console.p2s";
-    gStateResult = 0;
+    gLastResult = 0;
     if (gApi.setWidescreen) gApi.setWidescreen(widescreen ? 1 : 0);
     if (gApi.setDiscCode) gApi.setDiscCode(discCode.c_str());
     if (!gApi.start(discPath.c_str(), biosDir.c_str(), memcardsDir.c_str(), memoryCard.c_str(),
@@ -294,21 +302,30 @@ bool ps2::gunPicture(float out[4]) {
 
 bool ps2::saveState(std::vector<uint8_t>& out) {
     out.clear();
-    gStateResult = gHandle && gApi.saveState ? gApi.saveState(gStatePath.c_str(), kStateWaitMs) : 0;
-    if (gStateResult == 1) out = cab::readBytes(gStatePath);
+    gLastResult = gHandle && gApi.saveState ? gApi.saveState(gStatePath.c_str(), kWaitMs) : 0;
+    if (gLastResult == 1) out = cab::readBytes(gStatePath);
     ::unlink(gStatePath.c_str());
     return !out.empty();
 }
 
-bool ps2::loadState(const std::vector<uint8_t>& data) {
-    gStateResult = 0;
-    if (!gHandle || !gApi.loadState || !cab::writeBytes(gStatePath, data)) return false;
-    gStateResult = gApi.loadState(gStatePath.c_str(), kStateWaitMs);
+bool ps2::loadState(const std::vector<uint8_t>& data, const std::string& disc) {
+    gLastResult = 0;
+    if (!gHandle || !(disc.empty() ? gApi.loadState != nullptr : gApi.loadStateOnDisc != nullptr) ||
+        !cab::writeBytes(gStatePath, data))
+        return false;
+    gLastResult = disc.empty()
+                      ? gApi.loadState(gStatePath.c_str(), kWaitMs)
+                      : gApi.loadStateOnDisc(gStatePath.c_str(), disc.c_str(), kWaitMs);
     ::unlink(gStatePath.c_str());
-    return gStateResult == 1;
+    return gLastResult == 1;
 }
 
-bool ps2::stateCardBusy() { return gStateResult == 2; }
+bool ps2::changeDisc(const std::string& disc) {
+    gLastResult = gHandle && gApi.changeDisc ? gApi.changeDisc(disc.c_str(), kWaitMs) : 0;
+    return gLastResult == 1;
+}
+
+bool ps2::cardBusy() { return gLastResult == 2; }
 
 bool ps2::hasWidescreenPatch() {
     return gHandle && gApi.hasWidescreenPatch && gApi.hasWidescreenPatch() != 0;

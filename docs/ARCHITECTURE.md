@@ -528,7 +528,8 @@ last picture takes one while the game is still on screen
 queued for RomM; the battery save is read out of the core and written on the
 console (`syncSave`), with a Game Boy cartridge's clock, whose change alone
 is no new save; the disc in the drive is remembered for the next Play,
-and the drive put back on its first disc; RetroAchievements stops reading
+and the drive put back on its first disc (not on PS2, which starts on a
+disc's own file); RetroAchievements stops reading
 memory; the game unloads and the core shuts down (`Core::unload`:
 `retro_unload_game`, then `retro_deinit`, as RetroArch's Close Content
 does); then folder saves and file saves are gathered, after both, because
