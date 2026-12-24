@@ -119,6 +119,18 @@ static void fetchSavesOf(int romId, romm::Client& client, const storage::User& u
 // core's saves travel under, as the restores did.
 static void fetchLaunchSaves(LaunchJob& job, romm::Client& client, const storage::User& user) {
     const char* tag = catalog::saveTag(job.coreName.c_str());
+    // Where a Wii game keeps its save, and a stray copy from before out of
+    // the way, before anything owed is sent.
+    job.wiiKind.clear();
+    if (job.platformSlug == "wii" && job.coreName == "dolphin" && !wii::isMiiChannel(job.titleId)) {
+        const std::string saveDir =
+            storage::savesDir(user, job.platformFsSlug, job.romId, job.coreName);
+        const std::string titles =
+            saveDir + "/" +
+            catalog::directorySaveRoot(job.coreName.c_str(), job.platformSlug, job.titleId);
+        job.wiiKind = wii::saveKind(job.titleId, job.romPath, titles);
+        setStrayWiiSaveAside(user, job.romId, saveDir, titles, job.titleId, job.wiiKind);
+    }
     // The form this core reads its save in, for another emulator's save
     // asked of RomM (saves.h, OwnForm): the files it writes, named after the
     // file it is handed, as restoreBeforeLoad finds them.

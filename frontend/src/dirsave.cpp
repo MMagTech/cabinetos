@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <utility>
 
 namespace cab {
@@ -478,10 +479,14 @@ std::vector<ZipFile> toZipShape(ZipShape shape, std::vector<ZipFile> files,
         return out;
     }
     if (shape == ZipShape::Wii) {
-        // `<kind>/<title>/data/...` to `<title>/data/...`.
+        // `<kind>/<title>/data/...` to `<title>/data/...`. Two kinds of one
+        // title would name each file twice, which RomM refuses (#881): that
+        // travels as the folder is, nothing left out.
+        std::set<std::string> names;
         for (const ZipFile& f : files) {
             if (!hexRun(f.relPath, 0, 8) || f.relPath.size() < 23 || f.relPath[8] != '/' ||
-                !hexRun(f.relPath, 9, 8) || f.relPath.compare(17, 6, "/data/") != 0)
+                !hexRun(f.relPath, 9, 8) || f.relPath.compare(17, 6, "/data/") != 0 ||
+                !names.insert(f.relPath.substr(9)).second)
                 return files;
             out.push_back({f.relPath.substr(9), f.bytes});
         }

@@ -720,7 +720,11 @@ the frontend asks for it over the local socket (`linkup_wire.h`, `linkupsession.
    Switch; `dirsave.h`, `ZipShape`): a Switch game's holds the profile's
    saves as `<title>/...` and the device's, which every profile on a
    Switch shares (Animal Crossing's island), as `device/<title>/...`, and
-   never the size file Eden keeps beside a save. Which save a launch restores is one rule,
+   never the size file Eden keeps beside a save. A Wii save's zip leaves out
+   the folder for its kind of title, so the launch worker reads it off the
+   game's file through Sigil before the saves are fetched (`wii::saveKind`,
+   `LaunchJob::wiiKind`), and sets aside a copy an earlier version put in the
+   wrong one (`setStrayWiiSaveAside`, #881). Which save a launch restores is one rule,
    `savepick.cpp`: the newest RomM holds for this person that this console
    can use, among the current snapshots of the game's save channels and
    the saves from before channels under the core's tag (RomM lists a

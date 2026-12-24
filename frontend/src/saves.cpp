@@ -1,6 +1,7 @@
 #include "saves.h"
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cctype>
@@ -780,13 +781,63 @@ cab::ZipShape zipShapeOf(const std::string& core, const std::string& platform,
     return cab::ZipShape::Folder;
 }
 
-std::string wiiKindOf(const std::string& titleId) {
-    if (titleId.size() == 16) {
-        std::string kind = titleId.substr(0, 8);
-        for (char& c : kind) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        return kind;
+void setStrayWiiSaveAside(const storage::User& user, int romId, const std::string& saveDir,
+                          const std::string& titles, const std::string& titleId,
+                          const std::string& kind) {
+    const std::string code = wii::codeFolder(titleId);
+    if (code.empty()) return;
+    const std::string right = titles + "/" + kind + "/" + code;
+    for (const char* other : wii::kDiscKinds) {
+        const std::string stray = titles + "/" + other + "/" + code;
+        if (other == kind || !storage::exists(stray) || wii::madeByDolphin(titles, other, code))
+            continue;
+        // The game has saved nothing here yet: the stray is its save, moved in
+        // one step, so a start cut short never leaves half of it there.
+        if (cab::listTree(right + "/data").empty()) {
+            storage::makeDirs(right);
+            if (std::rename((stray + "/data").c_str(), (right + "/data").c_str()) != 0) {
+                std::fprintf(stderr, "[save] could not move %s to %s; it stays\n", stray.c_str(),
+                             right.c_str());
+                continue;
+            }
+            std::fprintf(stderr, "[save] game %d's save moved from %s to %s, where the game reads "
+                                 "it\n", romId, stray.c_str(), right.c_str());
+            if (::rmdir(stray.c_str()) == 0) continue;
+        }
+        // A save still owed that was zipped from both folders, which RomM
+        // refuses for good: made again from the game's own.
+        cache::OwedPush owed;
+        std::vector<cab::ZipFile> files;
+        std::string err;
+        if (cache::owedPush(user, romId, &owed) && owed.hasSave &&
+            cab::readZip(cab::readBytes(owed.savePath), &files, &err)) {
+            std::set<std::string> names;
+            for (const cab::ZipFile& f : files) names.insert(f.relPath);
+            if (names.size() < files.size()) {
+                files.clear();
+                for (const cab::DirEntry& e : cab::listTree(right + "/data"))
+                    files.push_back({code + "/data/" + e.relPath,
+                                     cab::readBytes(right + "/data/" + e.relPath)});
+                std::vector<uint8_t> zip;
+                if (!cab::zipFiles(files, &zip, &err) || !cab::writeBytes(owed.savePath, zip)) {
+                    std::fprintf(stderr, "[save] could not make %s again: %s\n",
+                                 owed.savePath.c_str(), err.c_str());
+                    return;
+                }
+                std::fprintf(stderr, "[save] game %d's save waiting for RomM was made of two "
+                                     "folders; made again from %s\n", romId, right.c_str());
+            }
+        }
+        const std::string aside = saveDir + "/wrong-wii-folder/" + other;
+        std::string to = aside + "/" + code;
+        for (int n = 2; storage::exists(to); ++n) to = aside + "/" + code + "-" + std::to_string(n);
+        storage::makeDirs(aside);
+        if (std::rename(stray.c_str(), to.c_str()) == 0)
+            std::fprintf(stderr, "[save] %s is not where this game keeps its save; set aside at "
+                                 "%s\n", stray.c_str(), to.c_str());
+        else
+            std::fprintf(stderr, "[save] could not set %s aside\n", stray.c_str());
     }
-    return "00010000";
 }
 
 void restoreDirSave(const SaveFetch& fetched, const char* tag, const std::string& root,

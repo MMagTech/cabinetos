@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.24.5 {#v2026-12-24-5}
+
+- **Fixed:** some Wii discs keep their save in a different place from the
+  rest, the ones that can add a channel to the Wii's menu. Their saves stopped
+  reaching RomM after the first time, and did not show up in the game on
+  another console. Both work now. A save that was stuck goes up the next time
+  you start the game (#881).
+
 ## 2026.12.24.4 {#v2026-12-24-4}
 
 - **Fixed:** **Resume** on a PlayStation 2 game could come up as a black
