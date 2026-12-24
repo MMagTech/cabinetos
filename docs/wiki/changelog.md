@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## 2026.12.24 {#v2026-12-24}
+## 2026.12.24.2 {#v2026-12-24-2}
 
 - **New:** Switch games kept as `.nsz` or `.xcz`, Nintendo 3DS games kept as
   `.cia` and PSP games kept as `.zso` play, converted by RomM as they
