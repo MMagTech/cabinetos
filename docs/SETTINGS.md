@@ -53,6 +53,11 @@ status here to Built.
   move. The same glide as Home's rows and the Library's tiles, for every row
   by one rule (docs/decisions/2026-11-28-settings-rows-glide.md). They used
   to appear and go in one frame, the rows below jumping. **Built.**
+- **A panel shows six rows, and past six a thin bar on its right edge** says
+  there is more, the one Downloads has, in every such list (Wi-Fi, Credits,
+  Dark hours, Hidden systems). It follows the list as it moves, eases to its
+  new length as a row comes or goes, and fades out as seven become six. The
+  pause menu's own lists have none (#886). **Built.**
 - **No emulator settings page.** Emulator options are either covered by
   Picture quality, set once by us and never shown, or live in the pause menu
   (see below).
@@ -1150,6 +1155,15 @@ Network, since 2026-11-15.
   the Start menu and the row goes. Odd company for System update, and the
   least odd place (MMagTech, 2026-10-03). **Built on `steam-handoff`.**
 
+- **Hidden systems · 3** (#886,
+  [decisions/2026-12-25-hide-a-system.md](decisions/2026-12-25-hide-a-system.md)),
+  only while the signed-in person has hidden a system, as Steam's row is, with
+  how many. No PIN. Pressing it opens a panel with each one, A to Z, "Show" on
+  the right: **A** brings that one back at once and the panel stays open, on
+  the row that took its place. With the last it closes and the row goes.
+  Hiding is **Y** on a system's tile in the Library, which asks first.
+  **Built.**
+
 - **Developer access**: moved to About, below (it is About's last row).
 
 - **Diagnostic report** (#195, built 2026-10-10; docs/PROJECT.md,
@@ -1195,7 +1209,7 @@ Network, since 2026-11-15.
   analog button; split out of In a
   game on 2026-10-25, #577), Shortcuts (always shown; off, the first line says where to turn them on
   and the rest are greyed; the button named is the one set for the pad in
-  hand), Menus, Steam (Switch to Steam; back by Steam's Switch to Desktop),
+  hand), Menus (hiding a system among them), Steam (Switch to Steam; back by Steam's Switch to Desktop),
   Controllers (Add a controller; a Wii Remote's red sync button), Drives
   (Eject before unplugging), Wiki (the address as a row, and under it a QR
   code with the cabinet in its middle, made once by tools/make-wiki-qr.py).

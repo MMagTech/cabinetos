@@ -36,6 +36,33 @@ A system whose emulator is still being set up shows greyed, with *Emulator not
 installed*. A system the console does not play has no tile; its games still
 show in Search.
 
+## Hiding a system
+
+Press **Y** (the top face button) on a system in the Library and choose
+**Hide**. Its tile goes, and its games are no longer in:
+
+- Recent and Favorites on Home.
+- Search.
+- Collections. A collection's count is of the games left, and one with none
+  left has no tile until one of its systems is back.
+- The list when you invite a friend to a [LinkUp](linkup.md) game. A friend's
+  own invite still reaches you, whatever the game.
+
+Arcade is hidden as one, with every arcade folder.
+
+To bring one back: Settings, **System**, **Hidden systems**, and **A** on it.
+The row is only there while something is hidden. Everything comes back as it
+was.
+
+Hiding is for you alone, on this console: other people on it, and your other
+consoles, still see the system. Nothing is deleted. Your saves, downloads and
+favorites stay, and a downloaded game is still under
+[Downloads](drives.md) in Settings.
+
+It is not a parental lock: there is no PIN, and anyone using your account can
+bring a system back. To keep games from a child, limit what the child's own
+account can see in RomM.
+
 ## Changes made in RomM
 
 What changes on your server shows on Home and the Library without a restart: a

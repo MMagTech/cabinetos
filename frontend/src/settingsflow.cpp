@@ -483,6 +483,9 @@ void App::buildSettings() {
     // to bring the tile back. Somebody who never hid it never sees it.
     if (steam::available() && steam::hidden())
         sys.push_back({K::Action, SetSteamShow, "Steam", "", "Hidden"});
+    // THE SAME FOR THE SYSTEMS HIDDEN FROM THE LIBRARY (#886): this person's
+    // own, by how many there are.
+    if (std::optional<Row> hidden = hiddenSystemsRow()) sys.push_back(*hidden);
     // THE DIAGNOSTIC REPORT (#195): one row, the screen it opens says the
     // rest. No PIN: it changes nothing, and nothing private is in it.
     sys.push_back({K::Action, SetReport, "Diagnostic report", "", ""});
@@ -608,6 +611,8 @@ void App::applySetting(const screens::Result& res) {
         pressSteam();
     } else if (res.value == SetSteamShow) {
         pressSteamShow();
+    } else if (res.value == SetHiddenSystems) {
+        pressHiddenSystems();
     } else if (res.value == SetDownloads) {
         pressDownloads();
     } else if (res.value == SetReport) {

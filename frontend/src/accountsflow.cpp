@@ -129,7 +129,7 @@ auto App::switchAccount(int id, std::string* why) -> bool {
     // and starred nothing has none — and a real account with a working
     // server would have been refused. The platform list is what says the
     // server answered.
-    if (fresh.platformTiles.empty()) {
+    if (noSystems(fresh)) {
         // Home left as it was rather than blanked, with the last person back
         // in to match it: an empty Home is worse than theirs.
         return refuse("That account's library came back empty.");

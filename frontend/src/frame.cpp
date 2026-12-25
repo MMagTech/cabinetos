@@ -217,6 +217,7 @@ void App::runFrameLoop() {
         retryOwedUploads(dt);
         followServer(dt);
         followLibrary();
+        takeHiddenGames();
         followWhatPlaysOnScreen();
         tickLaunchBusy(dt);
         tickPauseMenu(dt);

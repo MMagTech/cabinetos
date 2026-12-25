@@ -6,6 +6,14 @@ one you install, so you only ever install the newest.
 
 ## Next
 
+- **New:** hide a system you don't use. Press **Y** on it in the Library and
+  choose **Hide**: it is gone from the Library, Home, Search and your
+  collections, for you alone, on this console. To bring it back: Settings,
+  **System**, **Hidden systems**
+  ([Hiding a system](library.md#hiding-a-system), #886).
+- **New:** a list in Settings with more than six rows has a scroll bar, so you
+  can see there is more below: Wi-Fi networks, Credits and licenses and the
+  rest (#886).
 - **Changed:** **Game events** is in Settings, **Network** now, under Tailscale. It
   was in System. Nothing else about it changed.
 

@@ -258,7 +258,7 @@ static bool parseCollections(const std::string& body, bool smart,
             c.isFavorite = json_object_get_boolean(fav);
         c.updatedAt = jstr(o, "updated_at");
         json_object* ids = nullptr;
-        if (c.isFavorite && json_object_object_get_ex(o, "rom_ids", &ids) &&
+        if (json_object_object_get_ex(o, "rom_ids", &ids) &&
             json_object_get_type(ids) == json_type_array) {
             for (size_t k = 0, m = json_object_array_length(ids); k < m; ++k)
                 c.romIds.push_back(json_object_get_int(json_object_array_get_idx(ids, k)));
@@ -414,6 +414,27 @@ bool Client::fetchGameIds(std::vector<int>* out, std::string* err) {
     }
     json_object_put(root);
     return true;
+}
+
+bool Client::fetchIdsOf(const std::string& filter, std::vector<int>* out, std::string* err) {
+    out->clear();
+    std::string body;
+    if (!get("/api/roms?limit=1&with_rom_id_index=true&with_char_index=false&" + filter, &body, err))
+        return false;
+    json_object* root = json_tokener_parse(body.c_str());
+    json_object* ids = nullptr;
+    const bool sent = root && json_object_object_get_ex(root, "rom_id_index", &ids) &&
+                      json_object_is_type(ids, json_type_array);
+    if (sent) {
+        const size_t n = json_object_array_length(ids);
+        out->reserve(n);
+        for (size_t i = 0; i < n; ++i)
+            out->push_back(json_object_get_int(json_object_array_get_idx(ids, i)));
+    } else if (err) {
+        *err = "RomM sent no list of ids";
+    }
+    if (root) json_object_put(root);
+    return sent;
 }
 
 static bool parseRomFiles(json_object* root, std::vector<RomFile>* out);
@@ -596,8 +617,9 @@ bool Client::fetchFavorites(int limit, std::vector<Game>* out, std::string* err,
     return fetchFiltered(filter, limit, out, err);
 }
 
-bool Client::fetchRecent(int limit, std::vector<Game>* out, std::string* err) {
-    return fetchFiltered("&order_by=last_played&order_dir=desc&last_played=true",
+bool Client::fetchRecent(int limit, std::vector<Game>* out, std::string* err,
+                         const std::string& among) {
+    return fetchFiltered("&order_by=last_played&order_dir=desc&last_played=true" + among,
                          limit, out, err);
 }
 

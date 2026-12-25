@@ -42,8 +42,9 @@ bool App::takeGridPages(GridFill& f, bool toScreen) {
         // COUNTED BEFORE IT IS KEPT OR LEFT OUT: the next page starts after
         // every game the server sent (#471, HOME-04).
         ++t->fetched;
-        if (!catalog::playable(g) &&
-            !catalog::shownGreyed(catalog::coverageFor(g).support))
+        if ((!catalog::playable(g) &&
+             !catalog::shownGreyed(catalog::coverageFor(g).support)) ||
+            hiddensystems::hides(lib.hidden, g.platformSlug))
             continue;
         const int i = appendGame(lib, g);
         // In the server's order, as the first page (gridOrder).
@@ -109,7 +110,7 @@ void App::fillGrid(screens::Tile& t) {
     f->tileQuery = t.query;
     f->readId = t.readId;
     GridFill* fp = f.get();
-    const std::string filter = t.query;
+    const std::string filter = hiddensystems::ask(lib, t.query);
     const size_t from = t.fetched;
     fp->th = std::thread([this, fp, filter, from]() {
         constexpr int kPage = 500;
@@ -162,10 +163,12 @@ void App::openTile(const screens::Result& res, bool quiet) {
     // platform's (checked on the reference server, 2026-10-18), so the
     // platform list cannot say a grid changed: time is the only signal. The
     // cost is the first open's, one page, and nothing while the server is
-    // away. A read that fails keeps the list there was, and its filler.
+    // away. A read that fails keeps the list there was, and its filler. A
+    // collection's list is also read again after a system was hidden or
+    // brought back (App::setHidden), which leaves it with no time.
     constexpr unsigned long long kRereadAfterMs = 60 * 1000;
     if (!t->cards.empty() && !romm::serverAway() &&
-        SDL_GetTicks() - t->loadedAtMs >= kRereadAfterMs) {
+        (t->loadedAtMs == 0 || SDL_GetTicks() - t->loadedAtMs >= kRereadAfterMs)) {
         std::vector<int> before;
         before.swap(t->cards);
         if (loadTileGames(liveClient, lib, *t)) {
@@ -195,6 +198,11 @@ void App::openTile(const screens::Result& res, bool quiet) {
                                      : t->namesFolder ? screens::LineNames::Folder
                                                       : screens::LineNames::Nothing;
     std::vector<int> order = gridOrder(lib, *t);
+    if (order.empty()) {
+        // All of it hidden since, and RomM not there to say what is left.
+        sound::play(sound::Cue::Edge);
+        return;
+    }
     // Inviting: what a friend cannot play is not on the list, and a system left with none has no grid.
     if (linkUp.picking) {
         order.erase(std::remove_if(order.begin(), order.end(), [&](int i) { return !linkupFriendCanPlay(i); }), order.end());

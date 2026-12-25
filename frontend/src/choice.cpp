@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "look.h"
 #include "panels.h"
 #include "screenparts.h"
 #include "sound.h"
@@ -25,6 +26,8 @@ constexpr float kAppear = 0.280f;
 constexpr float kBackFade = 0.400f;
 // MORE THAN THIS SCROLLS, for a Wi-Fi list in a crowded building.
 constexpr int kMaxVisible = 6;
+// The scroll bar's width, Downloads' own (downloads.cpp).
+constexpr float kScrollBarW = 6.0f;
 
 }  // namespace
 
@@ -122,6 +125,7 @@ void ChoiceScreen::stopGlide() {
     drawnY_.clear();
     wasOptions_.clear();
     wasValues_.clear();
+    wasSlot_ = -1;
 }
 
 std::vector<int> answersFrom(const std::vector<std::string>& wasOptions,
@@ -143,8 +147,10 @@ void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::st
                            std::string detail, int focus) {
     // Glided only in a panel of its own, drawn as it is now, and only when an
     // answer came, went or changed places: a value alone changes where it is.
-    if (open_ && !overMenu_ && sinceDrawn_ <= 1) {
-        std::vector<int> from = answersFrom(options_, values_, options, values);
+    const bool drawn = open_ && !overMenu_ && sinceDrawn_ <= 1;
+    const std::vector<int> cameFrom = answersFrom(options_, values_, options, values);
+    if (drawn) {
+        std::vector<int> from = cameFrom;
         if (glideNext_) {
             // Changed again before the last change was drawn: from what was drawn.
             for (int& k : from)
@@ -157,10 +163,13 @@ void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::st
             wasDisabled_ = disabled_;
             wasY_ = drawnY_;
             wasFrame_ = drawnFrame_;
+            wasBar_ = drawnBar_;
+            wasSlot_ = slot_;
             from_ = std::move(from);
             glideNext_ = true;
         }
     }
+    const int wasAt = slot_;
     const std::string was = (slot_ >= 0 && slot_ < static_cast<int>(options_.size()))
                                 ? options_[slot_] : std::string();
     options_ = std::move(options);
@@ -171,11 +180,22 @@ void ChoiceScreen::replace(std::vector<std::string> options, std::vector<std::st
         if (options_[i] == was) slot_ = i;
     if (focus >= 0 && !options_.empty())
         slot_ = std::min(focus, static_cast<int>(options_.size()) - 1);
-    left_.reset(slot_);
+    // THE HIGHLIGHT EASES to another answer as it does on a move: the one it
+    // was on fades as the one it is on now comes, and one that went keeps it
+    // as it fades out (wasSlot_).
+    const auto before = std::find(cameFrom.begin(), cameFrom.end(), wasAt);
+    const int stillAt = before == cameFrom.end() ? -1 : static_cast<int>(before - cameFrom.begin());
+    left_.reset(stillAt);
+    if (drawn && !options_.empty() && stillAt != slot_) {
+        focus_.settle(0.0f);
+        focus_.retarget(1.0f, design::kFocusDuration);
+    }
     top_ = std::clamp(top_, 0, std::max(0, static_cast<int>(options_.size()) - fit()));
     if (slot_ < top_) top_ = slot_;
     if (slot_ >= top_ + fit()) top_ = slot_ - fit() + 1;
-    scrollFresh_ = true;
+    // Answers that glide start from where they were drawn, so the scroll
+    // under them is where it will be; the same ones scroll on as they were.
+    if (!drawn || glideNext_) scrollFresh_ = true;
 }
 
 void ChoiceScreen::setDisabled(std::vector<bool> disabled) {
@@ -395,6 +415,11 @@ void ChoiceScreen::draw(Ctx& c) {
     std::vector<glide::Point> at;
     for (int i = 0; i < n; ++i)
         at.push_back({0.0f, (static_cast<float>(i) - sv) * (kButtonH + kButtonGap)});
+    // The bar for these answers, before any glide (Bar).
+    Bar bar;
+    bar.alpha = n > shown && !prompt && !busy_ ? 1.0f : 0.0f;
+    bar.height = bar.alpha > 0.0f ? std::max(40.0f, frame.listH * shown / n) : frame.listH;
+    bar.top = (frame.listH - bar.height) * std::clamp(sv / std::max(1, n - shown), 0.0f, 1.0f);
     if (glideNext_) {
         glideNext_ = false;
         std::vector<glide::Point> was;
@@ -406,8 +431,11 @@ void ChoiceScreen::draw(Ctx& c) {
         const auto mix = [t](float from, float to) { return from + (to - from) * t; };
         frame = {mix(wasFrame_.panelW, frame.panelW), mix(wasFrame_.rowW, frame.rowW),
                  mix(wasFrame_.listTop, frame.listTop), mix(wasFrame_.listH, frame.listH)};
+        bar = {mix(wasBar_.alpha, bar.alpha), mix(wasBar_.top, bar.top),
+               mix(wasBar_.height, bar.height)};
     }
     drawnFrame_ = frame;
+    drawnBar_ = bar;
     sinceDrawn_ = 0;
     const float listH = frame.listH;
     const float panelH = frame.listTop + listH + kPanelPad;
@@ -549,8 +577,9 @@ void ChoiceScreen::draw(Ctx& c) {
     // slides is: uncovered as they slide off its place, covered as they close
     // over it, as a Settings row's glass or a tile hides what it slides over.
     // Words drawn across words read as a fault.
-    auto drawUncovered = [&](float top, const auto& draw) {
-        float lo = top, hi = top + kButtonH;
+    // `grown`: what a highlighted one stands out above and below its place.
+    auto drawUncovered = [&](float top, float grown, const auto& draw) {
+        float lo = top - grown, hi = top + kButtonH + grown;
         for (int i = 0; i < n; ++i) {
             const glide::Look m = glide_.look(static_cast<size_t>(i));
             if (m.coming) continue;
@@ -569,11 +598,12 @@ void ChoiceScreen::draw(Ctx& c) {
     // ones that stay, sliding.
     for (const int k : glide_.leaving()) {
         const size_t w = static_cast<size_t>(k);
+        const bool had = k == wasSlot_;
         if (w < wasOptions_.size() && w < wasY_.size() && inView(wasY_[w]))
-            drawUncovered(wasY_[w], [&] {
+            drawUncovered(wasY_[w], had ? kButtonH * (kFocusScale - 1.0f) * 0.5f : 0.0f, [&] {
                 drawAnswer(wasOptions_[w], valueOf(wasValues_, w),
                            w < wasDisabled_.size() && wasDisabled_[w], false, false, y + wasY_[w],
-                           glide_.leavingAlpha(), 0.0f);
+                           glide_.leavingAlpha(), had ? 1.0f : 0.0f);
             });
     }
     drawnY_.assign(static_cast<size_t>(n), 0.0f);
@@ -589,10 +619,19 @@ void ChoiceScreen::draw(Ctx& c) {
                            isDisabled(i), i == slot_, i == stepper_, y + top, moving.alpha,
                            left_.of(i));
             };
-            if (moving.coming) drawUncovered(top, draw);
+            if (moving.coming) drawUncovered(top, 0.0f, draw);
             else draw();
         }
     if (clip) c.r.clearScissor();
+    if (bar.alpha > 0.0f) {
+        // In the panel's margin, clear of a focused row, which grows.
+        c.r.setContentAlpha(a * bar.alpha);
+        const float tx = px + frame.panelW - kPanelPad * 0.35f - kScrollBarW * 0.5f;
+        c.r.draw(ui::Rect{tx, y, kScrollBarW, listH, kScrollBarW * 0.5f,
+                          ui::Color::white(look::sheen(0.14f))});
+        c.r.draw(ui::Rect{tx, y + bar.top, kScrollBarW, bar.height, kScrollBarW * 0.5f,
+                          ui::Color::white(0.75f)});
+    }
     c.r.setContentAlpha(1.0f);
 }
 

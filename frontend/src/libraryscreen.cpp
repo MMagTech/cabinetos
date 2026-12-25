@@ -381,9 +381,13 @@ void LibraryScreen::draw(Ctx& c) {
 
     if (tiles.empty()) {
         // An honest empty state rather than a blank grid. A library with no
-        // collections is ordinary, not broken.
-        const char* line = tab_ == 0 ? "No systems on this server"
-                                     : "No collections on this server";
+        // collections is ordinary, not broken. Where hiding emptied it
+        // (#886) it says so, and on the systems the way back.
+        const char* line =
+            tab_ == 0 ? (systemsHidden_ ? "All systems are hidden. To bring them back: Settings, System."
+                                        : "No systems on this server")
+                      : (collectionsHidden_ ? "No collections to show"
+                                            : "No collections on this server");
         const float w = c.text.measure(line, ui::TextStyle::Title3, c.sc);
         c.text.draw(c.r, line, (ui::kCanvasWidth - w) * 0.5f, ui::kCanvasHeight * 0.5f,
                     ui::TextStyle::Title3, ui::Color::white(0.60f), c.sc);

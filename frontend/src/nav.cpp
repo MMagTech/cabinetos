@@ -263,7 +263,10 @@ void App::applyTabContentFade(bool gameUp) {
 void App::drawScreen(float sc) {
     screens::Ctx ctx{renderer, text, images, sc, &cards, controllersOn()};
     switch (here()) {
-        case Screen::Library: libraryScreen.draw(ctx); break;
+        case Screen::Library:
+            libraryScreen.setHidden(!lib.hiddenTiles.empty(), lib.collectionsHidden > 0);
+            libraryScreen.draw(ctx);
+            break;
         case Screen::Grid: gridScreen.draw(ctx); break;
         case Screen::Detail:
             detailScreen.draw(ctx);

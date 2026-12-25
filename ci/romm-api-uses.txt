@@ -91,6 +91,7 @@ GET /api/roms
   query favorite last_played order_by order_dir updated_after
   query with_rom_id_index with_char_index
   read total number
+  read rom_id_index list
   read items[].id number
   read items[].platform_id number
   read items[].platform_slug text

@@ -78,9 +78,10 @@ struct Collection {
     bool isFavorite = false;
     // RomM's clock, as Platform::updatedAt.
     std::string updatedAt;
-    // Its games, read only for a Favorites collection: which games are the
-    // person's favourites without every one's entry (library.h, readLibrary).
-    // RomM leaves out the ones hidden from the person asking.
+    // Its games: which are the person's favourites, for their Favorites
+    // collection, without every one's entry (library.h, readLibrary), and how
+    // many any other has left without the systems they hid (hiddensystems.h).
+    // RomM leaves out the ones it hides from the person asking.
     std::vector<int> romIds;
 };
 

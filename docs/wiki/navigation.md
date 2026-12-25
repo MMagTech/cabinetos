@@ -16,6 +16,7 @@ Buttons are named by position, Xbox style: **A** is the bottom face button
 | **B** | Back |
 | **L1** / **R1** | Previous / next of Home, Library, Search, [LinkUp](linkup.md) where it is on, Settings |
 | **L2** / **R2** | In a system's games: previous / next letter; hold to keep going. In Collections: previous / next person |
+| **Y** | On a system in the Library: [hide it](library.md#hiding-a-system) |
 | **Start** | The Power menu (Sleep, Restart, Power off, Switch to Steam) |
 | Up from the top row | The top bar |
 
@@ -32,7 +33,8 @@ the name at the right opens the list of people. Down goes back into the screen.
 first game resumes it; **A** on any other opens its page.
 
 **Library.** **A** on **Platforms** or **Collections** switches tab; **A** on a
-tile opens it. In Collections, **L2** and **R2** jump between people.
+tile opens it, and **Y** on a system hides it, after asking. In Collections,
+**L2** and **R2** jump between people.
 
 **A system's or a collection's games.** The grid reads like a page: Right on
 the last game of a row goes to the first of the next row, and Left on the
