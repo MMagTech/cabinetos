@@ -72,6 +72,7 @@ TESTS=(
     --arcade-pad-test
     --arcade-settings-test
     --stick-lever-test
+    --wii-remote-leads-test
     --arcade-match-test
     --arcade-tile-test
     --library-refresh-test

@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** in a Wii game that takes both a Wii Remote and a regular
+  controller, a Wii Remote that presses Play is now player 1, as any other
+  controller already was. Before, it came after every controller that was on.
+  Not while another Remote you used earlier is off: turn that one on first
+  ([Wii Remotes](controllers.md#wii-remotes), #873).
+
 ## 2026.12.24.5 {#v2026-12-24-5}
 
 - **Fixed:** some Wii discs keep their save in a different place from the

@@ -45,8 +45,9 @@ page, or Resume on Home) with any controller, and that controller is player
 1 for the game. It trades numbers with the controller that was player 1, and
 nobody else moves: with four players, if player 3 starts, players 3 and 1
 trade, and 2 and 4 stay. When you leave the game, the numbers go back as
-they were. Changing to another disc keeps the same player 1. A light gun or
-a Wii Remote starting the game changes nothing.
+they were. Changing to another disc keeps the same player 1. A light gun
+starting the game changes nothing. A Wii Remote has a rule of its own: see
+[Wii Remotes](#wii-remotes).
 
 In a game, a controller that switches off keeps its place, and if
 it was used in that game, the game pauses until any pad resumes it. A
@@ -221,6 +222,14 @@ game's own HOME menu. A Wii Remote starts only Wii games: Play on any other
 game says *Needs a controller*. While only Wii Remotes are on,
 any other game says *Needs a controller* after its name, until another
 controller is on.
+
+Some Wii games take a Wii Remote and a regular controller. In those, **whoever
+starts the game is player 1**: press Play with the Remote and it is player 1,
+with the other controllers after it in their order. Press Play with another
+controller and the Remotes come after the controllers. If another Remote you
+used since turning on the console is off, the controllers come first: turn that
+Remote on before you press Play. A game that takes only Wii Remotes skips the
+other controllers, so there is no need to turn them off.
 
 ## Wii Balance Board
 

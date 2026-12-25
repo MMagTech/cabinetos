@@ -422,12 +422,15 @@ public:
     // 517 (RETRO_DEVICE_PSE_DUALSHOCK in its frontend/libretro.c).
     static constexpr unsigned kPs1DualShock = (2u << 8) | 5u;
 
-    // REAL WII REMOTES IN THE PORTS AFTER THE PADS (#200). Set before loadGame
-    // with the number of ports the pads take (0 for a game that needs a Remote:
-    // pads have no player in it); every port from there up is told a real Wii
-    // Remote is plugged in, and Dolphin seats each Remote the OS has connected
-    // in the first free one, now or mid-game. Cleared when the game unloads.
-    void setRealRemotesFrom(int firstPort);
+    // REAL WII REMOTES IN EVERY PORT THE PADS DO NOT TAKE (#200). Set before
+    // loadGame with how many pads play (0 for a game that needs a Remote: pads
+    // have no player in it). The pads have the first ports and Remotes the
+    // rest; or, when a Remote's press started the game (`remoteLeads`, #873),
+    // a Remote has port 1, the pads the ports after it and Remotes the rest.
+    // Each port of theirs is told a real Wii Remote is plugged in, and Dolphin
+    // seats each Remote the OS has connected in the first free one, now or
+    // mid-game. Cleared when the game unloads.
+    void setRealRemotes(int pads, bool remoteLeads);
 
     // LIGHT GUNS (#575), set before loadGame for every game on a core that
     // takes a gun, as the core takes them (lightgun::Takes):
@@ -485,6 +488,9 @@ public:
     // Run by --stick-lever-test, with no core loaded: the left stick as a
     // board's lever in Flycast (#675), from the buttons a game declares.
     static int stickLeverTest();
+    // Run by --wii-remote-leads-test, with no core loaded: what each port of a
+    // Wii game is told, and whose controller answers on it (#873).
+    static int remoteLeadsTest();
 
     // WHAT EACH PORT'S BUTTONS DO IN THIS GAME, as the core last declared
     // them and in its order: the joypad's ids, index 0, for the four ports

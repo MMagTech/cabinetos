@@ -2,16 +2,24 @@
 // Flycast (#675, core_state.h's gLeverOnStick), with no core and no pad: what
 // a game declares, set as Flycast declares it at our pin, and the joypad
 // answered for a stick pushed this way or that.
+//
+// --wii-remote-leads-test: who has which port of a Wii game when a Wii Remote
+// pressed Play and when a pad did (#873), with no core, no pad and no Remote.
 
 #include "core.h"
 #include "core_state.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
+
+#include <unistd.h>
 
 #include "libretro.h"
 #include "lightgun.h"
+#include "wii.h"
 
 namespace cab {
 
@@ -117,6 +125,118 @@ int Core::stickLeverTest() {
     for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
     for (PadState& p : gPads) p = {};
     std::printf("%s\n", failures ? "stick lever test FAILED" : "stick lever test passed");
+    return failures ? 1 : 0;
+}
+
+int Core::remoteLeadsTest() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* what) {
+        std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) ++failures;
+    };
+    // Dolphin's four ports, and its ids as wii.h and core_input.cpp have them.
+    constexpr unsigned kPorts = 4, kClassic = 1025, kRemote = 1536;
+    static unsigned told[kPorts];
+    static int tells;
+    auto start = [&](int pads, bool remoteLeads) {
+        shared().setPadDevice(kClassic);
+        shared().setRealRemotes(pads, remoteLeads);
+        const unsigned players = static_cast<unsigned>(std::clamp(pads, 1, 4));
+        tellRemotePorts(kPorts, players, [](unsigned p, unsigned device) {
+            told[p] = device;
+            gPortDevice[p] = device;
+        });
+    };
+    // The ports pad `n`'s A button reaches, one bit each, as a game reads them.
+    auto reaches = [&](int n) {
+        for (PadState& p : gPads) p = {};
+        gPads[n].buttons = 1u << RETRO_DEVICE_ID_JOYPAD_A;
+        unsigned ports = 0;
+        for (unsigned p = 0; p < kPorts; ++p)
+            if (told[p] == kClassic && inputState(p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_A))
+                ports |= 1u << p;
+        return ports;
+    };
+    forgetGuns();
+
+    // STARTED BY A PAD, with none to five on: the pads have the first ports in
+    // their order and a Remote every other, as before #873.
+    bool same = true, sameHears = true;
+    for (int pads = 0; pads <= 5; ++pads) {
+        start(pads, false);
+        for (int p = 0; p < 4; ++p) {
+            same = same && told[p] == (p < pads ? kClassic : kRemote);
+            sameHears = sameHears && reaches(p) == (p < pads ? 1u << p : 0u) &&
+                        playerAt(static_cast<unsigned>(p)) == p;
+        }
+    }
+    check(same, "started by a pad: pads in the first ports, Remotes in the rest, for 0 to 5 pads");
+    check(sameHears, "started by a pad: each pad is heard, and rumbles, in its own port and no other");
+
+    // STARTED BY A REMOTE, the same: port 1 a Remote's, each pad one port on.
+    bool leads = true, hears = true;
+    for (int pads = 0; pads <= 5; ++pads) {
+        start(pads, true);
+        leads = leads && told[0] == kRemote && playerAt(0) == -1;
+        for (int p = 1; p < 4; ++p) {
+            leads = leads && told[p] == (p <= pads ? kClassic : kRemote);
+            hears = hears && playerAt(static_cast<unsigned>(p)) == p - 1;
+        }
+        for (int n = 0; n < 4; ++n)
+            hears = hears && reaches(n) == (n < pads && n < 3 ? 1u << (n + 1) : 0u);
+    }
+    check(leads, "started by a Remote: a Remote in port 1, pads after it, Remotes in the rest, "
+                 "for 0 to 5 pads");
+    check(hears, "started by a Remote: each pad is heard, and rumbles, one port on, a fourth pad "
+                 "in none");
+
+    // A PAD TURNED ON DURING THE GAME takes no Remote's port, whoever started.
+    const auto device = g.set_controller_port_device;
+    const unsigned ports = gCorePorts;
+    const int players = gPlayers;
+    const bool loaded = shared().gameLoaded_;
+    g.set_controller_port_device = [](unsigned, unsigned) { ++tells; };
+    gCorePorts = kPorts;
+    shared().gameLoaded_ = true;
+    tells = 0;
+    for (const bool remoteLeads : {false, true}) {
+        start(1, remoteLeads);
+        for (int n = 1; n <= 4; ++n) shared().setPlayers(n);
+    }
+    check(tells == 0, "a pad turned on during the game changes no port, whoever started it");
+    shared().gameLoaded_ = loaded;
+    shared().setPlayers(players);
+    gCorePorts = ports;
+    g.set_controller_port_device = device;
+
+    // AND THE NEXT GAME, of any system: what setGuns does before every game
+    // and forgetGuns after it, with nothing of the Remote's start left.
+    start(2, true);
+    shared().setGuns({}, false, 0, false, false, false);
+    check(playerAt(0) == 0 && playerAt(3) == 3 && reaches(0) == 0,
+          "the next game: every player in their own port again");
+
+    // WHICH GAMES A REMOTE CAN LEAD, off a list of our own: the console's says
+    // `c` or `g` for a pad, `w` for a Remote and `n` for its Nunchuk.
+    char list[] = "/tmp/cabinetos-wii-controls-XXXXXX";
+    const int fd = ::mkstemp(list);
+    const char games[] = "BOTH cnw\nPADS cg\nNUNC cgn\nREMO nw\n";
+    const bool wrote = fd >= 0 && ::write(fd, games, sizeof games - 1) == sizeof games - 1;
+    if (fd >= 0) ::close(fd);
+    ::setenv("CABINETOS_WII_CONTROLS", list, 1);
+    check(wrote && wii::takesRemote("BOTH") && wii::takesRemote("NUNC") &&
+              wii::takesRemote("REMO") && wii::takesRemote("NONE"),
+          "a Remote leads a game that takes one, with a Nunchuk or not, or that no list names");
+    check(!wii::takesRemote("PADS"), "and never one that takes only pads: pad 1 stays player 1");
+    ::unlink(list);
+
+    gRemotePads = -1;
+    gRemoteLeads = false;
+    forgetGuns();
+    gPadDevice = RETRO_DEVICE_JOYPAD;
+    for (unsigned& d : gPortDevice) d = RETRO_DEVICE_NONE;
+    for (PadState& p : gPads) p = {};
+    std::printf("%s\n", failures ? "Wii Remote leads test FAILED" : "Wii Remote leads test passed");
     return failures ? 1 : 0;
 }
 

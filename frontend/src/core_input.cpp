@@ -104,9 +104,10 @@ int gGunSecondOnPad = -1;
 unsigned gGunsRead = 0;
 // Gun 1 and gun 2, as App::readGameInput last set them (Core::setGun).
 GunState gGuns[lightgun::kMaxGuns];
-// The first port given to real Wii Remotes, or -1 for none. See
-// Core::setRealRemotesFrom.
-int gRealRemotesFrom = -1;
+// How many pads play beside real Wii Remotes, or -1 in a game with no Remote's
+// port, and whether a Remote has the port before them. See Core::setRealRemotes.
+int gRemotePads = -1;
+bool gRemoteLeads = false;
 
 // How many controller ports the CORE says it has, from
 // RETRO_ENVIRONMENT_SET_CONTROLLER_INFO. Four for Flycast, and it matters that
@@ -181,11 +182,34 @@ int gunPortOf(int n) { return gGunFirstPort + static_cast<int>(gGunPort[n]); }
 
 // THE PAD A PORT HOLDS: player p's controller is in port gPadFirstPort + p,
 // so every player's own unless a gun started a game whose guns then go first
-// (lightgun::portsFor). None for a port before the controllers.
+// (lightgun::portsFor) or a Wii Remote started a Wii game (tellRemotePorts).
+// None for a port before the controllers.
 const PadState& padAt(unsigned port) {
     static const PadState kNone{};
     const int p = static_cast<int>(port) - gPadFirstPort;
     return p >= 0 && p < kMaxPorts ? gPads[p] : kNone;
+}
+
+// Dolphin's id for a real Wii Remote: a subclass of NONE, so never mask it to
+// its base type (DolphinLibretro/Input.cpp, RETRO_DEVICE_REAL_WIIMOTE).
+constexpr unsigned kRealWiiRemote = (6u << 8) | RETRO_DEVICE_NONE;
+
+// WHOEVER PRESSED PLAY LEADS, a Wii Remote too (#873): port 1 is a Remote's
+// when one started the game, and the pads' ports begin after it (padAt), in the
+// console's order. A pad with no port left sits the game out. Every other port
+// is a Remote's: one that connects mid-game takes the first that is free.
+void tellRemotePorts(unsigned ports, unsigned players,
+                     const std::function<void(unsigned, unsigned)>& tell) {
+    const unsigned first = gRemoteLeads ? 1 : 0;
+    const unsigned pads =
+        std::min({players, static_cast<unsigned>(gRemotePads), ports - std::min(first, ports)});
+    gPadFirstPort = static_cast<int>(first);
+    for (unsigned p = 0; p < ports; ++p)
+        tell(p, p >= first && p < first + pads ? gPadDevice : kRealWiiRemote);
+    std::fprintf(stderr,
+                 "[input] %s%u pad port(s) holding device %u, %u real Wii Remote port(s)\n",
+                 first ? "started by a Wii Remote, which has port 1: " : "", pads, gPadDevice,
+                 ports - pads);
 }
 
 // The port of the pad beside gun 1 (lightgun::Takes::padPort), counted from
@@ -1178,7 +1202,10 @@ int Core::gunAnswersTest() {
     return failures ? 1 : 0;
 }
 
-void Core::setRealRemotesFrom(int firstPort) { gRealRemotesFrom = firstPort; }
+void Core::setRealRemotes(int pads, bool remoteLeads) {
+    gRemotePads = pads;
+    gRemoteLeads = remoteLeads;
+}
 
 const std::vector<InputDescriptor>& Core::inputDescriptors(int port) const {
     static const std::vector<InputDescriptor> none;

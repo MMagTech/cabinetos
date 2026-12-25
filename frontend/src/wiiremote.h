@@ -70,6 +70,10 @@ bool anyWithMotionPlus();
 // start() runs, kept as it was while a Wii game runs.
 bool anyOn();
 bool anyOnWithMotionPlus();
+// True while a Remote used since the console started is off. Its stand-in stays
+// (wiibridge/remote.cpp, detach) and Dolphin seats it like any other, so a Wii
+// game's first place could be its, with nobody on it (#873). Set as anyOn is.
+bool anyAsleep();
 // Reads both again from bluetoothd, and the paired Balance Boards. Slow; run at start and after pair/remove.
 void refresh();
 

@@ -172,9 +172,10 @@ struct LaunchJob {
     bool startedByGun = false;
     // THE CONTROLLER WHOSE PRESS STARTED THE GAME (App::lastPressPad), 0
     // for none: it is player 1 for the game, or a guitar's start puts the
-    // guitars first (players::startedBy). Cleared by beginLaunch, set after
-    // it by Play (actions.cpp), a state (states.cpp), Home's Resume
-    // (home.cpp), a LinkUp host's pick (linkupsession.cpp) and Start over
+    // guitars first (players::startedBy), or a Wii Remote's puts it before the
+    // pads (Core::setRealRemotes). Cleared by beginLaunch, set after it by
+    // Play (actions.cpp), a state (states.cpp), Home's Resume (home.cpp), a
+    // LinkUp host's pick (linkupsession.cpp) and Start over
     // on disc N, which keeps the player 1 the game had (discs.cpp).
     uint32_t startedByPad = 0;
     std::string title;

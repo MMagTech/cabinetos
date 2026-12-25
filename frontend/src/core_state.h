@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -115,7 +116,14 @@ extern unsigned gGunAutoDevice;
 extern int gGunPadPort;
 extern unsigned gGunsRead;
 extern GunState gGuns[2];
-extern int gRealRemotesFrom;
+// The player whose controller a port holds, or -1 (core_input.cpp).
+int playerAt(unsigned port);
+extern int gRemotePads;
+extern bool gRemoteLeads;
+// Tells every port of a Wii game a Remote can play what it holds, as
+// Core::setRealRemotes says, through `tell`.
+void tellRemotePorts(unsigned ports, unsigned players,
+                     const std::function<void(unsigned port, unsigned device)>& tell);
 extern unsigned gCorePorts;
 void forgetPortOffers();
 // The light guns (Core::setGuns): forgotten when a core loads and a game
