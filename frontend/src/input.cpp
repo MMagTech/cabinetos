@@ -302,6 +302,7 @@ void App::handleEvent(const SDL_Event& e) {
                 if (here() == Screen::Library) {
                     if (e.key.key == SDLK_COMMA) libraryScreen.jumpGroup(-1);
                     if (e.key.key == SDLK_PERIOD) libraryScreen.jumpGroup(+1);
+                    if (e.key.key == SDLK_Y) pressHideSystem();
                 }
             }
             if (owner == InputOwner::Overlay && choiceScreen.isOpen()) {
@@ -560,6 +561,8 @@ void App::handleEvent(const SDL_Event& e) {
                 case SDL_GAMEPAD_BUTTON_EAST:
                     navigate(screens::Nav::Back);
                     break;
+                // Y hides the system the highlight is on, in the Library (#886).
+                case SDL_GAMEPAD_BUTTON_NORTH: pressHideSystem(); break;
                 case SDL_GAMEPAD_BUTTON_START:
                     // START ON HOME IS THE POWER MENU — decided
                     // 2026-09-22. It used to quit the frontend, a

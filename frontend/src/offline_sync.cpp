@@ -483,7 +483,7 @@ void App::followServer(float dt) {
                     // the server connects and does not answer), and it froze
                     // Home when the server went again in between. The
                     // client's address is set under its own lock.
-                    if (!fresh.platformTiles.empty()) live = liveClient.setAddress(c.baseUrl(), &e);
+                    if (!noSystems(fresh)) live = liveClient.setAddress(c.baseUrl(), &e);
                 }
                 onlineLoad.lib = std::move(fresh);
                 onlineLoad.liveOk = live;
@@ -502,7 +502,7 @@ void App::followServer(float dt) {
                 std::fprintf(stderr, "[offline] library already loaded by a switch\n");
             } else if (onlineLoad.forAccount != accounts::activeId()) {
                 std::fprintf(stderr, "[offline] library not loaded; trying again\n");
-            } else if (onlineLoad.lib.platformTiles.empty()) {
+            } else if (noSystems(onlineLoad.lib)) {
                 // A SERVER BACK WHOSE LIBRARY DOES NOT LOAD (its sign-in
                 // refused, or nothing here it can show) is asked again a
                 // minute later, not every five seconds for the life of the

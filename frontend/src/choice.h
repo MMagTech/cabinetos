@@ -47,8 +47,10 @@ public:
     // slides to its new place, a new one fades in at its own, one that went
     // fades out where it was, and the panel grows or shrinks to fit with
     // them, staying centred: a controller, a light gun or a Wi-Fi network
-    // coming or going while its panel is up. Not on a level of the pause
-    // menu, whose rows only change their words.
+    // coming or going while its panel is up. The highlight eases with them:
+    // off the answer it was on, gone or not, and onto the one it is on now;
+    // and so does the scroll bar (Bar). Not on a level of the pause menu,
+    // whose rows only change their words.
     void replace(std::vector<std::string> options, std::vector<std::string> values,
                  std::string detail, int focus = -1);
     // STAYS UP WHEN AN ANSWER IS CHOSEN, for a window that acts on a choice
@@ -211,8 +213,8 @@ private:
     int slot_ = 0;
     int top_ = 0;              // first answer shown, once there are too many
     // top_ eased, as every list that scrolls glides (settings.cpp, achlist.cpp).
-    // A panel that opens or changes its answers starts where it is
-    // (scrollFresh_); only a move glides.
+    // A panel that opens, or whose answers glide to a change, starts where it
+    // is (scrollFresh_); only a move glides.
     design::Animated scroll_;
     bool scrollFresh_ = true;
     float scrolled();
@@ -231,11 +233,22 @@ private:
         float panelW = 0.0f, rowW = 0.0f, listTop = 0.0f, listH = 0.0f;
     };
     Frame drawnFrame_, wasFrame_;
+    // WHERE IN A LONG LIST, a thin bar at the panel's right edge as Downloads
+    // has (downloads.cpp), once there are more answers than show: how much of
+    // it shows, and the thumb's top and height from the top of the answers.
+    // It follows the eased scroll, never the row focus is on, and glides with
+    // the answers when they change: with few enough again it grows to the
+    // whole track as it fades.
+    struct Bar {
+        float alpha = 0.0f, top = 0.0f, height = 0.0f;
+    };
+    Bar drawnBar_, wasBar_;
     int sinceDrawn_ = 2;       // frames since it was drawn, since it opened: on screen at 0 or 1
     std::vector<float> drawnY_;
     std::vector<std::string> wasOptions_, wasValues_;
     std::vector<bool> wasDisabled_;
     std::vector<float> wasY_;
+    int wasSlot_ = -1;         // which of them had the highlight, when it went
     std::vector<int> from_;
     bool glideNext_ = false;
     glide::Glide glide_;

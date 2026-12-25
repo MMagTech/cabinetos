@@ -210,6 +210,11 @@ public:
     // 5.0 answers its `/api/roms/{id}` route, which refuses the word.
     bool fetchGameIds(std::vector<int>* out, std::string* err);
 
+    // The ids of every game a filter matches ("platform_ids=6&platform_ids=9")
+    // and nothing else of them, in one answer: RomM's `rom_id_index`, sent
+    // beside the one entry it has to be asked for. False when RomM sent none.
+    bool fetchIdsOf(const std::string& filter, std::vector<int>* out, std::string* err);
+
     // A few facts about a game from RomM's merged metadata (`metadatum`), for
     // the launch screen: the year, the first company named, how many can
     // play. Any can be missing; a game RomM never matched has none.
@@ -244,8 +249,11 @@ public:
     //
     // PLAY HISTORY LIVES ON THE SERVER, not on the console. A game played on
     // another device is recent here the moment this console is paired, which is what
-    // fills Recent on a machine that has never launched anything.
-    bool fetchRecent(int limit, std::vector<Game>* out, std::string* err);
+    // fills Recent on a machine that has never launched anything. `among`, when
+    // given, is a filter of its own ("&platform_ids=5"), for the systems a
+    // person has not hidden (hiddensystems.h).
+    bool fetchRecent(int limit, std::vector<Game>* out, std::string* err,
+                     const std::string& among = "");
 
     // The games marked favourite, in RomM's title order: RomM keeps no date
     // for a favourite. Home's second shelf, in the console's own order

@@ -59,6 +59,7 @@
 #include "gameevents.h"
 #include "glide.h"
 #include "grid.h"
+#include "hiddensystems.h"
 #include "idle.h"
 #include "covertiles.h"
 #include "image.h"
@@ -850,6 +851,7 @@ struct App {
         bool fromDrive = false;
     };
     cab::Job<SearchAnswer> searchJob;
+    std::string searchAsks(const std::string& typed) const;
     void runSearch(const std::string& q);
     void showSearchAnswer(const SearchAnswer& a, bool ok, const std::string& err);
     // THE ANSWER THE RESULTS SHOW, every game in it, those this console cannot
@@ -1182,6 +1184,13 @@ struct App {
         double inputSeen = 0.0;          // idleWatch's last press, as last looked at
     };
     LibraryRefresh libraryRefresh;
+    // THE HIDDEN SYSTEMS' GAMES, asked for as what is hidden changes
+    // (App::setHidden): whose, and the query, so an answer to anything else is
+    // asked for again; and the panel's rows, by hiddensystems::keyOf.
+    cab::Job<hiddensystems::Games> hiddenGamesJob;
+    int hiddenGamesFor = 0;
+    std::string hiddenGamesOf;
+    std::vector<std::string> hiddenShown;
     // Until when A does nothing on Home's first cover, another game having
     // just taken its place (clockSeconds).
     double resumeHeldUntil = 0.0;
@@ -2911,6 +2920,15 @@ struct App {
     void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
     void followWhatPlaysOnScreen();
+    // hiddensystems.cpp
+    void pressHideSystem();
+    void setHidden(hiddensystems::List hidden);
+    void askHiddenGames();
+    void takeHiddenGames();
+    void showTilesAgain();
+    std::optional<screens::SettingsRow> hiddenSystemsRow();
+    void hiddenSystemsRows(std::vector<std::string>* names, std::vector<std::string>* values);
+    void pressHiddenSystems();
     // WHAT DECIDES WHETHER A GAME PLAYS HERE and can change while the console
     // is on, one bit each: a light gun to play with (lightgun::playable), a Wii
     // Remote paired and on (wiiremote.h, #781), a stream, RomM converting games

@@ -57,6 +57,7 @@ void App::openHowTo() {
                      line("Change screen", "L1 / R1"),
                      line("Game manual", "R1, on a game's page"),
                      line("Jump a letter", "L2 / R2"),
+                     line("Hide a system", "Y, on it in the Library"),
                      line("Power menu", "Start, on Home"),
                      line("Switch person", "Up to the top bar, A on your name")}});
     cats.push_back({"Steam",

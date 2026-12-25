@@ -214,6 +214,9 @@ void App::buildSettings() {
     // Remote Play and for a RomM server at its Tailscale address, on its own
     // switch (docs/decisions/2026-11-15-tailscale-own-switch.md).
     cats.back().rows.push_back(tailscaleRow(players::streaming()));
+    // GAME EVENTS (#716), last: one row, the address its switch; its host
+    // when on (gameeventsflow.cpp).
+    cats.back().rows.push_back(gameEventsRow());
 
     // STREAMING: Remote Play (#286) and LinkUp (#654), one section, so LinkUp
     // does not lengthen the side list. Remote Play has two rows: the switch,
@@ -480,9 +483,9 @@ void App::buildSettings() {
     // to bring the tile back. Somebody who never hid it never sees it.
     if (steam::available() && steam::hidden())
         sys.push_back({K::Action, SetSteamShow, "Steam", "", "Hidden"});
-    // GAME EVENTS (#716): one row, the address its switch; its host when
-    // on (gameeventsflow.cpp).
-    sys.push_back(gameEventsRow());
+    // THE SAME FOR THE SYSTEMS HIDDEN FROM THE LIBRARY (#886): this person's
+    // own, by how many there are.
+    if (std::optional<Row> hidden = hiddenSystemsRow()) sys.push_back(*hidden);
     // THE DIAGNOSTIC REPORT (#195): one row, the screen it opens says the
     // rest. No PIN: it changes nothing, and nothing private is in it.
     sys.push_back({K::Action, SetReport, "Diagnostic report", "", ""});
@@ -608,6 +611,8 @@ void App::applySetting(const screens::Result& res) {
         pressSteam();
     } else if (res.value == SetSteamShow) {
         pressSteamShow();
+    } else if (res.value == SetHiddenSystems) {
+        pressHiddenSystems();
     } else if (res.value == SetDownloads) {
         pressDownloads();
     } else if (res.value == SetReport) {

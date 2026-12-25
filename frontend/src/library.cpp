@@ -59,6 +59,11 @@ static void dress(Card& c, const romm::Game& g) {
         c.coverLargeWas = std::exchange(c.coverLarge, g.coverLargePath);
 }
 
+// Whether a game's system is one the person has hidden (#886).
+static bool hiddenHere(const Library& lib, const romm::Game& g) {
+    return hiddensystems::hides(lib.hidden, g.platformSlug);
+}
+
 // Whether a game is in Home's rows before what plays now is taken from them
 // (Library::recentAll): one that plays here, or shows greyed.
 static bool shownHere(const romm::Game& g) {
@@ -118,7 +123,7 @@ bool loadTileGames(romm::Client& client, Library& lib, screens::Tile& tile) {
     std::vector<romm::Game> games;
     std::string err;
     int total = 0;
-    if (!readFirstPage(client, tile.query, &games, &total, &err)) {
+    if (!readFirstPage(client, hiddensystems::ask(lib, tile.query), &games, &total, &err)) {
         std::fprintf(stderr, "[library] %s: %s\n", tile.title.c_str(), err.c_str());
         return false;
     }
@@ -155,6 +160,8 @@ void takeFirstPage(Library& lib, screens::Tile& tile, std::vector<romm::Game> ga
     tile.total = std::max(games.size(), static_cast<size_t>(std::max(total, 0)));
     int unplayable = 0;
     for (const auto& g : games) {
+        // Not asked for (hiddensystems::ask), and never counted if it came.
+        if (hiddenHere(lib, g)) continue;
         // A collection can hold games from systems this console cannot run.
         // Platform grids cannot, since the tile would not be enterable, but
         // the check is cheap and the two paths share it.
@@ -202,8 +209,12 @@ void takeFirstPage(Library& lib, screens::Tile& tile, std::vector<romm::Game> ga
 // so the order holds as pages arrive. Split from the tile's own list, which
 // stays in the server's order, so a game that stops being greyed goes back
 // to its place among the letters rather than to the end of the playable ones.
+//
+// And without a hidden system's (#886): a collection's list was read before it
+// was hidden, and RomM may not be there to read it again.
 std::vector<int> gridOrder(Library& lib, const screens::Tile& tile) {
     std::vector<int> order = tile.cards;
+    std::erase_if(order, [&](int i) { return hiddenHere(lib, lib.games[static_cast<size_t>(i)]); });
     for (int i : order)
         lib.cards[static_cast<size_t>(i)].unavailable =
             greyedReason(lib.games[static_cast<size_t>(i)]);
@@ -318,7 +329,39 @@ static const screens::Tile* tileLike(const std::vector<screens::Tile>& in, const
     return nullptr;
 }
 
-// The Library's platform tiles, from RomM's list in hand (lib.platforms).
+// By name, ignoring case: a server owner's "Playstation" sorts with
+// "PlayStation 2", not after every capital P.
+static bool byTitle(const screens::Tile& a, const screens::Tile& b) {
+    return std::lexicographical_compare(
+        a.title.begin(), a.title.end(), b.title.begin(), b.title.end(),
+        [](unsigned char x, unsigned char y) { return std::tolower(x) < std::tolower(y); });
+}
+
+// Playable systems first, then alphabetically inside each group. The
+// alternative — one flat alphabet — puts a system this console cannot play
+// in the first tile on the screen, which is the wrong thing to lead with on
+// a console whose whole job is the games it CAN run. The unplayable ones
+// are still all there, below, saying why.
+void arrangePlatformTiles(Library& lib) {
+    std::vector<screens::Tile> all = std::move(lib.platformTiles);
+    for (screens::Tile& t : lib.hiddenTiles) all.push_back(std::move(t));
+    lib.platformTiles.clear();
+    lib.hiddenTiles.clear();
+    std::stable_sort(all.begin(), all.end(), [](const screens::Tile& a, const screens::Tile& b) {
+        return a.enterable != b.enterable ? a.enterable : byTitle(a, b);
+    });
+    for (screens::Tile& t : all) {
+        const bool hidden = hiddensystems::hides(lib.hidden, t.slug);
+        // Its cover may have been on its way: asked for again if it comes back.
+        if (hidden) t.coverAsked = !t.cover.empty();
+        (hidden ? lib.hiddenTiles : lib.platformTiles).push_back(std::move(t));
+    }
+}
+
+bool noSystems(const Library& lib) { return lib.platformTiles.empty() && lib.hiddenTiles.empty(); }
+
+// The Library's platform tiles, from RomM's list in hand (lib.platforms),
+// those of hidden systems too (arrangePlatformTiles sets them aside).
 //
 // THE PLATFORMS THIS CONSOLE CANNOT PLAY ARE LEFT OUT, and that is a decision
 // rather than an oversight — see catalog.h. A console must not offer a game it
@@ -326,7 +369,9 @@ static const screens::Tile* tileLike(const std::vector<screens::Tile>& in, const
 // What it must not do is drop them silently, so every exclusion is reported on
 // stderr with its reason, once, as the library loads (`say`).
 static void buildPlatformTiles(Library& lib, bool say) {
-    const std::vector<screens::Tile> was = std::move(lib.platformTiles);
+    std::vector<screens::Tile> was = std::move(lib.platformTiles);
+    for (screens::Tile& t : lib.hiddenTiles) was.push_back(std::move(t));
+    lib.hiddenTiles.clear();
     const std::map<int, covercache::Tile> cacheWas = std::move(lib.tileCache);
     lib.platformTiles.clear();
     lib.tileCache.clear();
@@ -411,22 +456,14 @@ static void buildPlatformTiles(Library& lib, bool say) {
         lib.platformTiles.push_back(std::move(tile));
     }
 
-    // Playable systems first, then alphabetically inside each group. The
-    // alternative — one flat alphabet — puts a system this console cannot play
-    // in the first tile on the screen, which is the wrong thing to lead with on
-    // a console whose whole job is the games it CAN run. The unplayable ones
-    // are still all there, below, saying why.
-    std::stable_sort(lib.platformTiles.begin(), lib.platformTiles.end(),
-                     [](const screens::Tile& a, const screens::Tile& b) {
-                         if (a.enterable != b.enterable) return a.enterable;
-                         // Ignoring case: a server owner's "Playstation" sorts
-                         // with "PlayStation 2", not after every capital P.
-                         return std::lexicographical_compare(
-                             a.title.begin(), a.title.end(), b.title.begin(), b.title.end(),
-                             [](unsigned char x, unsigned char y) {
-                                 return std::tolower(x) < std::tolower(y);
-                             });
-                     });
+    arrangePlatformTiles(lib);
+}
+
+// The platform a game's cover path names (".../roms/6/3627/cover/small.png",
+// RomM 5.5.2), or 0.
+static int coverPlatform(const std::string& path) {
+    const size_t at = path.find("/roms/");
+    return at == std::string::npos ? 0 : std::atoi(path.c_str() + at + 6);
 }
 
 // The collections' tiles, from RomM's two lists in hand. The membership used
@@ -449,7 +486,20 @@ static void buildPlatformTiles(Library& lib, bool say) {
 // for); then each other person's shared ones under "From <name>",
 // people A to Z and each A to Z. If the server would not say who this
 // person is (lib.me), it is one A to Z list.
-static void buildCollectionTiles(Library& lib) {
+//
+// WITH SYSTEMS HIDDEN (#886) a collection is what is left of it: its count is
+// exact before it is opened, its picture is one of a game still shown, and
+// with nothing left it has no tile until a system in it comes back. One that
+// is empty on RomM keeps its greyed tile, as it always has.
+void buildCollectionTiles(Library& lib) {
+    const std::string hiddenNow = hiddensystems::hiddenQuery(lib.platforms, lib.hidden);
+    std::set<int> hiddenIds;
+    for (const romm::Platform& p : lib.platforms)
+        if (hiddensystems::hides(lib.hidden, p.slug)) hiddenIds.insert(p.id);
+    auto pictureHidden = [&](const std::string& path) {
+        return !hiddenIds.empty() && hiddenIds.count(coverPlatform(path)) > 0;
+    };
+    lib.collectionsHidden = 0;
     const std::vector<screens::Tile> was = std::move(lib.collectionTiles);
     lib.collectionTiles.clear();
     const int me = lib.me;
@@ -476,6 +526,11 @@ static void buildCollectionTiles(Library& lib) {
                      });
     for (const romm::Collection* shown : collections) {
         const romm::Collection& col = *shown;
+        const int games = hiddensystems::left(col, lib.hiddenGames, hiddenNow);
+        if (games == 0 && col.romCount > 0) {
+            ++lib.collectionsHidden;
+            continue;
+        }
         screens::Tile tile;
         tile.id = col.id;
         tile.query = (col.smart ? "smart_collection_id=" : "collection_id=") +
@@ -484,26 +539,31 @@ static void buildCollectionTiles(Library& lib) {
         if (!mine(col))
             tile.group = "From " + (col.ownerName.empty() ? std::string("another account")
                                                           : col.ownerName);
-        tile.cover = col.coverPath;
+        // Its games' covers, when it has no art of its own (romm_types.h).
+        std::vector<std::string> pictures = col.covers;
+        std::erase_if(pictures, pictureHidden);
+        tile.cover = col.covers.empty() ? col.coverPath
+                     : pictures.empty() ? std::string()
+                                        : pictures.front();
         char count[48];
-        std::snprintf(count, sizeof count, "%d game%s", col.romCount,
-                      col.romCount == 1 ? "" : "s");
+        std::snprintf(count, sizeof count, "%d game%s", games, games == 1 ? "" : "s");
         tile.detail = count;
-        tile.counted = col.romCount;
-        // The server's count, not how many are playable here — that is not
-        // known until it is opened, and loadTileGames rewrites the line to
-        // "4 of 12" at that point if the two differ.
-        tile.enterable = col.romCount > 0;
+        tile.counted = games;
+        // The server's count less what is hidden, not how many are playable
+        // here — that is not known until it is opened, and loadTileGames
+        // rewrites the line to "4 of 12" at that point if the two differ.
+        tile.enterable = games > 0;
         if (const screens::Tile* before = tileLike(was, tile)) {
             // A PICTURE STAYS WHILE RomM STILL LISTS IT: a collection with no
             // art of its own has its games' covers, in no order (romm_types.h),
             // and one picked again each time would change by itself.
             auto path = [](std::string_view c) { return c.substr(0, c.find('?')); };
             const std::string_view had = path(before->cover);
-            if (std::any_of(col.covers.begin(), col.covers.end(),
+            if (std::any_of(pictures.begin(), pictures.end(),
                             [&](const std::string& c) { return path(c) == had; }))
                 tile.cover = before->cover;
             carryTile(tile, *before);
+            if (!col.covers.empty() && pictureHidden(tile.cover)) tile.cover.clear();
         }
         lib.collectionTiles.push_back(std::move(tile));
     }
@@ -513,12 +573,12 @@ static void buildCollectionTiles(Library& lib) {
 // Search's results too, dimmed and saying why, and opens the same page.
 // Left out, a search for a game in the library said "Nothing matches".
 // Greyed ones go last, as in the grid (gridOrder); the rest keep the
-// answer's order.
+// answer's order. A hidden system's are left out, whatever answered (#886).
 std::vector<int> searchOrder(Library& lib, const std::vector<romm::Game>& found) {
     std::vector<int> order;
     order.reserve(found.size());
     for (const romm::Game& g : found)
-        if (shownHere(g)) order.push_back(appendGame(lib, g));
+        if (shownHere(g) && !hiddenHere(lib, g)) order.push_back(appendGame(lib, g));
     std::stable_partition(order.begin(), order.end(), [&](int i) {
         return lib.cards[static_cast<size_t>(i)].unavailable.empty();
     });
@@ -531,7 +591,9 @@ bool showPlayable(Library& lib) {
         if (i < 0 || static_cast<size_t>(i) >= lib.games.size()) return true;
         const romm::Game& g = lib.games[static_cast<size_t>(i)];
         lib.cards[static_cast<size_t>(i)].unavailable = greyedReason(g);
-        return catalog::playable(g);
+        // A hidden system's is kept aside with them (recentAll), so it comes
+        // back in its place with no read of RomM.
+        return catalog::playable(g) && !hiddenHere(lib, g);
     };
     lib.shelf.clear();
     for (const int i : lib.recentAll)
@@ -612,8 +674,8 @@ static void buildRecent(Library& lib, const LibraryRead& read) {
 // off, one added stays on, until sent. Kept for the offline Home (#88). A
 // heart pressed while RomM was being asked wins too, sent or not.
 //
-// Home's shelf holds the first 40 this console can play, the greyed ones
-// among them kept aside (favoritesAll) for when they play.
+// Home's shelf holds the first 40 this console can play, the greyed ones and
+// the hidden systems' among them kept aside (favoritesAll) for when they show.
 static void buildFavorites(Library& lib, const LibraryRead& read, const storage::User& who) {
     std::vector<int> order = read.favorites;
     for (const auto& [id, on] : read.hearts) {
@@ -637,9 +699,21 @@ static void buildFavorites(Library& lib, const LibraryRead& read, const storage:
         }
         if (idx < 0) continue;
         lib.favoritesAll.push_back(idx);
-        playing += catalog::playable(lib.games[static_cast<size_t>(idx)]);
+        const romm::Game& g = lib.games[static_cast<size_t>(idx)];
+        playing += catalog::playable(g) && !hiddenHere(lib, g);
     }
     showPlayable(lib);
+}
+
+// More of what was played last onto RomM's answer, each game once, newest first.
+static void addRecent(std::vector<romm::Game>* recent, std::vector<romm::Game> more) {
+    for (romm::Game& g : more)
+        if (std::none_of(recent->begin(), recent->end(),
+                         [&](const romm::Game& r) { return r.id == g.id; }))
+            recent->push_back(std::move(g));
+    std::stable_sort(recent->begin(), recent->end(), [](const romm::Game& a, const romm::Game& b) {
+        return isoMicros(a.lastPlayed) > isoMicros(b.lastPlayed);
+    });
 }
 
 LibraryAsk askAgain(const Library& lib, const storage::User& who) {
@@ -647,7 +721,9 @@ LibraryAsk askAgain(const Library& lib, const storage::User& who) {
     ask.who = who;
     ask.whole = false;
     ask.since = lib.newestUpdate;
-    for (const auto& [id, idx] : lib.byRomId) ask.inHand.insert(id);
+    ask.hidden = lib.hidden;
+    for (const auto& [id, idx] : lib.byRomId)
+        ask.inHand[id] = !hiddenHere(lib, lib.games[static_cast<size_t>(idx)]);
     for (const auto& [id, p] : lib.playedHere) ask.playedHere.push_back(id);
     return ask;
 }
@@ -722,6 +798,15 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
                                     games, over);
     }
 
+    // WHICH GAMES ARE THE HIDDEN SYSTEMS' (#886), asked only while something is
+    // hidden: the collections' counts leave them out. Without it they are
+    // RomM's own.
+    if (const std::string of = hiddensystems::hiddenQuery(r.platforms, ask.hidden); !of.empty()) {
+        if (over()) return r;
+        r.gotHidden = hiddensystems::fetchGames(client, of, &r.hiddenGames, &err);
+        if (!r.gotHidden) failed("the hidden systems' games");
+    }
+
     if (over()) return r;
     r.gotSmart = client.fetchSmartCollections(&r.smartCollections, &err);
     if (!r.gotSmart) failed("smart collections");
@@ -750,6 +835,20 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
         std::fprintf(stderr, "[library] play history in %llu ms\n",
                      static_cast<unsigned long long>(SDL_GetTicks() - tRecent));
     if (!r.gotRecent) failed("play history");
+    // A HIDDEN SYSTEM'S GAMES TAKE NO PLACE ON RECENT (#886): with any among a
+    // full answer, the last played on the systems still shown are asked for
+    // too. Both are kept, so the hidden ones are there when they come back.
+    if (r.recent.size() >= kRecentGames &&
+        std::any_of(r.recent.begin(), r.recent.end(), [&](const romm::Game& g) {
+            return hiddensystems::hides(ask.hidden, g.platformSlug);
+        })) {
+        if (over()) return r;
+        std::vector<romm::Game> more;
+        if (client.fetchRecent(static_cast<int>(kRecentGames), &more, &err,
+                               hiddensystems::ask(r.platforms, ask.hidden, "")))
+            addRecent(&r.recent, std::move(more));
+        else failed("play history of the systems shown");
+    }
     for (const romm::Game& g : r.recent) newer(g.updatedAt);
 
     // ALL OF THE FAVOURITES ARE ASKED FOR, up to 200, not the shelf's 40
@@ -792,11 +891,17 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
     if (r.gotFavorites)
         for (const int id : ask.who.valid() ? favoriteOrder(ask.who, r.favorites) : r.favorites) {
             if (shown >= kFavoriteGames || over()) break;
-            if (ask.inHand.count(id)) { ++shown; continue; }
-            if (const romm::Game* g = inHand(id)) { shown += catalog::playable(*g); continue; }
+            auto onHome = [&](const romm::Game& g) {
+                return catalog::playable(g) && !hiddensystems::hides(ask.hidden, g.platformSlug);
+            };
+            if (const auto it = ask.inHand.find(id); it != ask.inHand.end()) {
+                shown += it->second;
+                continue;
+            }
+            if (const romm::Game* g = inHand(id)) { shown += onHome(*g); continue; }
             romm::Game g;
             if (romm::gameFromJson(cache::gameRecord(id), &g) || client.fetchGame(id, &g, nullptr)) {
-                shown += catalog::playable(g);
+                shown += onHome(g);
                 r.games.push_back(std::move(g));
             }
         }
@@ -886,12 +991,17 @@ LibraryChanges putLibrary(Library& lib, LibraryRead read, const storage::User& w
         }
     }
 
+    // The hidden systems' games, when they are the ones hidden now: something
+    // may have been hidden or brought back since this was asked.
+    const bool counts = read.gotHidden && read.hiddenGames.of ==
+                                              hiddensystems::hiddenQuery(lib.platforms, lib.hidden);
+    if (counts) lib.hiddenGames = std::move(read.hiddenGames);
     if (read.gotCollections || read.gotSmart) {
         if (read.gotCollections) lib.collections = std::move(read.collections);
         if (read.gotSmart) lib.smartCollections = std::move(read.smartCollections);
         lib.me = read.me;
-        buildCollectionTiles(lib);
     }
+    if (read.gotCollections || read.gotSmart || counts) buildCollectionTiles(lib);
 
     // Entries of games already in hand; the rest are added only where a shelf
     // has a place for them.
@@ -923,8 +1033,10 @@ LibraryChanges putLibrary(Library& lib, LibraryRead read, const storage::User& w
 
 Library loadLibrary(romm::Client& client, const storage::User& who, std::string* platformsErr) {
     Library lib;
+    lib.hidden = hiddensystems::of(who);
     LibraryAsk ask;
     ask.who = who;
+    ask.hidden = lib.hidden;
     LibraryRead read = readLibrary(client, ask);
     if (!read.failed.empty())
         std::fprintf(stderr, "[library] not read: %s\n", read.failed.c_str());
@@ -973,7 +1085,7 @@ Library offlineLibrary() {
     // Platform id -> cards, with every arcade folder's under 0 (no platform's
     // id), the Arcade tile.
     std::map<int, std::vector<int>> byPlatform;
-    std::map<int, std::string> platformTitle;
+    std::map<int, std::string> platformTitle, platformSlug;
     const std::map<int, romm::Platform> known = savedPlatforms();
     // The Arcade tile names every arcade folder the server had, as its
     // online query does, so reading it again once the server is back
@@ -996,21 +1108,25 @@ Library offlineLibrary() {
         const int key = arcade ? 0 : g.platformId;
         byPlatform[key].push_back(idx);
         platformTitle[key] = catalog::systemName(g);
+        platformSlug[key] = g.platformSlug;
         lib.platformNames[g.platformId] = catalog::systemName(g);
     }
     // FAVORITES: this person's, as last seen online, that are on the drive,
     // in their order (MMagTech, 2026-10-05). None on the drive: no shelf, as
     // online with none.
-    if (const storage::User& who = storage::currentUser(); who.valid())
+    if (const storage::User& who = storage::currentUser(); who.valid()) {
+        lib.hidden = hiddensystems::of(who);
         for (const int id : favoriteList(who))
             if (auto it = lib.byRomId.find(id); it != lib.byRomId.end())
                 lib.favoritesAll.push_back(it->second);
+    }
     showPlayable(lib);
     for (auto& [pid, idxs] : byPlatform) {
         screens::Tile tile;
         tile.id = pid;
         tile.query = "platform_ids=" + std::to_string(pid);
         tile.title = platformTitle[pid];
+        tile.slug = platformSlug[pid];
         if (pid == 0) {
             tile.query = platformsQuery(arcadeIds);
             tile.id = *std::min_element(arcadeIds.begin(), arcadeIds.end());
@@ -1046,14 +1162,7 @@ Library offlineLibrary() {
         tile.detail = count;
         lib.platformTiles.push_back(std::move(tile));
     }
-    std::stable_sort(lib.platformTiles.begin(), lib.platformTiles.end(),
-                     [](const screens::Tile& a, const screens::Tile& b) {
-                         return std::lexicographical_compare(
-                             a.title.begin(), a.title.end(), b.title.begin(), b.title.end(),
-                             [](unsigned char x, unsigned char y) {
-                                 return std::tolower(x) < std::tolower(y);
-                             });
-                     });
+    arrangePlatformTiles(lib);
     std::fprintf(stderr,
                  "[offline] %zu game(s) on the drive: %zu shown, %d with no record, %d not "
                  "playable here; %zu system(s), %zu favourite(s); %.1f ms\n",

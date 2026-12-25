@@ -47,6 +47,12 @@ void App::showSearchResults(bool again) {
     else searchScreen.setResults(a.query, std::move(idx), total);
 }
 
+// What RomM is asked for what was typed: its answer, and the count beside it,
+// without the systems this person has hidden (hiddensystems.h).
+std::string App::searchAsks(const std::string& typed) const {
+    return hiddensystems::ask(lib, "search_term=" + romm::Client::encodeQueryValue(typed));
+}
+
 // Asks the drive at once when offline, and the server otherwise: on a worker
 // from the typing loop (pumpSearch), here only for `--screen search
 // --query`, whose capture has no frames to wait through.
@@ -94,8 +100,7 @@ void App::runSearch(const std::string& q) {
     SearchAnswer a;
     a.query = q;
     std::string err;
-    const bool ok = liveClient.fetchRoms("search_term=" + romm::Client::encodeQueryValue(q),
-                                         kSearchLimit, &a.found, &err, &a.total);
+    const bool ok = liveClient.fetchRoms(searchAsks(q), kSearchLimit, &a.found, &err, &a.total);
     showSearchAnswer(a, ok, err);
 }
 
@@ -199,11 +204,9 @@ void App::pumpSearch(float dt) {
             if (drive) {
                 runSearch(q);
             } else {
-                searchJob.start([this, q](SearchAnswer& a, std::string& err) {
+                searchJob.start([this, q, query = searchAsks(q)](SearchAnswer& a, std::string& err) {
                     a.query = q;
-                    return liveClient.fetchRoms(
-                        "search_term=" + romm::Client::encodeQueryValue(q), kSearchLimit,
-                        &a.found, &err, &a.total);
+                    return liveClient.fetchRoms(query, kSearchLimit, &a.found, &err, &a.total);
                 });
             }
         }

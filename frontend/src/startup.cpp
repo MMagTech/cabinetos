@@ -596,7 +596,7 @@ std::optional<int> App::connectToServer(char** argv) {
         // reached. Home starts empty instead and says which. Anything else
         // (the server gone again, an HTTP error) still exits, so the next
         // start waits for the server.
-        if (platformTiles.empty() && !libFromDrive && !noAccount) {
+        if (noSystems(lib) && !libFromDrive && !noAccount) {
             const bool refused = platformsErr.rfind("not authorised", 0) == 0;
             if (!refused && !platformsErr.empty()) {
                 std::fprintf(stderr, "[romm] the library did not load: %s\n",

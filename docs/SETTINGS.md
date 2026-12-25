@@ -53,6 +53,11 @@ status here to Built.
   move. The same glide as Home's rows and the Library's tiles, for every row
   by one rule (docs/decisions/2026-11-28-settings-rows-glide.md). They used
   to appear and go in one frame, the rows below jumping. **Built.**
+- **A panel shows six rows, and past six a thin bar on its right edge** says
+  there is more, the one Downloads has, in every such list (Wi-Fi, Credits,
+  Dark hours, Hidden systems). It follows the list as it moves, eases to its
+  new length as a row comes or goes, and fades out as seven become six. The
+  pause menu's own lists have none (#886). **Built.**
 - **No emulator settings page.** Emulator options are either covered by
   Picture quality, set once by us and never shown, or live in the pause menu
   (see below).
@@ -454,6 +459,27 @@ Decided with MMagTech 2026-09-26, from the things people will actually do.
   firewall lets devices on Tailscale reach Sunshine's ports and nothing else
   (zone `cabinetos-tailscale`); the console's own connections out, to RomM,
   are not limited by it. NetworkManager leaves its interface alone.
+
+- **Game events** (#716; `docs/decisions/2026-11-15-game-events.md`): the
+  console tells one app in the owner's home (n8n, Home Assistant, Node-RED)
+  what is happening in a game, and that app does the rest. One row, the
+  last in Network, under Tailscale; console-wide (`game_events_address` in
+  `config/settings.json`, and `game_events_off` while it is turned off), off
+  for every console to start. **No address yet:** pressing it (PIN if set)
+  opens the keyboard with `http://`
+  already in it. Done sends the test message ("Checking…" in the field, 700 ms
+  at least). If the app answers, the address is saved and the row shows its
+  host ("n8n.local"); if not, the field says why and keeps what was typed:
+  "Not on your home network", "Can't connect", "It answered with an error
+  (404)" or "Its certificate isn't trusted. Use http:// at home." **With an
+  address:** pressing it (PIN if set) opens a panel titled with the address:
+  Turn off (Turn on while it is off), Change address, Cancel. Turn off keeps
+  the address and the row reads Off; Turn on needs no typing and knocks with
+  the test message first, as at start-up. The RomM server row's shape, and
+  nothing else anywhere on the console. The messages
+  and the rules they keep (home addresses only, a knock on every network,
+  nothing kept for later) are `frontend/src/gameevents.h`. **Built, #716.**
+
 - **Addresses are automatic only.** A fixed address is set on the router.
   **Dropped: manual IP**, unless people ask, then it is one "Advanced" page.
 - **RomM server** is one row showing the address. Pressing it (PIN if set)
@@ -1129,27 +1155,16 @@ Network, since 2026-11-15.
   the Start menu and the row goes. Odd company for System update, and the
   least odd place (MMagTech, 2026-10-03). **Built on `steam-handoff`.**
 
-- **Developer access**: moved to About, below (it is About's last row).
+- **Hidden systems · 3** (#886,
+  [decisions/2026-12-25-hide-a-system.md](decisions/2026-12-25-hide-a-system.md)),
+  only while the signed-in person has hidden a system, as Steam's row is, with
+  how many. No PIN. Pressing it opens a panel with each one, A to Z, "Show" on
+  the right: **A** brings that one back at once and the panel stays open, on
+  the row that took its place. With the last it closes and the row goes.
+  Hiding is **Y** on a system's tile in the Library, which asks first.
+  **Built.**
 
-- **Game events** (#716; `docs/decisions/2026-11-15-game-events.md`): the
-  console tells one app in the owner's home (n8n, Home Assistant, Node-RED)
-  what is happening in a game, and that app does the rest. One row, above
-  Diagnostic report; console-wide (`game_events_address` in
-  `config/settings.json`, and `game_events_off` while it is turned off), off
-  for every console to start. **No address yet:** pressing it (PIN if set)
-  opens the keyboard with `http://`
-  already in it. Done sends the test message ("Checking…" in the field, 700 ms
-  at least). If the app answers, the address is saved and the row shows its
-  host ("n8n.local"); if not, the field says why and keeps what was typed:
-  "Not on your home network", "Can't connect", "It answered with an error
-  (404)" or "Its certificate isn't trusted. Use http:// at home." **With an
-  address:** pressing it (PIN if set) opens a panel titled with the address:
-  Turn off (Turn on while it is off), Change address, Cancel. Turn off keeps
-  the address and the row reads Off; Turn on needs no typing and knocks with
-  the test message first, as at start-up. The RomM server row's shape, and
-  nothing else anywhere on the console. The messages
-  and the rules they keep (home addresses only, a knock on every network,
-  nothing kept for later) are `frontend/src/gameevents.h`. **Built, #716.**
+- **Developer access**: moved to About, below (it is About's last row).
 
 - **Diagnostic report** (#195, built 2026-10-10; docs/PROJECT.md,
   open question 41). One row, no PIN. Pressing it opens a screen, "Creating…"
@@ -1194,7 +1209,7 @@ Network, since 2026-11-15.
   analog button; split out of In a
   game on 2026-10-25, #577), Shortcuts (always shown; off, the first line says where to turn them on
   and the rest are greyed; the button named is the one set for the pad in
-  hand), Menus, Steam (Switch to Steam; back by Steam's Switch to Desktop),
+  hand), Menus (hiding a system among them), Steam (Switch to Steam; back by Steam's Switch to Desktop),
   Controllers (Add a controller; a Wii Remote's red sync button), Drives
   (Eject before unplugging), Wiki (the address as a row, and under it a QR
   code with the cabinet in its middle, made once by tools/make-wiki-qr.py).

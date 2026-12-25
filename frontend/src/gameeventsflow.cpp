@@ -1,4 +1,4 @@
-// Settings > System > Game events (#716): the row, the keyboard and its
+// Settings > Network > Game events (#716): the row, the keyboard and its
 // check, the panel, in serveraddressflow.cpp's shape; and the App's side of
 // each message: who it is about, which game, the pause menu followed once a
 // frame, and a LinkUp friend's game. The messages, the rules and the sender

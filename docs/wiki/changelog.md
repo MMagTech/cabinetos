@@ -4,6 +4,19 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.25.2 {#v2026-12-25-2}
+
+- **New:** hide a system you don't use. Press **Y** on it in the Library and
+  choose **Hide**: it is gone from the Library, Home, Search and your
+  collections, for you alone, on this console. To bring it back: Settings,
+  **System**, **Hidden systems**
+  ([Hiding a system](library.md#hiding-a-system), #886).
+- **New:** a list in Settings with more than six rows has a scroll bar, so you
+  can see there is more below: Wi-Fi networks, Credits and licenses and the
+  rest (#886).
+- **Changed:** **Game events** is in Settings, **Network** now, under Tailscale. It
+  was in System. Nothing else about it changed.
+
 ## 2026.12.25 {#v2026-12-25}
 
 - **Changed:** in a Wii game that takes both a Wii Remote and a regular

@@ -53,6 +53,9 @@ public:
     // Whether a minute has gone since the last one ended.
     bool rested(double at) const { return at - endedAt_ >= kBetweenSeconds; }
     void ended(double at) { endedAt_ = at; }
+    // The next press or arrival reads, without waiting out the minute: what is
+    // hidden changed here (App::setHidden, #886).
+    void due() { endedAt_ = -kBetweenSeconds; }
 
 private:
     bool started_ = false;
