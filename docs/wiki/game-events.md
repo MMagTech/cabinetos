@@ -16,7 +16,7 @@ everything else. The app can be on your home network or on your
 
 ## Turn it on
 
-Settings, **System**, **Game events** (the PIN, if one is set). The keyboard
+Settings, **Network**, **Game events** (the PIN, if one is set). The keyboard
 opens with `http://` already in it: type the rest of your app's address, for
 example `http://n8n.local:5678/webhook/games`, and press Done. The console
 sends the app a test message first, which names nobody. If the app answers,

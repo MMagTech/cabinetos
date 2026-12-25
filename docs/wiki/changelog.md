@@ -4,6 +4,11 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Changed:** **Game events** is in Settings, **Network** now, under Tailscale. It
+  was in System. Nothing else about it changed.
+
 ## 2026.12.25 {#v2026-12-25}
 
 - **Changed:** in a Wii game that takes both a Wii Remote and a regular
