@@ -244,6 +244,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [every-list-glides-as-it-scrolls](2026-12-05-every-list-glides-as-it-scrolls.md): every list longer than its window glides a row as focus moves and is cut at its window's ends; the pop-up panels, Downloads and first-time setup's lists no longer jump.
 - [a-focused-tile-grows-as-it-is](2026-12-15-a-focused-tile-grows-as-it-is.md): a tile or cover growing on focus keeps its words' layout from rest and grows them smoothly, made at the focused size and shrunk on the way.
 - [hide-a-system](2026-12-25-hide-a-system.md): Y on a system in the Library hides it for that person on that console, with no PIN, always by hand; Settings, System brings it back; collections count exactly what is left.
+- [whos-playing-pins-and-guest](2026-12-25-whos-playing-pins-and-guest.md): with two names or more the console asks who is playing at start, after Sleep and after the screen was off; anyone can set their own PIN, one published code clears a forgotten one, and one Guest keeps everything on the console.
 
 ### The image and updates
 

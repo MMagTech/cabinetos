@@ -67,6 +67,10 @@ void App::openScreenForCapture() {
             // frame count.
             waitForPairCode = true;
         }
+    } else if (initialScreen && SDL_strcmp(initialScreen, "whos-playing") == 0) {
+        // `--screen whos-playing`: Who's playing? in a run whose other flags
+        // would keep it away (whoAsksHere): a capture or a walk. run() asks,
+        // as at any start.
     } else if (initialScreen && SDL_strcmp(initialScreen, "howto") == 0) {
         // `--screen howto`: About's How to page over Home, for a capture or
         // the TV loop; Back goes Home.
@@ -293,12 +297,17 @@ void App::walkNavScript() {
             // can be walked headless: "down,a,4,8,2,1,4,8,2,1".
             if (!ok && word.size() == 1 && word[0] >= '0' && word[0] <= '9') {
                 pinOutcome(pinScreen.typeDigit(word[0]));
+                pinOutcome(pinScreen.finish());
                 word.clear();
                 if (!*p) break;
                 continue;
             }
-            if (ok) navigate(n);
-            else if (!word.empty()) std::fprintf(stderr, "[nav] unknown press '%s'\n", word.c_str());
+            if (ok) {
+                navigate(n);
+                pinOutcome(pinScreen.finish());
+            } else if (!word.empty()) {
+                std::fprintf(stderr, "[nav] unknown press '%s'\n", word.c_str());
+            }
             word.clear();
             if (!*p) break;
         }

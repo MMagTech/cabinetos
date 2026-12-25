@@ -24,7 +24,7 @@ New here? Flip through the [instruction booklet](booklet.pdf) first.
 - [The library](library.md): Home, the Library, Search and a game's page.
 - [The pause menu](pause-menu.md)
 - [Saves, states and sync](saves.md)
-- [Players and accounts](players.md): everyone their own, and the PIN.
+- [Players and accounts](players.md): everyone their own, Guest, and PINs.
 - [Screenshots](screenshots.md)
 - [Achievements](achievements.md)
 - [Remote Play](remote-play.md): play from a phone, tablet or computer.

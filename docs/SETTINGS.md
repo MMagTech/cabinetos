@@ -84,9 +84,9 @@ status here to Built.
 - **Add an account** is in Settings and in the account button's panel.
   **Built.**
 - **The first account from setup owns the console.** **Built.**
-- **One PIN, set by the owner.** With no PIN, every account can do everything.
-  With a PIN, these ask for it instead of disappearing, so the owner can act
-  while a child is signed in:
+- **The owner's PIN protects the console.** With none, every account can do
+  everything. With one, these ask for it instead of disappearing, so the owner
+  can act while a child is signed in:
   - Wi-Fi changes
   - Sign out and Change server address
   - Adding an account, and removing one
@@ -100,17 +100,20 @@ status here to Built.
   panel and from Settings alike. MMagTech, 2026-09-24: otherwise anyone
   holding the controller can add themselves. With no PIN, anyone can add one,
   like everything else.
-  The same PIN stops anyone switching into the owner's account. **Built, #57**
-  (a centred number pad; five wrong tries lock it for 30 seconds).
-- **Only the owner sees the PIN's controls.** Signed in as the owner:
-  Set a PIN, or Change PIN and Turn off PIN. Anyone else sees one row, "PIN",
-  On ("Set by MMagTech") or Off ("Only MMagTech can set one"), with nothing
-  to press. MMagTech, 2026-09-24. **Built.**
-- **One PIN, not one per person**, kept after comparing consoles on
-  2026-09-24: PlayStation and Xbox let each person lock their own account;
-  Nintendo and Apple TV have only the one console PIN, as Cabinet had.
-  **Later, if wanted:** an optional lock per account that guards switching
-  into it, added beside the owner PIN without changing it.
+  **Built, #57** (a centred number pad; five wrong tries lock it for 30
+  seconds).
+- **One PIN a person, and only your own.** Anyone but Guest can Set a PIN, or
+  Change PIN and Turn off PIN, for themselves. It is asked when somebody picks
+  them, at Who's playing? or in the bar's list, and nobody but the owner is
+  asked for theirs in Settings. The line under the row says which it does.
+  Who's playing?, Guest and the code for a forgotten PIN:
+  [the decision](decisions/2026-12-25-whos-playing-pins-and-guest.md).
+  **Built.**
+- **Guest**, one of them, off until added: Add an account asks "RomM user" or
+  "Guest user" until there is one. Added with no PIN set, it says "You don't
+  have a PIN" / "A guest can switch to your account." and offers one. Guest
+  sees neither the PIN's rows, RetroAchievements, LinkUp nor Hidden systems.
+  **Built.**
 - **Dropped: offering a PIN when the second account is added.** Built and
   tried on 2026-09-24, then removed. If the owner is signed in and someone
   else has the controller, that person could answer the offer and set a PIN

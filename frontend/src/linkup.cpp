@@ -16,7 +16,11 @@
 
 // ---- The top bar --------------------------------------------------------
 
-bool App::linkupInBar() const { return linkUp.on && linkUp.paired; }
+// Not for Guest, who is nobody to a friend (guest.h): the program is stopped
+// while they play (linkupFollowGuest).
+bool App::linkupInBar() const {
+    return linkUp.on && linkUp.paired && !storage::currentUser().guest();
+}
 
 bool App::linkupOffline() const { return romm::serverAway() || linkupGalleryOffline; }
 

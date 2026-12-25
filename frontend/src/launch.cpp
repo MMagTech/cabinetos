@@ -1181,8 +1181,11 @@ void App::setUpLoadedGame(LaunchContext& c) {
             disc::remember(c.user, session.romId, session.disc, disc::highest(session.discs));
         }
     }
-    if (const char* tag = catalog::emulatorTag(launchJob.coreName.c_str())) {
+    if (const char* tag = catalog::emulatorTag(launchJob.coreName.c_str());
+        tag && !c.user.guest()) {
         session.stateTag = tag;
+    } else if (tag) {
+        std::fprintf(stderr, "[sync] Guest's saves and states stay local\n");
     } else {
         std::fprintf(stderr,
                      "[sync] no settled tag for %s — states stay local%s\n",

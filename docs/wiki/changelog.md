@@ -4,6 +4,23 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.25.3 {#v2026-12-25-3}
+
+- **New:** with two or more people on the console, it asks who is playing when
+  it starts, after Sleep and after the screen has turned itself off, never over
+  a game. Pick your face and play. Switching from your name at the top of Home
+  works as before ([Who's playing](players.md#whos-playing)).
+- **New:** everyone can set a PIN of their own, asked for when their face is
+  picked: Settings, **Accounts**, **Set a PIN**. The owner's PIN still protects
+  Settings as it did. Forgot yours? See [Forgot your
+  PIN](players.md#forgot-your-pin).
+- **New:** **Guest**, for a friend with no RomM user. Settings, **Accounts**,
+  **Add an account**, **Guest user**. Their saves stay on this console and never
+  mix with yours ([Guest](players.md#guest)).
+- **New:** done playing? Press **Start** and choose **Lock**, and the faces are
+  up for whoever is next.
+- **Fixed:** the last of a PIN's four dots never filled in as you typed it.
+
 ## 2026.12.25.2 {#v2026-12-25-2}
 
 - **New:** hide a system you don't use. Press **Y** on it in the Library and
@@ -149,7 +166,7 @@ one you install, so you only ever install the newest.
   the server is back, even if somebody else is signed in by then. Before, it
   waited on the console until its owner signed in again. Switching person
   no longer waits for a save to finish uploading. See
-  [Switch person](players.md#switch-person).
+  [Switch person](players.md#whos-playing).
 
 ## 2026.12.19.2 {#v2026-12-19-2}
 

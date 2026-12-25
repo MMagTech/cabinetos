@@ -5,12 +5,12 @@
 #include "app.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <cstdio>
 
 #include "batteryrow.h"
 #include "look.h"
+#include "screenparts.h"
 #include "storage.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -249,7 +249,7 @@ void App::drawBar(bool gameUp, float sc, float dt) {
         // was Cabinet's fallback too; it used a person glyph. Account
         // switching is its own topic and nothing here is focusable yet.
         const storage::User me = storage::currentUser();
-        const std::string who = me.valid() ? me.name : std::string("Not signed in");
+        const std::string who = me.hasFolder() ? me.name : std::string("Not signed in");
         const float rowW = settleBatteryRow(sc, dt);
         // A STEP DOWN THE RAMP FROM THE DESTINATIONS, and that is the
         // whole of the sizing rule. MMagTech, looking at the first
@@ -323,32 +323,12 @@ void App::drawBar(bool gameUp, float sc, float dt) {
             renderer.draw(ui::Rect{left, barTop + kChipPillInsetY, right - left, ph,
                                    ph * 0.5f, ui::Color::white(look::sheen(kFocusedTint))});
         }
-        renderer.draw(ui::Rect{discX, discY, discD, discD, discD * 0.5f,
-                               ui::Color::white(look::sheen(chipOn ? 0.34f : 0.22f))});
         // WHERE THE PANEL HANGS FROM. The app knows where the chip is; the
         // screen must not guess, or the panel drifts the day the bar moves.
         accountScreen.setAnchor(discX + discD, barTop + barHeight + 12.0f);
-        const ui::Image* face = nullptr;
-        if (!me.avatar.empty()) {
-            const ui::Image& img = images.get(me.avatar);
-            if (img.ready) face = &img;
-        }
-        if (face) {
-            // FILLED AND ROUND. A profile picture is not always square —
-            // the one on the live server is 1200x1200 but nothing promises
-            // that — and a contained fit inside a circle leaves bars that
-            // the circle then slices into crescents.
-            ui::drawImage(renderer, *face, discX, discY, discD, discD,
-                          ui::Fit::Fill, face->fade, discD * 0.5f);
-        } else if (!who.empty()) {
-            const std::string initial(1, static_cast<char>(std::toupper(
-                static_cast<unsigned char>(who[0]))));
-            const float iw = text.measure(initial, chipStyle, sc);
-            text.draw(renderer, initial, discX + (discD - iw) * 0.5f,
-                      discY + (discD - text.lineHeight(chipStyle, sc)) * 0.5f +
-                          text.ascent(chipStyle, sc),
-                      chipStyle, ui::Color::white(0.90f), sc);
-        }
+        screens::drawFace(renderer, text, images, sc, who, me.avatar, discX, discY, discD,
+                          chipStyle, ui::Color::white(look::sheen(chipOn ? 0.34f : 0.22f)),
+                          ui::Color::white(0.90f), 1.0f);
         // Its own baseline, because it is no longer the bar's size and
         // sharing `barBaseline` would sit it a few points low.
         const float chipBaseline =

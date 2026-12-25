@@ -143,7 +143,7 @@ void App::followLibrary() {
 void App::startLibraryRead() {
     LibraryRefresh& r = libraryRefresh;
     const storage::User who = storage::currentUser();
-    if (!rommAddress || !liveClient.haveToken() || !who.valid() || leaving != Leave::None ||
+    if (!rommAddress || !liveClient.haveToken() || !who.hasFolder() || leaving != Leave::None ||
         switchPendingId || poweringDown || linkupSessionOpen() || linkupGallery)
         return;
     LibraryAsk ask = askAgain(lib, who);
@@ -195,7 +195,8 @@ void App::libraryLoaded() {
 bool App::libraryMayChange() {
     return !playing && !standaloneRun.active() && !exitPending && !arriving && !switchPendingId &&
            leaving == Leave::None && !poweringDown && curtain.value() < 0.01f && !overlayOpen &&
-           !accountsOpen && !pinScreen.isOpen() && !choiceScreen.isOpen() && !raList.isOpen() &&
+           !accountsOpen && !whoScreen.isOpen() && !pinScreen.isOpen() &&
+           !choiceScreen.isOpen() && !raList.isOpen() &&
            !downloadsPanel.isOpen() && !padWindowOpen &&
            !(keyboard.isOpen() && here() != Screen::Search) &&
            !(launchJob.playWhenReady && (launchJob.busy() || launchJob.waiting())) &&

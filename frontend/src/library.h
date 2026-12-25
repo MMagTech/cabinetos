@@ -22,7 +22,7 @@
 
 // A game left on this console since its library was loaded: when, in seconds
 // since 1970, and whether its time goes to RomM (playtime::kShortestMs: a
-// minute or more). RomM's history may not have it, or may never have it.
+// minute or more, and never Guest's). RomM's history may not have it, or may never have it.
 struct PlayedHere {
     int64_t at = 0;
     bool sent = false;

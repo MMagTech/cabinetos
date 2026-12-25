@@ -128,7 +128,9 @@ static std::map<int, std::vector<romm::Channel>> channelsOfGames(romm::Client& c
 void backfillDrive(const std::string& address) {
     static std::atomic<bool> running{false};
     if (gStop.load() || running.exchange(true)) return;
-    const storage::User who = storage::currentUser();
+    // For Guest, the owner: the records and covers are the console's, and the
+    // saves it copies are the owner's own, in their folder.
+    const storage::User who = accounts::signInUser();
     std::lock_guard<std::mutex> lk(gThreads);
     // The last one has finished (running was false), so this join is quick.
     if (gBackfill.joinable()) gBackfill.join();
@@ -475,7 +477,7 @@ void App::followServer(float dt) {
                 std::string e;
                 Library fresh;
                 bool live = false;
-                if (c.setAddress(address, &e) && c.loadToken(accounts::tokenPath(forId))) {
+                if (c.setAddress(address, &e) && accounts::signIn(forId, c)) {
                     fresh = loadLibrary(c, who);
                     // THE LIVE CLIENT IS POINTED AT THE SERVER HERE TOO, NOT
                     // ON THE FRAME THREAD (#481, ROMM-37): its setAddress

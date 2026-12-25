@@ -108,7 +108,7 @@ int App::destinationGoing() {
 void App::switchDestination(int delta) {
     const int at = destinationGoing();
     if (at < 0) return;
-    if (linkupNextOpen) {
+    if (linkupNextOpen || whoScreen.isOpen()) {
         sound::play(sound::Cue::Edge);
         return;
     }
@@ -133,6 +133,12 @@ auto App::navigate(screens::Nav n, bool held) -> bool {
     // it may take a press.
     if (pinScreen.isOpen()) { pinOutcome(pinScreen.key(n)); return true; }
     if (choiceScreen.isOpen()) { choiceOutcome(choiceScreen.key(n)); return true; }
+    // Who's playing? covers the screens and the bar (whosplaying.h). Nothing
+    // is chosen on it before it can be seen, or once somebody has been.
+    if (whoScreen.isOpen()) {
+        if (!switchPendingId && !(arriving && !arriveLifting)) whoOutcome(whoScreen.key(n));
+        return true;
+    }
     if (raList.isOpen()) { raList.key(n); return true; }
     if (downloadsPanel.isOpen()) { downloadsOutcome(downloadsPanel.key(n)); return true; }
     // Nothing takes a press while an account switch is behind the curtain.
@@ -221,7 +227,8 @@ void App::tickScreens(float dt, screens::Ctx& ctx) {
     linkupScreen.tick(dt);
     linkupPlay.tick(dt);
     linkupRunOwn.tick(dt);
-    pinScreen.tick(dt);
+    pinOutcome(pinScreen.tick(dt));
+    whoScreen.tick(dt);
     choiceScreen.tick(dt);
     raList.tick(dt);
     downloadsPanel.tick(dt);

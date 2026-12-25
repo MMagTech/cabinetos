@@ -59,28 +59,22 @@ void App::buildSettings() {
     // nobody it could remove (not the person signed in, not the owner).
     cats.back().rows.push_back(Row{removableAccounts().empty() ? K::Disabled : K::Action,
                                    SetRemoveAccount, "Remove an account", "", ""});
-    // THE PIN IS THE OWNER'S, AND ONLY THE OWNER SEES ITS CONTROLS.
-    // Anyone else sees whether there is one and whose it is, with nothing
-    // to press. MMagTech, 2026-09-24, signed in as claire and offered
-    // Change PIN and Turn off PIN: *"why would claire or anyone but me have
-    // the option to change the pin or turn it off"*. To change it while
-    // somebody else is signed in, the owner switches in, which asks for it.
-    {
+    // YOUR OWN PIN, whoever you are, and never anybody else's (accounts.h).
+    // MMagTech, 2026-09-24, signed in as somebody else and offered the owner's:
+    // nobody but the owner should be able to change it or turn it off. The
+    // owner's protects more, and the line says what each does.
+    // Guest has neither this nor a sign-in to RetroAchievements (guest.h).
+    if (accounts::activeId() != storage::kGuestId) {
         auto& rows = cats.back().rows;
-        const char* protects = "Protects accounts, network, storage, Steam and updates";
-        const bool isOwner = accounts::activeId() == accounts::ownerId();
-        const std::vector<accounts::Account> list = accounts::all();
-        const accounts::Account* owner = accounts::find(list, accounts::ownerId());
-        const std::string ownerName = owner ? owner->name : std::string("the owner");
-        if (isOwner && accounts::pinIsSet()) {
+        const int me = accounts::activeId();
+        const char* protects = me == accounts::ownerId()
+                                   ? "Protects accounts, network, storage, Steam and updates"
+                                   : "Asked when you're chosen to play";
+        if (accounts::pinIsSet(me)) {
             rows.push_back({K::Action, SetPinChange, "Change PIN", protects, ""});
             rows.push_back({K::Action, SetPinOff, "Turn off PIN", "", ""});
-        } else if (isOwner) {
-            rows.push_back({K::Action, SetPinSet, "Set a PIN", protects, ""});
-        } else if (accounts::pinIsSet()) {
-            rows.push_back({K::Info, 0, "PIN", "Set by " + ownerName, "On"});
         } else {
-            rows.push_back({K::Info, 0, "PIN", "Only " + ownerName + " can set one", "Off"});
+            rows.push_back({K::Action, SetPinSet, "Set a PIN", protects, ""});
         }
         // RETROACHIEVEMENTS (#74), this person's own sign-in. The one
         // place it shows for somebody who has not signed in.
@@ -587,7 +581,7 @@ void App::applySetting(const screens::Result& res) {
         sound::play(sound::Cue::Activate);
         buildSettings();
     } else if (res.value == SetAddAccount) {
-        pressAddAccountRow();
+        pressAddAccount();
     } else if (res.value == SetWifi) {
         pressWifi();
     } else if (res.value == SetDarkHours) {

@@ -18,6 +18,7 @@
 #include "cache.h"
 #include "core.h"
 #include "fileio.h"
+#include "guest.h"
 #include "imagecodec.h"
 #include "presswriter.h"
 #include "savepush.h"
@@ -230,6 +231,14 @@ int test() {
                   exists(s.stateDir + "/Game [e].state") &&
                   firstRed(s.stateDir + "/Game [e].png") == 3,
               "a core whose states never travel: \"Saved on this console only\", nothing owed");
+    }
+    {
+        PressWriter f(up);
+        PressWriter::State st = stateOf(sessionOf(705, ""), "Game [g]", 1000, plain(4));
+        st.who = guest::user();
+        f.save(std::move(st));
+        f.finish(notice);
+        check(notice.text == "State saved", "a guest's never do either, and it is not said");
     }
     {
         PressWriter f(up);

@@ -17,6 +17,7 @@
 std::vector<screens::SettingsRow> App::linkupRows() {
     using K = screens::SettingsRow::Kind;
     std::vector<screens::SettingsRow> rows;
+    if (storage::currentUser().guest()) return rows;
     // Greyed with the rest of Streaming while a device streams (App::buildSettings).
     const bool streaming = linkupInUse();
     rows.push_back({streaming ? K::Disabled : K::Toggle, SetLinkUp, "LinkUp", "", linkUp.on ? "On" : "Off"});

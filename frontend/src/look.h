@@ -71,8 +71,10 @@ bool scheduledDark(int hour, int from, int until);
 std::string hourName(int hour);
 
 // What to draw in. A change fades over a second and a half unless `instant`,
-// which is for startup and for behind the account-switch curtain.
-void setColour(Colour c, bool instant = false);
+// which is for startup, or over `seconds`, which is for Who's playing?, where it
+// follows the highlight (whosplaying.h).
+constexpr float kChangeSeconds = 1.5f;
+void setColour(Colour c, bool instant = false, float seconds = kChangeSeconds);
 void setDark(bool dark, bool instant = false);
 Colour colour();
 void tick(float dt);

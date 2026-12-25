@@ -349,6 +349,15 @@ int test() {
         check(titles(lib, lib.shelf) == "Wed,Tue,Mon", "until RomM no longer has it");
     }
     {
+        Library lib;
+        lib.playedHere[18] = {secs(kThu), false};
+        LibraryRead r = again(first);
+        r.recent = {};
+        r.games = {game(18, "A guest's")};
+        putLibrary(lib, r, {});
+        check(titles(lib, lib.shelf) == "A guest's", "one a guest played before the last start is theirs still");
+    }
+    {
         Library lib = fresh();
         lib.playedHere[13] = {secs(kThu), true};
         putLibrary(lib, again(first), {});

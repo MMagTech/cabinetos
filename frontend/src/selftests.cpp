@@ -311,6 +311,48 @@ int accountsTest() {
     check(!accounts::checkPin("4822"), "and a wrong one does not");
     check(accounts::setPin("", &err) && !accounts::pinIsSet(), "an empty PIN clears it");
 
+    // ONE EACH (accounts.h). The owner's stays the file it has always been,
+    // which an older build reads; anybody else's is a file it never opens.
+    using accounts::checkPin;
+    using accounts::pinIsSet;
+    const std::string home = std::string(root) + "/.config/cabinetos/";
+    accounts::Account cy; cy.id = 3; cy.name = "Cy";
+    check(accounts::add(bob, "bob-token", &err) && accounts::add(cy, "cy-token", &err) &&
+              accounts::setPin("1111", &err, 1) && accounts::setPin("2222", &err, 2) &&
+              pinIsSet(1) && pinIsSet(2) && !pinIsSet(3),
+          "each person can set their own, and nobody has to");
+    check(checkPin("1111", 1) && !checkPin("1111", 2) && checkPin("2222", 2) &&
+              !checkPin("2222", 1) && !checkPin("1111", 3) && !checkPin("2222", 3),
+          "and it opens their name alone, the owner's too");
+    check(checkPin("1111") && !checkPin("2222"), "Settings asks for the owner's");
+    check(cab::readBytes(home + "pin") == std::vector<uint8_t>({'1', '1', '1', '1', '\n'}) &&
+              storage::exists(home + "accounts/2.pin"),
+          "the owner's file as it was, the other one beside their token");
+    check(!accounts::forgotPin("0000", 2) && pinIsSet(2) && !accounts::forgotPin("", 2) &&
+              pinIsSet(2),
+          "a wrong code clears nothing");
+    check(accounts::forgotPin(accounts::kForgotPinCode, 2) && !pinIsSet(2) && checkPin("1111", 1),
+          "the code clears the one person's PIN, and nobody else's");
+    check(accounts::setPin("2222", &err, 2) &&
+              accounts::forgotPin(accounts::kForgotPinCode, 1) && !pinIsSet() && checkPin("2222", 2),
+          "the owner's too");
+    check(!checkPin(accounts::kForgotPinCode, 2), "and it is nobody's PIN");
+    check(!accounts::setForgotPinCode("48210", &err) && !accounts::setForgotPinCode("48a1", &err) &&
+              !accounts::setForgotPinCode("", &err) &&
+              accounts::forgotPinCode() == accounts::kForgotPinCode,
+          "a code of the console's own is four digits or it is not one");
+    check(accounts::setForgotPinCode("4821", &err) && !accounts::forgotPin(accounts::kForgotPinCode, 2) && pinIsSet(2) &&
+              accounts::forgotPin("4821", 2) && !pinIsSet(2),
+          "with one, it clears a PIN and 7319 no longer does");
+    check(accounts::remove(2, &err) && !storage::exists(home + "accounts/2.pin") &&
+              accounts::add(bob, "bob-token", &err) && !pinIsSet(2),
+          "somebody removed and added again has none");
+    check(accounts::setPin("1111", &err, 1) && accounts::setPin("2222", &err, 2) &&
+              accounts::forgetEveryone() && !pinIsSet(1) && !pinIsSet(2) &&
+              !storage::exists(home + "pin") && !storage::exists(home + "accounts/2.pin") &&
+              accounts::forgotPinCode() == accounts::kForgotPinCode,
+          "signing out takes every PIN with it");
+
     std::printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "all good",
                 failures, failures == 1 ? "" : "s");
     std::printf("scratch root left at %s\n", root);

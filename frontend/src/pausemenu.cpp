@@ -61,6 +61,9 @@ auto App::ovLabel(int i) -> const char* {
         case PwRestart: return "Restart";
         case PwPowerOff: return "Power off";
         case PwSteam: return "Switch to Steam";
+        // Not "Switch user": it is handed to whoever is next, who may be the
+        // same person (MMagTech, 2026-12-25).
+        case PwLock: return "Lock";
     }
     return "";
 }

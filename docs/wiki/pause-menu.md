@@ -98,7 +98,8 @@ folder under `users`, one small file per game, which
 ## The Power menu
 
 Press the PC's **power button** (or **Start** on Home) for **Sleep**,
-**Restart** and **Power off**, plus **Switch to Steam** outside a game. In a
+**Restart** and **Power off**, plus **Switch to Steam** and
+[**Lock**](players.md#whos-playing) outside a game. In a
 game it opens with **Resume** first. Anything other than Resume leaves the game
 properly first, saves included. Restart and Power off fade the picture to
 black over a second first, without a sound.

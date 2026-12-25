@@ -166,6 +166,7 @@ Result DetailScreen::step(Nav n) {
         refocus();
         return {};
     }
+    if (rows_.empty() && !game_.canFavorite) return {};
     if (onFav_ || rows_.empty()) {
         if (n == Nav::Activate) return {Action::ToggleFavorite, game_.romId};
         if (n == Nav::Down && !rows_.empty()) {
@@ -179,6 +180,7 @@ Result DetailScreen::step(Nav n) {
         return {};
     }
     if (n == Nav::Up && slot_ == 0 && !inStates_) {
+        if (!game_.canFavorite) return {};
         onFav_ = true;
         refocus();
         return {};
@@ -630,7 +632,7 @@ void DetailScreen::drawGlass(Ctx& c) {
     // THE FAVOURITE MARK (#267). Outlined until it is a favourite, then
     // filled; focused, it sits on the rows' own glass, as a disc, and grows
     // as they do.
-    {
+    if (game_.canFavorite) {
         const float f = onFav_ ? focus_.value() : left_.of(0);
         const float pad = favS_ * 0.45f;
         const float disc = favS_ + 2.0f * pad;

@@ -95,7 +95,7 @@ struct Rect {
     // corners. Box is every shape that existed before this. Corner is the
     // exception: the top-right half of a square rectangle, cut on its
     // diagonal, with only the top-right corner rounded (the kept mark).
-    enum class Shape { Box, Heart, Trophy, Bolt, Book, Corner };
+    enum class Shape { Box, Heart, Trophy, Bolt, Book, Corner, Person };
     Shape shape = Shape::Box;
 };
 

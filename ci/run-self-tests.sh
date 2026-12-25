@@ -55,6 +55,8 @@ TESTS=(
     --first-run-rules
     --first-run-writes
     --accounts-test
+    --whos-playing-test
+    --guest-test
     --players-test
     --multitap-test
     --tilt-test

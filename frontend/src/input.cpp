@@ -572,7 +572,9 @@ void App::handleEvent(const SDL_Event& e) {
                     // (MMagTech, 2026-10-04): it only did on Home,
                     // which nothing explained, and the menu is now
                     // Steam's door too. Not over the PIN pad, a
-                    // question or the Downloads panel. NOT ON SEARCH:
+                    // question or the Downloads panel, but over Who's
+                    // playing? and its pad, so nobody who cannot get
+                    // past it is left without Power off. NOT ON SEARCH:
                     // its keyboard is always up and is drawn over
                     // everything, so the menu opened under it (on the
                     // TV, 2026-10-04), and there Start is the
@@ -585,7 +587,7 @@ void App::handleEvent(const SDL_Event& e) {
                     // focus is in it, inputOwner), Start is the keyboard's
                     // "done", as its legend still says: it goes, and the
                     // next Start is the menu. It did nothing (#484).
-                    if (pinScreen.isOpen() || choiceScreen.isOpen() ||
+                    if ((pinScreen.isOpen() && !pinScreen.beside()) || choiceScreen.isOpen() ||
                         downloadsPanel.isOpen())
                         break;
                     if (here() == Screen::Search && keyboard.isOpen())

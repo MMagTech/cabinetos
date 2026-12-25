@@ -213,12 +213,13 @@ bool tokenHeld(const std::string& token) {
     return it != gHolds.end() && !it->second.expired();
 }
 
-void Client::setToken(std::string token, int id) {
+void Client::setToken(std::string token, int id, bool forGuest) {
     std::shared_ptr<void> hold = holdOf(token);
     std::lock_guard<std::mutex> lock(mu_);
     token_ = std::move(token);
     hold_.swap(hold);    // the last one's is let go after the lock
     tokenId_ = id;
+    forGuest_ = forGuest;
     deviceId_.clear();
 }
 
@@ -238,12 +239,23 @@ void Client::copySignIn(const Client& other) {
         std::lock_guard<std::mutex> lock(mu_);
         base_ = at.base;
     }
-    setToken(at.token, 0);
+    setToken(at.token, 0, at.guest);
 }
 
 Client::Where Client::where() const {
     std::lock_guard<std::mutex> lock(mu_);
-    return {base_, token_, hold_, by_, stop_};
+    return {base_, token_, hold_, by_, stop_, forGuest_};
+}
+
+// WHAT GUEST IS REFUSED (guest.h), at every door a request leaves by. A read
+// of what is a person's, the owner's here, whose sign-in it is: by its
+// address, so a new caller is refused with the rest.
+static bool isAPersons(const std::string& path) {
+    for (const char* own : {"/api/saves", "/api/states", "/api/channels", "/api/snapshots",
+                            "/api/play-sessions", "/api/screenshots"})
+        if (path.rfind(own, 0) == 0) return true;
+    return path.find("favorite=true") != std::string::npos ||
+           path.find("last_played=true") != std::string::npos;
 }
 
 namespace {
@@ -290,6 +302,7 @@ bool Client::getAt(const Where& at, const std::string& path, std::string* body,
                    std::string* err, bool report, std::string* movedTo,
                    long* statusOut) const {
     if (statusOut) *statusOut = 0;
+    if (at.guest && isAPersons(path)) { if (err) *err = kNotForGuest; return false; }
     CURL* c = curl_easy_init();
     if (!c) { if (err) *err = "curl init failed"; return false; }
     const std::string url = at.base + path;
@@ -336,9 +349,11 @@ bool Client::postJson(const std::string& path, const std::string& json,
 
 bool Client::sendJson(const char* method, const std::string& path, const std::string& json,
                       std::string* body, long* status, std::string* err) const {
+    const Where at = where();
+    if (status) *status = 0;
+    if (at.guest) { if (err) *err = kNotForGuest; return false; }
     CURL* c = curl_easy_init();
     if (!c) { if (err) *err = "curl init failed"; return false; }
-    const Where at = where();
     const std::string url = at.base + path;
     curl_slist* hdrs = curl_slist_append(nullptr, "Content-Type: application/json");
     if (!at.token.empty())
@@ -370,6 +385,8 @@ bool Client::postMultipart(const std::string& path, const std::vector<Part>& par
                            std::string* err, std::string* replyOut, long* statusOut) const {
     if (statusOut) *statusOut = 0;
     if (replyOut) replyOut->clear();
+    const Where at = where();
+    if (at.guest) { if (err) *err = kNotForGuest; return false; }
     CURL* c = curl_easy_init();
     if (!c) { if (err) *err = "curl init failed"; return false; }
 
@@ -396,7 +413,6 @@ bool Client::postMultipart(const std::string& path, const std::vector<Part>& par
 
     curl_slist* hdrs = curl_slist_append(
         nullptr, ("Content-Type: multipart/form-data; boundary=" + boundary).c_str());
-    const Where at = where();
     if (!at.token.empty())
         hdrs = curl_slist_append(hdrs, ("Authorization: Bearer " + at.token).c_str());
 
@@ -571,13 +587,14 @@ bool Client::fetchToFile(const std::string& path, const std::string& destPath,
 
 std::vector<uint8_t> Client::fetchBytes(const std::string& path) const {
     std::vector<uint8_t> data;
+    const Where at = where();
+    if (at.guest && isAPersons(path)) return data;
     CURL* c = curl_easy_init();
     if (!c) return data;
     // The path comes from the server and may carry anything; see encodeUrl.
     // A whole address is taken only when it is on the RomM server, and a
     // path must be one: "@host/x" after the address would name another host
     // (#380).
-    const Where at = where();
     const bool whole = path.find("://") != std::string::npos;
     if (whole ? originOf(path) != originOf(at.base) : path.empty() || path[0] != '/') {
         std::fprintf(stderr, "[covers] not asked: an address off the RomM server, %s\n",
@@ -662,9 +679,10 @@ std::string answerField(const std::vector<uint8_t>& body, const std::string& fie
 
 SaveAnswer Client::fetchSaveAs(int saveId, const std::string& query) const {
     SaveAnswer a;
+    const Where at = where();
+    if (at.guest) return a;
     CURL* c = curl_easy_init();
     if (!c) return a;
-    const Where at = where();
     const std::string url = at.base + "/api/saves/" + std::to_string(saveId) + "/content" +
                             (query.empty() ? std::string() : "?" + query);
     curl_slist* hdrs = nullptr;

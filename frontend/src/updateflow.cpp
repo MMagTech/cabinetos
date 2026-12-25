@@ -345,7 +345,7 @@ void App::pollUpdate() {
 bool App::freeToAsk() {
     return !playing && !overlayOpen && !choiceScreen.isOpen() && !pinScreen.isOpen() &&
            !keyboard.isOpen() && !accountsOpen && leaving == Leave::None && switchPendingId == 0 &&
-           curtain.value() < 0.01f;
+           !whoScreen.visible() && curtain.value() < 0.01f;
 }
 
 // NEVER DURING A GAME. Ready while playing waits for the game to be

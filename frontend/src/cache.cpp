@@ -444,7 +444,7 @@ int64_t saveFloorBytes(const std::string& path) {
 }
 
 bool isKeptBy(const storage::User& u, int romId) {
-    if (!u.valid()) return false;
+    if (!u.hasFolder()) return false;
     struct stat st;
     return ::stat(keepPath(u, romId).c_str(), &st) == 0 && S_ISREG(st.st_mode);
 }
@@ -460,7 +460,7 @@ bool isKeptByAnyone(int romId) { return !keepers(romId).empty(); }
 
 std::vector<int> keptRoms(const storage::User& u) {
     std::vector<int> out;
-    if (!u.valid()) return out;
+    if (!u.hasFolder()) return out;
     DIR* d = ::opendir(storage::keepsDir(u).c_str());
     if (!d) return out;   // nothing kept yet is the ordinary case, not a fault
     while (struct dirent* f = ::readdir(d)) {
@@ -523,7 +523,7 @@ KeepVerdict mayKeep(const std::string& location, int romId, int64_t gameBytes) {
 
 bool keep(const storage::User& u, int romId, const std::string& record,
           std::string* err) {
-    if (!u.valid()) {
+    if (!u.hasFolder()) {
         if (err) *err = "no user, so there is nobody to keep this for";
         return false;
     }
@@ -548,7 +548,7 @@ bool unkeep(const storage::User& u, int romId, bool keepTheBytes, Release* out) 
     Release& r = out ? *out : scratch;
     r = Release{};
 
-    if (!u.valid()) return false;
+    if (!u.hasFolder()) return false;
     const std::string path = keepPath(u, romId);
     struct stat st;
     const bool had = ::stat(path.c_str(), &st) == 0;
