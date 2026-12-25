@@ -367,6 +367,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return guns || aim || answers;
         } else if (SDL_strcmp(argv[i], "--stick-lever-test") == 0) {
             return cab::Core::stickLeverTest();
+        } else if (SDL_strcmp(argv[i], "--wii-remote-leads-test") == 0) {
+            return cab::Core::remoteLeadsTest();
         } else if (SDL_strcmp(argv[i], "--virtual-gun-test") == 0) {
             return cab::vgun::test();
         } else if (SDL_strcmp(argv[i], "--program-gun-test") == 0) {

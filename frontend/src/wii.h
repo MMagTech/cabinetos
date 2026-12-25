@@ -95,6 +95,11 @@ std::string controls(const std::string& code);
 // a Wii Remote.
 unsigned padDevice(const std::string& code);
 
+// Whether a Wii Remote can play this game at all, alone or with a Nunchuk. Not
+// so for some Virtual Console games, which take only a Classic Controller or a
+// GameCube pad: a Remote may start one, and never leads it (#873).
+bool takesRemote(const std::string& code);
+
 // Whether GameTDB says the game requires MotionPlus (`M`; an optional one is
 // `m`). Such a game plays only on a Remote whose MotionPlus works here
 // (wiiremote::anyWithMotionPlus; MMagTech, 2026-10-22).

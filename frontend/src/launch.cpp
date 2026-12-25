@@ -978,7 +978,8 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // What each player's port holds. A joypad, but on two systems. Wii: a
     // Classic Controller, or a GameCube pad for a game that takes only
     // that, in the pads' ports; and, while a Wii Remote is paired, a real
-    // Remote in every port after them (#200). A game that takes neither
+    // Remote in every other port (#200), port 1 among them when a Remote's
+    // press started the game (#873). A game that takes neither
     // pad gets Remotes only: pads have no player in it, and it is greyed
     // out while no Remote is paired (coverageFor).
     //
@@ -1027,11 +1028,23 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // game playing, keeps it wanted. Not while the guns wait for a trigger.
     if (c.gunDevice && c.core.gunsIn()) gunaim::setWanted(true);
     if (launchJob.platformSlug == "wii") {
-        const unsigned device = wii::padDevice(wii::codeFromTitleId(launchJob.titleId));
+        const std::string code = wii::codeFromTitleId(launchJob.titleId);
+        const unsigned device = wii::padDevice(code);
         sessionNeedsRemote = device == 0;
         c.core.setPadDevice(device);
-        if (wiiremote::anyPaired())
-            c.core.setRealRemotesFrom(device == 0 ? 0 : static_cast<int>(players::connected().size()));
+        // A Remote's press on Play leads the game as a pad's does (#873), in a
+        // game that takes both. Not while a Remote used earlier is off: the
+        // first place could be that one's, so the pads keep it, as before.
+        if (wiiremote::anyPaired()) {
+            const bool byRemote = device != 0 && wii::takesRemote(code) &&
+                                  wiiremote::isRemote(launchJob.startedByPad);
+            const bool asleep = byRemote && wiiremote::anyAsleep();
+            if (asleep)
+                std::fprintf(stderr, "[wiiremote] started by a Remote with another one off: the "
+                                     "controllers keep the first places\n");
+            c.core.setRealRemotes(device == 0 ? 0 : static_cast<int>(players::connected().size()),
+                                  byRemote && !asleep);
+        }
     }
     c.romForCore = launchJob.coreName == "dolphin"
                        ? dolphinReadablePath(launchJob.romPath, launchJob.romId)

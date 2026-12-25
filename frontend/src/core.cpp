@@ -34,10 +34,6 @@ namespace corestate {
 // process holds exactly one core's worth of state however this is shaped.
 EntryPoints g;
 
-// Dolphin's id for a real Wii Remote: a subclass of NONE, so never mask it to
-// its base type (DolphinLibretro/Input.cpp, RETRO_DEVICE_REAL_WIIMOTE).
-constexpr unsigned kRealWiiRemote = (6u << 8) | RETRO_DEVICE_NONE;
-
 unsigned gPixelFormat = RETRO_PIXEL_FORMAT_0RGB1555;
 // THE TWO FOLDERS A CORE IS TOLD, IN BUFFERS THAT NEVER MOVE. A core may keep
 // the pointer it was handed in retro_init and read it later: MAME 0.289 builds
@@ -303,7 +299,8 @@ bool Core::load(const std::string& soPath) {
     // Wii devices (#398). Every launch loads its core at the press, and
     // restoreBeforeLoad sets a Wii game's after that.
     gPadDevice = RETRO_DEVICE_JOYPAD;
-    gRealRemotesFrom = -1;
+    gRemotePads = -1;
+    gRemoteLeads = false;
     forgetGuns();
     // And the devices each port offers are the new core's to say.
     forgetPortOffers();
@@ -652,13 +649,8 @@ bool Core::loadGame(const std::string& romPath, const std::string& systemDir,
             g.set_controller_port_device(p, device);
             if (p < 4) gPortDevice[p] = device;
         };
-        if (gRealRemotesFrom >= 0) {
-            // Pads first, in the console's order, then a real Remote in every
-            // port left: a Remote that connects mid-game takes the next one.
-            const unsigned pads = std::min(players, static_cast<unsigned>(gRealRemotesFrom));
-            for (unsigned p = 0; p < ports; ++p) tell(p, p < pads ? gPadDevice : kRealWiiRemote);
-            std::fprintf(stderr, "[input] %u pad port(s) holding device %u, %u real Wii Remote port(s)\n",
-                         pads, gPadDevice, ports - pads);
+        if (gRemotePads >= 0) {
+            tellRemotePorts(ports, players, tell);
         } else {
             const lightgun::Ports at = lightgun::portsFor(gGunOrderByStarter, gGunStartedByGun,
                                                           static_cast<int>(players), gGunsAtLoad);
@@ -820,7 +812,8 @@ void Core::unloadGame() {
     }
     gameLoaded_ = false;
     gPadDevice = RETRO_DEVICE_JOYPAD;   // the next game says its own
-    gRealRemotesFrom = -1;
+    gRemotePads = -1;
+    gRemoteLeads = false;
     forgetGuns();
     for (GunState& gun : gGuns) gun = {};
     gHWFrame = false;

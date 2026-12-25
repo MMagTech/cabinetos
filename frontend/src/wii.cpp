@@ -147,6 +147,10 @@ unsigned padDevice(const std::string& code) {
     return 0;
 }
 
+bool takesRemote(const std::string& code) {
+    return padDevice(code) == 0 || controls(code).find_first_of("wn") != std::string::npos;
+}
+
 bool needsMotionPlus(const std::string& code) { return controls(code).find('M') != std::string::npos; }
 
 // By its four letters, so a code read off the file (eight hex digits, when

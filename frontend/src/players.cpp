@@ -757,7 +757,7 @@ int test() {
         s.add(10, "a");
         s.add(11, "b");
         check(!s.startedBy(900, isGuitar) && s.playerOf(10) == 0 && !s.reordered(),
-              "a start by a light gun or a Wii Remote, which have no seat, changes nothing");
+              "a start by a light gun or a Wii Remote, which have no seat, changes no pad's number");
         check(!s.startedBy(0, isGuitar) && s.playerOf(10) == 0, "nor does a key or a click's");
         s.add(12, "c");
         s.add(13, "d");

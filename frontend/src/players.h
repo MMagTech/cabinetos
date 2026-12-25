@@ -23,11 +23,12 @@
 //   guitar first instead: the one that pressed player 1, the other guitars
 //   after it, then the other controllers. Guitar Hero listens only to port 1
 //   in a song. A start by anything with no seat (a light gun, a Wii Remote,
-//   a key, a fifth controller) changes nothing. Play, a save on a game's
-//   page, Home's Resume, a 3DO's Start over on disc N (by the player 1 it
-//   had) and the game a LinkUp host picks all count; so does the Join of a
-//   LinkUp friend, whose session is its game on that console. The numbers go
-//   back as they were when the game ends, also when it never got going.
+//   a key, a fifth controller) changes nothing here; a Remote's start puts it
+//   before the pads in the game's ports (Core::setRealRemotes, #873). Play, a
+//   save on a game's page, Home's Resume, a 3DO's Start over on disc N (by the
+//   player 1 it had) and the game a LinkUp host picks all count; so does the
+//   Join of a LinkUp friend, whose session is its game on that console. The
+//   numbers go back as they were when the game ends, also when it never got going.
 //
 // Every pad still drives the menus. This decides only who a game hears.
 //

@@ -50,9 +50,11 @@ std::vector<Paired> gPaired;
 std::vector<std::string> gNintendos;   // the paired ones that are Nintendo's own
 // Whether any Remote is on now, and any whose MotionPlus works here (#781):
 // set by the reading thread (noteWhichAreOn), read by anyOn and
-// anyOnWithMotionPlus.
+// anyOnWithMotionPlus. And whether any is off with its stand-in still there
+// (#873), read by anyAsleep.
 std::atomic<bool> gAnyOn{false};
 std::atomic<bool> gAnyOnWithMotionPlus{false};
+std::atomic<bool> gAnyAsleep{false};
 
 std::vector<std::pair<std::string, std::string>> listed(const char* filter) {
     std::vector<std::pair<std::string, std::string>> out;
@@ -354,15 +356,18 @@ void readReports(Remote& r) {
     }
 }
 
-// WHICH ARE ON NOW, for anyOn and anyOnWithMotionPlus. Called with gLock
+// WHICH ARE ON NOW, for anyOn, anyOnWithMotionPlus and anyAsleep. Called with gLock
 // held, every pass of the reading thread. Kept as it was while a Wii game
 // runs: Dolphin has the Remotes then, and the games' lists are not on screen.
 void noteWhichAreOn() {
     if (gGame) return;
-    bool any = false, motionPlus = false;
+    bool any = false, motionPlus = false, asleep = false;
     std::lock_guard<std::mutex> lk(gPairedLock);
     for (const Remote& r : gRemotes) {
-        if (!isOn(r)) continue;
+        if (!isOn(r)) {
+            asleep = true;
+            continue;
+        }
         any = true;
         bool nintendos = false;
         for (const std::string& n : gNintendos)
@@ -373,6 +378,7 @@ void noteWhichAreOn() {
         std::fprintf(stderr, "[wiiremote] %s\n", any ? "a Remote is on" : "no Remote is on");
     gAnyOn = any;
     gAnyOnWithMotionPlus = motionPlus;
+    gAnyAsleep = asleep;
 }
 
 void run() {
@@ -443,6 +449,7 @@ bool anyPaired() { return gAnyPaired; }
 bool anyWithMotionPlus() { return gAnyWithMotionPlus; }
 bool anyOn() { return gAnyOn; }
 bool anyOnWithMotionPlus() { return gAnyOnWithMotionPlus; }
+bool anyAsleep() { return gAnyAsleep; }
 
 void refresh() {
     std::vector<Paired> now;
