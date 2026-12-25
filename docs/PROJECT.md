@@ -14912,9 +14912,9 @@ cache and unsent saves when pairing to a different server?
   without the screens, for a test on a console whose PIN the tester does not
   have. Tested on the A9 2026-10-05: on a copy (owner refused; no server and a
   refused login both ask and delete nothing; Remove anyway released a
-  download only she had to the cache, left one MMagTech shares, and dropped
-  her from the list), then for real on Claire's account with one planted
-  owed save, which RomM accepted under her login before her folder went.
+  download only that person had to the cache, left one MMagTech shares, and
+  dropped them from the list), then for real on the second account with one
+  planted owed save, which RomM accepted under its login before its folder went.
 - **THE PIN IS OFFERED WHEN THE SECOND ACCOUNT IS ADDED**, not in first run,
   because with one account a PIN protects nothing and first run should get a
   person to their games. Right after the new person's pairing succeeds, before
@@ -15733,7 +15733,7 @@ drive would cap at about 3 GB but put every game's saves in one file.
 | A press reaches the game | yes, through the virtual controller |
 | A save, Exit to Home | xemu closed cleanly (exit 0); 6 files off the drive, zipped, uploaded as `xemu` |
 | Play again | the save came down, onto the drive; Stubbs showed the profile |
-| Two people on one game | Claire saw no profile; MMagTech's came back when he did |
+| Two people on one game | The second account saw no profile; MMagTech's came back when he did |
 | Power cut (xemu and the console killed mid-game) | on restart the copy-off finished and the save was queued; see the fault below |
 | Evicted and downloaded again, no local save | fresh drive, save from RomM alone; all three profiles there |
 | Two games in one run | Stubbs closed, FlatOut downloaded and ran with its own drive |
@@ -15766,7 +15766,7 @@ drive, protected, until they are the one here.
 - A person's stop left on a drive is finished only when the console next
   starts as them, not on an account switch.
 - Starting Stubbs writes its own title files, so a first run with no profile
-  still sends a small save (Claire's 3 KB row on RomM is from this test).
+  still sends a small save (the second account's 3 KB row on RomM is from this test).
 - Untested: a full disc dump (none on the server), a missing BIOS on RomM,
   an Xbox game on the external drive.
 

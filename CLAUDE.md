@@ -130,8 +130,10 @@ docs/WORKING.md and docs/NEXT-SESSION.md.
 ## Machine details
 
 This repository is public, so no new address, host name, password or home
-path of anybody's machines goes in a tracked file. The maintainer's are in
-a file in his home folder, loaded here:
+path of anybody's machines goes in a tracked file, and no name of anybody in
+a household, an account's name included: write "a second account". The same
+goes for commit messages, issues, pull requests and comments. The
+maintainer's machines are in a file in his home folder, loaded here:
 
 @~/.claude/cabinetos.local.md
 

@@ -41,7 +41,8 @@ tool, not only Claude.
 - Procedures for specific jobs are in `.claude/skills/`. They are plain
   Markdown: read the one that matches your task and follow it.
 - This repository is public: no address, host name, password or home path of
-  any machine goes in a file.
+  any machine goes in a file, and no name of anybody in a household, an
+  account's name included. Nor in a commit message, issue or pull request.
 - Never write to a RomM server you do not own. `CONTRIBUTING.md`, "Running
   and testing", says how to test.
 - Before saying a change is done, run the checks in `CLAUDE.md`, rule 6, and
