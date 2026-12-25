@@ -470,6 +470,7 @@ void App::idleFrame(float dt, bool playingNow, double blankAfter) {
         } else if (idleShown == idle::Level::Blank) {
             idle::setDisplayAsleep(false);
         }
+        if (whosplaying::cameBack(idleShown, lvl)) askWhosPlaying("the screen came back");
         const float depth = lvl == idle::Level::Awake ? 0.0f
                             : lvl == idle::Level::Dim ? idle::kDimDepth
                                                       : 1.0f;
@@ -533,7 +534,9 @@ std::optional<int> App::connectToServer(char** argv) {
         // (A) line is the cue to go and look at the server.
         if (const std::optional<int> rc = waitForServer(argv)) return rc;
         // WHOEVER PLAYED LAST. The active account's token is what this console
-        // starts as — open question 26, decision 2. No account means a machine
+        // starts as — open question 26, decision 2 — and Home is theirs, ready
+        // behind Who's playing? where that asks (whosplaying.h), so choosing
+        // them again waits for nothing. No account means a machine
         // that has not been paired, which is first run's job; one that got
         // past it (its accounts emptied by hand, a token file lost) STARTS TO
         // AN EMPTY HOME AND SAYS SO (#485), as a refused sign-in does

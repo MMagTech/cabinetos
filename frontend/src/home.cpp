@@ -40,7 +40,8 @@ void App::playedJustNow(int romId, const playtime::Session& played) {
     auto it = lib.byRomId.find(romId);
     if (it == lib.byRomId.end() || !catalog::playable(lib.games[it->second])) return;
     const int idx = it->second;
-    lib.playedHere[romId] = {played.endMs / 1000, played.playedMs >= playtime::kShortestMs};
+    lib.playedHere[romId] = {played.endMs / 1000, played.playedMs >= playtime::kShortestMs &&
+                                                      storage::currentUser().valid()};
     std::erase(lib.recentAll, idx);
     lib.recentAll.insert(lib.recentAll.begin(), idx);
     showPlayable(lib);
@@ -251,7 +252,7 @@ auto App::homeKey(screens::Nav n) -> bool {
 // (MMagTech on the TV, 2026-10-04, entering it for Switch to Steam).
 void App::retargetHomePress() {
     const bool pressIsHomes = pressing && !pinScreen.isOpen() && !choiceScreen.isOpen() &&
-                              !downloadsPanel.isOpen() && !overlayOpen;
+                              !downloadsPanel.isOpen() && !overlayOpen && !whoScreen.isOpen();
     if (cardAt(focusRow, focusSlot))
         slotAnim(slotPress, focusRow, focusSlot)
             .retarget(pressIsHomes ? 1.0f : 0.0f, kPressDuration);
@@ -504,7 +505,10 @@ void App::drawHome(float dt, float sc) {
         const char* title = "Nothing played yet";
         // One line. A second, pointing at the Library, was dropped on
         // MMagTech's word: Library is already lit in the bar.
-        const char* detail = "Games you play or favorite show up here.";
+        // Guest has no favorites (guest.h).
+        const char* detail = storage::currentUser().guest()
+                                 ? "Games you play show up here."
+                                 : "Games you play or favorite show up here.";
         const float tw = text.measure(title, ui::TextStyle::Title2, sc);
         const float dw = text.measure(detail, ui::TextStyle::Callout, sc);
         const float ty = ui::kCanvasHeight * 0.45f;

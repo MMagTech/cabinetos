@@ -3,11 +3,13 @@
 #include <SDL3/SDL_timer.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <unordered_map>
 #include <utility>
 
 #include "covertiles.h"
+#include "guest.h"
 #include "look.h"
 #include "text.h"
 #include "ui.h"
@@ -139,6 +141,49 @@ std::vector<std::string> wrapTwoLines(ui::TextRenderer& text, const std::string&
     lines.push_back(line);
     lines.push_back(text.truncate(s.substr(brk), style, sc, width));
     return lines;
+}
+
+void drawFace(ui::Renderer& r, ui::TextRenderer& text, ui::ImageCache& images, float sc,
+              const std::string& name, const std::string& avatar, float x, float y, float d,
+              ui::TextStyle letter, ui::Color ground, ui::Color ink, float alpha) {
+    if (avatar == guest::kPicture) {
+        // A PICTURE LIKE ANYBODY'S, solid and in one colour everywhere: an
+        // outline on the letters' ground did not look like the others beside
+        // it (MMagTech, 2026-12-25).
+        ui::Rect disc{x, y, d, d, d * 0.5f, ui::Color::rgb(0x3FAE9F)};
+        disc.fillBottom = ui::Color::rgb(0x1F7A70);
+        disc.gradient = true;
+        disc.fill.a = disc.fillBottom.a = alpha;
+        r.draw(disc);
+        const float h = d * 0.60f;
+        ui::Rect person{x + (d - h) * 0.5f, y + (d - h) * 0.5f, h, h, h * 0.03f,
+                        ui::Color::white(alpha)};
+        person.shape = ui::Rect::Shape::Person;
+        r.draw(person);
+        return;
+    }
+    // The disc is drawn either way: the ground under a picture with
+    // transparency, and the fallback when there is none.
+    r.draw(ui::Rect{x, y, d, d, d * 0.5f, ground});
+    const ui::Image* face = nullptr;
+    if (!avatar.empty()) {
+        const ui::Image& img = images.get(avatar);
+        if (img.ready) face = &img;
+    }
+    if (face) {
+        // FILLED AND ROUND. A profile picture is not always square — the one
+        // on the live server is 1200x1200 but nothing promises that — and a
+        // contained fit inside a circle leaves bars that the circle then
+        // slices into crescents.
+        ui::drawImage(r, *face, x, y, d, d, ui::Fit::Fill, face->fade * alpha, d * 0.5f);
+    } else if (!name.empty()) {
+        const std::string initial(
+            1, static_cast<char>(std::toupper(static_cast<unsigned char>(name[0]))));
+        const float iw = text.measure(initial, letter, sc);
+        text.draw(r, initial, x + (d - iw) * 0.5f,
+                  y + (d - text.lineHeight(letter, sc)) * 0.5f + text.ascent(letter, sc), letter,
+                  ink, sc);
+    }
 }
 
 // The artwork focus treatment: lift, shadow, and a rim unless the element is a

@@ -22,6 +22,7 @@
 #include "discs.h"
 #include "dancemat.h"
 #include "fightstick.h"
+#include "guest.h"
 #include "guitar.h"
 #include "gunaim.h"
 #include "guncamera.h"
@@ -433,6 +434,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             playtimeTestMode = true;
         } else if (SDL_strcmp(argv[i], "--remove-account") == 0 && i + 1 < argc) {
             removeAccountId = SDL_atoi(argv[++i]);
+        } else if (SDL_strcmp(argv[i], "--set-forgot-pin") == 0) {
+            return accounts::setForgotPinFlag(i + 1 < argc ? argv[i + 1] : "");
         } else if (SDL_strcmp(argv[i], "--remove-anyway") == 0) {
             removeAnyway = true;
         } else if (SDL_strcmp(argv[i], "--pads") == 0) {
@@ -485,6 +488,10 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return romm::codesTest();
         } else if (SDL_strcmp(argv[i], "--convert-test") == 0) {
             return convert::test();
+        } else if (SDL_strcmp(argv[i], "--whos-playing-test") == 0) {
+            return whosplaying::test();
+        } else if (SDL_strcmp(argv[i], "--guest-test") == 0) {
+            return guest::test();
         } else if (SDL_strcmp(argv[i], "--token-revoke-test") == 0) {
             return tokenrevoke::test();
         } else if (SDL_strcmp(argv[i], "--romm-channels") == 0 && i + 1 < argc) {

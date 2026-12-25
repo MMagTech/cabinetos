@@ -33,7 +33,7 @@ Check check(const std::string& address, std::string* detail) {
     // Accepted, as somebody else. Only possible if two servers share a
     // signing secret; still not the same server as far as this console's
     // saves are concerned.
-    if (me.id != accounts::activeId()) {
+    if (me.id != accounts::signInId()) {
         if (detail) *detail = "the token belongs to user " + std::to_string(me.id) + " there";
         return Check::Different;
     }

@@ -219,7 +219,7 @@ bool Client::setAddress(const std::string& address, std::string* err) {
     return false;
 }
 
-bool Client::loadToken(const std::string& path) {
+bool Client::loadToken(const std::string& path, bool forGuest) {
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return false;
     std::string body;
@@ -233,7 +233,7 @@ bool Client::loadToken(const std::string& path) {
     std::string t = jstr(root, "access_token");
     json_object_put(root);
     if (t.empty()) return false;
-    setToken(std::move(t), 0);
+    setToken(std::move(t), 0, forGuest);
     return true;
 }
 

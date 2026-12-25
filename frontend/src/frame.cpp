@@ -134,6 +134,7 @@ void App::runFrameLoop() {
         launchHooks(dt);
 
         pumpLaunch();
+        pumpWho();
         pumpSwitch();
         pumpLeave();
         pollSteamJob();
@@ -279,6 +280,8 @@ void App::runFrameLoop() {
         if (gameUp) {
             cab::Core& core = cab::Core::shared();
             drawGamePicture(core, dh);
+        } else if (whoScreen.isOpen()) {
+            drawWho(sc);
         } else if (here() != Screen::Home) {
             drawScreen(sc);
         } else {
@@ -298,7 +301,11 @@ void App::runFrameLoop() {
 
         resetContentFade();
 
-        drawBar(gameUp, sc, dt);
+        if (!whoScreen.isOpen()) drawBar(gameUp, sc, dt);
+
+        // Who's playing? fading away onto Home and its bar; until then it is
+        // the screen, above.
+        if (whoScreen.visible() && !whoScreen.isOpen()) drawWho(sc);
 
         // DOWNLOADS (Settings), over the top bar: it is a panel over the whole
         // screen, and the bar drawn on top of it showed "Settings" through
@@ -339,7 +346,8 @@ void App::runFrameLoop() {
         }
         // The PIN pad over all of it, the panel included: it can be opened
         // from the panel, and it covers the screen.
-        if (pinScreen.isOpen() && !playing) {
+        // Not beside somebody at Who's playing? (drawWho).
+        if (pinScreen.visible() && !playing && !pinScreen.beside()) {
             screens::Ctx pctx{renderer, text, images, sc, &cards};
             pinScreen.draw(pctx);
             renderer.setContentAlpha(1.0f);

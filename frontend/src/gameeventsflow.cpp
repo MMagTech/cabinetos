@@ -121,7 +121,8 @@ gameevents::Who App::gameEventsWho() {
 
 // Beside playClock.begin: a game on screen, a core's or an emulator's.
 void App::gameEventStarted() {
-    if (!gameevents::on()) return;
+    // Guest's games are told to nobody (guest.h), so none is `inGame` below.
+    if (!gameevents::on() || storage::currentUser().guest()) return;
     gameevents::Game g;
     g.title = session.title;
     g.romId = session.romId;

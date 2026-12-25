@@ -18,6 +18,7 @@
 #include "cache.h"
 #include "catalog.h"
 #include "favorites.h"
+#include "guest.h"
 #include "savetable.h"
 #include "storage.h"
 #include "timewords.h"
@@ -817,7 +818,12 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
     if (!r.gotCollections) failed("collections");
     // Who "this person" is costs one request, at start only: a library in hand
     // is whose it is.
-    if (ask.whole && !(r.collections.empty() && r.smartCollections.empty())) {
+    // GUEST HAS NONE OF WHAT FOLLOWS (guest.h): no collection is theirs, so
+    // nobody's Favorites is shown as one, and nothing was played or starred on
+    // RomM. What a guest played here comes with `playedHere`.
+    const bool forGuest = ask.who.guest();
+    if (forGuest) r.me = ask.who.id;
+    if (!forGuest && ask.whole && !(r.collections.empty() && r.smartCollections.empty())) {
         romm::User u;
         if (client.fetchCurrentUser(&u, &err)) r.me = u.id;
         else failed("who is this");
@@ -830,8 +836,8 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
     // in the log said which.
     if (over()) return r;
     const Uint64 tRecent = SDL_GetTicks();
-    r.gotRecent = client.fetchRecent(static_cast<int>(kRecentGames), &r.recent, &err);
-    if (ask.whole)
+    r.gotRecent = forGuest || client.fetchRecent(static_cast<int>(kRecentGames), &r.recent, &err);
+    if (ask.whole && !forGuest)
         std::fprintf(stderr, "[library] play history in %llu ms\n",
                      static_cast<unsigned long long>(SDL_GetTicks() - tRecent));
     if (!r.gotRecent) failed("play history");
@@ -858,8 +864,9 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
     // RomM changed since: a name, a cover or a manual.
     if (over()) return r;
     const Uint64 tFavs = SDL_GetTicks();
-    r.gotFavoriteEntries = client.fetchFavorites(200, &r.games, &err, ask.whole ? "" : ask.since);
-    if (ask.whole)
+    r.gotFavoriteEntries =
+        forGuest || client.fetchFavorites(200, &r.games, &err, ask.whole ? "" : ask.since);
+    if (ask.whole && !forGuest)
         std::fprintf(stderr, "[library] favourites in %llu ms\n",
                      static_cast<unsigned long long>(SDL_GetTicks() - tFavs));
     if (!r.gotFavoriteEntries) failed("favourites");
@@ -1003,10 +1010,11 @@ LibraryChanges putLibrary(Library& lib, LibraryRead read, const storage::User& w
     }
     if (read.gotCollections || read.gotSmart || counts) buildCollectionTiles(lib);
 
-    // Entries of games already in hand; the rest are added only where a shelf
-    // has a place for them.
+    // Entries of games already in hand, and of those played here, which a guest
+    // played before this start (loadLibrary); the rest are added only where a
+    // shelf has a place for them.
     for (const romm::Game& g : read.games)
-        if (lib.byRomId.count(g.id)) appendGame(lib, g);
+        if (lib.byRomId.count(g.id) || lib.playedHere.count(g.id)) appendGame(lib, g);
     if (read.gotRecent) buildRecent(lib, read);
     if (read.gotFavorites) buildFavorites(lib, read, who);
     if (read.gotFavoriteEntries && read.newest > lib.newestUpdate) lib.newestUpdate = read.newest;
@@ -1037,6 +1045,13 @@ Library loadLibrary(romm::Client& client, const storage::User& who, std::string*
     LibraryAsk ask;
     ask.who = who;
     ask.hidden = lib.hidden;
+    // What a guest played here before the last start, or before somebody else
+    // was signed in: RomM was never told.
+    if (who.guest())
+        for (const auto& [id, at] : guest::played()) {
+            lib.playedHere[id] = {at, false};
+            ask.playedHere.push_back(id);
+        }
     LibraryRead read = readLibrary(client, ask);
     if (!read.failed.empty())
         std::fprintf(stderr, "[library] not read: %s\n", read.failed.c_str());
@@ -1071,13 +1086,14 @@ Library loadLibrary(romm::Client& client, const storage::User& who, std::string*
 // THE LIBRARY WITH NO SERVER (#88): the games on the drive, downloaded or
 // cached, whoever got them there. MMagTech, 2026-10-05: offline is the normal
 // console with fewer games. So Recent is the games on the drive played most
-// recently by anyone (the entry's own time, a launch touches it), capped as
-// the server's is; the Library has a tile per system with games on the drive,
-// each holding only those, and one Arcade tile for every arcade folder's, as
-// online (tileGroups); there are no favourites or collections, which are
-// the server's. A game with no record cannot be shown (its folder carries no
-// platform slug to launch it with); while online the console fetches the
-// missing ones (backfillDrive), so that is only a game never seen online.
+// recently by anyone, or for Guest by guests (the entry's own time, a launch
+// touches it), capped as the server's is; the Library has a tile per system
+// with games on the drive, each holding only those, and one Arcade tile for
+// every arcade folder's, as online (tileGroups); there are no favourites or
+// collections, which are the server's. A game with no record cannot be shown
+// (its folder carries no platform slug to launch it with); while online the
+// console fetches the missing ones (backfillDrive), so that is only a game
+// never seen online.
 Library offlineLibrary() {
     Library lib;
     const Uint64 t0 = SDL_GetTicksNS();
@@ -1111,10 +1127,21 @@ Library offlineLibrary() {
         platformSlug[key] = g.platformSlug;
         lib.platformNames[g.platformId] = catalog::systemName(g);
     }
+    // GUEST'S RECENT IS THEIR OWN (guest.h), offline too: what somebody else
+    // played is not shown to them.
+    if (storage::currentUser().guest()) {
+        std::vector<std::pair<int, int64_t>> theirs = guest::played();
+        std::sort(theirs.begin(), theirs.end(),
+                  [](const auto& a, const auto& b) { return a.second > b.second; });
+        lib.recentAll.clear();
+        for (const auto& [id, at] : theirs)
+            if (auto it = lib.byRomId.find(id); it != lib.byRomId.end())
+                lib.recentAll.push_back(it->second);
+    }
     // FAVORITES: this person's, as last seen online, that are on the drive,
     // in their order (MMagTech, 2026-10-05). None on the drive: no shelf, as
     // online with none.
-    if (const storage::User& who = storage::currentUser(); who.valid()) {
+    if (const storage::User& who = storage::currentUser(); who.hasFolder()) {
         lib.hidden = hiddensystems::of(who);
         for (const int id : favoriteList(who))
             if (auto it = lib.byRomId.find(id); it != lib.byRomId.end())
@@ -1320,7 +1347,7 @@ romm::ChannelFiles rememberedChannelFiles(int romId) {
 // grid or Search had no dot until this ran again.
 void App::refreshKeeps() {
     const storage::User me = storage::currentUser();
-    if (!me.valid()) return;
+    if (!me.hasFolder()) return;
     const std::vector<int> kept = cache::keptRoms(me);
     lib.kept = std::set<int>(kept.begin(), kept.end());
     for (Card& c : cards) c.kept = lib.kept.count(c.id) > 0;

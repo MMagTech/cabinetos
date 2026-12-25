@@ -55,7 +55,8 @@ The row is only there while something is hidden. Everything comes back as it
 was.
 
 Hiding is for you alone, on this console: other people on it, and your other
-consoles, still see the system. Nothing is deleted. Your saves, downloads and
+consoles, still see the system. Only [Guest](players.md#guest) sees what the
+owner sees. Nothing is deleted. Your saves, downloads and
 favorites stay, and a downloaded game is still under
 [Downloads](drives.md) in Settings.
 

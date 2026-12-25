@@ -104,6 +104,7 @@ struct json_object;
 #include "vpad.h"
 #include "wiiboard.h"
 #include "wiiremote.h"
+#include "whosplaying.h"
 #include "wikiqr.h"
 
 // Moved out of main.cpp earlier in the restructure (#398).
@@ -706,6 +707,9 @@ struct App {
     unsigned detailPlaysSeen = 0;
     screens::SearchScreen searchScreen;
     screens::AccountScreen accountScreen;
+    // WHO'S PLAYING? (whosplaying.h, accountsflow.cpp), over everything while
+    // it asks. Not in a run a flag sends somewhere (whoAsksHere).
+    screens::WhoScreen whoScreen;
     screens::QrLinkScreen addAccountScreen;
     // Signing the console in to Tailscale (#286): the same screen, a link to
     // approve on a phone. The one line is the constraint that matters: the
@@ -1403,7 +1407,7 @@ struct App {
     // first — the one way out of a game, which uploads every kind of save — so
     // this is true for every emulator without any of them knowing.
     bool powerMenu = false;
-    enum PowerItem { PwResume, PwCancel, PwRest, PwRestart, PwPowerOff, PwSteam };
+    enum PowerItem { PwResume, PwCancel, PwRest, PwRestart, PwPowerOff, PwSteam, PwLock };
     std::vector<PowerItem> powerItems;
     bool restAvailable = false;
     // Rest waits for the uploads finishExit queued: a machine that sleeps
@@ -1714,6 +1718,10 @@ struct App {
     // curtain is fully up again.
     bool switchCurtain = false;
     static constexpr float kSwitchTextFade = 0.200f;   // a starting value
+    // Asked for at Who's playing?, which a switch that fails goes back to.
+    bool switchFromWho = false;
+    // Somebody was, at Who's playing? or in the bar's list, and not locked since.
+    bool chosenThisRun = false;
     bool switchDone = false;     // the switch has run; waiting out the hold
     bool switchOk = false;
     std::string switchWhy;
@@ -1762,7 +1770,9 @@ struct App {
     //
     // `askPin` is the one door every protected action goes through: with no
     // PIN set it simply goes ahead, which is the rule that with no PIN every
-    // account can do everything. Every protected action calls it: Wi-Fi, the
+    // account can do everything. It asks for the owner's; `askPinOf` asks for
+    // anybody's own, where their name is chosen and where they change it or
+    // turn it off. Every protected action calls askPin: Wi-Fi, the
     // server address, adding, removing and signing out accounts, File and
     // Developer access, Remote Play, Downloads and updates among them
     // (`grep -n askPin frontend/src/*.cpp`).
@@ -1773,6 +1783,8 @@ struct App {
     // the sibling the PIN is for. Starting values. Counted per console run,
     // not saved: a restart is slower than the wait.
     static constexpr int kPinTries = 5;
+    // From this one on it says where the way round a forgotten PIN is.
+    static constexpr int kPinHintTries = 3;
     static constexpr float kPinLockSeconds = 30.0f;
     int pinFails = 0;
     // ONCE PER VISIT TO SETTINGS. Entered once, the PIN is not asked again
@@ -1785,6 +1797,11 @@ struct App {
     // Format, so erasing a drive is never one press too many. Not the PIN;
     // no lockout, because a wrong code costs nothing.
     std::string pinExpect;
+    // WHOSE PIN the pad is checking or choosing. `pinPicked`: their name was
+    // chosen, where the code for a forgotten PIN does as well (accounts.h,
+    // kForgotPinCode). Never where Settings asks.
+    int pinWhose = 0;
+    bool pinPicked = false;
     // A CODE ANOTHER DEVICE SHOWS, typed on the same pad and handed back
     // unchecked: Moonlight's four digits when a device pairs for Remote Play.
     // Whether they are right is the device's to say, not the console's.
@@ -1792,10 +1809,14 @@ struct App {
     std::function<void()> pinCodeCancel;
     void askPin(const std::string& title, const std::string& detail,
                 std::function<void()> then, bool always = false);
+    void askPinOf(int id, screens::PinScreen::Ask ask, std::function<void()> then,
+                  bool picked = false);
+    void askNewPin(int id, std::function<void()> then);
     void askCode(const std::string& code, const std::string& title,
                  const std::string& detail, std::function<void()> then);
+    // Your own, unless `id` says whose.
     void choosePin(const std::string& title, const std::string& detail,
-                   std::function<void()> then);
+                   std::function<void()> then, int id = 0);
     void askPinToOpen(const std::string& detail, std::function<void()> then);
     void pinOutcome(screens::PinScreen::Outcome o);
 
@@ -2617,9 +2638,23 @@ struct App {
     // accountsflow.cpp
     void takeAccountResults();
     void pressRemoveAccount();
-    void pressAddAccountRow();
+    void removeGuest();
     void pressSwitchAccount(const screens::Result& res);
+    void startSwitch(int id);
+    static std::string accountName(int id);
+    std::vector<screens::AccountRow> everybody();
+    bool whoAsksHere() const;
+    whosplaying::Ask whoToAsk();
+    // `pressed`: somebody asked for it, with Lock.
+    void askWhosPlaying(const char* why, bool pressed = false);
+    void backToNames();
+    void whoOutcome(screens::WhoScreen::Outcome o);
+    void pumpWho();
+    void drawWho(float sc);
     void pressAddAccount();
+    void addRommAccount();
+    void addGuest();
+    void askKeepGuestSaves(std::function<void()> carryOn);
     // reportflow.cpp
     void pollReport();
     void stopReport();
@@ -2840,6 +2875,7 @@ struct App {
     void runLinkUpScript();
     // linkup.cpp
     bool linkupInBar() const;
+    void linkupFollowGuest();
     bool linkupSessionOpen() const;
     bool linkupOffline() const;
     bool barItemReachable(int item) const;

@@ -51,15 +51,17 @@ void App::openHowTo() {
         rows.push_back(line("Screenshot", button + " + X", k));
         cats.push_back({"Shortcuts", std::move(rows)});
     }
-    cats.push_back({"Menus",
-                    {line("Select", "A"),
-                     line("Back", "B"),
-                     line("Change screen", "L1 / R1"),
-                     line("Game manual", "R1, on a game's page"),
-                     line("Jump a letter", "L2 / R2"),
-                     line("Hide a system", "Y, on it in the Library"),
-                     line("Power menu", "Start, on Home"),
-                     line("Switch person", "Up to the top bar, A on your name")}});
+    std::vector<screens::SettingsRow> menus{line("Select", "A"),
+                                            line("Back", "B"),
+                                            line("Change screen", "L1 / R1"),
+                                            line("Game manual", "R1, on a game's page"),
+                                            line("Jump a letter", "L2 / R2")};
+    // A guest sees the systems the owner does, and hides none.
+    if (!storage::currentUser().guest())
+        menus.push_back(line("Hide a system", "Y, on it in the Library"));
+    menus.push_back(line("Power menu", "Start, on Home"));
+    menus.push_back(line("Switch person", "Up to the top bar, A on your name"));
+    cats.push_back({"Menus", std::move(menus)});
     cats.push_back({"Steam",
                     {line("Open", "Power menu, Switch to Steam"),
                      line("Come back", "Steam's Power menu, Switch to Desktop")}});

@@ -178,9 +178,11 @@ void App::loadDetailStates(int romId) {
         if (!liveClient.haveToken()) return;
         // The facts are asked for every game, playable or not; the states
         // and the save only where there is a core to have written them.
-        const char* tag = cov.core && catalog::snapshotsAllowed(cov.core, g.platformSlug)
+        // Guest's never leave the console (guest.h), so they are the ones here.
+        const bool travel = cov.core && !storage::currentUser().guest();
+        const char* tag = travel && catalog::snapshotsAllowed(cov.core, g.platformSlug)
             ? catalog::emulatorTag(cov.core) : nullptr;
-        const char* saveTag = cov.core ? catalog::saveTag(cov.core) : nullptr;
+        const char* saveTag = travel ? catalog::saveTag(cov.core) : nullptr;
         detailStates.wantRom = romId;
         detailStates.wantTag = tag ? tag : "";
         detailStates.wantSaveTag = saveTag ? saveTag : "";
@@ -368,6 +370,7 @@ void App::openDetail(int cardIndex) {
     // A favourite if Home has it, or the person's list does (a game this
     // console cannot play is on the list but not on Home), or a press not
     // yet sent says so.
+    d.canFavorite = !storage::currentUser().guest();
     d.favorite = std::find(favorites.begin(), favorites.end(), cardIndex) != favorites.end();
     if (const storage::User& who = storage::currentUser(); who.valid()) {
         const std::vector<int> list = favoriteList(who);

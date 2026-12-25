@@ -168,6 +168,8 @@ int App::run(int argc, char** argv) {
     refreshKeeps();
 
     openScreenForCapture();
+    // After it, so it is what the start-up screen lifts onto.
+    askWhosPlaying("the start");
 
     // BACK FROM STEAM (#223): Home, where the console starts anyway; the
     // file is only taken so it is not read again.

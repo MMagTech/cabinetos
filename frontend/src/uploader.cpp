@@ -65,6 +65,7 @@ void Uploader::shutdown() {
 }
 
 void Uploader::push(Job job) {
+    if (!job.who.hasFolder()) job.who = storage::currentUser();
     // Recorded BEFORE it is queued, so the window in which the console owes
     // the server something and does not know it is zero.
     cache::Owed o;
@@ -73,7 +74,6 @@ void Uploader::push(Job job) {
     o.emulator = job.emulator;
     o.fileName = job.fileName;
     o.localPath = job.localPath;
-    if (!job.who.valid()) job.who = storage::currentUser();
     cache::markPending(job.who, o, static_cast<int64_t>(job.data.size()));
     {
         // A new save of a file RomM refused is asked about once more.
@@ -213,6 +213,9 @@ void Uploader::sendPlayFor(const storage::User& who) {
 }
 
 void Uploader::enqueue(Job job) {
+    // THE ONE DOOR INTO THE QUEUE, so what a guest makes goes nowhere: a
+    // picture written late too, whoever is signed in by then (guest.h).
+    if (!job.who.valid()) return;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         // Another send has this person's in hand (hold). What was owed stays

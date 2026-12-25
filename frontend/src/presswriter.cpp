@@ -77,7 +77,7 @@ struct PressWriter::Impl {
             if (s->from.stateTag.empty()) {
                 std::fprintf(stderr, "[state] no settled tag for this core: it stays on this "
                                      "console\n");
-                done.how = StateDone::How::HereOnly;
+                done.how = s->who.guest() ? StateDone::How::Saved : StateDone::How::HereOnly;
                 return true;
             }
             // OWED AT ONCE, in the game's push (savepush.h, markState), so a
@@ -169,7 +169,8 @@ struct PressWriter::Impl {
                 // SAVED, and honest about the half that did not happen. A
                 // state this console cannot tag is one no other device will
                 // be offered, which is worth knowing before somebody relies
-                // on it being there.
+                // on it being there. Not said to a guest, whose states never
+                // leave: theirs was saved, and that is all of it.
                 case StateDone::How::HereOnly:
                     said.push_back({"Saved on this console only", Tone::Info});
                     break;

@@ -25,6 +25,13 @@ void drawPill(Ctx& c, const std::string& label, float x, float y, bool selected,
 // Defined in screenparts.cpp, each with what it does and why.
 std::vector<std::string> wrapTwoLines(ui::TextRenderer& text, const std::string& s,
                                       ui::TextStyle style, float sc, float width);
+// A PERSON: their picture on a round ground, or the first letter of their name
+// where there is none or it is not in yet, or Guest's (guest::kPicture).
+// `ground` is the disc behind a picture or a letter and `ink` the letter, both
+// as they are to be drawn; `alpha` fades a picture, Guest's too.
+void drawFace(ui::Renderer& r, ui::TextRenderer& text, ui::ImageCache& images, float sc,
+              const std::string& name, const std::string& avatar, float x, float y, float d,
+              ui::TextStyle letter, ui::Color ground, ui::Color ink, float alpha);
 void applyArtworkFocus(ui::Rect& rect, float f, bool rim);
 void drawKeptMark(Ctx& c, const design::Card& card, float x, float y, float w, float radius,
                   float f);

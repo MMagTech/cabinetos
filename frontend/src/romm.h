@@ -96,7 +96,11 @@ public:
 
     // A token read back from a file an account keeps (accounts.h). It is a
     // credential, so it does not belong anywhere near the repository.
-    bool loadToken(const std::string& path);
+    // `forGuest`: the owner's, for Guest to browse and download with
+    // (guest.h). Until another token is loaded this client reads nothing that
+    // is a person's (their saves, states, save channels, favourites and play
+    // time) and SENDS NOTHING: each is refused before it is asked.
+    bool loadToken(const std::string& path, bool forGuest = false);
     // A token in hand rather than in an account's file: one this console is
     // done with, going out to revoke itself (tokenrevoke.h).
     void useToken(const std::string& token);
@@ -448,12 +452,13 @@ private:
         std::shared_ptr<void> hold;
         std::chrono::steady_clock::time_point by;
         const std::atomic<bool>* stop = nullptr;   // stopWhen's, or nothing
+        bool guest = false;                        // loadToken's forGuest
     };
     Where where() const;
     // The only place this client's token changes: the token, its hold and
     // its number together, and the device forgotten, since a device belongs
     // to a token.
-    void setToken(std::string token, int id);
+    void setToken(std::string token, int id, bool forGuest = false);
     // get, sent to whatever `at` names. probe asks a candidate this way
     // without making it the address until it has answered, and says whether
     // what it met is reported (`report`, as probe's). A redirect off the
@@ -470,6 +475,7 @@ private:
     std::string token_;
     std::shared_ptr<void> hold_;     // while this client has it (tokenHeld)
     int tokenId_ = 0;
+    bool forGuest_ = false;
     mutable std::string deviceId_;   // the token's device, once asked (deviceId)
     std::string serverVersion_;
     std::chrono::steady_clock::time_point by_{};   // giveUpBy

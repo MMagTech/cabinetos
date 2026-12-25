@@ -43,6 +43,8 @@ struct GameDetail {
     // ONE OF THIS PERSON'S FAVOURITES (#267): the mark beside the title is
     // filled. It is theirs, so it follows the account, not the console.
     bool favorite = false;
+    // False for Guest, who has none (guest.h): no mark at all.
+    bool canFavorite = true;
     // THE GAME HAS A MANUAL (#364): RomM has one, or one is on the drive.
     // A small book on the cover says so; R1 opens it.
     bool hasManual = false;

@@ -118,6 +118,7 @@ static void fetchSavesOf(int romId, romm::Client& client, const storage::User& u
 // never a black curtain. Each fetch asks only with a token and a tag the
 // core's saves travel under, as the restores did.
 static void fetchLaunchSaves(LaunchJob& job, romm::Client& client, const storage::User& user) {
+    job.saves = job.miiSaves = SaveFetch{};
     const char* tag = catalog::saveTag(job.coreName.c_str());
     // Where a Wii game keeps its save, and a stray copy from before out of
     // the way, before anything owed is sent.
@@ -131,6 +132,9 @@ static void fetchLaunchSaves(LaunchJob& job, romm::Client& client, const storage
         job.wiiKind = wii::saveKind(job.titleId, job.romPath, titles);
         setStrayWiiSaveAside(user, job.romId, saveDir, titles, job.titleId, job.wiiKind);
     }
+    // GUEST'S ARE ONLY HERE (guest.h), so RomM is asked for none and the start
+    // is from what this console has, as for a core whose saves never travel.
+    if (user.guest()) return;
     // The form this core reads its save in, for another emulator's save
     // asked of RomM (saves.h, OwnForm): the files it writes, named after the
     // file it is handed, as restoreBeforeLoad finds them.
@@ -148,7 +152,6 @@ static void fetchLaunchSaves(LaunchJob& job, romm::Client& client, const storage
                                        job.arcade);
     if (own.form.sigil == "eden") own.switchDump = job.romPath;
     fetchSavesOf(job.romId, client, user, tag, &own, &job.cancel, &job.saves);
-    job.miiSaves = SaveFetch{};
     if (job.cancel.load() || job.platformSlug != "wii" || job.coreName != "dolphin" ||
         wii::isMiiChannel(job.titleId))
         return;

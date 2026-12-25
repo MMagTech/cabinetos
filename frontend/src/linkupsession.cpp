@@ -118,7 +118,13 @@ void App::linkupStart() {
         if (o) json_object_put(o);
     }
     linkUp.appearOffline = !cab::readBytes(chosenOfflinePath()).empty();
-    if (linkUp.on && linkUp.paired) linkupWantProgram(true);
+    linkupFollowGuest();
+}
+
+// Once who is signed in is known, and at every switch of person.
+void App::linkupFollowGuest() {
+    if (linkUp.on && linkUp.paired) linkupWantProgram(linkupInBar());
+    if (storage::currentUser().guest()) linkUp.friends.clear();
 }
 
 void App::linkupWantProgram(bool on) {

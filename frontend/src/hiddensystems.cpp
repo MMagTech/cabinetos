@@ -15,6 +15,7 @@
 
 #include "app.h"
 
+#include "accounts.h"
 #include "arcadematch.h"
 #include "fileio.h"
 #include "library.h"
@@ -36,6 +37,7 @@ static std::string listPath(const storage::User& who) {
 }
 
 List of(const storage::User& who) {
+    if (who.guest()) return of(accounts::signInUser());
     List out;
     if (!who.valid()) return out;
     json_object* o = json_object_from_file(listPath(who).c_str());
@@ -200,7 +202,7 @@ void App::takeHiddenGames() {
 
 // SETTINGS > SYSTEM, only while something is hidden, as Steam's row is.
 std::optional<screens::SettingsRow> App::hiddenSystemsRow() {
-    if (lib.hidden.empty()) return std::nullopt;
+    if (lib.hidden.empty() || storage::currentUser().guest()) return std::nullopt;
     return screens::SettingsRow{screens::SettingsRow::Kind::Action, SetHiddenSystems,
                                 "Hidden systems", "", std::to_string(lib.hidden.size())};
 }

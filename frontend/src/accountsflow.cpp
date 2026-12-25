@@ -1,6 +1,6 @@
-// Who the console is: switching, adding somebody, removing somebody and
-// signing out, with the workers' results the frame takes (#398,
-// restructure batch e).
+// Who the console is: Who's playing? (whosplaying.h), switching, adding
+// somebody, removing somebody and signing out, with the workers' results the
+// frame takes (#398, restructure batch e).
 
 #include "app.h"
 
@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "accountremove.h"
+#include "guest.h"
 #include "sound.h"
 #include "storage.h"
 
@@ -84,7 +85,7 @@ auto App::switchAccount(int id, std::string* why) -> bool {
     const auto refuse = [&](const std::string& message) {
         if (why) *why = message;
         std::string e;
-        if (was > 0 && !accounts::activate(was, liveClient, &e))
+        if (was != 0 && !accounts::activate(was, liveClient, &e))
             std::fprintf(stderr, "[accounts] could not go back to %d: %s\n", was, e.c_str());
         storage::setCurrentUser(wasUser);
         std::fprintf(stderr, "[accounts] switch to %d refused (%s), back to %d\n", id,
@@ -229,22 +230,38 @@ void App::refreshAccountRows() {
     // EVERYBODY EXCEPT WHOEVER IS SIGNED IN. The chip directly above the
     // panel is that person's row already; listing them again is the
     // redundancy MMagTech spotted in the first capture.
-    std::vector<screens::AccountRow> rows;
-    const int active = accounts::activeId();
-    for (const accounts::Account& a : accounts::all())
-        if (a.id != active) rows.push_back({a.id, a.name, a.avatar});
+    std::vector<screens::AccountRow> rows = everybody();
+    std::erase_if(rows, [active = accounts::activeId()](const screens::AccountRow& r) {
+        return r.id == active;
+    });
     accountScreen.setRows(std::move(rows));
     accountScreen.setAddEnabled(!romm::serverAway());
 }
 
 // WHO CAN BE REMOVED: everybody but whoever is signed in (the store
-// refuses them) and the owner (the store refuses them too).
+// refuses them) and the owner (the store refuses them too). Guest last.
 std::vector<accounts::Account> App::removableAccounts() {
     std::vector<accounts::Account> out;
     const int active = accounts::activeId(), owner = accounts::ownerId();
     for (const accounts::Account& a : accounts::all())
         if (a.id != active && a.id != owner) out.push_back(a);
+    if (guest::on() && active != storage::kGuestId) {
+        accounts::Account g;
+        g.id = storage::kGuestId;
+        g.name = guest::kName;
+        out.push_back(g);
+    }
     return out;
+}
+
+void App::removeGuest() {
+    std::string err;
+    if (!guest::remove(&err)) {
+        std::fprintf(stderr, "[guest] could not remove: %s\n", err.c_str());
+        menuNotice.say(std::string("Couldn't remove ") + guest::kName, Tone::Problem);
+    }
+    refreshAccountRows();
+    buildSettings();
 }
 
 void App::finishRemove(const accounts::Account& who) {
@@ -351,6 +368,7 @@ void App::pumpSwitch() {
     curtain.retarget(1.0f, kCurtainDown);
     if (curtain.value() < 0.995f) return;
     if (switchShownAt == 0) {
+        whoScreen.close();
         switchShownAt = SDL_GetTicks();
         switchText.smooth = true;
         switchText.retarget(1.0f, kSwitchTextFade);
@@ -376,6 +394,8 @@ void App::pumpSwitch() {
         // Straight to Home, because everything behind it belonged to the
         // last account. Behind the curtain, so it is ready when it lifts.
         if (switchOk) {
+            chosenThisRun = true;
+            linkupFollowGuest();
             stack.clear();
             stack.push_back(Screen::Home);
             keptGridQuery.clear();
@@ -399,13 +419,19 @@ void App::pumpSwitch() {
     if (!ok) {
         applyAccountColour(false);
         applyAccountSounds(accounts::activeId());
-        // Back to the panel, saying why, with the old person still in.
-        accountsOpen = true;
-        barFocused = true;
-        barSlot = BarAccount;
-        refreshAccountRows();
-        accountScreen.open();
-        accountScreen.setNotice(why);
+        // Back to where they were chosen, saying why, with the old person
+        // still in.
+        if (switchFromWho) {
+            askWhosPlaying("the switch did not happen");
+            whoScreen.setNotice(why);
+        } else {
+            accountsOpen = true;
+            barFocused = true;
+            barSlot = BarAccount;
+            refreshAccountRows();
+            accountScreen.open();
+            accountScreen.setNotice(why);
+        }
         sound::play(sound::Cue::Edge);
     }
     curtain.retarget(0.0f, kCurtainUp);
@@ -459,7 +485,7 @@ void App::takeAccountResults() {
     // at the next switch to them.
     if (const int id = addJob->repaired.load(); id > 0) {
         addJob->repaired = 0;
-        if (id == accounts::activeId() && accounts::loadActiveToken(liveClient))
+        if (id == accounts::signInId() && accounts::loadActiveToken(liveClient))
             uploader.resendOwed();
     }
     // The pairing worker's answer, picked up on the frame thread. Nothing
@@ -544,6 +570,14 @@ void App::pressRemoveAccount() {
     // person to remove, "who" is skipped.
     askPin("Enter the PIN", "To remove an account", [&]() {
         auto confirm = [&](accounts::Account who) {
+            // What a guest saved is nowhere else, so it is said.
+            if (who.id == storage::kGuestId) {
+                askChoice("Remove Guest?", "Its saves will be deleted.",
+                          {"Remove", "Cancel"}, 1, [&](int i) {
+                              if (i == 0) removeGuest();
+                          });
+                return;
+            }
             // NO EXPLANATION. MMagTech, 2026-09-24: the people
             // using this are technical, "we don't need to spoon
             // feed them everything with an explanation".
@@ -567,18 +601,65 @@ void App::pressRemoveAccount() {
     sound::play(sound::Cue::Activate);
 }
 
-void App::pressAddAccountRow() {
-    // The same route as the chip's Add user, PIN included.
-    // Back from the pairing screen returns here, because it
-    // is pushed.
+// From the bar's list and from Settings alike.
+void App::pressAddAccount() {
+    // WITH A PIN SET, ADDING SOMEBODY ASKS FOR IT. MMagTech, 2026-09-24:
+    // without it, anyone holding the controller could add themselves; with no
+    // PIN, anyone can, which is the no-PIN rule everywhere.
     askPin("Enter the PIN", "To add an account", [this]() {
-        dissolveTo([this]() {
-            addAccountScreen.open();
-            stack.push_back(Screen::AddAccount);
-            startAddAccount();
-        });
+        // One Guest, so with it on there is nothing to ask.
+        if (guest::on()) { addRommAccount(); return; }
+        askChoice("Add an account", "", {"RomM user", "Guest user"}, 0,
+                  [this](int i) {
+                      if (i == 0) addRommAccount();
+                      else addGuest();
+                  });
     });
     sound::play(sound::Cue::Activate);
+}
+
+void App::addRommAccount() {
+    // THE PANEL CLOSES AND A SCREEN OPENS. Leaving the panel up behind a
+    // pairing code would put the list somebody is about to change underneath
+    // the thing changing it. Pushed, so Back returns to where it was asked.
+    dissolveTo([this]() {
+        accountsOpen = false;
+        barFocused = false;
+        addAccountScreen.open();
+        stack.push_back(Screen::AddAccount);
+        startAddAccount();
+    });
+}
+
+void App::addGuest() {
+    std::string err;
+    if (!guest::add(&err)) {
+        std::fprintf(stderr, "[guest] could not add: %s\n", err.c_str());
+        menuNotice.say("Couldn't add the account", Tone::Problem);
+        return;
+    }
+    std::fprintf(stderr, "[guest] added\n");
+    refreshAccountRows();
+    buildSettings();
+    // The list with them in it, as after anybody is added (takeAccountResults).
+    const auto showList = [this]() {
+        if (!accountsOpen) accountScreen.open();
+        accountsOpen = true;
+        barFocused = true;
+        barSlot = BarAccount;
+    };
+    // WITH NO PIN A GUEST IS ONE PRESS FROM SOMEBODY'S SAVES, and this is the
+    // one time it is said. Your own PIN, whoever you are, is all you can set.
+    if (accounts::pinIsSet() || accounts::pinIsSet(accounts::activeId())) { showList(); return; }
+    askChoice("You don't have a PIN", "A guest can switch to your account.",
+              {"Set a PIN", "Not now"}, 1, [this, showList](int i) {
+                  if (i != 0) { showList(); return; }
+                  choosePin("Choose a PIN", "", [this, showList]() {
+                      buildSettings();
+                      showList();
+                  });
+              });
+    choiceBack = showList;
 }
 
 void App::pressSwitchAccount(const screens::Result& res) {
@@ -586,59 +667,198 @@ void App::pressSwitchAccount(const screens::Result& res) {
     // screen does not know whether a game is running or a save is
     // still going up; it asked to become somebody and this decides.
     const int id = res.value;
-    // NOT SWITCHED HERE. The switch asks the server who this is and
-    // reloads the library, which blocks the frame loop; done here,
-    // the screen froze mid-panel for as long as that took (eleven
-    // seconds once, on the A9). It is handed to pumpSwitch, which
-    // brings the curtain down with the person's name on it first.
-    auto go = [&, id]() {
-        const std::vector<accounts::Account> list = accounts::all();
-        const accounts::Account* a = accounts::find(list, id);
-        switchPendingId = id;
-        switchCurtain = true;
-        switchLabel = "Switching to " + (a ? a->name : std::string("them"));
-        switchCurtainFrames = 0;
-        accountsOpen = false;
-        barFocused = false;
-        accountScreen.setNotice("");
-        curtain.retarget(1.0f, kCurtainDown);
-        sound::play(sound::Cue::Activate);
-    };
-    // THE SAME PIN STOPS ANYBODY SWITCHING INTO THE OWNER.
-    // docs/SETTINGS.md, Accounts. With no PIN, askPin just goes.
-    if (id == accounts::ownerId() && accounts::activeId() != id) {
-        const std::vector<accounts::Account> list = accounts::all();
-        const accounts::Account* a = accounts::find(list, id);
-        askPin("Enter the PIN",
-               "To switch to " + (a ? a->name : std::string("them")), go,
-               /*always=*/true);
-    } else {
-        go();
-    }
-}
-
-void App::pressAddAccount() {
-    // WITH A PIN SET, ADDING SOMEBODY ASKS FOR IT, from here and
-    // from Settings alike. MMagTech, 2026-09-24: without it,
-    // anyone holding the controller could add themselves; with no
-    // PIN, anyone can, which is the no-PIN rule everywhere.
-    askPin("Enter the PIN", "To add an account", [this]() {
-        // THE PANEL CLOSES AND A SCREEN OPENS. Leaving the panel
-        // up behind a pairing code would put the list somebody is
-        // about to change underneath the thing changing it.
-        dissolveTo([this]() {
-            accountsOpen = false;
-            barFocused = false;
-            addAccountScreen.open();
-            stack.push_back(Screen::AddAccount);
-            startAddAccount();
-        });
-    });
+    // THEIR OWN PIN, if they set one, the owner's or not.
+    screens::PinScreen::Ask ask;
+    ask.title = "Enter the PIN";
+    ask.detail = "To switch to " + accountName(id);
+    askPinOf(id, std::move(ask), [this, id]() {
+        if (id == storage::kGuestId) askKeepGuestSaves([this]() { startSwitch(storage::kGuestId); });
+        else startSwitch(id);
+    }, /*picked=*/true);
     sound::play(sound::Cue::Activate);
 }
 
+// GUEST, WITH THE LAST ONE'S SAVES STILL HERE: go on with them, which is
+// `carryOn`, or have them gone first, which reads the library again whoever was
+// in. Back leaves the choice of person where it was.
+void App::askKeepGuestSaves(std::function<void()> carryOn) {
+    if (!guest::hasSaves()) { carryOn(); return; }
+    askChoice("Keep the last guest's saves?", "",
+              {"Keep", "Delete"}, 0, [this, carryOn = std::move(carryOn)](int i) {
+                  if (i == 0) { carryOn(); return; }
+                  std::string err;
+                  if (!guest::startFresh(&err))
+                      std::fprintf(stderr, "[guest] %s\n", err.c_str());
+                  startSwitch(storage::kGuestId);
+              });
+}
+
+std::string App::accountName(int id) {
+    if (id == storage::kGuestId) return guest::kName;
+    const std::vector<accounts::Account> list = accounts::all();
+    const accounts::Account* a = accounts::find(list, id);
+    return a ? a->name : "them";
+}
+
+// NOT SWITCHED HERE. The switch asks the server who this is and reloads the
+// library, which blocks the frame loop; done at the press, the screen froze
+// mid-panel for as long as that took (eleven seconds once, on the A9). It is
+// handed to pumpSwitch, which brings the curtain down with the person's name
+// on it first.
+void App::startSwitch(int id) {
+    switchPendingId = id;
+    switchFromWho = whoScreen.isOpen();
+    switchCurtain = true;
+    switchLabel = "Switching to " + accountName(id);
+    switchCurtainFrames = 0;
+    accountsOpen = false;
+    barFocused = false;
+    accountScreen.setNotice("");
+    curtain.retarget(1.0f, kCurtainDown);
+}
+
+// ---- Who's playing? (whosplaying.h) ------------------------------------
+//
+// ASKED AT FOUR MOMENTS: the start, the machine back from Sleep (pollPower),
+// the screen back from off (idleFrame), and Lock in the Power menu.
+
+// Everybody there is to choose, in the order they were added, Guest last.
+std::vector<screens::AccountRow> App::everybody() {
+    std::vector<screens::AccountRow> rows;
+    for (const accounts::Account& a : accounts::all()) rows.push_back({a.id, a.name, a.avatar});
+    if (guest::on()) rows.push_back({storage::kGuestId, guest::kName, guest::kPicture});
+    return rows;
+}
+
+// A RUN A FLAG SENDS SOMEWHERE goes there: a capture, a walk, a game started
+// or an account switched by its id. `--screen whos-playing` is the one that
+// comes here (openScreenForCapture).
+bool App::whoAsksHere() const {
+    if (initialScreen) return SDL_strcmp(initialScreen, "whos-playing") == 0;
+    return rommAddress && !shotMode && !navScript && !autoLaunchId && !autoDownloadId &&
+           !autoSwitchAccountId && !autoUnkeepId && !corePath && !overlayTest && !keyboardDemo &&
+           !powerMenuDemo && !noticeGallery && !linkupGallery && focusBarSlot < 0;
+}
+
+// What it would ask now.
+whosplaying::Ask App::whoToAsk() {
+    const std::vector<screens::AccountRow> names = everybody();
+    return whosplaying::ask(static_cast<int>(names.size()),
+                            names.size() == 1 && accounts::pinIsSet(names[0].id),
+                            playing || standalonePaused || standaloneRun.active() ||
+                                linkupSessionOpen());
+}
+
+void App::askWhosPlaying(const char* why, bool pressed) {
+    if ((!pressed && !whoAsksHere()) || whoScreen.isOpen() || switchPendingId || leaving != Leave::None ||
+        poweringDown)
+        return;
+    // The console at work with its own panel up, which Back would stop: Steam
+    // on its way in, or a drive being formatted.
+    if (choiceScreen.isOpen() && (choiceScreen.busy() || steamInstall)) return;
+    const std::vector<screens::AccountRow> names = everybody();
+    const whosplaying::Ask asks = whoToAsk();
+    std::fprintf(stderr, "[who] %s: %zu name(s): %s\n", why, names.size(),
+                 asks == whosplaying::Ask::Names ? "asking"
+                 : asks == whosplaying::Ask::Pin ? "asking for the PIN"
+                                                 : "not asked");
+    if (asks == whosplaying::Ask::Nothing) return;
+    // Locked, for whoever is next: a guest then is not taken for the last one.
+    if (pressed) chosenThisRun = false;
+
+    // HOME IS WHAT IT FADES ONTO, for the same person as for another, with
+    // nothing left open over it: whatever was up is backed out of.
+    if (pinScreen.isOpen()) pinOutcome(screens::PinScreen::Outcome::Cancelled);
+    for (int i = 0; i < 4 && choiceScreen.isOpen(); ++i)   // one can go back to another
+        choiceOutcome(screens::ChoiceScreen::Outcome::Cancelled);
+    if (raList.isOpen()) raList.close();
+    if (downloadsPanel.isOpen()) downloadsPanel.close();
+    if (overlayOpen) closeOverlay(false);
+    closeGunCalibration("who is playing is asked");
+    if (keyboard.isOpen()) {
+        keyboard.cancel();
+        if (auto then = std::move(keyboardThen)) then(ui::KeyboardResult::Cancelled);
+        keyboardThen = nullptr;
+    }
+    accountsOpen = false;
+    barFocused = false;
+    pinUnlocked = false;
+    pendingDest = pendingDetail = -1;
+    pendingScreen = nullptr;
+    forgetManual();
+    letGoOfHeld();
+    goToDestination(BarHome);
+    homeFromTheStart();
+
+    const int last = accounts::activeId();
+    int focus = 0;
+    for (size_t i = 0; i < names.size(); ++i)
+        if (names[i].id == last) focus = static_cast<int>(i);
+    whoScreen.open(names, focus, asks == whosplaying::Ask::Pin);
+    if (asks == whosplaying::Ask::Pin) {
+        whoOutcome(screens::WhoScreen::Outcome::Chosen);
+        pinScreen.settle();
+    }
+}
+
+// Left without a PIN: the names again, or, where there is only the one, whose
+// PIN the code has just cleared, Home. Nothing where none are up.
+void App::backToNames() {
+    if (!whoScreen.isOpen()) return;
+    if (!whoScreen.alone()) { whoScreen.setBeside(false); return; }
+    chosenThisRun = true;
+    whoScreen.leave();
+}
+
+void App::whoOutcome(screens::WhoScreen::Outcome o) {
+    using O = screens::WhoScreen::Outcome;
+    const int id = whoScreen.chosen();
+    if (o == O::Moved)
+        look::setColour(accountColour(id), false, whosplaying::kColourSeconds);
+    if (o != O::Chosen) return;
+    screens::PinScreen::Ask ask;
+    ask.title = "Enter the PIN";
+    ask.beside = true;
+    ask.cancel = !whoScreen.alone();   // nobody else to choose, nothing to go back to
+    if (!whoScreen.alone()) {
+        sound::play(sound::Cue::Activate);
+        if (accounts::pinIsSet(id)) whoScreen.setBeside(true);
+    }
+    askPinOf(id, std::move(ask), [this, id]() {
+        std::fprintf(stderr, "[who] %d chosen%s\n", id,
+                     id == accounts::activeId() ? ", who the console is already" : "");
+        const bool already = id == accounts::activeId();
+        const auto go = [this, id, already]() {
+            if (!already) { startSwitch(id); return; }
+            chosenThisRun = true;
+            whoScreen.leave();
+        };
+        // The guest who was playing as the screen went off is still that guest.
+        // At the start, and after Lock, it can be another.
+        if (id == storage::kGuestId && !(already && chosenThisRun)) askKeepGuestSaves(go);
+        else go();
+    }, /*picked=*/true);
+}
+
+// A GAME THAT STARTS UNDER IT, one that was downloading to be played as the
+// screen went off, is the last person's and was asked for: it goes.
+void App::pumpWho() {
+    if (!whoScreen.isOpen() || !(playing || standaloneRun.active())) return;
+    std::fprintf(stderr, "[who] a game started\n");
+    if (pinScreen.isOpen()) pinScreen.close();
+    whoScreen.close();
+    applyAccountColour(true);
+}
+
+// With the pad beside somebody, so both are under the Power menu.
+void App::drawWho(float sc) {
+    screens::Ctx ctx{renderer, text, images, sc, &cards};
+    whoScreen.draw(ctx);
+    if (pinScreen.beside()) pinScreen.draw(ctx);
+}
+
 void App::applyAccountSounds(int id) {
-    std::string word;
+    std::string word = id == storage::kGuestId ? guest::sounds() : "";
     for (const accounts::Account& a : accounts::all())
         if (a.id == id) word = a.sounds;
     sound::setStyle(sound::styleFromWord(word));

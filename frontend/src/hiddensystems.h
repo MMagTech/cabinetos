@@ -32,7 +32,8 @@ std::string keyOf(const std::string& slug);
 bool hides(const List& hidden, const std::string& slug);
 
 // The list, in the person's own folder on this console, `hidden-systems.json`.
-// Nothing for nobody. `keep` says whether it reached the drive.
+// Nothing for nobody. Guest sees what the owner does and has no list to
+// change (MMagTech, 2026-12-25). `keep` says whether it reached the drive.
 List of(const storage::User& who);
 bool keep(const storage::User& who, const List& hidden);
 

@@ -438,7 +438,7 @@ std::map<int, Known> load(const storage::User& u) {
 }  // namespace
 
 int lastDisc(const storage::User& u, int romId) {
-    if (!u.valid()) return 0;
+    if (!u.hasFolder()) return 0;
     std::lock_guard<std::mutex> lk(gLock);
     const auto m = load(u);
     const auto it = m.find(romId);
@@ -446,7 +446,7 @@ int lastDisc(const storage::User& u, int romId) {
 }
 
 int knownCount(const storage::User& u, int romId) {
-    if (!u.valid()) return 0;
+    if (!u.hasFolder()) return 0;
     std::lock_guard<std::mutex> lk(gLock);
     const auto m = load(u);
     const auto it = m.find(romId);
@@ -454,7 +454,7 @@ int knownCount(const storage::User& u, int romId) {
 }
 
 void remember(const storage::User& u, int romId, int disc, int count) {
-    if (!u.valid() || romId <= 0 || disc <= 0) return;
+    if (!u.hasFolder() || romId <= 0 || disc <= 0) return;
     std::lock_guard<std::mutex> lk(gLock);
     auto m = load(u);
     if (auto it = m.find(romId); it != m.end() && it->second.disc == disc &&

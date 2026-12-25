@@ -23,10 +23,12 @@
 #include <thread>
 #include <vector>
 
+#include "accounts.h"
 #include "arcadematch.h"
 #include "cache.h"
 #include "catalog.h"
 #include "fileio.h"
+#include "guest.h"
 #include "library.h"
 #include "romm.h"
 #include "storage.h"
@@ -348,6 +350,15 @@ int test() {
           "each person's list is their own, and is there after a restart");
     check(!keep(storage::User{}, {{"snes", "SNES"}}) && of(storage::User{}).empty(),
           "with nobody signed in there is none to keep");
+    {
+        accounts::Account owner;
+        owner.id = me.id;
+        owner.name = me.name;
+        std::string err;
+        check(accounts::add(owner, "token", &err) && of(guest::user()) == of(me) &&
+                  !keep(guest::user(), {{"nes", "NES"}}) && of(guest::user()) == of(me),
+              "a guest has the owner's, and cannot change it");
+    }
 
     // ---- Two people, one server ------------------------------------------
     const Library mine = loadLibrary(client, me);
