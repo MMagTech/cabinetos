@@ -4,8 +4,8 @@ name: Changelog
 # 2026-10-12; docs/WORKING.md). A pull request that changes anything the image
 # is built from must change the changelog too, or say "Changelog: none" in its
 # body for a change no player can notice (CI, the build itself). The image's
-# files are build.yml's path filter: everything but `.md` files, docs/ and
-# fork-kit/, with docs/LICENCES.md in.
+# files are build.yml's path filter: everything but `.md` files, docs/,
+# fork-kit/ and tools/windows-arcade-admin.sh, with docs/LICENCES.md in.
 
 on:
   pull_request:
@@ -33,13 +33,13 @@ jobs:
         run: |
           set -euo pipefail
           changed=$(git diff --name-only "${BASE}...${HEAD}")
-          image=$(printf '%s\n' "${changed}" | grep -vE '\.md$|^docs/|^fork-kit/' || true)
+          image=$(printf '%s\n' "${changed}" | grep -vE '\.md$|^docs/|^fork-kit/|^tools/windows-arcade-admin\.sh$' || true)
           if printf '%s\n' "${changed}" | grep -qx 'docs/LICENCES.md'; then
             image="${image}"$'\n'"docs/LICENCES.md"
           fi
           image=$(printf '%s\n' "${image}" | sed '/^$/d')
           if [[ -z "${image}" ]]; then
-            echo "Documentation only: nothing reaches consoles."
+            echo "Nothing in this change reaches consoles."
             exit 0
           fi
           if printf '%s\n' "${changed}" | grep -qx 'docs/wiki/changelog.md'; then

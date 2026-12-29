@@ -174,9 +174,10 @@ Read before touching `build_files/`, `system_files/`, `ci/`, the workflows, the 
 
 - **A DOCUMENTATION-ONLY PULL REQUEST CORRECTLY RUNS ONLY THE CHANGELOG
   CHECK**, because `build.yml`'s path filter leaves out `**.md` and `docs/**`
-  (all but `docs/LICENCES.md`), while `changelog.yml` runs on every pull
-  request to `main` and passes it as "Documentation only". One check and no
-  build is expected, and is a different thing from the fault above: check
+  (all but `docs/LICENCES.md`), `fork-kit/` and
+  `tools/windows-arcade-admin.sh`, while `changelog.yml` runs on every pull
+  request to `main` and passes it as "Nothing in this change reaches
+  consoles". One check and no build is expected, and is a different thing from the fault above: check
   WHAT the pull request touches before deciding which one you are looking
   at.
 

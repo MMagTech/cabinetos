@@ -305,7 +305,7 @@ job_linux_files() {
 
 # Sets loader_dir to the loader's tree at the pin and writes games.tsv and notes.tsv there.
 load_loader() {
-    local tree
+    local archive tree
     if [ -n "$loader_arg" ]; then
         loader_dir=$loader_arg
         [ -f "$loader_dir/README.md" ] || die "No README.md in $loader_dir: --loader takes the loader's tree."
@@ -320,11 +320,17 @@ load_loader() {
             say "Reading the loader's list of games from GitHub (about 3 MB, once)."
             rm -rf "$loader_dir"
             mkdir -p "$loader_dir"
-            tree=windowsarcadeloader-$loader_pin
-            curl -fsSL --retry 3 "https://codeload.github.com/$LOADER_REPO/tar.gz/$loader_pin" |
-                tar -xzf - -C "$loader_dir" --strip-components=1 \
-                    "$tree/README.md" "$tree/docs/IMPLEMENTATION.md" "$tree/systemprofiles" ||
+            archive=$loader_dir/loader.tar.gz
+            curl -fsSL --retry 3 -o "$archive" "https://codeload.github.com/$LOADER_REPO/tar.gz/$loader_pin" ||
                 die "Could not download the loader from GitHub. Check the internet connection, then run this again."
+            # The archive's one folder is named for the project as GitHub knows it today, whatever
+            # it was called at the pin, so its name is read, never assumed.
+            tree=$(tar -tzf "$archive" | awk -F/ 'NR == 1 { print $1 }') || tree=
+            if [ -z "$tree" ] || ! tar -xzf "$archive" -C "$loader_dir" --strip-components=1 \
+                "$tree/README.md" "$tree/docs/IMPLEMENTATION.md" "$tree/systemprofiles"; then
+                die "The loader's download from GitHub is not laid out as this script expects. Get the newest copy of this script and run it again; if it still fails, open an issue on CabinetOS's GitHub."
+            fi
+            rm -f "$archive"
             : >"$loader_dir/.complete"
         fi
     fi
