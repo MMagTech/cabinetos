@@ -22,6 +22,7 @@
 
 #include "dirsave.h"
 #include "fileio.h"
+#include "firmware.h"
 #include "gpu.h"
 #include "lightgun_games.h"
 #include "proc.h"
@@ -243,8 +244,7 @@ std::string systemFilesZip() {
 // That zip unpacked into `dir`, once for each download of it
 // (romfile::alreadyUnpacked). Into a folder beside it first, so a damaged zip
 // leaves the files of the last good one in place and is tried again at the next
-// start. They stay too when no zip of them is there: another system's of the
-// same name can have taken its place in `bios/` until this one is fetched again.
+// start. They stay too when the zip is gone.
 void unpackSystemFiles(const std::string& dir) {
     const std::string zip = systemFilesZip();
     if (zip.empty()) return;
@@ -269,14 +269,13 @@ void unpackSystemFiles(const std::string& dir) {
         std::fprintf(stderr, "[ps4] system files unpacked from %s\n", zip.c_str());
 }
 
-// A PS4'S OWN MODULES AND FONTS, from this platform's firmware on RomM, which
-// the launch put in `bios/` with every other system's: loose, in one zip, or
+// A PS4'S OWN MODULES AND FONTS, from RomM's firmware: loose, in one zip, or
 // both, the zip's copy used where both have a file (docs/decisions/
 // 2026-12-29-ps4-system-files-loose-or-zipped.md). Linked where shadPS4 opens
 // them, told by their names alone, so a zip may be laid out in any way: `.sprx`
 // modules in one folder, and fonts in the two a PS4 has, one in a folder named
 // for either of those in that one only, since a few differ between them. Linked
-// again at every start, so a loose one gone from `bios/` is gone here too.
+// again at every start, so a loose one the console has not got is gone here too.
 // Missing ones stop nothing: they are a line in the log.
 void linkSystemFiles(const Emulator& e) {
     const std::string modules = home(e) + "/sys_modules", fonts = home(e) + "/fonts";
@@ -299,8 +298,7 @@ void linkSystemFiles(const Emulator& e) {
         }
         if (ok && have.insert(f).second) ++(module ? nModules : nFonts);
     };
-    for (const std::string& f : listDir(storage::biosDir()))
-        place(storage::biosDir() + "/" + f, "");
+    for (const std::string& f : firmware::files()) place(f, "");
     const std::string unpacked = home(e) + "/system-files";
     unpackSystemFiles(unpacked);
     for (const DirEntry& f : listTree(unpacked))

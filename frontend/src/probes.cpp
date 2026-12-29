@@ -848,7 +848,7 @@ std::optional<int> storageProbe(const StorageProbeOptions& o) {
             // report what a core does in the product. An instrument that sets
             // the core up differently from the way the product does is
             // measuring something else.
-            core.setDirectories(storage::biosDir(), storage::scratchSavesDir(so));
+            core.setDirectories(storage::systemDir(), storage::scratchSavesDir(so));
             storage::makeDirs(storage::scratchSavesDir(so));
             core.setOptionOverrides(catalog::optionOverrides(so));
             if (!core.load(std::string(coreDir) + "/" + so)) {

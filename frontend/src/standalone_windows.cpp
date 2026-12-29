@@ -9,6 +9,7 @@
 
 #include "arcadematch.h"
 #include "cache.h"
+#include "firmware.h"
 #include "proc.h"
 #include "quality.h"
 #include "storage.h"
@@ -697,7 +698,7 @@ bool otherWine(const std::string& note, const std::string& runner) {
 // a number of seconds.
 std::string refreshStamp(const std::string& runner) { return "made before " + runner + "\n"; }
 
-std::string packPath() { return storage::biosDir() + "/windows-arcade-files.tar"; }
+std::string packPath() { return firmware::named("windows-arcade-files.tar"); }
 
 // THE WINDOWS SETUP'S SIZE ON THE DISK, at most: the shared one, every
 // verb of every game that runs in it put in, measured at 1.4 GB, built on the
@@ -742,7 +743,7 @@ WindowsSetup checkSetup(const Emulator& e, const arcadematch::WindowsGame& game,
     if (*built || (todo.empty() && there)) return WindowsSetup::Ready;
     const std::string pack = packPath();
     if (!isFile(pack)) {
-        *detail = pack + " is not there";
+        *detail = "no windows-arcade-files.tar from the server";
         return WindowsSetup::NoFiles;
     }
     // The admin's file's MANIFEST: the files list it was made from, a file

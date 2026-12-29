@@ -10,6 +10,12 @@ one you install, so you only ever install the newest.
   `firmware` in its name, instead of dozens of loose files. A zip of
   Batocera's `sys_modules` folder works as it is. Loose files still work
   ([PlayStation 4](systems.md#playstation-4)).
+- **Changed:** in File access, `bios` now has a folder for each system, named
+  as in RomM, instead of everything together. The console sorts what it
+  already has by itself, and nothing changes in RomM
+  ([File access](file-access.md)).
+- **Fixed:** two systems whose firmware files have the same name, such as
+  `firmware.zip`, no longer replace each other on the console.
 
 ## 2026.12.29.4 {#v2026-12-29-4}
 

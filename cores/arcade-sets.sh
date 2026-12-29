@@ -117,7 +117,8 @@
 # optional files, and Flycast's Copy and Eeprom entries. MAME 0.289's also
 # holds the files of the devices in the machine (its device_refs), which its
 # -listxml lists under each device. Flycast's also has
-# one `!bios` line: the BIOS zips it reads from bios/dc/.
+# one `!bios` line: the BIOS zips it reads from dc/ in the
+# console's system directory.
 #
 # windowsarcadeloader's line is a game, by its id (the name of the game's
 # <gameid>.windowsloader file), with only its marks and its Windows setup:

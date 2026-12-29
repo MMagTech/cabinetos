@@ -76,11 +76,12 @@ Find your system in the list. Below it:
 Put them in RomM as **firmware for that platform** (in RomM's library, the
 `bios/<platform>/` folder; see [RomM's documentation](https://docs.romm.app)).
 Then do nothing: every launch asks RomM for that platform's firmware and
-downloads anything new into the console's shared BIOS folder.
+downloads anything new into that system's own folder on the console. Two
+systems can each have a file of the same name.
 
 - Files already on the console at the same size are not fetched again.
 - For the systems marked **any name** above, the console recognises the file by
-  its size or contents and copies it under the name the emulator expects. The
+  its size or contents and gives it to the emulator under the name it expects. The
   names given are the usual ones.
 - Offline, the console uses what it already has.
 - When a required BIOS is missing, the game does not start and the screen says

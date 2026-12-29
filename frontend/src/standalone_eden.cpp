@@ -7,6 +7,7 @@
 
 #include "standalone_internal.h"
 
+#include "firmware.h"
 #include "storage.h"
 #include "switchsave.h"
 #include "updates.h"
@@ -28,10 +29,10 @@
 namespace cab::standalone::detail {
 namespace {
 
-// The file in `bios/` that RomM serves under `prefix` + anything + `.keys`,
+// The file RomM serves under `prefix` + anything + `.keys`,
 // with the highest version in its name: `prod-v19.keys` over `prod-v17.keys`,
 // and over a bare `prod.keys`, which says nothing about its version.
-std::string newestKeys(const std::string& biosDir, const std::string& prefix) {
+std::string newestKeys(const std::string& prefix) {
     auto version = [](const std::string& name) {
         long best = -1;
         for (size_t i = 0; i < name.size();) {
@@ -45,23 +46,19 @@ std::string newestKeys(const std::string& biosDir, const std::string& prefix) {
     };
     std::string pick;
     long pickVersion = -2;
-    DIR* d = opendir(biosDir.c_str());
-    if (!d) return pick;
-    while (dirent* e = readdir(d)) {
-        const std::string name = e->d_name;
+    for (const std::string& path : firmware::files()) {
+        const std::string name = path.substr(path.find_last_of('/') + 1);
         if (name.size() < prefix.size() + 5) continue;
         if (name.compare(0, prefix.size(), prefix) != 0) continue;
         if (name.compare(name.size() - 5, 5, ".keys") != 0) continue;
         struct stat st;
-        const std::string path = biosDir + "/" + name;
-        if (::stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) continue;
+        if (::stat(path.c_str(), &st) != 0 || st.st_size == 0) continue;
         const long v = version(name);
-        if (v > pickVersion || (v == pickVersion && path > pick)) {
+        if (v >= pickVersion) {
             pick = path;
             pickVersion = v;
         }
     }
-    closedir(d);
     return pick;
 }
 
@@ -326,7 +323,7 @@ bool prepareEden(const Emulator& e, const std::string& romPath, const std::strin
         return false;
     }
     std::fprintf(stderr, "[standalone] keys: %s\n", prod.c_str());
-    const std::string title = newestKeys(storage::biosDir(), "title");
+    const std::string title = newestKeys("title");
     if (!title.empty() && !placeFile(title, user + "/keys/title.keys"))
         std::fprintf(stderr, "[standalone] could not place %s\n", title.c_str());
     // Not fatal either way: most games need none (decision A).
@@ -512,6 +509,6 @@ std::string edenSaveRoot(const Emulator& e, const std::string& saveDir) {
 
 namespace cab::standalone {
 
-std::string switchKeys() { return detail::newestKeys(storage::biosDir(), "prod"); }
+std::string switchKeys() { return detail::newestKeys("prod"); }
 
 }  // namespace cab::standalone

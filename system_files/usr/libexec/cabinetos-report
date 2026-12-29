@@ -806,7 +806,8 @@ def section_firmware(root):
     # levels down: a Vita needs two files, a PS3, a Switch and a Naomi board
     # theirs, and one missing or of the wrong size is the fault more often
     # than the emulator.
-    base = os.path.join(root, "bios")
+    # AND WHAT THE BUILT-IN EMULATORS FIND, their one folder: a link to a file
+    # above, or a file of their own (frontend/src/firmware.h).
     rows = []
 
     def walk(folder, rel, deeper):
@@ -828,7 +829,8 @@ def section_firmware(root):
             except OSError:
                 rows.append((rel + e.name, "?"))
 
-    walk(base, "", True)
+    walk(os.path.join(root, "bios"), "", True)
+    walk(os.path.join(root, "emulators", "built-in"), "built-in/", False)
     return kv(rows) if rows else "(no firmware files)\n"
 
 

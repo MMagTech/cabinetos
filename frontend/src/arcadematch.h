@@ -321,7 +321,7 @@ bool readMembers(const std::string& path, std::vector<Member>* out, std::string*
 std::string chdSha1(const std::string& path);
 
 // Whether a firmware file is one of the BIOS zips Flycast reads from
-// `bios/dc/` (its `!bios` line): `naomi.zip`, `awbios.zip` and the rest.
+// `dc/` in the system directory (its `!bios` line): `naomi.zip`, `awbios.zip` and the rest.
 bool flycastBios(const std::string& fileName);
 
 // How many buttons a set's player 1 has, by an emulator's catalogue, or 0

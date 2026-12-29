@@ -2,6 +2,7 @@
 
 #include "arcadematch.h"
 #include "fileio.h"
+#include "firmware.h"
 #include "libretro.h"
 #include "proc.h"
 #include "standalone_internal.h"
@@ -552,21 +553,18 @@ bool endsWithNoCase(const std::string& s, const char* suffix) {
     return true;
 }
 
-// A SYSTEM'S FIRMWARE ZIPS from RomM, by their paths: every `.zip` in `bios/`
-// with "firmware" in its name that holds a file ending in `suffix`, whatever
-// folder of the zip it is in. The name, because `bios/` is shared by every
-// system and arcade BIOS sets are zips too; what is inside, because more than
-// one system has such a zip (the Switch's `.nca`, a PS4's `.sprx`). One that
-// cannot be read is nobody's, and a line in the log.
+// A SYSTEM'S FIRMWARE ZIPS from RomM, by their paths: every `.zip` among the
+// console's firmware with "firmware" in its name that holds a file ending in
+// `suffix`, whatever folder of the zip it is in. The name, because arcade BIOS
+// sets are zips too; what is inside, because more than one system has such a
+// zip (the Switch's `.nca`, a PS4's `.sprx`). One that cannot be read is
+// nobody's, and a line in the log.
 std::vector<std::string> firmwareZips(const char* suffix) {
     std::vector<std::string> found;
-    for (const std::string& f : listDir(storage::biosDir())) {
-        std::string lower = f;
+    for (const std::string& path : firmware::files()) {
+        std::string lower = path.substr(path.find_last_of('/') + 1);
         for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        const std::string path = storage::biosDir() + "/" + f;
-        if (!endsWithNoCase(f, ".zip") || lower.find("firmware") == std::string::npos ||
-            !isFile(path))
-            continue;
+        if (!endsWithNoCase(lower, ".zip") || lower.find("firmware") == std::string::npos) continue;
         std::vector<arcadematch::Member> in;
         std::string err;
         if (!arcadematch::readMembers(path, &in, &err)) {

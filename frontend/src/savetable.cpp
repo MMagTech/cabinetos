@@ -666,14 +666,13 @@ FirmwareAliases firmwareAliases(const std::string& slug, const std::string& fsSl
     // Flycast reads the boot ROM from `dc/` inside the system directory, and
     // when it is not there it falls back to its own HLE BIOS silently — so a
     // console can look entirely healthy while running an approximation of the
-    // machine. Copied rather than moved: a flat `bios/dc_boot.bin` is what
-    // RomM sent and what anyone looking would expect to find.
+    // machine.
     if (slug == "dc")
         return {2097152, {"dc_boot.bin"}, "dc"};
 
     // Triforce: the board's BIOS, `segaboot.gcm`, 2 MB, under the one name
     // the Dolphin core opens (#618). It reads it from the person's own
-    // `User/Triforce/`, so the start copies it on from `bios/`
+    // `User/Triforce/`, so the start copies it on from there
     // (dolphinprep.cpp, prepareTriforce).
     if (slug == "triforce")
         return {2097152, {"segaboot.gcm"}, nullptr};

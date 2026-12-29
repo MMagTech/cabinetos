@@ -8,6 +8,7 @@
 #include "arcadematch.h"
 #include "dirsave.h"
 #include "fileio.h"
+#include "firmware.h"
 #include "gpu.h"
 #include "storage.h"
 #include "vgun.h"
@@ -102,15 +103,14 @@ bool sameName(const std::string& path, const char* name) {
     return base.size() == std::strlen(name) && endsWithNoCase(base, name);
 }
 
-// The zip in `bios/` that holds `name`, or empty.
+// The zip from RomM that holds `name`, or empty.
 std::string zipHolding(const char* name) {
-    const std::string bios = storage::biosDir();
-    for (const std::string& f : listDir(bios)) {
+    for (const std::string& f : firmware::files()) {
         if (!endsWithNoCase(f, ".zip")) continue;
         std::vector<arcadematch::Member> members;
-        if (!arcadematch::readMembers(bios + "/" + f, &members, nullptr)) continue;
+        if (!arcadematch::readMembers(f, &members, nullptr)) continue;
         for (const arcadematch::Member& m : members)
-            if (sameName(m.name, name)) return bios + "/" + f;
+            if (sameName(m.name, name)) return f;
     }
     return {};
 }

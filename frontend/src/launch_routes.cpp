@@ -36,6 +36,7 @@
 #include "dirsave.h"
 #include "disc.h"
 #include "fileio.h"
+#include "firmware.h"
 #include "kinect.h"
 #include "library.h"
 #include "lightgun.h"
@@ -876,47 +877,46 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // Cabinet's rule (docs/history/CABINET.md).
     //
     // Shared by every game on the platform and by every person on the
-    // console, so it lives at the root in `bios/` rather than inside one
-    // game's directory, and a file already present at the right size is not
-    // fetched again.
+    // console, so it lives in the platform's folder in `bios/` (firmware.h)
+    // rather than inside one game's directory, and a file already present at
+    // the right size is not fetched again.
     {
         job.stage = LaunchJob::Stage::Firmware;
-        const std::string biosDir = storage::biosDir();
-        storage::makeDirs(biosDir);
-        std::vector<romm::Firmware> firmware;
+        const std::string biosDir = firmware::dir(fsSlug);
+        std::vector<romm::Firmware> theirs;
         std::string ferr;
-        // THIS PLATFORM'S OWN FILES, and only these, are candidates for
-        // the aliasing below. `bios/` is shared by the whole console, so a
-        // scan of it by size would reach across platforms — and it very
-        // nearly did: the PlayStation BIOS is 524288 bytes, exactly the
-        // size of Saturn's, and the first version of this picked between
-        // them on alphabetical order. It happened to choose correctly and
-        // that is not a property anyone should rely on.
+        // THE FILES RomM LISTS FOR THIS PLATFORM NOW, and only these, are
+        // candidates for the aliasing below; with no list, those an earlier
+        // launch fetched for it. Never a scan of the system directory, which
+        // every system shares: the PlayStation BIOS is 524288 bytes, exactly
+        // the size of Saturn's.
         std::vector<std::string> platformFirmware;
         // NOT ASKED WHEN THE SERVER IS AWAY (#88): what an earlier
         // launch fetched is in bios/ and the core finds it there; asking
         // would only hold the launch for a timeout.
         const bool away = romm::serverAway();
-        if (away) ferr = "the server is away; using what is in bios/";
-        const bool listed = !away && client.fetchFirmware(platformId, &firmware, &ferr);
+        if (away) ferr = "the server is away; using what is in " + biosDir;
+        const bool listed = !away && client.fetchFirmware(platformId, &theirs, &ferr);
         // AN ORDINARY XBOX 360 GAME IS NOT GIVEN THE SYSTEM UPDATE, 116 MB
         // that only the Kinect build takes. One not read yet is.
         if (bool known = false; job.platformSlug == "xbox360" &&
                                 cab::xex::rememberedKinectTitle(id, &known).empty() && known)
-            firmware.erase(std::remove_if(firmware.begin(), firmware.end(),
-                                          [](const romm::Firmware& f) {
-                                              return cab::standalone::isSystemUpdate(f.fileName,
-                                                                                     f.sizeBytes);
-                                          }),
-                           firmware.end());
+            theirs.erase(std::remove_if(theirs.begin(), theirs.end(),
+                                        [](const romm::Firmware& f) {
+                                            return cab::standalone::isSystemUpdate(f.fileName,
+                                                                                   f.sizeBytes);
+                                        }),
+                         theirs.end());
         if (listed) {
+            if (!theirs.empty()) storage::makeDirs(biosDir);
+            for (const auto& f : theirs) firmware::adopt(fsSlug, f.fileName, f.sizeBytes);
             // ROOM FOR WHAT IS MISSING FIRST, asked as every fetch asks, on the
             // console's own drive where bios/ is: other games out of the cache
             // there, this one kept. Without it a full drive failed the fetch
             // with no word, and the game then said its files were not on the
             // server (cache::roomForMissing).
             std::vector<std::pair<int64_t, int64_t>> wantHave;
-            for (const auto& f : firmware) {
+            for (const auto& f : theirs) {
                 struct stat fst;
                 const std::string fdest = biosDir + "/" + storage::safeSegment(f.fileName);
                 wantHave.push_back({f.sizeBytes, ::stat(fdest.c_str(), &fst) == 0
@@ -931,7 +931,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                 job.stage = LaunchJob::Stage::Failed;
                 return;
             }
-            for (const auto& f : firmware) {
+            for (const auto& f : theirs) {
                 if (job.cancel.load()) break;
                 const std::string fdest = biosDir + "/" + storage::safeSegment(f.fileName);
                 platformFirmware.push_back(fdest);
@@ -971,19 +971,24 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
             }
         } else {
             std::fprintf(stderr, "[firmware] none listed: %s\n", ferr.c_str());
+            platformFirmware = firmware::filesOf(fsSlug);
         }
-        // FLYCAST READS A NAOMI OR ATOMISWAVE BOARD'S BIOS FROM `bios/dc/`
+        // WHERE THE BUILT-IN EMULATORS LOOK, one folder for every system
+        // (storage::systemDir), linked again at each launch so that where two
+        // systems have a file of one name it is this one's. The emulators run
+        // as programs look in `bios/` themselves.
+        if (!emu || job.arcade) firmware::linkForCores(fsSlug);
+        // FLYCAST READS A NAOMI OR ATOMISWAVE BOARD'S BIOS FROM `dc/` THERE
         // (naomi.zip, awbios.zip and the rest its catalogue names,
         // arcadematch::flycastBios), so an arcade folder's are linked there
         // too, whichever emulator this game turns out to need.
         if (job.arcade) {
-            const std::string dc = biosDir + "/dc";
             for (const std::string& f : platformFirmware) {
                 struct stat st;
                 const std::string name = baseName(f);
                 if (!arcadematch::flycastBios(name) || ::stat(f.c_str(), &st) != 0) continue;
-                storage::makeDirs(dc);
-                storage::pointAt(dc + "/" + name, "../" + name);
+                storage::makeDirs(storage::systemDir() + "/dc");
+                firmware::placeForCores("dc/" + name, f);
             }
         }
 
@@ -995,15 +1000,11 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
         // core still say it has no BIOS — which is what stopped every
         // Saturn game on this console from starting. See
         // catalog::firmwareAliases for why the match is on SIZE and why
-        // the copy goes under every name rather than the likeliest one.
-        // Only from a list the server gave: offline, the copies an earlier
-        // launch placed are already there.
+        // the link goes under every name rather than the likeliest one.
         if (const catalog::FirmwareAliases fa = catalog::firmwareAliases(slug, fsSlug);
-            fa.sizeBytes > 0 && listed) {
+            fa.sizeBytes > 0 && (listed || !platformFirmware.empty())) {
             // The source is whichever of THIS PLATFORM's firmware files
-            // is exactly the right length — never just whatever in `bios/`
-            // happens to match, which would reach into another platform's
-            // BIOS of the same size. Checked on the disk rather than
+            // is exactly the right length. Checked on the disk rather than
             // against what RomM said, so a file already present from an
             // earlier launch counts and a failed download does not.
             std::string source;
@@ -1021,24 +1022,19 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                              "its core will not find a BIOS\n",
                              static_cast<long long>(fa.sizeBytes));
             } else {
-                std::vector<std::string> targets;
-                for (const char* n : fa.names) targets.push_back(biosDir + "/" + n);
-                if (fa.subDir) {
-                    const std::string sub = biosDir + "/" + fa.subDir;
-                    storage::makeDirs(sub);
-                    for (const char* n : fa.names) targets.push_back(sub + "/" + n);
-                }
-                const std::vector<uint8_t> bytes = cab::readBytes(source);
-                for (const std::string& t : targets) {
-                    if (t == source) continue;
+                if (fa.subDir) storage::makeDirs(storage::systemDir() + "/" + fa.subDir);
+                for (const char* n : fa.names) {
+                    // The platform's own file of that name before any other.
+                    const std::string own = biosDir + "/" + n;
                     struct stat st;
-                    if (::stat(t.c_str(), &st) == 0 && st.st_size == fa.sizeBytes) continue;
-                    if (bytes.empty() || !cab::writeBytes(t, bytes)) {
-                        std::fprintf(stderr, "[firmware] could not place %s\n", t.c_str());
-                        continue;
-                    }
-                    std::fprintf(stderr, "[firmware] %s also placed as %s\n",
-                                 source.c_str(), t.c_str());
+                    const bool has = ::stat(own.c_str(), &st) == 0 && st.st_size == fa.sizeBytes;
+                    const std::string& from = has ? own : source;
+                    firmware::placeForCores(n, from);
+                    if (fa.subDir)
+                        firmware::placeForCores(std::string(fa.subDir) + "/" + n, from);
+                    if (!has)
+                        std::fprintf(stderr, "[firmware] %s also placed as %s\n",
+                                     source.c_str(), n);
                 }
             }
         }
@@ -1073,10 +1069,10 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
     // (catalog::firmwareAliases), from the server or from an earlier start.
     if (slug == "triforce") {
         const catalog::FirmwareAliases fa = catalog::firmwareAliases(slug, fsSlug);
-        const std::string boot = storage::biosDir() + "/" + fa.names.front();
+        const std::string boot = storage::systemDir() + "/" + fa.names.front();
         struct stat st;
         if (::stat(boot.c_str(), &st) != 0 || st.st_size != fa.sizeBytes) {
-            std::fprintf(stderr, "[firmware] no %s of %lld bytes in bios/\n", fa.names.front(),
+            std::fprintf(stderr, "[firmware] no %s of %lld bytes for the core\n", fa.names.front(),
                          static_cast<long long>(fa.sizeBytes));
             job.message = job.biosMissing.load() ? "No " + job.systemName + " BIOS on the server"
                                                  : std::string("Couldn't start this game");

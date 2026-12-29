@@ -8,6 +8,7 @@
 
 #include "standalone_internal.h"
 
+#include "firmware.h"
 #include "proc.h"
 #include "storage.h"
 #include "vpad.h"
@@ -162,20 +163,20 @@ std::string vitaHeadless(const Emulator& e, const std::string& scratch, const st
 }
 
 // THE VITA'S SYSTEM SOFTWARE AND FONTS, once per console and again only when
-// RomM's files change, as the PS3's are (installPs3Firmware). Every `.pup` in
-// `bios/` but the PS3's is offered to Vita3K, and what it installed from each
+// RomM's files change, as the PS3's are (installPs3Firmware). Every `.pup` from
+// RomM but the PS3's is offered to Vita3K, and what it installed from each
 // says which it was. docs/PROJECT.md question 49, decision 7.
 bool installVitaFirmware(const Emulator& e, const std::atomic<bool>& cancel,
                          std::string* message) {
     std::vector<std::string> pups;
     std::string stamp;
-    for (const std::string& name : listDir(storage::biosDir())) {
+    for (const std::string& p : firmware::files()) {
+        const std::string name = p.substr(p.find_last_of('/') + 1);
         std::string lower = name;
         for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         if (!endsWithNoCase(lower, ".pup") || lower.compare(0, 8, "ps3updat") == 0) continue;
-        const std::string p = storage::biosDir() + "/" + name;
         struct stat st;
-        if (::stat(p.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        if (::stat(p.c_str(), &st) != 0) continue;
         pups.push_back(p);
         stamp += name + " " + std::to_string(st.st_size) + "\n";
     }

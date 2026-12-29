@@ -193,10 +193,10 @@ void prepareBalanceBoard(const std::string& saveDir, bool paired) {
 // SEGABOOT.GCM, A WRITABLE COPY at `User/Triforce/`, where the core reads it
 // at our pin: it opens it with "rb+" (AMMediaboard.cpp), so a link to the
 // read-only image or to `bios/` would fail ("Failed to read") and leave the
-// board's test menu off. Copied from `bios/`, where the firmware step put it
-// under the core's name (catalog::firmwareAliases), whenever the two differ.
-// The start refuses a game with none (launch_routes.cpp). libretro/dolphin
-// #502, after our pin, reads it from the system folder first;
+// board's test menu off. Copied from the system directory, where the firmware
+// step put it under the core's name (catalog::firmwareAliases), whenever the
+// two differ. The start refuses a game with none (launch_routes.cpp).
+// libretro/dolphin #502, after our pin, reads it from the system folder first;
 // cores/build-core.sh stops when the path moves.
 //
 // THE PATCH CODES THE MARIO KARTS NEED, laid over `User/GameSettings/` at
@@ -210,7 +210,7 @@ void prepareBalanceBoard(const std::string& saveDir, bool paired) {
 void prepareTriforce(const std::string& saveDir) {
     const std::string board = saveDir + "/User/Triforce";
     storage::makeDirs(board);
-    const std::vector<uint8_t> boot = cab::readBytes(storage::biosDir() + "/segaboot.gcm");
+    const std::vector<uint8_t> boot = cab::readBytes(storage::systemDir() + "/segaboot.gcm");
     const std::string copy = board + "/segaboot.gcm";
     if (!boot.empty() && cab::readBytes(copy) != boot) {
         if (cab::writeBytes(copy, boot, 0644))

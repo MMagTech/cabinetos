@@ -11327,7 +11327,7 @@ to leave room for it.
 <storage location>/
 ├── roms/      kept games                shared
 ├── cache/     pulled games              shared, and the only thing eviction touches
-├── bios/      firmware from RomM        shared
+├── bios/      now a folder per system: docs/decisions/2026-12-29-bios-folder-per-system.md
 ├── games/     a record per game on the drive, for offline play (#88)   shared
 ├── users/
 │   └── <id> - <name>/
@@ -11525,22 +11525,8 @@ in a sentence — does it fit the intent of a unified, organised structure — a
 it plainly did not.** It is `fs_slug` everywhere now; the revision and the
 Arcade fact that settles which one are recorded above.
 
-**2. `bios/` still mixes replaceable and irreplaceable, because libretro gives a
-core exactly ONE system directory. — CLOSED 2026-09-19.** The Dreamcast save
-work took the card out: it is placed in `bios/dc/` for the length of a session
-and moved into the person's own save tree at the quit, so what sits in there at
-rest is firmware and `dc_nvmem.bin`. The original text follows.** The 13 MB of PSP system files moved out —
-they ship inside the image and belong in `/usr/share/cabinetos/system/`, which
-`ensureTree` symlinks into `bios/` at startup — but a Dreamcast's saved flash is
-written by Flycast into the system directory and there is nowhere else for it to
-go. The agreed shape has six top-level names and
-none of them is "what a core wrote into its system directory", so `bios/` is
-holding it. **This is the one place the shape as written does not answer the
-question**, and it is left visible rather than papered over. The likely fix is
-item 1 of the handover: the Dreamcast VMU work moves `vmu_save_A1.bin` into the
-per-user save tree, which takes the irreplaceable part out of `bios/` for the
-one platform that has it. `dc_nvmem.bin` — the console's own settings — would
-still be there.
+**2.** What an emulator writes into its system directory: moved to
+`docs/decisions/2026-12-29-bios-folder-per-system.md`.
 
 **3. `/usr/share/cabinetos` is not the core-assets directory, it is a directory
 that happens to have that name.** The image already puts three unrelated files

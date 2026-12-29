@@ -33,10 +33,11 @@ folder the program was started in. The one chosen is printed at start-up as
 <root>/
 ├── roms/<platform>/<romId> - <name>     kept games
 ├── cache/<platform>/<romId> - <name>    pulled games, the only thing eviction touches
-├── bios/                                firmware from RomM, and the cores' system directory
+├── bios/<platform>/                     each system's firmware from RomM
 ├── games/                               what the console knows of each game on its drives
 ├── covers/<server>/                     cover art, kept so it is not fetched at every start
 ├── emulators/<name>/                    each separate emulator's own files, and Dolphin's cache
+├── emulators/built-in/                  the cores' system directory: links to the firmware, and the cores' own files
 ├── wii-remote-miis/                     the Wii bridge's Miis
 ├── users/<id> - <name>/
 │   ├── saves/<platform>/<romId>/<core>/

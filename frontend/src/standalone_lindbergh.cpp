@@ -8,6 +8,7 @@
 
 #include "arcadematch.h"
 #include "fileio.h"
+#include "firmware.h"
 #include "proc.h"
 #include "quality.h"
 #include "storage.h"
@@ -231,20 +232,20 @@ std::string loaderRoot(const Emulator& e) {
 // (tools/windows-arcade-admin.sh, `linux-files`, which names the same
 // libraries) and puts it in RomM's firmware for the TeknoParrot platform,
 // where the firmware step of every start fetches it into bios/ as any BIOS
-// (launch_routes.cpp, launchWorker). Unpacked once beside it, in
-// `bios/linux-arcade-files/`, again only when it is another file, and that
+// (launch_routes.cpp, launchWorker). Unpacked once, in
+// `linux-arcade-files/` of the system directory, again only when it is another file, and that
 // folder is on every game's library path (lindberghArgs). A game is known
 // to need them by the libraries its program asks for (arcadematch.h,
 // programNeeds), whatever the game, so one added later is checked as these
 // were.
 namespace {
 
-std::string linuxFilesDir() { return storage::biosDir() + "/linux-arcade-files"; }
+std::string linuxFilesDir() { return storage::systemDir() + "/linux-arcade-files"; }
 
 const char* const kLinuxFilesNote = "/.cabinetos-from";
 
 // THE LIBRARIES THE OWNER'S FILE HOLDS, as the script packs them. A program
-// asking for one of them, with no file in bios/, is told so on the page; one
+// asking for one of them, with no file from RomM, is told so on the page; one
 // the file lacks is named in the log as any library that is nowhere.
 const std::vector<std::string>& linuxFileNames() {
     static const std::vector<std::string> names = {
@@ -253,7 +254,7 @@ const std::vector<std::string>& linuxFileNames() {
     return names;
 }
 
-// The owner's file unpacked in linuxFilesDir, from the file in bios/ now;
+// The owner's file unpacked in linuxFilesDir, from the file RomM gave;
 // nothing done when it is unpacked already, or when there is none.
 void unpackLinuxFiles(const std::string& pack) {
     struct stat st;
@@ -707,7 +708,7 @@ namespace cab::standalone {
 
 LinuxFiles linuxArcadeFiles(const std::string& program, std::string* missing) {
     using namespace detail;
-    const std::string pack = storage::biosDir() + "/linux-arcade-files.tar";
+    const std::string pack = firmware::named("linux-arcade-files.tar");
     unpackLinuxFiles(pack);
     std::vector<std::string> needs;
     if (!arcadematch::programNeeds(program, &needs)) return LinuxFiles::Ready;

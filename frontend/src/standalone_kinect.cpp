@@ -24,6 +24,7 @@
 
 #include "standalone_internal.h"
 
+#include "firmware.h"
 #include "storage.h"
 #include "x360profile.h"
 #include "xex.h"
@@ -73,16 +74,15 @@ bool wantsTitleKeys(const std::string& kinectTitle) {
 namespace detail {
 namespace {
 
-// The update in bios/, one of Microsoft's own size before any other; empty
-// when RomM has given none.
+// The update RomM gave, one of Microsoft's own size before any other; empty
+// when it has given none.
 std::string systemUpdate() {
     std::string pick;
-    for (const std::string& f : listDir(storage::biosDir())) {
-        const std::string p = storage::biosDir() + "/" + f;
+    for (const std::string& p : firmware::files()) {
         std::error_code ec;
-        const auto bytes = std::filesystem::file_size(p, ec);   // an error for a folder
+        const auto bytes = std::filesystem::file_size(p, ec);
         const int64_t size = ec ? -1 : static_cast<int64_t>(bytes);
-        if (size < 0 || !isSystemUpdate(f, size)) continue;
+        if (size < 0 || !isSystemUpdate(p.substr(p.find_last_of('/') + 1), size)) continue;
         if (pick.empty() || isSystemUpdate("", size)) pick = p;
     }
     return pick;

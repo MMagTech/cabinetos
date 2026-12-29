@@ -7,15 +7,15 @@
 // nvram, input, states and snaps go under `<save folder>/mame/`, which is
 // this person's and this game's (launch.cpp, loadCore); its home, ini,
 // plugins, artwork and the rest under `<system folder>/mame/`, which is the
-// console's one `bios/`, everybody's. So, before each game:
-//   * `bios/mame/plugins` is a link to the plugins the image carries beside
+// console's one (storage::systemDir), everybody's. So, before each game:
+//   * `mame/plugins` there is a link to the plugins the image carries beside
 //     the core, `<core folder>/mame/plugins`: boot.lua, json and hiscore,
 //     all from the core's own commit (cores/fetch-mame.sh). Without boot.lua
 //     and json the high-score plugin never starts (measured on the A9,
 //     2026-10-28).
-//   * `bios/mame/ini/mame.ini` says `plugin hiscore`, which MAME reads with
+//   * `mame/ini/mame.ini` says `plugin hiscore`, which MAME reads with
 //     mame_read_config on (coreoptions.cpp). Written when it says otherwise.
-//   * `bios/mame/hiscore`, where the plugin keeps every game's scores (its
+//   * `mame/hiscore`, where the plugin keeps every game's scores (its
 //     homepath and /hiscore, plugins/hiscore/init.lua), is a link to
 //     `mame/hiscore` in this person's save folder for the game, made again
 //     at every start, or everybody would share one table.
@@ -38,10 +38,10 @@
 namespace mamehome {
 
 // Before a MAME 0.289 game loads: `saveDir` is this person's save folder for
-// it, `coreDir` the folder the core is in, `biosDir` the console's system
+// it, `coreDir` the folder the core is in, `systemDir` the console's system
 // folder. What cannot be made is said in the log, and the game plays without
 // high scores.
-void prepare(const std::string& saveDir, const std::string& coreDir, const std::string& biosDir);
+void prepare(const std::string& saveDir, const std::string& coreDir, const std::string& systemDir);
 
 // Before a MAME 0.289 light-gun game loads: every player's crosshair off in
 // `<saveDir>/mame/cfg/<set>.cfg`, where `set` is the game's set name, the

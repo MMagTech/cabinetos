@@ -203,6 +203,23 @@ bool gameFromJson(const std::string& json, Game* out) {
     return ok;
 }
 
+// A list of firmware files, as a platform's own answer and the list of
+// platforms both give it. Empty for anything else.
+static std::vector<Firmware> parseFirmware(json_object* list) {
+    std::vector<Firmware> out;
+    if (!list || json_object_get_type(list) != json_type_array) return out;
+    const size_t n = json_object_array_length(list);
+    for (size_t i = 0; i < n; ++i) {
+        json_object* o = json_object_array_get_idx(list, i);
+        Firmware f;
+        f.id = static_cast<int>(jint(o, "id"));
+        f.fileName = jstr(o, "file_name");
+        f.sizeBytes = jint(o, "file_size_bytes");
+        if (f.id != 0 && !f.fileName.empty()) out.push_back(std::move(f));
+    }
+    return out;
+}
+
 bool Client::fetchPlatforms(std::vector<Platform>* out, std::string* err) {
     std::string body;
     if (!get("/api/platforms", &body, err)) return false;
@@ -231,6 +248,8 @@ bool Client::fetchPlatforms(std::vector<Platform>* out, std::string* err) {
         p.romCount = static_cast<int>(jint(o, "rom_count"));
 
         p.updatedAt = jstr(o, "updated_at");
+        json_object* fw = nullptr;
+        if (json_object_object_get_ex(o, "firmware", &fw)) p.firmware = parseFirmware(fw);
         if (p.id != 0) out->push_back(std::move(p));
     }
     json_object_put(root);
@@ -534,15 +553,7 @@ bool Client::fetchFirmware(int platformId, std::vector<Firmware>* out, std::stri
         if (err) *err = "firmware response was not an array";
         return false;
     }
-    const size_t n = json_object_array_length(root);
-    for (size_t i = 0; i < n; ++i) {
-        json_object* o = json_object_array_get_idx(root, i);
-        Firmware f;
-        f.id = static_cast<int>(jint(o, "id"));
-        f.fileName = jstr(o, "file_name");
-        f.sizeBytes = jint(o, "file_size_bytes");
-        if (f.id != 0 && !f.fileName.empty()) out->push_back(std::move(f));
-    }
+    *out = parseFirmware(root);
     json_object_put(root);
     return true;
 }

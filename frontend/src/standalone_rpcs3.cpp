@@ -7,6 +7,7 @@
 
 #include "standalone_internal.h"
 
+#include "firmware.h"
 #include "guitar.h"
 #include "lightgun_games.h"
 #include "proc.h"
@@ -80,20 +81,20 @@ std::string rpcs3Config(const Emulator& e) { return home(e) + "/rpcs3"; }
 std::string rpcs3Flash(const Emulator& e) { return rpcs3Config(e) + "/dev_flash"; }
 std::string firmwareNote(const Emulator& e) { return rpcs3Flash(e) + "/.cabinetos-firmware"; }
 
-// The PS3 system software RomM serves: `PS3UPDAT*.PUP` in `bios/`, the highest
-// version in its name when there are several (4.96 over 4.93).
-std::string newestPup(const std::string& biosDir) {
+// The PS3 system software RomM serves: `PS3UPDAT*.PUP`, the highest version in
+// its name when there are several (4.96 over 4.93).
+std::string newestPup() {
     std::string pick;
     long pickVersion = -1;
-    for (const std::string& name : listDir(biosDir)) {
-        std::string lower = name;
+    for (const std::string& path : firmware::files()) {
+        std::string lower = path.substr(path.find_last_of('/') + 1);
         for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         if (lower.compare(0, 8, "ps3updat") != 0 || !endsWithNoCase(lower, ".pup")) continue;
         long v = 0;
         for (const char ch : lower)
             if (std::isdigit(static_cast<unsigned char>(ch))) v = v * 10 + (ch - '0');
         if (v > pickVersion) {
-            pick = biosDir + "/" + name;
+            pick = path;
             pickVersion = v;
         }
     }
@@ -131,7 +132,7 @@ std::string rpcs3Headless(const Emulator& e, const std::string& configHome,
 // standalone_eden.cpp). 1.1 s and 189 MB on the A9.
 bool installPs3Firmware(const Emulator& e, const std::atomic<bool>& cancel,
                         std::string* message) {
-    const std::string pup = newestPup(storage::biosDir());
+    const std::string pup = newestPup();
     const std::string note = firmwareNote(e);
     const std::string had = readFile(note);
     if (pup.empty()) {
