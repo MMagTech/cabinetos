@@ -4,8 +4,8 @@
 # whole emulator's build, run as a program of its own
 # (frontend/src/standalone.cpp), not a libretro core.
 #
-# WHY FROM SOURCE AND NOT ITS RELEASE: three fixes of ours, decided with MMagTech
-# 2026-12-28 (issue #710). The pin, the fixes and the reasons are in
+# WHY FROM SOURCE AND NOT ITS RELEASE: four fixes its release does not have, decided
+# with MMagTech 2026-12-28 (issue #710). The pin, the fixes and the reasons are in
 # cores/build-shadps4.sh.
 #
 # What it asserts: the source is at the pinned commit, the fixes applied exactly,

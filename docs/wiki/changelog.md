@@ -16,6 +16,8 @@ one you install, so you only ever install the newest.
   ([File access](file-access.md)).
 - **Fixed:** two systems whose firmware files have the same name, such as
   `firmware.zip`, no longer replace each other on the console.
+- **Fixed:** with the PS4's own system files on the console, a PS4 game could
+  stop on a black screen after a video. It goes on now, in every game.
 
 ## 2026.12.29.4 {#v2026-12-29-4}
 
