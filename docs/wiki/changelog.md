@@ -4,6 +4,13 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** the PS4's own system files can go in RomM as one zip, with
+  `firmware` in its name, instead of dozens of loose files. A zip of
+  Batocera's `sys_modules` folder works as it is. Loose files still work
+  ([PlayStation 4](systems.md#playstation-4)).
+
 ## 2026.12.29.4 {#v2026-12-29-4}
 
 - **Fixed:** during Remote Play, a Wii Remote or a light gun at the TV could

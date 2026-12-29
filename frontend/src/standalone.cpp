@@ -552,6 +552,35 @@ bool endsWithNoCase(const std::string& s, const char* suffix) {
     return true;
 }
 
+// A SYSTEM'S FIRMWARE ZIPS from RomM, by their paths: every `.zip` in `bios/`
+// with "firmware" in its name that holds a file ending in `suffix`, whatever
+// folder of the zip it is in. The name, because `bios/` is shared by every
+// system and arcade BIOS sets are zips too; what is inside, because more than
+// one system has such a zip (the Switch's `.nca`, a PS4's `.sprx`). One that
+// cannot be read is nobody's, and a line in the log.
+std::vector<std::string> firmwareZips(const char* suffix) {
+    std::vector<std::string> found;
+    for (const std::string& f : listDir(storage::biosDir())) {
+        std::string lower = f;
+        for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        const std::string path = storage::biosDir() + "/" + f;
+        if (!endsWithNoCase(f, ".zip") || lower.find("firmware") == std::string::npos ||
+            !isFile(path))
+            continue;
+        std::vector<arcadematch::Member> in;
+        std::string err;
+        if (!arcadematch::readMembers(path, &in, &err)) {
+            std::fprintf(stderr, "[standalone] %s could not be read: %s\n", path.c_str(),
+                         err.c_str());
+        } else if (std::any_of(in.begin(), in.end(), [&](const arcadematch::Member& m) {
+                       return endsWithNoCase(m.name, suffix);
+                   })) {
+            found.push_back(path);
+        }
+    }
+    return found;
+}
+
 // A YAML scalar that means exactly this string: a path can hold ": " or
 // start with something YAML reads as syntax.
 std::string yamlQuote(const std::string& v) {

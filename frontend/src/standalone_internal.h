@@ -65,6 +65,7 @@ bool isFile(const std::string& p);
 bool removeTree(const std::string& path);
 std::vector<std::string> listDir(const std::string& dir);
 bool endsWithNoCase(const std::string& s, const char* suffix);
+std::vector<std::string> firmwareZips(const char* suffix);
 std::string yamlQuote(const std::string& v);
 std::string tomlQuote(const std::string& v);
 bool placeLink(const std::string& target, const std::string& link);

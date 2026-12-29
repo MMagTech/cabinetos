@@ -1,7 +1,8 @@
 // --ps4-test: what the console hands shadPS4 and what it keeps of a save
 // (standalone_shadps4.cpp, #710): the newest update and every add-on told by
 // what is inside each `.zar`, one person's saves apart from another's, and a
-// save a game was cut off writing back to its last whole copy. In a scratch
+// save a game was cut off writing back to its last whole copy; and the PS4's
+// own files, loose, in a zip laid out in any way, or both. In a scratch
 // root, with no shadPS4, no game, no server and no screen: the test makes the
 // `.zar` files, and writes what shadPS4 writes.
 
@@ -97,6 +98,17 @@ std::string leadsTo(const std::string& link) {
     return n > 0 ? std::string(to, static_cast<size_t>(n)) : std::string();
 }
 
+// A zip in `bios/` of these files, each a name in it and what it holds.
+void putZip(const std::string& name,
+            const std::vector<std::pair<std::string, std::string>>& files) {
+    std::vector<ZipFile> in;
+    for (const auto& [path, what] : files) in.push_back({path, {what.begin(), what.end()}});
+    std::vector<uint8_t> out;
+    std::string err;
+    if (zipFiles(in, &out, &err)) 
+        put(storage::biosDir() + "/" + name, std::string(out.begin(), out.end()));
+}
+
 void setTime(const std::string& path, time_t when) {
     const timespec t[2] = {{when, 0}, {when, 0}};
     ::utimensat(AT_FDCWD, path.c_str(), t, 0);
@@ -182,6 +194,64 @@ int ps4Test() {
     check(prepareShadps4(e, d, rom, ann, "Ann", &err) &&
               listDir(home(e) + "/sys_modules").empty(),
           "and one that has gone from bios/ is gone there too");
+
+    std::printf("the same files in a zip\n");
+    const std::string mods = home(e) + "/sys_modules", fonts = home(e) + "/fonts";
+    auto start = [&] { return prepareShadps4(e, d, rom, ann, "Ann", &err); };
+    putZip("bios.zip", {{"libSceNgs2.sprx", "module\n"}});
+    check(start() && listDir(mods).empty(), "a zip with no firmware in its name is left alone");
+    putZip("Switch firmware 19.zip", {{"registered/one.nca", "the Switch's\n"}});
+    check(start() && listDir(mods).empty() && !isDir(home(e) + "/system-files"),
+          "and so is the Switch's firmware zip");
+    putZip("My PS4 firmware.zip", {{"sys_modules/libSceUlt.sprx", "zipped\n"},
+                                   {"__MACOSX/sys_modules/._libSceUlt.sprx", "a Mac's\n"},
+                                   {"font/SSTArabic-Bold.otf", "one\n"},
+                                   {"font2/SSTArabic-Bold.otf", "two\n"},
+                                   {"SST-Roman.otf", "zipped\n"},
+                                   {"readme.txt", "words\n"}});
+    check(start() && listDir(mods) == std::vector<std::string>{"libSceUlt.sprx"} &&
+              text(mods + "/libSceUlt.sprx") == "zipped\n",
+          "its modules are found in whatever folder they are in, and nothing else with them");
+    check(text(fonts + "/font/SSTArabic-Bold.otf") == "one\n" &&
+              text(fonts + "/font2/SSTArabic-Bold.otf") == "two\n",
+          "a font that differs between the PS4's two folders is right in each");
+    check(text(fonts + "/font/SST-Roman.otf") == "zipped\n" &&
+              text(fonts + "/font2/SST-Roman.otf") == "zipped\n",
+          "where the same font is loose in bios/ too, the zip's is used");
+    put(storage::biosDir() + "/libSceXml.sprx", "loose\n");
+    check(start() && listDir(mods) == std::vector<std::string>{"libSceUlt.sprx", "libSceXml.sprx"},
+          "a loose file the zip has not got is used beside it");
+    struct stat was, after;
+    check(firmwareZips(".nca") ==
+              std::vector<std::string>{storage::biosDir() + "/Switch firmware 19.zip"},
+          "nor does the Switch take the PS4's for its own, whose name has firmware in it too");
+    const std::string kept = home(e) + "/system-files/sys_modules/libSceUlt.sprx";
+    check(::stat(kept.c_str(), &was) == 0 && start() && ::stat(kept.c_str(), &after) == 0 &&
+              was.st_ino == after.st_ino,
+          "the next start does not unpack it again");
+    put(storage::biosDir() + "/My PS4 firmware.zip", "PK\x03\x04 cut off");
+    check(start() && text(mods + "/libSceUlt.sprx") == "zipped\n",
+          "a damaged one stops nothing, and the last good one's files stay");
+    // Its list of files, at the end, is whole in both of these.
+    putZip("My PS4 firmware.zip", {{"libSceUlt.sprx", std::string(4096, 'u')},
+                                   {"libSceRtc.sprx", std::string(4096, 'r')}});
+    const std::string whole = text(storage::biosDir() + "/My PS4 firmware.zip");
+    auto damagedAt = [&](size_t from) {
+        std::string bytes = whole;
+        for (size_t i = from; i < whole.find("PK\x01\x02"); ++i) bytes[i] = 'x';
+        put(storage::biosDir() + "/My PS4 firmware.zip", bytes);
+        return start() && text(mods + "/libSceUlt.sprx") == "zipped\n" &&
+               !isDir(home(e) + "/system-files.new");
+    };
+    check(damagedAt(2), "nor does one that does not start as a zip does");
+    check(damagedAt(46), "nor one whose files are damaged");
+    putZip("My PS4 firmware.zip", {{"libSceRtc.sprx", "new\n"}});
+    check(start() &&
+              listDir(mods) == std::vector<std::string>{"libSceRtc.sprx", "libSceXml.sprx"},
+          "a new one takes the old one's place, with nothing of the old left");
+    putZip("My PS4 firmware.zip", {{"registered/two.nca", "the Switch's\n"}});
+    check(start() && listDir(mods) == std::vector<std::string>{"libSceRtc.sprx", "libSceXml.sprx"},
+          "and the Switch's under the same name takes nothing away");
 
     std::printf("who is playing\n");
     const std::string data = home(e) + "/shadPS4";

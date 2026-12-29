@@ -65,35 +65,22 @@ std::string newestKeys(const std::string& biosDir, const std::string& prefix) {
     return pick;
 }
 
-// The Switch firmware zip RomM serves, if any: a `.zip` in `bios/` with
-// "firmware" in its name, the highest version when there are several. Named
-// rather than any zip because `bios/` is shared by every system, and arcade
-// BIOS sets are zips too.
-std::string newestFirmwareZip(const std::string& biosDir) {
+// The Switch firmware zip RomM serves, if any (firmwareZips), the highest
+// version when there are several.
+std::string newestFirmwareZip() {
     std::string pick;
     long pickVersion = -2;
-    DIR* d = opendir(biosDir.c_str());
-    if (!d) return pick;
-    while (dirent* e = readdir(d)) {
-        std::string lower = e->d_name;
-        for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        if (lower.size() < 4 || lower.compare(lower.size() - 4, 4, ".zip") != 0) continue;
-        if (lower.find("firmware") == std::string::npos) continue;
-        long v = -1;
-        for (size_t i = 0; i < lower.size();) {
-            if (!std::isdigit(static_cast<unsigned char>(lower[i]))) { ++i; continue; }
-            size_t j = i;
-            while (j < lower.size() && std::isdigit(static_cast<unsigned char>(lower[j]))) ++j;
-            v = std::max(v, std::strtol(lower.substr(i, j - i).c_str(), nullptr, 10));
-            break;   // the first number is the major version
-        }
-        const std::string path = biosDir + "/" + e->d_name;
-        if (v > pickVersion || (v == pickVersion && path > pick)) {
+    for (const std::string& path : firmwareZips(".nca")) {
+        const std::string name = path.substr(path.find_last_of('/') + 1);
+        // The first number in the name is the major version.
+        const size_t digit = name.find_first_of("0123456789");
+        const long v =
+            digit == std::string::npos ? -1 : std::strtol(name.c_str() + digit, nullptr, 10);
+        if (v >= pickVersion) {   // in name order, so the later name of two alike
             pick = path;
             pickVersion = v;
         }
     }
-    closedir(d);
     return pick;
 }
 
@@ -343,7 +330,7 @@ bool prepareEden(const Emulator& e, const std::string& romPath, const std::strin
     if (!title.empty() && !placeFile(title, user + "/keys/title.keys"))
         std::fprintf(stderr, "[standalone] could not place %s\n", title.c_str());
     // Not fatal either way: most games need none (decision A).
-    if (const std::string fw = newestFirmwareZip(storage::biosDir()); !fw.empty())
+    if (const std::string fw = newestFirmwareZip(); !fw.empty())
         installFirmware(home(e), fw);
 
     // THE CONSOLE'S SETTINGS, laid over Eden's own file before every start.
