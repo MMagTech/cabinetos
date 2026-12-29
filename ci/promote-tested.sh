@@ -20,7 +20,8 @@
 # roadmap line written after the testing push no longer costs a rebuild.
 # docs/LICENCES.md IS in the image (the Containerfile copies it to
 # /licences/), so a change to it still builds. Nor does fork-kit/, the kit for
-# running a version of one's own in a fork (#860), which is never in the image.
+# running a version of one's own in a fork (#860), which is never in the image,
+# nor tools/windows-arcade-admin.sh, which a RomM admin runs on their own computer.
 # Keep this rule, build.yml's two `paths` lists and changelog.yml's filter the
 # same.
 #
@@ -57,12 +58,13 @@ if [[ -z "${rev}" ]] || ! git cat-file -e "${rev}^{commit}" 2>/dev/null; then
     out false; exit 0
 fi
 
-# A file the image is built from: anything but documentation and fork-kit/,
-# and the licence list, which is documentation the image carries.
+# A file the image is built from: anything but documentation, fork-kit/ and the
+# RomM admin's script, and the licence list, which is documentation the image
+# carries.
 in_image() {
     case "$1" in
         docs/LICENCES.md) return 0 ;;
-        docs/*|*.md|fork-kit/*) return 1 ;;
+        docs/*|*.md|fork-kit/*|tools/windows-arcade-admin.sh) return 1 ;;
         *) return 0 ;;
     esac
 }
