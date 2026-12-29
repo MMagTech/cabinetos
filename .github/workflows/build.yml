@@ -156,6 +156,11 @@ jobs:
       - name: Roll back and the boot menu, against stand-ins
         run: ci/check-rollback.sh
 
+      # The room an update takes (#900): none starts without it, and running
+      # out says so.
+      - name: The room a system update takes, against stand-ins
+        run: ci/check-update-room.sh
+
       # The Python that ships (the diagnostic report and its privacy scrubber,
       # cabinetos-steam-libraries) and the Python in the tree: parsed, so a
       # syntax slip fails here and not on a console making a report (#487,
@@ -557,6 +562,17 @@ jobs:
           fi
           echo "Pushed ${digest}"
           echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+
+      # Consoles make room for three times an update's download (#900): a
+      # warning, never a failure, before the system outgrows that.
+      - name: What the system unpacks to
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/testing')
+        env:
+          DIGEST: ${{ steps.push-image.outputs.digest }}
+        run: |
+          ci/check-unpacked-size.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" ||
+            echo "::warning::could not compare the packed and unpacked sizes"
 
       - name: Sign image
         id: sign

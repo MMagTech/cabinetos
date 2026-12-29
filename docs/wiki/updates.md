@@ -22,6 +22,12 @@ Settings, **System**, **System update**. What each update changed:
 3. *Update ready*: **Restart now**, or **Later** to have it apply at the next
    restart or power off.
 
+An update needs room on the console's own drive, about three times its size.
+The console makes it by clearing games you only played, the longest unplayed
+first. If it says *Not enough space. Remove some downloads*, games you
+downloaded are in the way: remove some
+([Drives and downloads](drives.md#downloads-for-everyone)), then press the row again.
+
 After the restart a notice says *Updated to ...*. If it says *Update didn't
 apply*, the console is still on the version it had, and works as before.
 

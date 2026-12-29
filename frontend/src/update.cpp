@@ -69,6 +69,7 @@ Status read() {
                                                  : Op::Check;
         else if (k == "version") st.version = v;
         else if (k == "size") st.size = n;
+        else if (k == "room") st.room = n;
         else if (k == "romm") st.romm = v;
         else if (k == "done") st.done = n;
         else if (k == "total") st.total = n;
@@ -224,13 +225,14 @@ int test() {
     }
     const std::string was = g_dir;
     setDir(dir);
-    auto statusSays = [&](const char* body, const char* romm, const char* what) {
+    auto statusSays = [&](const char* body, const char* romm, const char* what, int64_t room = 0) {
         const std::string path = std::string(dir) + "/status";
         if (FILE* f = std::fopen(path.c_str(), "wb")) {
             std::fputs(body, f);
             std::fclose(f);
         }
-        const bool ok = read().romm == romm;
+        const Status st = read();
+        const bool ok = st.romm == romm && st.room == room;
         std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
         if (!ok) ++failures;
         std::remove(path.c_str());
@@ -241,6 +243,10 @@ int test() {
                "an update that names none says nothing");
     statusSays("op=check\nstate=available\nversion=2026.11.20\nsize=1\nat=1\n", "",
                "a status with no romm line says nothing");
+    // room= too, which the console clears cached games for (#900): past what
+    // 32 bits hold, as a whole system's is.
+    statusSays("op=download\nstate=failed\nsize=6354933660\nroom=19064800980\nromm=5.5\nat=1\n",
+               "5.5", "a download that failed still says what it needs", 19064800980LL);
     setDir(was);
     rmdir(dir);
 

@@ -199,6 +199,10 @@ area: System update
 log: The A9 booted the image's own kernel :: [ "$(uname -r)" = "$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)" ]
 log: No service failed to start :: out=$(systemctl --failed --no-legend --plain); [ -z "$out" ] || { echo "$out"; exit 1; }
 log: The update check still finds every layer of the running image on the console :: r=$(rpm-ostree status --json | jq -r '.deployments[] | select(.booted) | (."container-image-reference" | sub(".*docker://"; "") | sub(":[^:/]*$"; "")) + "@" + ."container-image-reference-digest"'); m=$(skopeo inspect --raw "docker://$r") || { echo "skopeo could not read $r"; exit 1; }; if jq -e .manifests >/dev/null <<<"$m"; then m=$(skopeo inspect --raw "docker://${r%@*}@$(jq -r 'first(.manifests[] | select(.platform.architecture == "amd64") | .digest)' <<<"$m")") || exit 1; fi; n=$(ostree refs --repo=/sysroot/ostree/repo ostree/container/blob | jq -R -s --argjson m "$m" '(split("\n") | map(select(length > 0))) as $have | [$m.layers[] | select((.digest | sub(":"; "_3A_")) as $d | $have | index($d) | not)] | length'); [ "$n" = 0 ] || { echo "layers of $r the update would fetch again: ${n:-none counted}"; exit 1; }
+# What ostree keeps back of the drive (#900): cabinetos-update sets it at each
+# Download, so a console that has taken one has it. Its refusals, "Insufficient
+# free space" and "min-free-space", are matched by their words (reason_of).
+log: Ostree keeps back 1 GB of the drive, not 3% :: v=$(ostree config --repo=/sysroot/ostree/repo get core.min-free-space-size 2>&1); [ "$v" = 1GB ] || { echo "core.min-free-space-size is: $v"; exit 1; }
 # Which image and channel it booted the console reads itself
 # (frontend/src/update.cpp): /proc/cmdline's ostree= to the deployment's
 # .origin file and its container-image-reference, and the base's version from

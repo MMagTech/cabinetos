@@ -11,9 +11,16 @@ operating system, not an app. To try it first without installing:
   Other AMD machines may work; reports are welcome, with the machine named.
   On a PC with two graphics chips, such as a gaming laptop, the console draws
   on the one the screen is plugged into.
-- **A drive of 128 GB or more** for CabinetOS, or 256 GB or more to install
-  [Steam](steam.md). The system and the room it keeps for updates and saves
-  take about 40 GB; the rest is for games.
+- **A drive of 128 GB or more.** We recommend 256 GB, which you also need to
+  install [Steam](steam.md), and 512 GB or more if you play big games, such as
+  PS4. The bigger the better.
+
+  Why it matters: the system and its updates can take about 55 GB. An update is
+  built beside the version you are running, so a power cut or a bad update can't
+  leave you without a working console. The rest of the drive holds your games.
+  When it fills up, the console clears the games you haven't played for the
+  longest, and downloads them again when you want them. Your saves and the games
+  you chose to download are never cleared.
 - **A USB stick** of 8 GB or more, for the installer.
 - **A USB keyboard** for the installer and for first run. After that a
   controller does everything.

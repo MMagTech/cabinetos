@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -374,8 +375,15 @@ int64_t evictGame(int romId) {
     return freed;
 }
 
+namespace {
+std::atomic<int64_t> g_updateRoom{0};   // the frame thread's to set, a launch's worker reads it
+}
+
+void holdForUpdate(int64_t bytes) { g_updateRoom = bytes; }
+
 int64_t keptFree(const std::string& location) {
-    return saveFloorBytes(location) + (location == storage::root() ? kSystemReserveBytes : 0);
+    if (location != storage::root()) return saveFloorBytes(location);
+    return saveFloorBytes(location) + std::max<int64_t>(kSystemReserveBytes, g_updateRoom.load());
 }
 
 int64_t evictionTarget(const std::string& location, int64_t needBytes) {

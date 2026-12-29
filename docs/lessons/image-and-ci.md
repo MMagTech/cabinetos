@@ -315,6 +315,18 @@ Read before touching `build_files/`, `system_files/`, `ci/`, the workflows, the 
   the VM (silent for 70 s after its staging event): the old script stopped
   it at 62 s, the new one staged it.
 
+- **AN UPDATE TAKES NEARLY THREE TIMES ITS DOWNLOAD, AND OSTREE HIDES SOME OF
+  THE DRIVE** (learned 2026-12-29, #900). It is written unpacked beside the
+  version running: 6.35 GB took 17.6 GB free, and with 10 GB free failed
+  partway. And ostree refuses to write into what it keeps back, 3% of the
+  drive by default, 61 GB of 2 TB, so a console with 41 GB free refused a
+  166 MB update as "available: 0 bytes". `df` shows none of this;
+  `core.min-free-space-size` in `/sysroot/ostree/repo/config` is the setting,
+  and `cabinetos-update` writes it at each Download. The two refusals read
+  differently: "Insufficient free space" before anything is fetched,
+  "min-free-space-size ... would be exceeded" partway. Finished layers are
+  kept, so a retry carries on.
+
 - **Anything in `/tmp` on the A9 is gone after a reboot**, including a log
   you started to watch an update. Read the previous boot with
   `journalctl -b -1`.

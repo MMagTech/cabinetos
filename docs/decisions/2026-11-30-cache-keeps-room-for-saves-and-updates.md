@@ -4,14 +4,15 @@
   step will peak at is free with the room the drive keeps for itself on top:
   the save floor on every drive, and the system reserve on the console's own
   drive only. A system update's download clears the cache down to that room
-  first. A step is refused (*Not enough space*) only when the step itself
+  first, or to its own when that is more
+  ([an-update-gets-three-times-its-size](2026-12-29-an-update-gets-three-times-its-size.md)).
+  A step is refused (*Not enough space*) only when the step itself
   does not fit; the save floor and system reserve are cleared for, never
   refused for. A Download counts what the game takes at its peak, its zip and
   what that unpacks to, for where it goes and whether it may be kept, and a
   keep is held to the same room: the system reserve and the upload queue only
-  on the console's own drive. The system reserve is 8 GB, up from 5 GB: the
-  published image measured 6.25 GiB compressed on 2026-11-30, too much for a
-  full re-pull in 5 GB, and 8 GB leaves it room to grow.
+  on the console's own drive. The system reserve is 8 GB, up from 5 GB,
+  room for the usual update many times over.
 - **Date:** 2026-11-30
 - **Why:** the cache filled the drive by design and a download cleared only
   what it asked for, so on a full console a save, a state or an update found

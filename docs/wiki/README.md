@@ -9,7 +9,7 @@ New here? Flip through the [instruction booklet](booklet.pdf) first.
 
 ## Get started
 
-1. [Install](install.md): what you need (a drive of 128 GB or more), the installer, the one question it asks.
+1. [Install](install.md): what you need (a drive of 128 GB or more, 256 GB recommended), the installer, the one question it asks.
 2. [Run from a USB drive](portable.md): try it first, without installing.
 3. [First run](first-run.md): network, your RomM server, pairing, a controller.
 4. [Your RomM server](romm.md): what the console reads from it, and how to lay it out.

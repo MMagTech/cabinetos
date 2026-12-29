@@ -339,7 +339,8 @@ something besides `.md` files, `docs/` and `fork-kit/`):
   `disk_config/iso.toml`; and every Python file, the ones that ship
   included, is parsed. `just lint` runs the first two commands. And
   `ci/check-rollback.sh`: root's half of rolling back, and the boot menu's,
-  run against stand-ins for bootc and GRUB.
+  run against stand-ins for bootc and GRUB. And `ci/check-update-room.sh`:
+  the room an update takes, and that none starts without it, the same way.
 - **The frontend** (`build-frontend.yml`): it compiles the frontend and the
   Wii bridge and LinkUp's program in the builder, runs LinkUp's Noise test and the console's probe
   against the pinned LinkUp server (both report only until 2026-11-14),

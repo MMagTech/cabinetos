@@ -22,7 +22,10 @@
 #         ready | rollingback | rolledback | failed
 #   op=check | download | rollback   which of the three wrote it
 #   version=2026.09.28          the image's org.opencontainers.image.version
-#   size=<bytes>                what a download will fetch (available)
+#   size=<bytes>                what a download will fetch (available, and a
+#                               download's failed); 0 when it is not known
+#   room=<bytes>                what it takes on the drive at its peak
+#                               (available and a download's failed, below)
 #   romm=5.5                    the RomM the new image needs (available and a
 #                               download's failed), empty when it names none
 #   done=<bytes> total=<bytes>  downloading
@@ -45,6 +48,18 @@
 # one ref per layer it holds, so the sum is exact: new manifest's layers, minus
 # the refs, added up. Same arithmetic as ci/compare-images.sh.
 #
+# THE ROOM AN UPDATE TAKES IS THREE TIMES ITS DOWNLOAD (#900). It is written
+# unpacked, beside the version running: the whole of 2026.12.29.2, 6.35 GB to
+# fetch, took 17.6 GB free, 2.8 times (measured 2026-12-29), and
+# ci/check-unpacked-size.sh warns when an image nears three. The console
+# clears cached games for it before it asks for a download (updateflow.cpp);
+# this script never deletes any, and refuses to start without the room.
+#
+# OSTREE KEEPS SOME OF THE DRIVE BACK, and refuses to write into it. Its own
+# default is 3%, 61 GB of a 2 TB drive, which the console never cleared, so
+# the updates stopped. KEPT_BACK replaces it, written into the repository's
+# settings before each download, so a console already installed gets it too.
+#
 # STALLS: nothing moving for 60 s. What counts as moving is the bootc process
 # and everything under it (skopeo does the fetching): CPU time, bytes read
 # (which includes the network, since a socket read is a read) and bytes
@@ -63,18 +78,21 @@ set -uo pipefail
 DIR=/run/cabinetos-update
 # from=, to= and at= (epoch) of the last rollback, replaced whole.
 RECORD=/var/lib/cabinetos-update/rolled-back
-# Set only by ci/check-rollback.sh, which has stand-ins for bootc and
-# skopeo; systemd starts this with neither set.
+# Set only by ci/check-rollback.sh and ci/check-update-room.sh, which have
+# stand-ins for bootc, skopeo and ostree; systemd starts this without it.
 if [[ -n "${CABINETOS_UPDATE_TEST:-}" ]]; then
     DIR="${CABINETOS_UPDATE_TEST}/run"
     RECORD="${CABINETOS_UPDATE_TEST}/rolled-back"
 fi
 STATUS="${DIR}/status"
 DEPLOYMENTS="${CABINETOS_UPDATE_TEST:-}/sysroot/ostree/deploy"
-REPO=/sysroot/ostree/repo
+REPO="${CABINETOS_UPDATE_TEST:-}/sysroot/ostree/repo"
+KEPT_BACK_GB=1
 STALL_SECONDS=60
 INSTALL_STALL_SECONDS=600
 TICK=2
+# Play's words for the same thing (docs/SETTINGS.md, "Not enough space").
+NO_ROOM="Not enough space. Remove some downloads"
 
 OP="${1:-}"
 case "${OP}" in
@@ -109,8 +127,11 @@ reason_of() {
     if grep -qiE 'no such host|network is unreachable|connection refused|i/o timeout|dial tcp|temporary failure in name resolution' "${log}"; then
         echo "No connection"; return
     fi
-    if grep -qi 'no space left' "${log}"; then
-        echo "Not enough space"; return
+    # The drive full; ostree's refusal at the start ("Insufficient free
+    # space"); and its refusal partway ("min-free-space-size 1024MB would be
+    # exceeded").
+    if grep -qiE 'no space left|insufficient free space|min-free-space' "${log}"; then
+        echo "${NO_ROOM}"; return
     fi
     # An image without CabinetOS's signature, or with somebody else's (#135):
     # containers/image says "Source image rejected" and names the signature.
@@ -173,8 +194,8 @@ waiting_version() {
         echo "${newest}"
 }
 
-# Bytes this console would fetch for the image at $1.
-bytes_needed() {
+# The manifest of the image at $1.
+manifest_of() {
     local ref="$1" raw digest
     raw=$(skopeo inspect --raw "docker://${ref}") || return 1
     # A multi-arch index points at the real manifest; follow it to amd64.
@@ -182,12 +203,61 @@ bytes_needed() {
         digest=$(jq -r 'first(.manifests[] | select(.platform.architecture == "amd64") | .digest)' <<<"${raw}")
         raw=$(skopeo inspect --raw "docker://${ref%:*}@${digest}") || return 1
     fi
-    ostree refs --repo="${REPO}" ostree/container/blob \
-        | jq -R -s --argjson m "${raw}" '
+    printf '%s' "${raw}"
+}
+
+# Bytes this console would fetch for the image whose manifest is $1, or
+# nothing when that cannot be worked out.
+bytes_needed() {
+    local size
+    [[ -n "$1" ]] || return 0
+    size=$(ostree refs --repo="${REPO}" ostree/container/blob \
+        | jq -R -s --argjson m "$1" '
             (split("\n") | map(select(length > 0))) as $have
             | [$m.layers[]
                | select((.digest | sub(":"; "_3A_")) as $r | $have | index($r) | not)
-               | .size] | add // 0'
+               | .size] | add // 0') && echo "${size}"
+}
+
+# The room an update of $1 bytes takes; with no size to go by, the whole
+# system's: every layer of the version running, packed, from the manifest
+# ostree keeps with it.
+room_for() {
+    local size="$1" booted
+    if [[ -z "${size}" ]]; then
+        booted=$(bootc status --json | jq -r '.status.booted.ostree.checksum // empty')
+        size=$(ostree show --repo="${REPO}" --print-metadata-key=ostree.manifest "${booted}" \
+            | grep -oE '"size": *[0-9]+' | awk -F: '{ s += $2 } END { printf "%.0f", s }')
+    fi
+    echo $(( ${size:-0} * 3 ))
+}
+
+# KEPT_BACK_GB instead of ostree's 3% (OSTREE KEEPS SOME OF THE DRIVE BACK,
+# above). With both settings there ostree goes by the size. /sysroot is
+# read-only on a running console, so it is written in a mount namespace of its
+# own, as cabinetos-update-source does. Not written, the update still runs:
+# ostree refuses it if the room is short, and reason_of says so.
+keep_back() {
+    local want="${KEPT_BACK_GB}GB"
+    [[ "$(ostree config --repo="${REPO}" get core.min-free-space-size 2>/dev/null)" == "${want}" ]] && return
+    # shellcheck disable=SC2016 # $1 and $2 are the inner shell's
+    if unshare --mount --propagation slave -- sh -ec \
+        'mount -o remount,rw /sysroot
+         exec ostree config --repo="$1" set core.min-free-space-size "$2"' _ "${REPO}" "${want}"; then
+        echo "ostree now keeps back ${want} of the drive" >&2
+    else
+        echo "could not set what ostree keeps back" >&2
+    fi
+}
+
+# Whether the drive has $1 bytes for an update beyond what ostree keeps back.
+# A drive that cannot be read is left to bootc.
+has_room() {
+    local free
+    free=$(df --output=avail -B1 "${REPO}" | tail -1) || return 0
+    (( free >= $1 + (KEPT_BACK_GB << 30) )) && return 0
+    echo "the update needs $1 bytes and ${KEPT_BACK_GB} GB kept back; ${free} are free" >&2
+    return 1
 }
 
 # THE RomM VERSION THE IMAGE AT $1 NEEDS, its cabinetos.romm-needed label
@@ -217,7 +287,7 @@ do_check() {
         return 0
     fi
 
-    local log out ref version size
+    local log out ref version size room
     log=$(mktemp)
     if ! bootc upgrade --check >"${log}" 2>&1; then
         say state=failed "reason=$(reason_of "${log}")"
@@ -252,7 +322,8 @@ do_check() {
         say state=skipped "version=${version}"
         return 0
     fi
-    size=$(bytes_needed "${ref}") || size=0
+    size=$(bytes_needed "$(manifest_of "${ref}")")
+    room=$(room_for "${size}")
     # NOT KNOWING WHAT IT NEEDS IS NOT OFFERING IT. A label that cannot be
     # read fails the check, rather than offer a download the console would
     # have held back (#346).
@@ -265,7 +336,7 @@ do_check() {
         return 1
     fi
     rm -f "${log}"
-    say state=available "version=${version}" "size=${size}" "romm=${romm}"
+    say state=available "version=${version}" "size=${size:-0}" "room=${room}" "romm=${romm}"
 }
 
 # ---------------------------------------------------------------------------
@@ -321,10 +392,12 @@ activity() {
 }
 
 do_download() {
-    local ref version size romm shown
+    local ref version manifest size room romm shown cleared
     # What the answer on screen said the update needs, before this run
     # replaces it: the check's, or the download's that failed.
     shown=$(sed -n 's/^romm=//p' "${STATUS}" 2>/dev/null | head -1)
+    # And the room it said, which is what the console has just cleared for.
+    cleared=$(sed -n 's/^room=//p' "${STATUS}" 2>/dev/null | head -1)
     ref=$(booted_ref)
     if [[ -z "${ref}" ]]; then
         say state=failed "reason=Not a bootc system"
@@ -370,7 +443,9 @@ do_download() {
         say state=skipped "version=${version}"
         return 0
     fi
-    size=$(bytes_needed "${ref}") || size=0
+    manifest=$(manifest_of "${ref}")
+    size=$(bytes_needed "${manifest}")
+    room=$(room_for "${size}")
     if ! romm=$(romm_needed "${ref}" 2>"${log}"); then
         say state=failed "reason=$(reason_of "${log}")"
         cat "${log}" >&2
@@ -384,20 +459,33 @@ do_download() {
     # again (#346).
     if [[ "${romm}" != "${shown}" ]]; then
         echo "the update found needs RomM ${romm:-(none named)}, not ${shown:-(none named)}: not fetched" >&2
-        say state=available "version=${version}" "size=${size}" "romm=${romm}"
+        say state=available "version=${version}" "size=${size:-0}" "room=${room}" "romm=${romm}"
         rm -f "${log}"
         return 0
+    fi
+    # NOT STARTED WITHOUT THE ROOM (#900). A bigger image than the one on
+    # screen is offered again instead, since the console cleared cached games
+    # only for that one and has more to clear.
+    keep_back
+    if ! has_room "${room}"; then
+        rm -f "${log}"
+        if (( room > ${cleared:-0} )); then
+            say state=available "version=${version}" "size=${size:-0}" "room=${room}" "romm=${romm}"
+            return 0
+        fi
+        say state=failed "version=${version}" "size=${size:-0}" "room=${room}" "romm=${romm}" "reason=${NO_ROOM}"
+        return 1
     fi
     : >"${log}"
 
     # --progress-fd has to be a pipe; bootc refuses a file.
     local phase="${DIR}/.phase"
-    echo "downloading 0 ${size}" > "${phase}"
+    echo "downloading 0 ${size:-0}" > "${phase}"
     bootc upgrade --progress-fd 3 3> >(read_progress "${phase}") >"${log}" 2>&1 &
     local pid=$!
 
     local last="" still=0 stalled=0 since="" wr0=0 limit="${STALL_SECONDS}"
-    say state=downloading "version=${version}" done=0 "total=${size}"
+    say state=downloading "version=${version}" done=0 "total=${size:-0}"
     while kill -0 "${pid}" 2>/dev/null; do
         sleep "${TICK}"
         local now cpu rd wr p="" d="" t=""
@@ -426,20 +514,25 @@ do_download() {
             say state=installing "version=${version}" "since=${since}" \
                 "written=$(( wr > wr0 ? wr - wr0 : 0 ))"
         else
-            say state=downloading "version=${version}" "done=${d}" "total=${t:-${size}}"
+            say state=downloading "version=${version}" "done=${d}" "total=${t:-${size:-0}}"
         fi
     done
     wait "${pid}"
     local rc=$?
     cat "${log}"
 
+    # The layers that came in are kept, so the next try takes less room.
+    if (( stalled || rc != 0 )); then
+        size=$(bytes_needed "${manifest}")
+        room=$(room_for "${size}")
+    fi
     if (( stalled )); then
-        say state=failed "version=${version}" "romm=${romm}" "reason=Stalled"
+        say state=failed "version=${version}" "size=${size:-0}" "room=${room}" "romm=${romm}" "reason=Stalled"
         rm -f "${log}"
         return 1
     fi
     if (( rc != 0 )); then
-        say state=failed "version=${version}" "romm=${romm}" "reason=$(reason_of "${log}")"
+        say state=failed "version=${version}" "size=${size:-0}" "room=${room}" "romm=${romm}" "reason=$(reason_of "${log}")"
         rm -f "${log}"
         return 1
     fi

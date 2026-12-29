@@ -4,6 +4,18 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** a drive full of games you had played could stop system updates.
+  The row said only *Couldn't update*, and no menu cleared them. The console
+  now clears as many of those games as the update needs, the longest unplayed
+  first. Your saves and the games you downloaded are never cleared for it ([System updates](updates.md#update-the-console), #900).
+- **Changed:** an update that still has no room says so before it starts: *Not
+  enough space. Remove some downloads*.
+- **Changed:** the drive we recommend is 256 GB or more, and 512 GB or more for
+  big games, such as PS4. The least is still 128 GB, and a USB drive you run
+  from now needs 128 GB too ([Install](install.md#what-you-need)).
+
 ## 2026.12.29.6 {#v2026-12-29-6}
 
 - **New:** the PS4's own system files can go in RomM as one zip, with

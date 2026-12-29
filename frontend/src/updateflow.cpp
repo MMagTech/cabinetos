@@ -170,13 +170,18 @@ screens::SettingsRow App::updateRow() {
 void App::startUpdate(update::Op op, bool automatic) {
     // ROOM FOR THE UPDATE FIRST (#766): its download lands on the console's
     // own drive, on the filesystem the cache is on, so the cache is cleared
-    // down to the room the drive keeps for the system and saves
-    // (cache::keptFree). Nothing is cleared on a drive that already has it,
-    // which is the ordinary case and costs one look. Not while a game comes
-    // down or is played, whose own room check keeps the same room and whose
-    // files are open.
-    if (op == update::Op::Download && !launchJob.busy() && !playing && !standaloneRun.active())
-        cache::makeRoom(storage::root(), 0);
+    // down to the room this update takes, never less than the drive keeps for
+    // the system and saves anyway (cache::keptFree). Nothing is cleared on a
+    // drive that already has it, which is the ordinary case and costs one
+    // look. Root then looks for itself, and starts nothing without the room
+    // (#900). A game coming down or being played keeps its files.
+    if (op == update::Op::Download) {
+        cache::holdForUpdate(upd.room);
+        int inUse = 0;
+        if (launchJob.busy() || launchJob.waiting()) inUse = launchJob.romId;
+        else if (playing || standaloneRun.active()) inUse = session.romId;
+        cache::makeRoom(storage::root(), 0, inUse);
+    }
     std::string why;
     update::Status said;
     said.op = op;
@@ -185,6 +190,8 @@ void App::startUpdate(update::Op op, bool automatic) {
         said.state = update::State::Checking;
     } else {
         said.state = update::State::Failed;
+        said.room = upd.room;       // what a second press clears for
+        cache::holdForUpdate(0);
         updAskAfterCheck = false;   // no check is coming to answer it
         said.reason = why.find("not found") != std::string::npos ? "Not in this image" : why;
         if (said.reason.size() > 60) said.reason.resize(60);
@@ -266,6 +273,7 @@ void App::pollUpdate() {
     if (mine && changed) {
         upd = s;
         updSaidAt = 0;
+        if (!s.busy()) cache::holdForUpdate(0);
         std::fprintf(stderr, "[update] %s%s%s%s\n",
                      s.state == update::State::Checking      ? "checking"
                      : s.state == update::State::UpToDate    ? "up to date"
