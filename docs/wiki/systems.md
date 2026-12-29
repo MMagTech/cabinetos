@@ -41,7 +41,7 @@ Find your system in the list. Below it:
 | PlayStation | `psx` | PCSX ReARMed | chd, cue, bin, pbp, m3u, img, iso | Optional: `scph5501.bin` (or `scph5500`, `scph5502`, `scph1001`, `scph7001`, `scph101`). Without one it uses its own. |
 | PlayStation 2 | `ps2` | PCSX2 | chd, iso | **Required:** a PS2 BIOS dump, for example `SCPH-70012.bin` (any name). With several, each game uses the one for its region, else a USA one |
 | PlayStation 3 | `ps3` | RPCS3 | decrypted iso, or pkg | **Required:** `PS3UPDAT.PUP` (installed once). See [PlayStation 3](#playstation-3) |
-| PlayStation 4 | `ps4` | shadPS4 | zar | **Required:** the PS4's own system files, from your own console: its system modules (`.sprx`) and fonts. See [PlayStation 4](#playstation-4) |
+| PlayStation 4 | `ps4` | shadPS4 | zar | **Required:** the PS4's own system files, from your own console: its system modules (`.sprx`) and fonts, in one zip (any zip with *firmware* in its name) or loose. See [PlayStation 4](#playstation-4) |
 | PlayStation Vita | `psvita` | Vita3K | zip or vpk, with its licence inside (NoNpDrm) | **Required:** both of Sony's files: the system software (`PSVUPDAT.PUP`) and the font package (Sony names it `PSP2UPDAT.PUP`), any names. See [PlayStation Vita](#playstation-vita) |
 | PSP | `psp` | PPSSPP | iso, cso, chd, pbp. [Converted by RomM](romm.md#games-romm-converts): zso | None |
 | Saturn | `saturn` | Beetle Saturn | chd, cue, ccd, toc, m3u | **Required:** `sega_101.bin` (Japan) or `mpr-17933.bin` (US and Europe) (512 KB, any name) |
@@ -76,11 +76,12 @@ Find your system in the list. Below it:
 Put them in RomM as **firmware for that platform** (in RomM's library, the
 `bios/<platform>/` folder; see [RomM's documentation](https://docs.romm.app)).
 Then do nothing: every launch asks RomM for that platform's firmware and
-downloads anything new into the console's shared BIOS folder.
+downloads anything new into that system's own folder on the console. Two
+systems can each have a file of the same name.
 
 - Files already on the console at the same size are not fetched again.
 - For the systems marked **any name** above, the console recognises the file by
-  its size or contents and copies it under the name the emulator expects. The
+  its size or contents and gives it to the emulator under the name it expects. The
   names given are the usual ones.
 - Offline, the console uses what it already has.
 - When a required BIOS is missing, the game does not start and the screen says
@@ -200,8 +201,12 @@ in the console's built-in emulators. In these games:
   converted together with its update is one `.zar`, and plays as it is. The
   converter leaves a DLC as a folder: pack that folder into a `.zar` with
   [ZArchive's own tool](https://github.com/Exzap/ZArchive/releases).
-- **The system files** go in RomM as PlayStation 4 firmware, each file on its
-  own, not in a zip.
+- **The system files** go in RomM as PlayStation 4 firmware. The easy way is
+  **one zip with `firmware` in its name**, as for the Switch, of the PS4's
+  `sys_modules`, `font` and `font2` folders. If you already play PS4 games in
+  Batocera, zip its `sys_modules` folder. Any folders inside the zip will do,
+  or none, but keep the files' own names. Loose files work too, but not in
+  folders, which RomM does not look in.
 - **Controllers:** every player gets a PS4 controller, with its motion sensors
   if theirs has them. **Select** (or Back) presses the touch pad.
 - **The picture** is 1080p, the PS4's own.

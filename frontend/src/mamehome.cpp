@@ -11,8 +11,8 @@
 
 namespace mamehome {
 
-void prepare(const std::string& saveDir, const std::string& coreDir, const std::string& biosDir) {
-    const std::string home = biosDir + "/mame";
+void prepare(const std::string& saveDir, const std::string& coreDir, const std::string& systemDir) {
+    const std::string home = systemDir + "/mame";
     storage::makeDirs(home + "/ini");
     const std::string plugins = coreDir + "/mame/plugins";
     if (!storage::exists(plugins + "/hiscore/init.lua"))

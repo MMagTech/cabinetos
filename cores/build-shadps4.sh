@@ -3,10 +3,10 @@
 # Builds shadPS4, the PlayStation 4 emulator, for Linux x86-64 at an exact
 # commit: one program, ready to go into the image at /usr/lib/cabinetos/shadps4.
 #
-# WHY FROM SOURCE: shadPS4 publishes a Linux build, but CabinetOS carries three
-# fixes it does not have yet (below, "the patches"). Decided with MMagTech
-# 2026-12-28, issue #710. When shadPS4 ships all three, its own build can be
-# pinned instead.
+# WHY FROM SOURCE: shadPS4 publishes a Linux build, but CabinetOS carries four
+# fixes its release does not have yet (below, "the patches"). Decided with
+# MMagTech 2026-12-28, issue #710. When a release has all four, its own build
+# can be pinned instead.
 #
 # HOW: SHADPS4'S OWN RECIPE at the pin (.github/workflows/build.yml): Clang,
 # LTO, and every library it carries as a submodule of that commit. lld links
@@ -165,6 +165,39 @@ ImageView& TextureCache::FindRenderTarget(ImageId image_id, const ImageDesc& des
 open(path, "w", encoding="utf-8").write(text)
 PATCH
 echo "patched: a small table the game draws reaches the game's own memory"
+
+# A SOUND DECODER THAT NEVER FINISHES CLOSING. Closing one destroyed the queue
+# its worker waits on before the worker had stopped, so the close waited for
+# ever. Sony's own video player, used when the PS4's system files are there,
+# closes one after every video: Matterfall stopped on a black screen after its
+# opening one (A9, 2026-12-29). shadPS4's own fix, cc8e0583 (its #5878), three
+# days after the pin; goes when the pin has it.
+python3 - "$SRC/src/core/libraries/ajm" <<'PATCH'
+import sys
+
+for name, old, new in (
+    ("ajm_context.cpp", """    worker_thread = std::jthread([this](std::stop_token stop) { this->WorkerThread(stop); });
+}
+""", """    worker_thread = std::jthread([this](std::stop_token stop) { this->WorkerThread(stop); });
+}
+
+AjmContext::~AjmContext() {
+    worker_thread.request_stop();
+    worker_thread.join();
+}
+"""),
+    ("ajm_context.h", """    AjmContext();
+""", """    AjmContext();
+    ~AjmContext();
+"""),
+):
+    path = sys.argv[1] + "/" + name
+    text = open(path, encoding="utf-8").read()
+    if text.count(old) != 1:
+        raise SystemExit("the shadPS4 patch did not apply to " + name + "; upstream's shape changed")
+    open(path, "w", encoding="utf-8").write(text.replace(old, new))
+PATCH
+echo "patched: closing a sound decoder no longer waits for ever"
 
 run_in_builder() {
     podman run --rm -v "$SRC":/src:Z -w /src \

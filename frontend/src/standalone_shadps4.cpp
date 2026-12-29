@@ -14,7 +14,7 @@
 // among them. The trophies stay on the console, and so does a save a game makes
 // for player 2, 3 or 4's own seat.
 //
-// NOTHING IS UNPACKED OR COPIED. A game is a `.zar` (docs/decisions/
+// NOTHING OF A GAME IS UNPACKED OR COPIED. It is a `.zar` (docs/decisions/
 // 2026-12-28-ps4-games-are-zar-only.md), which shadPS4 reads as it is, and its
 // update and add-ons are `.zar` files handed over as links.
 
@@ -22,9 +22,11 @@
 
 #include "dirsave.h"
 #include "fileio.h"
+#include "firmware.h"
 #include "gpu.h"
 #include "lightgun_games.h"
 #include "proc.h"
+#include "romfile.h"
 #include "storage.h"
 #include "updates.h"
 #include "vpad.h"
@@ -38,10 +40,14 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace cab::standalone::detail {
@@ -191,28 +197,120 @@ bool linkGame(const Emulator& e, const std::string& entryPath, const std::string
 
 // --- The system files -----------------------------------------------------------
 
-// A PS4'S OWN MODULES AND FONTS, from this platform's firmware on RomM, which
-// the launch put in `bios/` with every other system's: linked where shadPS4
-// opens them, `.sprx` modules in one folder and fonts in the two a PS4 has
-// (it takes a font from either). Links again at every start, so one that left
-// RomM and `bios/` is gone here too. None there is a line in the log.
+// WHAT shadPS4 CAN USE of a PS4's own files, so the log can name the ones a
+// console has not got: the modules its README lists ("Firmware files") and the
+// fonts its code asks for by name (core/libraries/font/font_internal.cpp), both
+// at the pin. DFHEI5-SONY2022.ttf is left out: it takes DFHEI5-SONY.ttf for it.
+constexpr const char* kSystemFiles[] = {
+    "libSceAt9Enc.sprx", "libSceAudiodec.sprx", "libSceAudiodecCpu.sprx",
+    "libSceAudiodecCpuDdp.sprx", "libSceAudiodecCpuDtsHdLbr.sprx", "libSceAudiodecCpuHevag.sprx",
+    "libSceAudiodecCpuM4aac.sprx", "libSceAvPlayer.sprx", "libSceAvPlayerStreaming.sprx",
+    "libSceBeisobmf.sprx", "libSceBemp2sys.sprx", "libSceCesCs.sprx", "libSceDepth.sprx",
+    "libSceFont.sprx", "libSceFontFt.sprx", "libSceFreeTypeOl.sprx", "libSceFreeTypeOptOl.sprx",
+    "libSceFreeTypeOt.sprx", "libSceJpegDec.sprx", "libSceJpegEnc.sprx", "libSceJson.sprx",
+    "libSceJson2.sprx", "libSceLibcInternal.sprx", "libSceMoveTracker.sprx", "libSceNgs2.sprx",
+    "libScePadTracker.sprx", "libScePngEnc.sprx", "libScePsmKitSystem.sprx", "libSceRtc.sprx",
+    "libSceRudp.sprx", "libSceSystemGesture.sprx", "libSceUlt.sprx", "libSceWkFontConfig.sprx",
+    "libSceXml.sprx", "c041056ts.ttf", "d013013ds.ttf", "DFHEI5-SONY.ttf", "e046323ms.ttf",
+    "e046323ts.ttf", "k006004ds.ttf", "n023055ms.ttf", "n023055ts.ttf", "SCE-RDC-B-JPN.otf",
+    "SCE-RDC-R-JPN.otf", "SCEPS4Yoongd-Bold.otf", "SCEPS4Yoongd-Light.otf",
+    "SCEPS4Yoongd-Medium.otf", "SST-Bold.otf", "SST-BoldItalic.otf", "SST-Italic.otf",
+    "SST-Light.otf", "SST-LightItalic.otf", "SST-Medium.otf", "SST-MediumItalic.otf",
+    "SST-Roman.otf", "SSTArabic-Bold.otf", "SSTArabic-Light.otf", "SSTArabic-Medium.otf",
+    "SSTArabic-Roman.otf", "SSTAribStdB24-Regular.ttf", "SSTJpPro-Bold.otf",
+    "SSTJpPro-Regular.otf", "SSTThai-Bold.otf", "SSTThai-Light.otf", "SSTThai-Medium.otf",
+    "SSTThai-Roman.otf", "SSTTypewriter-Bd.otf", "SSTTypewriter-Roman.otf",
+    "SSTVietnamese-Bold.otf", "SSTVietnamese-Light.otf", "SSTVietnamese-Medium.otf",
+    "SSTVietnamese-Roman.otf",
+};
+
+// The zip of them, when RomM has one (firmwareZips): the newest download when
+// there are several.
+std::string systemFilesZip() {
+    std::string pick;
+    struct timespec newest = {};
+    for (const std::string& path : firmwareZips(".sprx")) {
+        struct stat st;
+        if (::stat(path.c_str(), &st) != 0) continue;
+        if (pick.empty() || st.st_mtim.tv_sec > newest.tv_sec ||
+            (st.st_mtim.tv_sec == newest.tv_sec && st.st_mtim.tv_nsec >= newest.tv_nsec)) {
+            pick = path;
+            newest = st.st_mtim;
+        }
+    }
+    return pick;
+}
+
+// That zip unpacked into `dir`, once for each download of it
+// (romfile::alreadyUnpacked). Into a folder beside it first, so a damaged zip
+// leaves the files of the last good one in place and is tried again at the next
+// start. They stay too when the zip is gone.
+void unpackSystemFiles(const std::string& dir) {
+    const std::string zip = systemFilesZip();
+    if (zip.empty()) return;
+    std::string first, err;
+    if (romfile::alreadyUnpacked(zip, dir, "", false, &first)) return;
+    const std::string fresh = dir + ".new";
+    removeTree(fresh);
+    const std::atomic<bool> never{false};
+    // Handed back as it is, and nothing written, when its start is not a zip's.
+    if (!romfile::prepareFile(zip, fresh, "", false, &first, nullptr, &err, never) ||
+        first == zip) {
+        std::fprintf(stderr, "[ps4] %s could not be unpacked: %s\n", zip.c_str(),
+                     err.empty() ? "not a zip" : err.c_str());
+        removeTree(fresh);
+        return;
+    }
+    removeTree(dir);
+    if (::rename(fresh.c_str(), dir.c_str()) != 0)
+        std::fprintf(stderr, "[ps4] could not put %s in place: %s\n", dir.c_str(),
+                     std::strerror(errno));
+    else
+        std::fprintf(stderr, "[ps4] system files unpacked from %s\n", zip.c_str());
+}
+
+// A PS4'S OWN MODULES AND FONTS, from RomM's firmware: loose, in one zip, or
+// both, the zip's copy used where both have a file (docs/decisions/
+// 2026-12-29-ps4-system-files-loose-or-zipped.md). Linked where shadPS4 opens
+// them, told by their names alone, so a zip may be laid out in any way: `.sprx`
+// modules in one folder, and fonts in the two a PS4 has, one in a folder named
+// for either of those in that one only, since a few differ between them. Linked
+// again at every start, so a loose one the console has not got is gone here too.
+// Missing ones stop nothing: they are a line in the log.
 void linkSystemFiles(const Emulator& e) {
     const std::string modules = home(e) + "/sys_modules", fonts = home(e) + "/fonts";
     for (const std::string& d : {modules, fonts + "/font", fonts + "/font2"}) {
         storage::makeDirs(d);
         dropLinks(d);
     }
+    std::set<std::string> have;
     int nModules = 0, nFonts = 0;
-    for (const std::string& f : listDir(storage::biosDir())) {
-        const std::string p = storage::biosDir() + "/" + f;
-        if (endsWithNoCase(f, ".sprx")) {
-            nModules += storage::pointAt(modules + "/" + f, p);
+    auto place = [&](const std::string& path, const std::string& folder) {
+        const std::string f = path.substr(path.find_last_of('/') + 1);
+        if (f.compare(0, 2, "._") == 0) return;   // what a Mac's zip adds beside each file
+        bool ok = false;
+        const bool module = endsWithNoCase(f, ".sprx");
+        if (module) {
+            ok = storage::pointAt(modules + "/" + f, path);
         } else if (endsWithNoCase(f, ".otf") || endsWithNoCase(f, ".ttf")) {
-            const bool one = storage::pointAt(fonts + "/font/" + f, p);
-            nFonts += storage::pointAt(fonts + "/font2/" + f, p) && one;
+            ok = (folder == "font2" || storage::pointAt(fonts + "/font/" + f, path)) &&
+                 (folder == "font" || storage::pointAt(fonts + "/font2/" + f, path));
         }
-    }
+        if (ok && have.insert(f).second) ++(module ? nModules : nFonts);
+    };
+    for (const std::string& f : firmware::files()) place(f, "");
+    const std::string unpacked = home(e) + "/system-files";
+    unpackSystemFiles(unpacked);
+    for (const DirEntry& f : listTree(unpacked))
+        place(unpacked + "/" + f.relPath,
+              std::filesystem::path(f.relPath).parent_path().filename().string());
     std::fprintf(stderr, "[ps4] system files: %d modules, %d fonts\n", nModules, nFonts);
+    if (have.empty()) return;
+    std::string missing;
+    for (const char* f : kSystemFiles)
+        if (!have.count(f)) missing += (missing.empty() ? "" : ", ") + std::string(f);
+    if (!missing.empty())
+        std::fprintf(stderr, "[ps4] system files missing: %s\n", missing.c_str());
 }
 
 // --- The shader caches ------------------------------------------------------------

@@ -9,6 +9,7 @@
 #include "standalone_internal.h"
 
 #include "fileio.h"
+#include "firmware.h"
 #include "gpu.h"
 #include "proc.h"
 #include "storage.h"
@@ -99,7 +100,7 @@ std::string xemuAssets() {
 // too. Read from both files on RomM, 2026-09-29, and from xemu's docs
 // (required-files.md) for the ROM. It is how both are recognised: by what is
 // in them, never by a name (RomM's is `bios_retail_4627.bin`, xemu's docs say
-// Complex 4627, and nothing else in `bios/` looks like this).
+// Complex 4627, and no other system's firmware looks like this).
 bool xboxResetCode(const std::string& d, size_t at) {
     return d.size() >= at + 512 && static_cast<uint8_t>(d[at]) == 0x33 &&
            static_cast<uint8_t>(d[at + 1]) == 0xC0 && static_cast<uint8_t>(d[at + 510]) == 0x02 &&
@@ -107,11 +108,9 @@ bool xboxResetCode(const std::string& d, size_t at) {
 }
 
 std::string findXboxFile(bool bootRom) {
-    const std::string bios = storage::biosDir();
-    for (const std::string& name : listDir(bios)) {
-        const std::string p = bios + "/" + name;
+    for (const std::string& p : firmware::files()) {
         struct stat st;
-        if (::stat(p.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        if (::stat(p.c_str(), &st) != 0) continue;
         const int64_t n = st.st_size;
         if (bootRom ? n != 512 : (n != 256 * 1024 && n != 512 * 1024 && n != 1024 * 1024)) continue;
         const std::string d = readFile(p);

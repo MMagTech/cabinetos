@@ -38,7 +38,7 @@
 #                                      startup, leaving alone any name that is
 #                                      already a real file — which is what
 #                                      keeps a development machine working,
-#                                      since there the same files sit in bios/
+#                                      since there the same files sit in it
 #                                      where the core build left them.
 #
 #                                      `/system` AND NOT /usr/share/cabinetos

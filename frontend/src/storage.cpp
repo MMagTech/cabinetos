@@ -83,11 +83,11 @@ void resolveRoot() {
 // A core still wants them in its one system directory, so they are LINKED in
 // rather than copied. A name already present as a real file or directory is
 // left alone, which is what keeps a development machine working — there the
-// assets sit in `bios/` where the core build put them and the image directory
-// does not exist at all.
+// assets sit in that directory where the core build put them and the image
+// directory does not exist at all.
 void linkImageAssets() {
     const std::string from = imageAssetsDir();
-    const std::string to = biosDir();
+    const std::string to = systemDir();
     DIR* d = ::opendir(from.c_str());
     if (!d) return;
     while (struct dirent* e = ::readdir(d)) {
@@ -100,6 +100,47 @@ void linkImageAssets() {
                          e->d_name);
     }
     ::closedir(d);
+}
+
+// UNTIL 2026-12-29 `bios/` WAS THE SYSTEM DIRECTORY, RomM's files and the
+// built-in emulators' own in one heap. The first start after that moves all of
+// it to where that directory is now, entry by entry, and firmware::adopt then
+// takes RomM's files back out into each system's folder. Under a name of its
+// own until the last one is moved, so a start cut off halfway is carried on by
+// the next. `bios/` itself stays: File access shows that very folder.
+//
+// Later starts move only what is loose in `bios/` and not a folder: an earlier
+// version put it there, gone back to for a while, or a person did by hand, and
+// either way an emulator is to find it.
+void moveOutOfBios() {
+    const std::string part = systemDir() + ".new";
+    const bool first = !exists(systemDir());
+    const std::string to = first ? part : systemDir();
+    makeDirs(biosDir());
+    makeDirs(to);
+    std::vector<std::string> names;
+    if (DIR* d = ::opendir(biosDir().c_str())) {
+        while (const struct dirent* e = ::readdir(d)) {
+            const std::string n = e->d_name;
+            if (n != "." && n != "..") names.push_back(n);
+        }
+        ::closedir(d);
+    }
+    for (const std::string& n : names) {
+        const std::string from = biosDir() + "/" + n;
+        struct stat st;
+        if (!first && ::lstat(from.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) continue;
+        if (::rename(from.c_str(), (to + "/" + n).c_str()) == 0) continue;
+        std::fprintf(stderr, "[storage] could not move %s to %s: %s\n", from.c_str(), to.c_str(),
+                     std::strerror(errno));
+    }
+    if (!first) return;
+    if (::rename(part.c_str(), systemDir().c_str()) != 0)
+        std::fprintf(stderr, "[storage] could not make %s: %s\n", systemDir().c_str(),
+                     std::strerror(errno));
+    else if (!names.empty())
+        std::fprintf(stderr, "[storage] %zu entries moved from bios/ to %s\n", names.size(),
+                     systemDir().c_str());
 }
 
 // Copies one file, byte for byte, preserving nothing but the contents and the
@@ -216,7 +257,7 @@ bool ensureTree(std::string* err) {
         makeDirs(romsDir(loc));
         makeDirs(cacheDir(loc));
     }
-    makeDirs(biosDir());
+    moveOutOfBios();
     makeDirs(configDir());
     makeDirs(logsDir());
     makeDirs(reportsDir());
@@ -228,6 +269,7 @@ bool ensureTree(std::string* err) {
 std::string romsDir(const std::string& location) { return location + "/roms"; }
 std::string cacheDir(const std::string& location) { return location + "/cache"; }
 std::string biosDir() { return root() + "/bios"; }
+std::string systemDir() { return emulatorsDir() + "/built-in"; }
 std::string configDir() { return root() + "/config"; }
 std::string logsDir() { return root() + "/logs"; }
 std::string reportsDir() { return root() + "/reports"; }

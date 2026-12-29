@@ -17,10 +17,11 @@
 //   <root>/
 //   ├── roms/<platform>/<romId> - <name>     kept games
 //   ├── cache/<platform>/<romId> - <name>    pulled games, the only thing eviction touches
-//   ├── bios/                                firmware from RomM, and the cores' system directory
+//   ├── bios/<platform>/                     each system's firmware from RomM (firmware.h)
 //   ├── games/                               what the console knows of each game on its drives
 //   ├── covers/<server>/                     cover art
 //   ├── emulators/<name>/                    each separate emulator's own files
+//   ├── emulators/built-in/                  the system directory every built-in emulator shares
 //   ├── wii-remote-miis/                     the Wii bridge's Miis
 //   ├── users/<id> - <name>/
 //   │   ├── saves/<platform>/<romId>/<core>/
@@ -110,17 +111,16 @@ bool ensureTree(std::string* err);
 std::string romsDir(const std::string& location);    // <loc>/roms
 std::string cacheDir(const std::string& location);   // <loc>/cache
 
-// The libretro system directory: BIOS fetched from RomM, and the assets a core
-// ships with.
-//
-// KNOWN GAP, AND IT IS WRITTEN UP IN docs/PROJECT.md RATHER THAN PAPERED OVER:
-// libretro gives a core exactly ONE system directory, and cores write into it —
-// Flycast keeps the Dreamcast's own flash there, which is the one file in it
-// that cannot be re-fetched. So `bios/` is not purely "replaceable firmware"
-// the way the name promises. What it no longer holds is the 13 MB of PSP system
-// files that ship inside the image; those live in /usr/share/cabinetos/system
-// and are linked in rather than written to.
+// The firmware RomM served, a folder for each system and nothing else in it,
+// so all of it can be fetched again (firmware.h).
 std::string biosDir();
+
+// The libretro system directory. libretro gives a core exactly one and cores
+// write into it: Flycast keeps the Dreamcast's own flash there, which cannot be
+// fetched again. So it is a folder of its own beside the separate emulators',
+// with links to RomM's files (firmware::linkForCores) and to what the image
+// carries for a core (imageAssetsDir).
+std::string systemDir();
 
 std::string configDir();
 std::string logsDir();

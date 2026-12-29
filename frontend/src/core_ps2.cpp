@@ -70,15 +70,15 @@ bool Core::startPs2Game(const std::string& romPath, const std::string& systemDir
     // Firmware is shared and comes from RomM; the card is this person's and
     // this game's; the scratch is throwaway. Three places, deliberately.
     //
-    // PCSX2 IS HANDED `bios/` ITSELF (#153), which is where the firmware
-    // step puts whatever RomM serves, under RomM's own names. No name is
+    // PCSX2 IS HANDED THE SYSTEM DIRECTORY ITSELF (#153), where the firmware
+    // step links whatever RomM serves, under RomM's own names. No name is
     // needed: the library looks at every file of 4 to 8 MB in the folder,
     // not in subfolders, keeps those whose contents are a PS2 BIOS, so no
     // other system's firmware can be mistaken for one, and picks one by
     // the game's region from its disc code (#416, CabinetPS2Bios.h).
-    // It was `bios/pcsx2/bios` until 2026-09-27, which nothing filled:
+    // It was `pcsx2/bios` in it until 2026-09-27, which nothing filled:
     // PS2 played only on the one console where the files were copied
-    // there by hand, and on a fresh install `bios/pcsx2` is the image's
+    // there by hand, and on a fresh install `pcsx2` is the image's
     // read-only resources link, so nothing could have. The failure is a
     // VM destroyed in the millisecond it starts, after "Searching for a
     // BIOS image in ..." and no error.

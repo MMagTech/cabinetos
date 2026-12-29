@@ -19,6 +19,7 @@
 #include "cache.h"
 #include "catalog.h"
 #include "favorites.h"
+#include "firmware.h"
 #include "guest.h"
 #include "prefs.h"
 #include "savetable.h"
@@ -847,6 +848,10 @@ LibraryRead readLibrary(romm::Client& client, const LibraryAsk& ask, const std::
     }
     r.reached = true;
     for (const romm::Platform& p : r.platforms) newer(p.updatedAt);
+    // What a version before the folders left in one heap, into each system's.
+    for (const romm::Platform& p : r.platforms)
+        for (const romm::Firmware& f : p.firmware)
+            firmware::adopt(p.fsSlug, f.fileName, f.sizeBytes);
 
     // EACH LINDBERGH GAME'S PROGRAM AND EACH WINDOWS ARCADE GAME'S ID, asked
     // of RomM once per game, so a grid can tell a gun game before anything is

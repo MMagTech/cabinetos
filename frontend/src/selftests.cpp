@@ -177,7 +177,8 @@ int firstRunWriteTest() {
             r + "/config/vpinball-score.json",
         };
         const std::vector<std::string> kept = {
-            r + "/bios/scph5501.bin", r + "/config/settings.json",
+            r + "/bios/psx/scph5501.bin", storage::systemDir() + "/dc/dc_nvmem.bin",
+            r + "/config/settings.json",
         };
         for (const auto& p : gone) put(p);
         for (const auto& p : kept) put(p);
@@ -193,8 +194,9 @@ int firstRunWriteTest() {
         check(allGone, "games and what was learned about them, saves, covers, accounts, tokens "
                        "and the PIN are gone");
         bool allKept = true;
-        for (const auto& p : kept) allKept = allKept && storage::exists(p);
-        check(allKept, "BIOS and the console's settings stay");
+        for (const auto& p : kept)
+            if (!storage::exists(p)) { allKept = false; std::printf("        gone: %s\n", p.c_str()); }
+        check(allKept, "BIOS, the emulators' own files and the console's settings stay");
         check(storage::exists(r + "/roms") && storage::exists(r + "/cache") &&
                   storage::exists(r + "/users"),
               "the empty folders are back");

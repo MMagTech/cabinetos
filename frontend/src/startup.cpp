@@ -721,7 +721,7 @@ std::optional<int> App::startDeveloperLaunch() {
         // load(), and a core is allowed to read the directories there.
         const std::string saveDir = storage::scratchSavesDir(corePath);
         storage::makeDirs(saveDir);
-        core.setDirectories(storage::biosDir(), saveDir);
+        core.setDirectories(storage::systemDir(), saveDir);
         // The same overrides the library path applies, so --core plays the
         // core the same way the product does. See beginLaunch. --core-option
         // goes on top inside the call (Core::setCommandLineOption).
@@ -773,7 +773,7 @@ std::optional<int> App::startDeveloperLaunch() {
             session.gunsByCore = guns.byCore;
             if (guns.device) std::fprintf(stderr, "[frontend] %s is a light-gun game\n", zip.c_str());
         }
-        if (!core.loadGame(romPath, storage::biosDir(), saveDir)) {
+        if (!core.loadGame(romPath, storage::systemDir(), saveDir)) {
             std::fprintf(stderr, "[frontend] %s\n", core.error().c_str());
             return 1;
         }

@@ -292,11 +292,11 @@ const SaveFile* bareFile(const std::vector<SaveFile>& files, const std::string& 
 // filename and a length and says nothing about region or purpose, so matching
 // by size is not a shortcut — it is the whole of what there is to match on.
 //
-// AND THE COPY GOES UNDER EVERY NAME, not the one that looks right. Beetle
+// AND IT GOES UNDER EVERY NAME, not the one that looks right. Beetle
 // Saturn and Genesis Plus GX both pick their CD BIOS from the DISC's region
 // code at runtime, with no fallback if that one file is absent — so which name
-// is needed is not knowable when the file is being placed. Putting the same
-// bytes under both names lets whichever one the disc asks for resolve. That is
+// is needed is not knowable when the file is being placed. Linking the same
+// file under both names lets whichever one the disc asks for resolve. That is
 // the reference implementation's reasoning and it is right.
 struct FirmwareAliases {
     // The exact byte count of the real file. A downloaded firmware file of any
@@ -304,7 +304,7 @@ struct FirmwareAliases {
     int64_t sizeBytes = 0;
     // Every name a core serving this platform might open, in no order.
     std::vector<const char*> names;
-    // A subdirectory of `bios/` to place it in as well, or empty. Flycast is
+    // A subdirectory of the system directory to place it in as well, or empty. Flycast is
     // the one that wants this: it looks for the Dreamcast boot ROM under
     // `dc/`, which libretro-super's own `flycast_libretro.info` documents and
     // which the reference implementation confirmed the hard way — a flat

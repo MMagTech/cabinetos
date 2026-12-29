@@ -88,7 +88,7 @@ static bool loadCore(const LaunchJob& job, const std::string& fsName) {
     const std::string saveDir = storage::savesDir(storage::currentUser(), job.platformFsSlug,
                                                   job.romId, job.coreName);
     storage::makeDirs(saveDir);
-    core.setDirectories(storage::biosDir(), saveDir);
+    core.setDirectories(storage::systemDir(), saveDir);
     // Also before load(), and for the same reason. This was reaching only the
     // --core-options audit until PPSSPP needed the first real override, which
     // meant the override table was being PRINTED rather than applied: every
@@ -962,7 +962,7 @@ void App::restoreBeforeLoad(LaunchContext& c) {
     // MAME 0.289's plugins, the ini that starts its high scores, and this
     // person's scores for the game (mamehome.h).
     if (launchJob.coreName == "mame_libretro")
-        mamehome::prepare(c.saveDir, cores, storage::biosDir());
+        mamehome::prepare(c.saveDir, cores, storage::systemDir());
     // FinalBurn Neo's list of where each game keeps its high scores (#608),
     // which it looks for in `fbneo/` of the system folder as the game loads.
     // The image's is beside the core (cores/build-core.sh), and the folder,
@@ -973,8 +973,8 @@ void App::restoreBeforeLoad(LaunchContext& c) {
         const std::string list = cores + "/fbneo/hiscore.dat";
         if (!storage::exists(list))
             std::fprintf(stderr, "[fbneo] no high-score list at %s\n", list.c_str());
-        storage::makeDirs(storage::biosDir() + "/fbneo");
-        storage::pointAt(storage::biosDir() + "/fbneo/hiscore.dat", list);
+        storage::makeDirs(storage::systemDir() + "/fbneo");
+        storage::pointAt(storage::systemDir() + "/fbneo/hiscore.dat", list);
     }
     // What each player's port holds. A joypad, but on two systems. Wii: a
     // Classic Controller, or a GameCube pad for a game that takes only
@@ -1079,7 +1079,7 @@ bool App::loadLaunchedGame(LaunchContext& c) {
     // than the screen (App::followPs2Picture).
     if (c.core.isPs2() && !(c.gunDevice && lightgun::plugged() && c.core.gunsIn()))
         openPs2Window();
-    if (!c.core.loadGame(c.romForCore, storage::biosDir(), c.saveDir)) {
+    if (!c.core.loadGame(c.romForCore, storage::systemDir(), c.saveDir)) {
         closePs2Window();
         multitap::done();
         // AND SAY IT ON THE SCREEN, NOT ONLY TO STDERR — 2026-09-21.
