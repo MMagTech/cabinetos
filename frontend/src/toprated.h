@@ -45,8 +45,9 @@ constexpr unsigned kWaitMs = 3000;
 // A row coming, going or taking another's place on Home.
 constexpr float kFade = 0.300f;
 
-// The pick, asked of RomM in two or three requests (Client::fetchWellRated,
-// fetchHowKnown). `out` empty, and true, for a library with no good game in it.
+// The pick, asked of RomM in two requests (Client::fetchWellRated,
+// fetchHowKnown), more for a library with over a thousand good games. `out`
+// empty, and true, for a library with no good game in it.
 // Touches nothing else, so it may run on a worker.
 bool pick(romm::Client& client, const std::vector<romm::Platform>& platforms,
           const hiddensystems::List& hidden, std::mt19937 dice, std::vector<romm::Game>* out,
