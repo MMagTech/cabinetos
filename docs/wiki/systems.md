@@ -97,7 +97,8 @@ systems can each have a file of the same name.
   arcade, Dreamcast, GameCube, Wii and Saturn, which are handed the archive
   unopened. **Do not zip Dreamcast, GameCube, Wii or Saturn discs**: use CHD
   for Dreamcast and Saturn, RVZ or ISO for GameCube and Wii.
-- **CD systems: prefer CHD.** A zipped cue/bin set works when the `.cue` comes
+- **CD systems: prefer CHD** ([how to make one](converting-games.md#disc-games)).
+  A zipped cue/bin set works when the `.cue` comes
   first in the archive.
 - **A game on several discs is one folder in RomM**, every disc in it:
   `Game (Disc 1).chd`, `Game (Disc 2).chd`. The console fetches them all, keeps
@@ -192,15 +193,11 @@ in the console's built-in emulators. In these games:
 - **Many PS4 games do not start yet**, or stop part way. The
   [shadPS4 team's list](https://shadps4.net/compatibility/) says how far each
   game gets.
-- **Games are `.zar` files**, one for each game. A `.pkg` does not play:
-  convert it on a computer first, with
-  [shadps4_pkg_to_zar](https://github.com/aderumier/shadps4_pkg_to_zar), then
-  put the `.zar` in RomM and scan.
+- **Games are `.zar` files**, one for each game. shadPS4 itself also opens a
+  game's folder, but here a folder or a `.pkg` does not play: see
+  [Converting games](converting-games.md#playstation-4).
 - **Updates and DLC** are `.zar` files too, in the game's `update` and `dlc`
-  folders: see [Game updates and DLC](game-updates-and-dlc.md). A game
-  converted together with its update is one `.zar`, and plays as it is. The
-  converter leaves a DLC as a folder: pack that folder into a `.zar` with
-  [ZArchive's own tool](https://github.com/Exzap/ZArchive/releases).
+  folders: see [Game updates and DLC](game-updates-and-dlc.md).
 - **The system files** go in RomM as PlayStation 4 firmware. The easy way is
   **one zip with `firmware` in its name**, as for the Switch, of the PS4's
   `sys_modules`, `font` and `font2` folders. If you already play PS4 games in
@@ -235,6 +232,8 @@ in the console's built-in emulators. In these games:
 
 ## Wii and Wii U
 
+- **Wii U games are `.wua` files**, one for each game: see
+  [Converting games](converting-games.md#wii-u).
 - A Wii game that takes a **Classic Controller** gets one on every pad. One that
   takes a **GameCube pad** gets that. Anything else needs a real **Wii Remote**
   (see [Controllers](controllers.md#wii-remotes)) and is greyed while no Remote

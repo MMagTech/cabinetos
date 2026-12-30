@@ -50,8 +50,9 @@ one you install, so you only ever install the newest.
 
 ## 2026.12.29.2 {#v2026-12-29-2}
 
-- **New:** PlayStation 4 games. Many do not start yet, or stop part way. A game is a
-  `.zar`, converted on a computer before it goes in RomM, its updates and DLC
+- **New:** PlayStation 4 games. Many do not start yet, or stop part way. Games
+  play as `.zar` files: convert yours to `.zar` on a computer, then put them in
+  RomM ([Converting games](converting-games.md#playstation-4)). Updates and DLC
   play too, and the PS4's own system files go in RomM first
   ([PlayStation 4](systems.md#playstation-4), #710).
 

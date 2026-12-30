@@ -66,7 +66,8 @@ roms/ps3/Rock Band 3/
   beside it.
 
 - **PlayStation 4:** each update and each DLC is a `.zar` of its own, in
-  `update` and `dlc`. A `.pkg` in either is left out. A game converted
+  `update` and `dlc`. A `.pkg` or a folder in either is left out: see
+  [Converting games](converting-games.md#updates-and-dlc). A game converted
   together with its update needs no `update` folder.
 
 ## Saves
