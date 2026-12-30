@@ -110,8 +110,19 @@ void App::pumpArrive() {
     constexpr int kArriveHoldFrames = 3;
     constexpr Uint64 kArriveCoversMs = 1000;   // a starting value
     if (++arriveFrames < kArriveHoldFrames) return;
+    // A HOME WITH NOTHING ELSE ON IT WAITS FOR TOP RATED (toprated.h), and then
+    // for its covers as any other does, within the same three seconds. Not
+    // under Who's playing?, which is what it lifts onto.
+    if (now - arriveHeldAt < toprated::kWaitMs && !whoScreen.isOpen() && homeEmpty() &&
+        topRatedComing()) {
+        arriveFrames = 0;
+        arriveFilledAt = now;
+        return;
+    }
     const int waiting = images.settlingCount();
-    if (waiting > 0 && now - arriveHeldAt < kArriveCoversMs) return;
+    if (waiting > 0 && now - arriveHeldAt < toprated::kWaitMs &&
+        now - (arriveFilledAt ? arriveFilledAt : arriveHeldAt) < kArriveCoversMs)
+        return;
     std::fprintf(stderr,
                  "[startup] lifting onto Home after %llu ms, %d image(s) still settling\n",
                  static_cast<unsigned long long>(now - arriveHeldAt), waiting);

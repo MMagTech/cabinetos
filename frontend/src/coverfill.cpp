@@ -158,6 +158,8 @@ void App::pumpCoversAhead() {
     };
     for (const int i : shelf) add(i);
     for (const int i : favorites) add(i);
+    for (const auto& row : lib.topRated)
+        for (const int i : row) add(i);
     for (size_t i = 0; i < cards.size(); ++i) add(static_cast<int>(i));
     std::fprintf(stderr, "[covers] ahead: %zu games' covers to check\n", keys.size());
     coversAhead.offer(std::move(keys));

@@ -473,6 +473,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return libraryrefresh::test();
         } else if (SDL_strcmp(argv[i], "--hidden-systems-test") == 0) {
             return hiddensystems::test();
+        } else if (SDL_strcmp(argv[i], "--top-rated-test") == 0) {
+            return toprated::test();
         } else if (SDL_strcmp(argv[i], "--wii-board-test") == 0) {
             return wiiboard::test();
         } else if (SDL_strcmp(argv[i], "--rows-glide-test") == 0) {

@@ -391,6 +391,7 @@ void App::pumpSwitch() {
         std::fprintf(stderr, "[accounts] switch took %llu ms\n",
                      static_cast<unsigned long long>(SDL_GetTicks() - t0));
         switchDone = true;
+        switchReadAt = SDL_GetTicks();
         // Straight to Home, because everything behind it belonged to the
         // last account. Behind the curtain, so it is ready when it lifts.
         if (switchOk) {
@@ -408,6 +409,11 @@ void App::pumpSwitch() {
     // switch is not held any longer than it took. Starting value.
     constexpr Uint64 kSwitchHoldMs = 700;
     if (SDL_GetTicks() - switchShownAt < kSwitchHoldMs) return;
+    // Nor does it lift onto a Home whose only rows are on their way, as the
+    // start-up screen does not (pumpArrive).
+    if (switchOk && homeEmpty() && topRatedComing() &&
+        SDL_GetTicks() - switchReadAt < toprated::kWaitMs)
+        return;
     // The name goes before the curtain does.
     switchText.retarget(0.0f, kSwitchTextFade);
     if (switchText.value() > 0.01f) return;
@@ -788,6 +794,8 @@ void App::askWhosPlaying(const char* why, bool pressed) {
     forgetManual();
     letGoOfHeld();
     goToDestination(BarHome);
+    // Guest picked again has another pick, made behind the names (toprated.h).
+    if (storage::currentUser().guest()) newTopRated();
     homeFromTheStart();
 
     const int last = accounts::activeId();

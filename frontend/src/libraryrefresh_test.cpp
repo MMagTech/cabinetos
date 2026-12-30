@@ -358,7 +358,9 @@ int test() {
         using P = Place;
         bool resume = false;
         auto to = [&](P from, std::vector<int> rw, std::vector<int> fw, std::vector<int> rn,
-                      std::vector<int> fn) { return homePlace(from, rw, fw, rn, fn, &resume); };
+                      std::vector<int> fn) {
+            return homePlace(from, Rows{rw, fw}, Rows{rn, fn}, &resume);
+        };
         check(to({0, 0}, {1, 2, 3}, {}, {9, 1, 2, 3}, {}) == P{0, 0} && resume,
               "on Resume it stays first, and A is another game's now");
         check(to({0, 0}, {1, 2, 3}, {}, {1, 3, 2}, {}) == P{0, 0} && !resume,
@@ -833,12 +835,12 @@ int test() {
               "a gun comes: it takes its place on both, from what was read, no read again, and "
               "its card is not greyed");
         bool newResume = false;
-        const Place onTue = homePlace(Place{App::RowRecent, 1}, recentWas, favoritesWas, lib.shelf,
-                                      lib.favorites, &newResume);
+        const Place onTue = homePlace(Place{App::RowRecent, 1}, Rows{recentWas, favoritesWas},
+                                      Rows{lib.shelf, lib.favorites}, &newResume);
         check(onTue == Place{App::RowRecent, 2} && !newResume,
               "the highlight on another game stays on that game as it moves along");
-        const Place onResume = homePlace(Place{App::RowRecent, 0}, recentWas, favoritesWas,
-                                         lib.shelf, lib.favorites, &newResume);
+        const Place onResume = homePlace(Place{App::RowRecent, 0}, Rows{recentWas, favoritesWas},
+                                         Rows{lib.shelf, lib.favorites}, &newResume);
         check(onResume == Place{App::RowRecent, 0} && newResume,
               "and on Resume it stays first, A held a moment, the game to resume being another");
 

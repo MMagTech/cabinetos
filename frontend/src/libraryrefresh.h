@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "hiddensystems.h"
@@ -68,23 +69,25 @@ private:
     double endedAt_ = -kBetweenSeconds;
 };
 
-// Where Home's highlight is: a row (App::Row, Recent 0 and Favorites 1) and a
-// place on it.
+// Home's rows as indices into the library's cards, by App::Row, which is the
+// order they are in on the screen; an empty one is not there.
+constexpr int kHomeRows = 4;
+using Rows = std::array<std::vector<int>, kHomeRows>;
+
+// Where Home's highlight is: a row (App::Row) and a place on it.
 struct Place {
     int row = 0;
     int slot = 0;
     bool operator==(const Place&) const = default;
 };
 
-// Where it goes when the rows change under it, the rows as indices into the
-// library's cards. On the first Recent cover, Resume, it stays first; on any
-// other cover it follows that game along its row. One that is gone gives it to
-// the nearest, an empty row to the other, and a Home that was empty to its top
-// row's first. `*newResume` says A would now start another game than the one
-// it was on.
-Place homePlace(Place at, const std::vector<int>& recentWas, const std::vector<int>& favoritesWas,
-                const std::vector<int>& recentNow, const std::vector<int>& favoritesNow,
-                bool* newResume);
+// Where it goes when the rows change under it. On the first Recent cover,
+// Resume, it stays first; on any other cover it follows that game along its
+// row. One that is gone gives it to the nearest, a row that is gone to the one
+// that took its place on the screen, or the last there is, and a Home that was
+// empty to its top row's first. `*newResume` says A would now start another
+// game than the one it was on.
+Place homePlace(Place at, const Rows& was, const Rows& now, bool* newResume);
 
 // Which of the games RomM says were played last Home's Recent row shows, as
 // things are now: a read brings more of them than that (readRecent).

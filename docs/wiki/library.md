@@ -17,6 +17,13 @@ at its list again.
   Remote, a light gun or a Kinect is left out while there is none, and during
   Remote Play; an older game takes its place until it can be played again.
 - **Favorites**: the games you gave a heart. It only appears once there is one.
+- **Top rated**: good games from your library, where you have no recent games or
+  no favorites yet. One from each system, then round again, from the games RomM
+  gives an average rating of 80 or more, and another pick each time the console
+  starts or somebody else comes in. Your first favorite puts Favorites in its
+  place. Games that need a Wii Remote, a light gun or a Kinect are left out. It
+  is not there when no game in RomM has a rating that high, or when the server
+  cannot be reached.
 - The focused game's cover fills the background.
 - A small cyan tab in a cover's top-right corner means the game is downloaded.
 
@@ -43,7 +50,7 @@ show in Search.
 Press **Y** (the top face button) on a system in the Library and choose
 **Hide**. Its tile goes, and its games are no longer in:
 
-- Recent and Favorites on Home.
+- Recent, Favorites and Top rated on Home.
 - Search.
 - Collections. A collection's count is of the games left, and one with none
   left has no tile until one of its systems is back.

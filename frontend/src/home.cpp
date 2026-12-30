@@ -1,5 +1,6 @@
-// Home: the Recent and Favorites shelves, where focus is on them, Home's
-// keys, and Home's draw (#398, restructure batch d).
+// Home: the Recent and Favorites shelves, and Top rated's where one of them is
+// missing (toprated.h), where focus is on them, Home's keys, and Home's draw
+// (#398, restructure batch d).
 
 #include "app.h"
 
@@ -8,6 +9,7 @@
 
 #include "catalog.h"
 #include "screenparts.h"
+#include "toprated.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -27,8 +29,6 @@ auto App::shelfSlots() -> size_t { return shelf.size(); }
 // Whether there is a game to resume. It is shelf slot 0 when there is.
 bool App::haveResume() { return heroIndex >= 0 && !shelf.empty(); }
 
-bool App::haveFavorites() { return !favorites.empty(); }
-
 // A GAME JUST PLAYED GOES TO THE FRONT OF RECENT (#196), as Resume. Recent
 // is RomM's play history, so Forza stayed behind the night before's game
 // until the next read of it (A9, 2026-09-30) although RomM already had it
@@ -44,44 +44,66 @@ void App::playedJustNow(int romId, const playtime::Session& played) {
                                                       storage::currentUser().valid()};
     std::erase(lib.recentAll, idx);
     lib.recentAll.insert(lib.recentAll.begin(), idx);
+    const libraryrefresh::Rows was = homeRows();
     showPlayable(lib);
     shelfGlide[RowRecent].stop();
+    // The first game somebody plays puts Recent where a Top rated row was.
+    keepHomeFocus(was);
 }
 
 // A HOME WITH NOTHING ON IT: a new account that has played nothing and
 // starred nothing. MMagTech, switching to one on the A9, 2026-09-24: the
 // screen was "just purple", focus was nowhere, and finding the Library
 // took pressing Up by accident. See the frame loop and drawShelf's caller.
-bool App::homeEmpty() { return shelfSlots() == 0 && !haveFavorites(); }
+bool App::homeEmpty() { return rowAfter(-1, +1) < 0; }
 
-auto App::rowSlots(int row) -> size_t {
-    if (row == RowRecent) return shelfSlots();
-    return favorites.size();
+auto App::rowCards(int row) const -> const std::vector<int>& {
+    static const std::vector<int> kNone;
+    switch (row) {
+        case RowRecent: return lib.shelf;
+        case RowFavorites: return lib.favorites;
+        case RowTopRated: return lib.topRated[0];
+        case RowTopRatedMore: return lib.topRated[1];
+        default: return kNone;
+    }
 }
 
-bool App::rowExists(int row) { return rowSlots(row) > 0; }
+auto App::rowSlots(int row) -> size_t { return rowCards(row).size(); }
+
+bool App::rowExists(int row) const { return !rowCards(row).empty(); }
+
+// The next row that is there, below or above on the screen, or -1.
+int App::rowAfter(int row, int delta) const {
+    for (row += delta; row >= 0 && row < kHomeRows; row += delta)
+        if (rowExists(row)) return row;
+    return -1;
+}
 
 // The card a (row, slot) points at, or nullptr for the top bar, whose
 // items are destinations rather than cards.
 auto App::cardAt(int row, int slot) -> Card* {
-    if (row == RowRecent) {
-        if (slot < 0 || static_cast<size_t>(slot) >= shelfSlots()) return nullptr;
-        return &cards[static_cast<size_t>(shelf[slot])];
-    }
-    if (slot < 0 || static_cast<size_t>(slot) >= favorites.size()) return nullptr;
-    return &cards[favorites[slot]];
+    const std::vector<int>& list = rowCards(row);
+    if (slot < 0 || static_cast<size_t>(slot) >= list.size()) return nullptr;
+    return &cards[static_cast<size_t>(list[static_cast<size_t>(slot)])];
 }
 
 auto App::slotAnim(std::vector<Animated>* v, int row, int slot) -> Animated& {
-    std::vector<Animated>& r = v[std::clamp(row, 0, 1)];
+    std::vector<Animated>& r = v[std::clamp(row, 0, kHomeRows - 1)];
     const size_t s = static_cast<size_t>(std::max(slot, 0));
     if (s >= r.size()) r.resize(s + 1);
     return r[s];
 }
 
-// The row Home starts on: Recent, or Favorites when nothing has been played.
-int App::homeTopRow() {
-    return (!rowExists(RowRecent) && rowExists(RowFavorites)) ? RowFavorites : RowRecent;
+// The row Home starts on: Recent, or what is on top when nothing has been
+// played.
+int App::homeTopRow() { return std::max(rowAfter(-1, +1), static_cast<int>(RowRecent)); }
+
+// A row as it is when it comes: scrolled back, nothing lifted, nothing moving.
+void App::shelfFresh(int row) {
+    shelfScroll[row].settle(0.0f);
+    slotFocus[row].clear();
+    slotPress[row].clear();
+    shelfGlide[row].stop();
 }
 
 // HOME FROM THE START: the first card of the top row, every row scrolled
@@ -90,10 +112,10 @@ int App::homeTopRow() {
 void App::homeFromTheStart() {
     focusRow = homeTopRow();
     focusSlot = 0;
-    shelfScroll[0].settle(0.0f);
-    shelfScroll[1].settle(0.0f);
     scrollY.settle(0.0f);
-    for (int r = 0; r < 2; ++r) { slotFocus[r].clear(); slotPress[r].clear(); shelfGlide[r].stop(); }
+    for (int r = 0; r < kHomeRows; ++r) shelfFresh(r);
+    // Its cards may be another library's by now: no row fades out from it.
+    homeDrawnAt = -1;
     if (cardAt(focusRow, focusSlot)) slotAnim(slotFocus, focusRow, focusSlot).settle(1.0f);
 }
 
@@ -180,10 +202,9 @@ void App::moveFocus(int delta) {
 }
 
 void App::moveRow(int delta) {
-    // Two rows: past either end, or onto one that is not there (no
-    // Favorites), nothing happens, as it never did.
-    const int row = focusRow + delta;
-    if (row < RowRecent || row > RowFavorites || !rowExists(row)) return;
+    // Past either end nothing happens, as it never did.
+    const int row = rowAfter(focusRow, delta);
+    if (row < 0) return;
     // LAND ON THE COVER ABOVE OR BELOW — #126, MMagTech 2026-09-27. Each
     // row used to remember its own slot and go back to it, so Down from
     // the third cover could land on the ninth. Now it is the cover nearest
@@ -213,6 +234,8 @@ auto App::homeKey(screens::Nav n) -> bool {
                 sound::play(sound::Cue::Move);
                 return true;
             case screens::Nav::Activate:
+                // Said once it is known that nothing is coming (drawHome).
+                if (topRatedComing()) { sound::play(sound::Cue::Edge); return true; }
                 transitionTo(1);
                 sound::play(sound::Cue::Activate);
                 return true;
@@ -228,9 +251,8 @@ auto App::homeKey(screens::Nav n) -> bool {
         case screens::Nav::Up:
             // Up out of the top shelf is the bar, the same as it is on the
             // Library and in a grid. This is the one that used to be a row
-            // move into RowBar. Favorites is the top shelf when there is
-            // no Recent.
-            if (focusRow == RowRecent || !rowExists(RowRecent)) {
+            // move into RowBar.
+            if (rowAfter(focusRow, -1) < 0) {
                 leaveFocus();
                 barSlot = BarHome;
                 barFocused = true;
@@ -269,8 +291,9 @@ void App::drawHome(float dt, float sc) {
         kShelfCoverHeight + kShelfHeadroom;
 
     const float recentTop = barTop + barHeight + barGapBelow;
-    // Favorites takes Recent's place when nothing has been played.
-    const float favoritesTop = recentTop + (rowExists(RowRecent) ? shelfBlockHeight : 0.0f);
+    // The rows that are there, from the top: two at most.
+    const int top = rowAfter(-1, +1);
+    const int below = top < 0 ? -1 : rowAfter(top, +1);
 
     // Scroll only as far as the focused row needs. On the bar or Recent
     // that is not at all — Home should not drift under the cursor. With
@@ -281,12 +304,11 @@ void App::drawHome(float dt, float sc) {
     // top of the screen leaves half a screen of nothing under it, which is
     // not what a scroll view does and reads as the layout having broken.
     const float contentHeight =
-        (haveFavorites() ? favoritesTop + shelfBlockHeight : recentTop + shelfBlockHeight) +
-        kHomeBottomPad;
+        recentTop + (below < 0 ? 1.0f : 2.0f) * shelfBlockHeight + kHomeBottomPad;
     const float maxScroll = std::max(0.0f, contentHeight - ui::kCanvasHeight);
     float wantScroll = 0.0f;
-    if (focusRow == RowFavorites)
-        wantScroll = std::min(favoritesTop - recentTop, maxScroll);
+    if (focusRow == below)
+        wantScroll = std::min(shelfBlockHeight, maxScroll);
     if (std::fabs(wantScroll - scrollY.to) > 0.5f)
         scrollY.retarget(wantScroll, kFocusDuration);
     const float scroll = scrollY.value();
@@ -295,37 +317,31 @@ void App::drawHome(float dt, float sc) {
     float shelfHeaderY = recentTop - scroll;
     screens::Ctx coverCtx{renderer, text, images, sc, &cards};
 
-    // One shelf, drawn twice: Recent and Favorites are the same component in
-    // different arrangements, which is what the design system says every
-    // row on this screen is. Returns the height it used, so the caller can
-    // stack the next one under it without either knowing the other's size.
-    auto drawShelf = [&](const char* label, const std::vector<int>& indices,
-                         int rowId, float top) -> float {
-        // FOCUS IS IN ONE PLACE AT A TIME. When it is up in the bar — or
-        // in the panel the chip opened — Home must stop drawing a focused
-        // card, or two things look selected at once and pressing A appears
-        // to do something to the wrong one.
-        const bool rowFocused = (focusRow == rowId) && !barFocused && !accountsOpen;
-        const size_t count = indices.size();
-        if (count == 0) return 0.0f;
-        auto at = [&](size_t slot) -> size_t { return static_cast<size_t>(indices[slot]); };
-
-        // The shelf header: Title 3, with the chevron that says the row
-        // continues into a screen of its own.
-        //
-        // TITLE 3 AND NOT TITLE 2, changed on the panel 2026-09-19. At
-        // Title 2 the headings read too large beside 210-point covers —
-        // the heading was shouting over the artwork it labels. The room
-        // it frees goes to the hero.
-        const float headerBaseline = top + text.ascent(ui::TextStyle::Title3, sc);
-        text.draw(renderer, label, kContentInset, headerBaseline,
-                  ui::TextStyle::Title3, ui::Color::white(1.0f), sc);
-        const float headerWidth = text.measure(label, ui::TextStyle::Title3, sc);
-        // A step below the heading, not level with it: the chevron says
-        // "this row continues", it is not part of the heading, and at
-        // heading size it competes with it.
-        text.draw(renderer, "\xE2\x80\xBA", kContentInset + headerWidth + 10.0f,
-                  headerBaseline, ui::TextStyle::Callout, ui::Color::white(0.30f), sc);
+    // THE SHELF HEADER: Title 3, with the chevron that says the row
+    // continues into a screen of its own.
+    //
+    // TITLE 3 AND NOT TITLE 2, changed on the panel 2026-09-19. At
+    // Title 2 the headings read too large beside 210-point covers —
+    // the heading was shouting over the artwork it labels. The room
+    // it frees goes to the hero.
+    auto drawHeader = [&](const ShelfDrawn& s, float y, float alpha) {
+        const float whole = renderer.contentAlpha();
+        renderer.setContentAlpha(whole * alpha);
+        const float headerBaseline = y + text.ascent(ui::TextStyle::Title3, sc);
+        float titleX = kContentInset;
+        // The second of two Top rated rows has none: the first says it.
+        if (s.label[0]) {
+            text.draw(renderer, s.label, kContentInset, headerBaseline,
+                      ui::TextStyle::Title3, ui::Color::white(1.0f), sc);
+            const float headerWidth = text.measure(s.label, ui::TextStyle::Title3, sc);
+            // A step below the heading, not level with it: the chevron says
+            // "this row continues", it is not part of the heading, and at
+            // heading size it competes with it.
+            text.draw(renderer, "\xE2\x80\xBA", kContentInset + headerWidth + 10.0f,
+                      headerBaseline, ui::TextStyle::Callout, ui::Color::white(0.30f), sc);
+            titleX += headerWidth + 10.0f +
+                      text.measure("\xE2\x80\xBA", ui::TextStyle::Callout, sc) + 24.0f;
+        }
 
         // THE FOCUSED CARD'S TITLE, HERE RATHER THAN UNDER THE COVER.
         //
@@ -338,18 +354,13 @@ void App::drawHome(float dt, float sc) {
         // Only on the focused row: a title under an unfocused shelf would
         // be a label for something nobody is pointing at, and two of them
         // at once reads as two headings.
-        if (rowFocused && !cards.empty()) {
-            const size_t slot = static_cast<size_t>(
-                std::clamp(focusSlot, 0, static_cast<int>(count) - 1));
-            const Card& fc = cards[at(slot)];
-            float titleX = kContentInset + headerWidth + 10.0f +
-                           text.measure("\xE2\x80\xBA", ui::TextStyle::Callout, sc) +
-                           24.0f;
+        if (s.focused >= 0 && s.focused < static_cast<int>(s.cards.size())) {
+            const int card = s.cards[static_cast<size_t>(s.focused)];
             // RESUME IS SAID, NOT IMPLIED. This one card launches straight
             // into the game where every other cover on Home opens a launch
             // screen, and the objection recorded against that was exactly
             // that nothing on the screen would say so. Now something does.
-            if (rowId == RowRecent && slot == 0 && haveResume()) {
+            if (s.row == RowRecent && s.focused == 0) {
                 const char* kResume = "\xE2\x96\xB6  Resume";
                 text.draw(renderer, kResume, titleX, headerBaseline,
                           ui::TextStyle::Callout, ui::Color::white(0.95f), sc);
@@ -362,14 +373,55 @@ void App::drawHome(float dt, float sc) {
             // RomM's tags between the two when another copy of this game is
             // on the same shelf (#383). See screens::drawFocusedLine.
             screens::drawFocusedLine(
-                renderer, text, sc, fc,
-                /*tags=*/design::hasTwin(cards, indices, static_cast<int>(at(slot))),
+                renderer, text, sc, cards[static_cast<size_t>(card)],
+                /*tags=*/design::hasTwin(cards, s.cards, card),
                 screens::LineNames::System, controllersOn(), titleX, headerBaseline,
                 room, 0.60f);
         }
+        renderer.setContentAlpha(whole);
+    };
+    auto drawAt = [&](const Card& card, float x, float y, float w, float h, float scale,
+                      float f, float alpha) {
+        const float whole = renderer.contentAlpha();
+        renderer.setContentAlpha(whole * alpha);
+        screens::drawCover(coverCtx, card, x, y, w, h, kCoverRadius * scale, f, scale,
+                           /*rim=*/true);
+        renderer.setContentAlpha(whole);
+    };
+    // Where a shelf's covers are under its header.
+    const float coversBelow =
+        text.lineHeight(ui::TextStyle::Title3, sc) + kShelfHeaderGap + kShelfHeadroom;
+    // WHAT WAS IN A ROW'S PLACE, going: its covers as they were last drawn.
+    auto drawGone = [&](const ShelfDrawn& s, float y, float alpha) {
+        for (const bool lifted : {false, true})
+            for (size_t i = 0; i < s.cards.size(); ++i) {
+                const float lift = i < s.lifts.size() ? s.lifts[i] : 0.0f;
+                if ((lift > 0.0f) != lifted) continue;
+                const float scale = 1.0f + lift * (kFocusScale - 1.0f);
+                const float w = kShelfCoverWidth * scale, h = kShelfCoverHeight * scale;
+                const float x = kContentInset +
+                                static_cast<float>(i) * (kShelfCoverWidth + kShelfSpacing) - s.scroll;
+                if (x + w < 0.0f || x > ui::kCanvasWidth) continue;
+                drawAt(cards[static_cast<size_t>(s.cards[i])], x - (w - kShelfCoverWidth) * 0.5f,
+                       y + coversBelow - (h - kShelfCoverHeight) * 0.5f, w, h, scale, lift, alpha);
+            }
+    };
 
-        const float shelfTop =
-            top + text.lineHeight(ui::TextStyle::Title3, sc) + kShelfHeaderGap + kShelfHeadroom;
+    // One shelf, whichever it is: they are the same component in
+    // different arrangements, which is what the design system says every
+    // row on this screen is. `alpha` is its covers', less than whole only as
+    // it takes another's place.
+    auto drawShelf = [&](int rowId, float y0, float alpha) {
+        // FOCUS IS IN ONE PLACE AT A TIME. When it is up in the bar — or
+        // in the panel the chip opened — Home must stop drawing a focused
+        // card, or two things look selected at once and pressing A appears
+        // to do something to the wrong one.
+        const bool rowFocused = (focusRow == rowId) && !barFocused && !accountsOpen;
+        const std::vector<int>& indices = rowCards(rowId);
+        const size_t count = indices.size();
+        auto at = [&](size_t slot) -> size_t { return static_cast<size_t>(indices[slot]); };
+
+        const float shelfTop = y0 + coversBelow;
 
         // CULL TO WHAT IS ON SCREEN, and do it before touching the cover
         // cache. This loop used to run over every card: invisible with a
@@ -386,44 +438,31 @@ void App::drawHome(float dt, float sc) {
         // focus would cross the left inset. The last card rests against
         // the right edge; the first against the left inset.
         const float pitch = kShelfCoverWidth + kShelfSpacing;
-        if (rowId == RowRecent || rowId == RowFavorites) {
-            Animated& rs = shelfScroll[rowId];
-            if (rowFocused) {
-                const float left = kContentInset + static_cast<float>(focusSlot) * pitch;
-                const bool last = focusSlot >= static_cast<int>(count) - 1;
-                const float peek = last ? 0.0f : kShelfSpacing + kShelfCoverWidth * 0.35f;
-                const float rightEdge = ui::kCanvasWidth - kContentInset - peek;
-                float target = rs.to;
-                if (left + kShelfCoverWidth - target > rightEdge)
-                    target = left + kShelfCoverWidth - rightEdge;
-                if (left - target < kContentInset) target = left - kContentInset;
-                target = std::max(0.0f, target);
-                rs.retarget(target, kFocusDuration * 1.6f);
-            }
-            rs.tick(dt);
+        Animated& rs = shelfScroll[rowId];
+        if (rowFocused) {
+            const float left = kContentInset + static_cast<float>(focusSlot) * pitch;
+            const bool last = focusSlot >= static_cast<int>(count) - 1;
+            const float peek = last ? 0.0f : kShelfSpacing + kShelfCoverWidth * 0.35f;
+            const float rightEdge = ui::kCanvasWidth - kContentInset - peek;
+            float target = rs.to;
+            if (left + kShelfCoverWidth - target > rightEdge)
+                target = left + kShelfCoverWidth - rightEdge;
+            if (left - target < kContentInset) target = left - kContentInset;
+            target = std::max(0.0f, target);
+            rs.retarget(target, kFocusDuration * 1.6f);
         }
-        const float scroll =
-            (rowId == RowRecent || rowId == RowFavorites) ? shelfScroll[rowId].value() : 0.0f;
+        rs.tick(dt);
+        const float scroll = rs.value();
         // WHERE THE ROW IS HEADING, and the covers that far ahead of the
         // margin asked for before they are drawn (screens::wantCover): a held
         // direction runs at up to a dozen covers a second, faster than a
         // cover two places away can be fetched.
-        const float travel = (rowId == RowRecent || rowId == RowFavorites)
-                                 ? shelfScroll[rowId].to - shelfScroll[rowId].value()
-                                 : 0.0f;
+        const float travel = rs.to - scroll;
         const float kAheadReach = pitch * 6.0f;
         auto cardBaseX = [&](size_t slot) {
             return kContentInset + static_cast<float>(slot) * pitch - scroll;
         };
 
-        auto drawAt = [&](const Card& card, float x, float y, float w, float h, float scale,
-                          float f, float alpha) {
-            const float whole = renderer.contentAlpha();
-            renderer.setContentAlpha(whole * alpha);
-            screens::drawCover(coverCtx, card, x, y, w, h, kCoverRadius * scale, f, scale,
-                               /*rim=*/true);
-            renderer.setContentAlpha(whole);
-        };
         // What left the row as RomM changed fades out where it was, under what
         // moves over it (glide.h).
         for (const int k : shelfGlide[rowId].leaving()) {
@@ -433,7 +472,7 @@ void App::drawHome(float dt, float sc) {
             drawAt(cards[static_cast<size_t>(gone.card)],
                    gone.x - scroll - (w - kShelfCoverWidth) * 0.5f,
                    shelfTop - (h - kShelfCoverHeight) * 0.5f, w, h, scale, gone.lift,
-                   shelfGlide[rowId].leavingAlpha());
+                   alpha * shelfGlide[rowId].leavingAlpha());
         }
 
     // Unfocused cards first, so a focused card's shadow and rim land on top
@@ -482,32 +521,75 @@ void App::drawHome(float dt, float sc) {
             // THE GRID'S COVER, NOT A COPY OF IT. Home had its own, which
             // drifted: no grey for a game that cannot be played here, and a
             // kept mark sized apart from the grid's (#398, HOME-07).
-            drawAt(card, x, y, w, h, scale, f, moving.alpha);
+            drawAt(card, x, y, w, h, scale, f, alpha * moving.alpha);
 
             // No caption under the card: the focused card's title is in
             // the shelf header.
         }
     }
-        // Header, headroom, cover, headroom. No caption row: the focused
-        // title is in the header, so it costs nothing here.
-        return (shelfTop - top) + kShelfCoverHeight + kShelfHeadroom;
     };
 
-    float rowY = shelfHeaderY;
-    rowY += drawShelf("Recent", shelf, RowRecent, rowY);
+    // ANOTHER ROW IN A PLACE, OR ANOTHER HEADING, FADES IN over what was
+    // there (toprated.h, kFade): Favorites taking Top rated's place, Recent
+    // coming back above it. Only as Home is already on the screen; it arrives
+    // as it is.
+    const bool showing = homeDrawnAt == frame - 1 && curtain.value() < 0.995f;
+    homeDrawnAt = frame;
+    for (int p = 0; p < 2; ++p) {
+        ShelfPlace& place = shelfPlace[p];
+        const int row = p == 0 ? top : below;
+        const char* label = row == RowRecent         ? "Recent"
+                            : row == RowFavorites    ? "Favorites"
+                            : row < 0 || (top == RowTopRated && p == 1) ? ""
+                                                     : "Top rated";
+        if (!showing) {
+            place.gone = ShelfDrawn{};
+            place.in.settle(1.0f);
+        } else if (row != place.now.row || SDL_strcmp(label, place.now.label) != 0) {
+            place.rowChanged = row != place.now.row;
+            place.gone = std::move(place.now);
+            place.in.settle(0.0f);
+            place.in.retarget(1.0f, toprated::kFade);
+        }
+        place.in.tick(dt);
+        const float in = place.in.value();
+        const float y = shelfHeaderY + static_cast<float>(p) * shelfBlockHeight;
+        if (in < 1.0f && place.gone.row >= 0) {
+            if (place.rowChanged) drawGone(place.gone, y, 1.0f - in);
+            drawHeader(place.gone, y, 1.0f - in);
+        }
+        place.now = ShelfDrawn{};
+        place.now.row = row;
+        place.now.label = label;
+        if (row < 0) continue;
+        place.now.cards = rowCards(row);
+        if (focusRow == row && !barFocused && !accountsOpen)
+            place.now.focused =
+                std::clamp(focusSlot, 0, static_cast<int>(place.now.cards.size()) - 1);
+        drawHeader(place.now, y, in);
+        drawShelf(row, y, place.rowChanged ? in : 1.0f);
+        place.now.scroll = shelfScroll[row].value();
+        for (const Animated& a : slotFocus[row]) place.now.lifts.push_back(a.value());
+    }
     // THE COVERS THAT MAY COME ONTO RECENT are loaded before they do (#896,
     // Library::recentNext), so the row fills with pictures. Not while Home is
     // still behind the start-up screen, which waits for every cover asked for.
     if (!arriving)
         for (const int i : lib.recentNext)
             screens::wantCover(coverCtx, cards[static_cast<size_t>(i)]);
-    // Only when there are any. An empty Favorites row is worse than none.
-    if (haveFavorites()) drawShelf("Favorites", favorites, RowFavorites, rowY);
     // SAID, NOT LEFT BLANK, with the way out under it. The first version
     // lit Library in the bar instead, which read as already being on the
     // Library: MMagTech pressed A on what he took for a loaded Library and
     // it only then opened. Home stays Home; the button is the suggestion.
-    if (homeEmpty()) {
+    // Not while Top rated is still being asked for, which may fill it.
+    homeEmptyShown.smooth = true;
+    const float emptyTo = homeEmpty() && !topRatedComing() ? 1.0f : 0.0f;
+    if (showing) homeEmptyShown.retarget(emptyTo, toprated::kFade);
+    else homeEmptyShown.settle(emptyTo);
+    homeEmptyShown.tick(dt);
+    if (homeEmptyShown.value() > 0.0f) {
+        const float whole = renderer.contentAlpha();
+        renderer.setContentAlpha(whole * homeEmptyShown.value());
         const char* title = "Nothing played yet";
         // One line. A second, pointing at the Library, was dropped on
         // MMagTech's word: Library is already lit in the bar.
@@ -536,5 +618,6 @@ void App::drawHome(float dt, float sc) {
         drawPressPrompt(renderer, text, sc, "Press", "to open the Library",
                         ty + text.lineHeight(ui::TextStyle::Title2, sc) * 0.9f + 96.0f,
                         0.45f + 0.55f * homePromptLit.value());
+        renderer.setContentAlpha(whole);
     }
 }

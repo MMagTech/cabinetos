@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** Home is no longer empty for somebody new, or for Guest. Where there
+  are no recent games or no favorites yet, it shows **Top rated**: good games
+  from your own library, one from each system. Play something or give a game a
+  heart, and your own rows take its place. It uses the ratings in RomM
+  ([Home](library.md#home), #905).
+
 ## 2026.12.30 {#v2026-12-30}
 
 - **Fixed:** a drive full of games you had played could stop system updates.

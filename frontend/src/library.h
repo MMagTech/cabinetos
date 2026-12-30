@@ -69,6 +69,14 @@ struct Library {
     // play whatever is plugged in first; kRecentNext of them at most.
     std::vector<int> recentNext;
 
+    // HOME'S TOP RATED ROWS (toprated.h, #905), where Recent or Favorites is
+    // missing. `topRatedAll` is the pick, in the order it is shown in, the
+    // hidden systems' games and Recent's among it; the two rows are what of it
+    // Home shows, laid with the others (showPlayable): both with neither
+    // Recent nor Favorites, the second alone with one of them.
+    std::vector<romm::Game> topRatedAll;
+    std::vector<int> topRated[2];
+
     // What the Library screen shows. EVERY platform the server holds, including
     // the ones this console cannot play — those carry their reason instead of a
     // count and cannot be opened. docs/PROJECT.md is explicit that the answer is
@@ -117,6 +125,10 @@ struct Library {
 };
 
 int appendGame(Library& lib, const romm::Game& g);
+// Whether a game plays here whatever is plugged in or turned on, a stream or
+// not: the ones that keep Recent full as the others go (#896), and the only
+// ones on Top rated.
+bool playsAlways(const romm::Game& g);
 // Whether RomM, or the drive, gave no system at all: a library that did not
 // load. Never `platformTiles.empty()`, which is also every system hidden.
 bool noSystems(const Library& lib);
@@ -127,7 +139,8 @@ void arrangePlatformTiles(Library& lib);
 void buildCollectionTiles(Library& lib);
 // HOME'S ROWS FROM WHAT PLAYS NOW (#575 rule 8): Recent, the hero with it, and
 // Favorites taken from recentAll and favoritesAll, each of their cards asked
-// again whether it is greyed. Building calls it, and so does a change in what
+// again whether it is greyed, and Top rated where one of the two is missing
+// (toprated::lay). Building calls it, and so does a change in what
 // plays, the light guns or a Wii Remote coming or going
 // (App::followWhatPlaysOnScreen), and hiding a system or bringing one back
 // (App::setHidden). A card with no game behind it, the stand-in library's,

@@ -27,6 +27,7 @@
 #include "lightgun.h"
 #include "players.h"
 #include "storage.h"
+#include "toprated.h"
 #include "wiiremote.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -50,33 +51,36 @@ bool When::asks(const Moment& m) {
     return m.view != View::Neither && !m.away && (arrived || m.pressed || back);
 }
 
-Place homePlace(Place at, const std::vector<int>& recentWas, const std::vector<int>& favoritesWas,
-                const std::vector<int>& recentNow, const std::vector<int>& favoritesNow,
-                bool* newResume) {
-    auto card = [](const std::vector<int>& recent, const std::vector<int>& favorites, Place p) {
-        const std::vector<int>& row = p.row == App::RowRecent ? recent : favorites;
+Place homePlace(Place at, const Rows& was, const Rows& now, bool* newResume) {
+    auto card = [](const Rows& rows, Place p) {
+        const std::vector<int>& row = rows[static_cast<size_t>(p.row)];
         return p.slot >= 0 && p.slot < static_cast<int>(row.size()) ? row[static_cast<size_t>(p.slot)]
                                                                     : -1;
     };
-    const int was = card(recentWas, favoritesWas, at);
-    const bool onResume = at.row == App::RowRecent && at.slot == 0 && was >= 0;
+    std::vector<int> there;   // the rows there are now, from the top
+    for (int r = 0; r < kHomeRows; ++r)
+        if (!now[static_cast<size_t>(r)].empty()) there.push_back(r);
+    const int on = card(was, at);
+    const bool onResume = at.row == App::RowRecent && at.slot == 0 && on >= 0;
     Place to = at;
-    if (was < 0) {
-        to.row = recentNow.empty() && !favoritesNow.empty() ? App::RowFavorites : App::RowRecent;
-        to.slot = 0;
-    } else if (recentNow.empty() && favoritesNow.empty()) {
+    if (there.empty()) {
         to = Place{};
+    } else if (on < 0) {
+        to = Place{there.front(), 0};
     } else {
-        if ((to.row == App::RowRecent ? recentNow : favoritesNow).empty())
-            to.row = to.row == App::RowRecent ? App::RowFavorites : App::RowRecent;
-        const std::vector<int>& row = to.row == App::RowRecent ? recentNow : favoritesNow;
-        const auto it = std::find(row.begin(), row.end(), was);
+        if (now[static_cast<size_t>(at.row)].empty()) {
+            const auto above = std::count_if(was.begin(), was.begin() + at.row,
+                                             [](const auto& row) { return !row.empty(); });
+            to.row = there[std::min(static_cast<size_t>(above), there.size() - 1)];
+        }
+        const std::vector<int>& row = now[static_cast<size_t>(to.row)];
+        const auto it = std::find(row.begin(), row.end(), on);
         if (onResume && to.row == App::RowRecent) to.slot = 0;
         else if (to.row == at.row && it != row.end()) to.slot = static_cast<int>(it - row.begin());
-        else to.slot = std::clamp(at.slot, 0, std::max(0, static_cast<int>(row.size()) - 1));
+        else to.slot = std::clamp(at.slot, 0, static_cast<int>(row.size()) - 1);
     }
-    const int now = card(recentNow, favoritesNow, to);
-    *newResume = to.row == App::RowRecent && to.slot == 0 && now >= 0 && !(onResume && now == was);
+    const int next = card(now, to);
+    *newResume = to.row == App::RowRecent && to.slot == 0 && next >= 0 && !(onResume && next == on);
     return to;
 }
 
@@ -157,6 +161,9 @@ void App::startLibraryRead() {
     if (!rommAddress || !liveClient.haveToken() || !who.hasFolder() || leaving != Leave::None ||
         switchPendingId || poweringDown || linkupSessionOpen() || linkupGallery)
         return;
+    // A Top rated row with places left is topped up as well (toprated.h).
+    if (toprated::missing(lib) && !toprated::full(lib) && !topRatedAsk.out && !topRatedAsk.held)
+        topRatedAsk.asked = false;
     LibraryAsk ask = askAgain(lib, who);
     r.forUser = who.id;
     r.hearts = favOwed(who);
@@ -196,6 +203,7 @@ void App::dropLibraryRead() {
 // The whole library has just been read, some other way: the minute starts over.
 void App::libraryLoaded() {
     dropLibraryRead();
+    newTopRated();
     for (glide::Glide& g : shelfGlide) g.stop();   // of cards that are no more
     libraryRefresh.when.ended(power::upSeconds());
 }
@@ -236,9 +244,9 @@ bool App::newCoversIn(const LibraryRead& read) {
 void App::takeLibraryRead(LibraryRead read) {
     read.hearts = libraryRefresh.hearts;
     read.settled = libraryRefresh.settled;
-    const std::vector<int> recentWas = shelf, favoritesWas = favorites;
+    const libraryrefresh::Rows was = homeRows();
     const LibraryChanges changes = putLibrary(lib, std::move(read), storage::currentUser());
-    keepHomePlace(recentWas, favoritesWas);
+    keepHomePlace(was);
     libraryScreen.refresh(platformTiles, collectionTiles, here() == Screen::Library);
     fillNewCovers();
     std::string said;
@@ -272,9 +280,9 @@ void App::followWhatPlaysOnScreen() {
     if (now == listsPlaysSeen || !libraryMayChange()) return;
     const bool there = lightgun::playable();
     listsPlaysSeen = now;
-    const std::vector<int> recentWas = shelf, favoritesWas = favorites;
+    const libraryrefresh::Rows was = homeRows();
     const bool home = showPlayable(lib);
-    if (home) keepHomePlace(recentWas, favoritesWas);
+    if (home) keepHomePlace(was);
     bool grid = false;
     if (std::find(stack.begin(), stack.end(), Screen::Grid) != stack.end())
         for (auto* v : {&platformTiles, &collectionTiles})
@@ -325,25 +333,55 @@ void App::glideRow(int row, const std::vector<int>& before, const std::vector<in
     shelfGlide[row].start(from, was, is);
 }
 
+libraryrefresh::Rows App::homeRows() {
+    return {shelf, favorites, lib.topRated[0], lib.topRated[1]};
+}
+
 // Home's highlight and its rows' places, after the rows changed under them
-// (homePlace).
-void App::keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas) {
+// (homePlace). A row that came or went fades with its place on the screen
+// (App::drawHome); one that is still there glides.
+void App::keepHomePlace(const libraryrefresh::Rows& was) {
     bool newResume = false;
-    const libraryrefresh::Place was{focusRow, focusSlot};
-    const libraryrefresh::Place to = libraryrefresh::homePlace(was, recentWas, favoritesWas, shelf,
-                                                               favorites, &newResume);
+    const libraryrefresh::Rows now = homeRows();
+    const libraryrefresh::Place to =
+        libraryrefresh::homePlace({focusRow, focusSlot}, was, now, &newResume);
     const float pitch = kShelfCoverWidth + kShelfSpacing;
-    for (int row = RowRecent; row <= RowFavorites; ++row) {
-        const std::vector<int>& now = row == RowRecent ? shelf : favorites;
-        const std::vector<int>& before = row == RowRecent ? recentWas : favoritesWas;
-        if (now == before) continue;
-        glideRow(row, before, now);
+    for (int row = 0; row < libraryrefresh::kHomeRows; ++row) {
+        const std::vector<int>& after = now[static_cast<size_t>(row)];
+        const std::vector<int>& before = was[static_cast<size_t>(row)];
+        if (after == before) continue;
+        if (after.empty() || before.empty()) {
+            shelfFresh(row);
+            if (row == to.row) slotAnim(slotFocus, row, to.slot).settle(1.0f);
+            continue;
+        }
+        glideRow(row, before, after);
         // A shorter row is not left scrolled past its end.
-        const float end = std::max(0.0f, 2.0f * kContentInset + static_cast<float>(now.size()) * pitch -
+        const float end = std::max(0.0f, 2.0f * kContentInset + static_cast<float>(after.size()) * pitch -
                                              kShelfSpacing - ui::kCanvasWidth);
         if (shelfScroll[row].to > end) shelfScroll[row].retarget(end, kFocusDuration * 1.6f);
     }
     focusRow = to.row;
     focusSlot = to.slot;
     if (newResume) resumeHeldUntil = clockSeconds() + libraryrefresh::kResumeHoldSeconds;
+}
+
+// The same after they changed with nobody looking at Home (a heart on a game's
+// page, a game left, Top rated's answer behind a curtain): nothing moves, and
+// the highlight is on a cover that is there.
+void App::keepHomeFocus(const libraryrefresh::Rows& was) {
+    const libraryrefresh::Rows now = homeRows();
+    for (int row = 0; row < libraryrefresh::kHomeRows; ++row)
+        if (now[static_cast<size_t>(row)] != was[static_cast<size_t>(row)]) shelfGlide[row].stop();
+    if (!rowExists(focusRow)) {
+        bool newResume = false;
+        const libraryrefresh::Place to =
+            libraryrefresh::homePlace({focusRow, focusSlot}, was, now, &newResume);
+        focusRow = to.row;
+        focusSlot = to.slot;
+        shelfFresh(focusRow);
+    } else {
+        focusSlot = std::clamp(focusSlot, 0, static_cast<int>(rowSlots(focusRow)) - 1);
+    }
+    if (cardAt(focusRow, focusSlot)) slotAnim(slotFocus, focusRow, focusSlot).settle(1.0f);
 }

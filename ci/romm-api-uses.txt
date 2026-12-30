@@ -93,6 +93,7 @@ GET /api/roms
   query limit offset platform_ids collection_id smart_collection_id search_term
   query favorite last_played order_by order_dir updated_after
   query with_rom_id_index with_char_index
+  query average_rating_min rom_ids with_provider_metadata
   read total number
   read rom_id_index list
   read items[].id number
@@ -119,6 +120,9 @@ GET /api/roms
   read items[].updated_at text
   read items[].rom_user object
   read items[].rom_user.last_played text
+  read items[].metadatum.average_rating number
+  read items[].igdb_metadata.total_rating_count number
+  read items[].igdb_metadata.aggregated_rating text
 
 GET /api/roms/{id}
   read id number

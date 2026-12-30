@@ -36,7 +36,9 @@ For a friend with no RomM user. **Add an account**, **Guest user**.
 - A guest plays your library, minus the systems the owner hid, and sees nobody
   else's saves, states, favorites or recent games.
 - Guest has no favorites, RetroAchievements, LinkUp or
-  [Game events](game-events.md).
+  [Game events](game-events.md). Home shows
+  [Top rated](library.md#home) games instead, another pick each time Guest is
+  chosen.
 - A guest's saves stay on this console and never go to RomM. The next time Guest
   is picked, it asks **Keep the last guest's saves?** **Delete** is for good.
 - **Remove an account** removes Guest and its saves, once somebody else is

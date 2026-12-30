@@ -25,6 +25,7 @@
 #include "savetable.h"
 #include "storage.h"
 #include "timewords.h"
+#include "toprated.h"
 #include "wii.h"
 
 using namespace design;   // NOLINT: Card and colorForTitle (card.h)
@@ -75,9 +76,7 @@ static bool shownHere(const romm::Game& g) {
     return s == catalog::Support::Playable || catalog::shownGreyed(s);
 }
 
-// Whether a game plays here whatever is plugged in or turned on, a stream or
-// not: the ones that keep Recent full as the others go (#896).
-static bool playsAlways(const romm::Game& g) {
+bool playsAlways(const romm::Game& g) {
     return catalog::playable(g) && !catalog::needsAccessory(g);
 }
 
@@ -634,7 +633,8 @@ bool showPlayable(Library& lib) {
     lib.heroPlatform = lib.heroIndex < 0 || static_cast<size_t>(lib.heroIndex) >= lib.games.size()
                            ? ""
                            : lib.games[static_cast<size_t>(lib.heroIndex)].platformName;
-    return lib.shelf != recentWas || lib.favorites != favoritesWas;
+    const bool topRatedChanged = toprated::lay(lib);
+    return lib.shelf != recentWas || lib.favorites != favoritesWas || topRatedChanged;
 }
 
 // Recent and the hero, from the server's play history rather than from

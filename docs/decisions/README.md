@@ -187,6 +187,7 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [arcade-sets-non-merged](2026-09-27-arcade-sets-non-merged.md): arcade sets are non-merged, for every emulator.
 - [one-arcade-tile](2026-10-29-one-arcade-tile.md): every arcade folder is one Library tile, Arcade, whose grid names each game's folder; everywhere else an arcade game's system is Arcade.
 - [recent-is-always-full](2026-12-28-recent-is-always-full.md): Home's Recent never shows a gap: enough older games are read ahead that one is there the moment another can't be played.
+- [top-rated-fills-an-empty-row](2026-12-30-top-rated-fills-an-empty-row.md): a Home with no Recent or no Favorites shows well rated games from the library in that place, one from each system, picked anew at each start and switch.
 - [library-keeps-up-with-romm](2026-11-23-library-keeps-up-with-romm.md): Home and the Library ask RomM again as they come into view or somebody presses there, at most once a minute, and change in place.
 - [romm-owns-management](2026-10-21-romm-owns-management.md): the console uses what RomM offers and never manages it: no gallery, list or manager of its own.
 - [game-gone-from-romm](2026-11-01-game-gone-from-romm.md): a game deleted in RomM leaves the console at the next start with the server there, a played copy or a download, with its saves, states and screenshots.

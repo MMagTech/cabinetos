@@ -11,6 +11,7 @@
 #include "fileio.h"
 
 #include "app.h"
+#include "toprated.h"
 
 // FAVOURITES NOT YET ON THE SERVER (#267). The heart on a game's page answers
 // at once; what the server still has to hear is kept per person in
@@ -194,20 +195,21 @@ void App::toggleFavorite(const screens::Result& res) {
     detailScreen.setFavorite(on);
     sound::play(sound::Cue::Activate);
     const int card = detailScreen.game().cardIndex;
-    auto it = std::find(favorites.begin(), favorites.end(), card);
-    if (on && it == favorites.end() && card >= 0) favorites.insert(favorites.begin(), card);
-    if (!on && it != favorites.end()) favorites.erase(it);
+    const libraryrefresh::Rows was = homeRows();
+    // The row, and the list it is taken from as what plays changes
+    // (Library::favoritesAll), which must not bring back what was here before.
+    for (std::vector<int>* list : {&favorites, &lib.favoritesAll}) {
+        std::erase(*list, card);
+        if (on && card >= 0) list->insert(list->begin(), card);
+    }
+    // THE FIRST FAVORITE TAKES TOP RATED'S PLACE, and with the last one gone
+    // it is back (toprated.h).
+    toprated::lay(lib);
     // Home's place on the Favorites shelf, which just changed
-    // under it: kept in range, or the top row if its shelf is gone
-    // or Favorites is now the only one (nothing played yet).
+    // under it: kept in range, or on the row in its place if it is gone.
     slotFocus[RowFavorites].clear();
     slotPress[RowFavorites].clear();
-    shelfGlide[RowFavorites].stop();
-    if (focusRow == RowFavorites || !rowExists(focusRow)) {
-        if (!rowExists(focusRow)) { focusRow = homeTopRow(); focusSlot = 0; }
-        else focusSlot = std::clamp(focusSlot, 0, static_cast<int>(favorites.size()) - 1);
-        if (cardAt(focusRow, focusSlot)) slotAnim(slotFocus, focusRow, focusSlot).settle(1.0f);
-    }
+    keepHomeFocus(was);
     if (const storage::User& who = storage::currentUser(); who.valid()) {
         pressFavorite(who, romId, on);
         uploader.sendFavorites();

@@ -180,7 +180,7 @@ void App::runFrameLoop() {
             c.greySeen = true;
             c.grey.tick(dt);
         }
-        for (int r = 0; r < 2; ++r) {
+        for (int r = 0; r < kHomeRows; ++r) {
             for (auto& a : slotFocus[r]) a.tick(dt);
             for (auto& a : slotPress[r]) a.tick(dt);
             shelfGlide[r].tick(dt);
@@ -219,6 +219,7 @@ void App::runFrameLoop() {
         retryOwedUploads(dt);
         followServer(dt);
         followLibrary();
+        followTopRated();
         takeHiddenGames();
         followWhatPlaysOnScreen();
         tickLaunchBusy(dt);

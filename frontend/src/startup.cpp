@@ -818,7 +818,7 @@ void App::settleScreensAtStart() {
         focusSlot = std::clamp(initialFocus, 0, std::max(0, static_cast<int>(shelfSlots()) - 1));
     }
     if (initialRow >= 0) {
-        focusRow = std::clamp(initialRow, 0, static_cast<int>(RowFavorites));
+        focusRow = std::clamp(initialRow, 0, kHomeRows - 1);
         if (!rowExists(focusRow)) focusRow = homeTopRow();
         focusSlot =
             std::clamp(focusSlot, 0, std::max(0, static_cast<int>(rowSlots(focusRow)) - 1));
@@ -1052,6 +1052,7 @@ int App::shutDown(char** argv) {
     // A read for Home and the Library is for nobody now, and ends while the
     // rest does (#730).
     dropLibraryRead();
+    topRatedAsk.stop = true;
     // Drained rather than abandoned: anything still queued is a save somebody
     // has already made, and quitting is not a reason to throw it away. This is
     // the one place a wait for the network is correct, because there is no
