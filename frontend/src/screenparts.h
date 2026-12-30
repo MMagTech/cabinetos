@@ -63,6 +63,12 @@ CoverMeter takeCoverMeter();
 const ui::Image* coverUnder(ui::ImageCache& images, const ui::Image& now, const std::string& was);
 std::string coverInHand(ui::ImageCache& images, const std::string& cover, const std::string& was);
 std::string roomCover(ui::ImageCache& images, const design::Card& card);
+// THE ROOM LIT BY A COVER: the whole screen filled with it, out of focus
+// (design.h, kHomeBackdropFill and kHomeBackdropTexels), under the caller's
+// scrim. Nothing for no key, or a picture not in yet. Behind every browsing
+// screen (backdrop.cpp) and behind a card's cover (nfccover.cpp).
+void drawRoom(ui::Renderer& r, ui::ImageCache& images, const std::string& key, float alpha,
+              float fill, float texels);
 void drawFocusedLine(ui::Renderer& r, ui::TextRenderer& text, float sc, const design::Card& card,
                      bool tags, LineNames names, ControllersOn on, float x, float baseline,
                      float room, float nameAlpha);

@@ -522,11 +522,17 @@ void App::showWhyUnplayable(int romId) {
 // without a press is touched. True when it refused: a toast where the press
 // was made.
 bool App::refuseStartWithoutController(int romId) {
+    return refuseStartWithoutController(romId, lastPressFromRemote);
+}
+
+// `onlyRemotes`: what starts it cannot play it, a Wii Remote's press, or a card
+// put on with nothing but Remotes on (nfcflow.cpp).
+bool App::refuseStartWithoutController(int romId, bool onlyRemotes) {
     for (const auto& g : games) {
         if (g.id != romId) continue;
         const bool wiiGame = g.platformSlug == "wii";
         const std::string* why = nullptr;
-        if (lastPressFromRemote && !wiiGame)
+        if (onlyRemotes && !wiiGame)
             why = &screens::kNeedsController;
         else if (wiiGame && !controllersOn().remote && catalog::playable(g) &&
                  wii::padDevice(wii::codeFromTitleId(g.titleId)) == 0)
@@ -711,6 +717,8 @@ bool App::takeFinishedJob() {
         curtain.retarget(1.0f, kCurtainDown);
         launchJob.loweredCurtain = true;
         if (curtain.value() < 0.995f) return false;
+        // A card's cover has landed (nfccover.h): nothing moves from here.
+        if (nfcCover.covers() && !nfcCover.still()) return false;
     }
 
     launchJob.stop();

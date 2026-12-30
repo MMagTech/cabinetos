@@ -6,6 +6,7 @@
 #include "accounts.h"
 #include "covercache.h"
 #include "firstrun.h"
+#include "nfc.h"
 #include "pending.h"
 #include "romm.h"
 #include "storage.h"
@@ -98,12 +99,12 @@ void finishSignOut() {
     // What the console learned about that server's games, filed by rom id:
     // their records, the codes read off their files (wii.cpp, wiiu.cpp) and
     // the per-game picture, widescreen and score choices (quality.cpp,
-    // ps2.cpp, standalone_vpx.cpp).
+    // ps2.cpp, standalone_vpx.cpp), and what its cards started (nfc.h).
     // RomM numbers every server's games from 1, so the next server's games
     // would take them over (#398, FILES-12).
     remove(storage::gamesDir());
     for (const char* f : {"wii-codes-2.txt", "wiiu-codes.txt", "picture-quality.json",
-                          "ps2-widescreen.json", "vpinball-score.json"})
+                          "ps2-widescreen.json", "vpinball-score.json", cab::nfc::kKeptFile})
         remove(storage::configDir() + "/" + f);
     accounts::forgetEveryone();
     firstrun::forgetServerAddress();

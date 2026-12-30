@@ -176,6 +176,8 @@ std::optional<int> App::startDisplay() {
     // The Kinect's camera, off at every moment but a Kinect game's
     // (kinect.h).
     cab::kinect::start();
+    // A card reader, where one is plugged in (nfc.h).
+    startNfc();
     arcadematch::setGunReady([](const char* core) {
         return lightgun::readyFor(core) ||
                (lightgun::playable() && cab::standalone::takesGuns(core));

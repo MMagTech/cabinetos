@@ -77,6 +77,8 @@ struct json_object;
 #include "look.h"
 #include "manualview.h"
 #include "net.h"
+#include "nfc.h"
+#include "nfccover.h"
 #include "panels.h"
 #include "pin.h"
 #include "players.h"
@@ -738,6 +740,38 @@ struct App {
     // WHO'S PLAYING? (whosplaying.h, accountsflow.cpp), over everything while
     // it asks. Not in a run a flag sends somewhere (whoAsksHere).
     screens::WhoScreen whoScreen;
+    // CARDS ON THE NFC READER (#892, nfcflow.cpp): the cover, and what the last
+    // card is waiting for.
+    NfcCover nfcCover;
+    struct NfcFlow {
+        enum class Step {
+            None,
+            Finding,      // which game it is, on a worker (nfcFind)
+            AtWho,        // its cover over the faces, until somebody is chosen
+            AfterSwitch,  // somebody is being switched to: it is theirs
+            Dropping,     // the cover on its way; then the game before it is left
+            Leaving,      // until that one has gone
+            Launching,    // launchById has it
+        };
+        Step step = Step::None;
+        uint32_t seen = 0;            // the last visit acted on (nfc::Card::visit)
+        bool turnedOn = false;        // the console has just been turned on
+        int number = 0, romId = 0;    // the card on its way, and its game
+        std::optional<int> next;      // a card put on while a game was loading
+        bool notOnDrive = false;      // its game has to download first
+        bool heldCurtain = false;     // the switch's curtain kept down for it
+        // THE GAME ON THE SCREEN, when a card started it.
+        int runningNumber = 0, runningRom = 0;
+        bool there = false;           // its card was there at the last look
+        cab::nfc::Holding holding;
+        float programUp = -1.0f;      // since a program's own window took the screen
+        float programFor = 0.0f;
+    } nfcFlow;
+    struct NfcAnswer {
+        cab::nfc::Found found = cab::nfc::Found::Away;
+        romm::Game game;
+    };
+    cab::Job<NfcAnswer> nfcFindJob;
     screens::QrLinkScreen addAccountScreen;
     // Signing the console in to Tailscale (#286): the same screen, a link to
     // approve on a phone. The one line is the constraint that matters: the
@@ -2466,6 +2500,7 @@ struct App {
     void refuseLaunch(const std::string& why);
     void showWhyUnplayable(int romId);
     bool refuseStartWithoutController(int romId);
+    bool refuseStartWithoutController(int romId, bool onlyRemotes);
     screens::ControllersOn controllersOn() const;
     void startStandalone(const cab::standalone::Emulator& emu);
     static void dropPressesFromClosing();
@@ -2694,6 +2729,9 @@ struct App {
     whosplaying::Ask whoToAsk();
     // `pressed`: somebody asked for it, with Lock.
     void askWhosPlaying(const char* why, bool pressed = false);
+    void closeWhatIsOpen(const char* why);
+    // The guest question, known by its title (nfcflow.cpp).
+    static constexpr const char* kKeepGuestTitle = "Keep the last guest's saves?";
     void backToNames();
     void whoOutcome(screens::WhoScreen::Outcome o);
     void pumpWho();
@@ -2786,6 +2824,29 @@ struct App {
     bool frameOverPs2Window();
     // discs.cpp
     void pumpDiscChange();
+    // nfcflow.cpp
+    void startNfc();
+    void followNfc(float dt);
+    void takeNfcCard();
+    void nfcCard(int number);
+    cab::nfc::Where nfcWhere(int number, int romId);
+    bool nfcWaitsForDownload();
+    void nfcFind(int number);
+    void nfcFound(NfcAnswer a);
+    void nfcCannot(const char* why);
+    bool nfcRefused(const romm::Game& g);
+    void nfcDrop(NfcCover::Place at);
+    void nfcAskSwitch(int number, int romId);
+    void nfcStep();
+    void nfcLaunch();
+    void nfcStop(bool curtainUp);
+    void nfcGameIsUp();
+    void nfcPutBack();
+    void followNfcGame(float dt);
+    bool nfcPersonIsIn(bool switched);
+    bool nfcTakes(const SDL_Event& e);
+    void drawNfcCover(float sc);
+    void followNfcCoverOverProgram(float dt);
     // power_menu.cpp
     void borrowPowerButton();
     void pollPower();

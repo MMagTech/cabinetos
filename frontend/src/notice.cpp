@@ -29,7 +29,14 @@ void App::drawNotice(float sc) {
         constexpr float kPillH = 64.0f, kPad = 30.0f, kDot = 14.0f, kGap = 16.0f;
         const float w = kPad + kDot + kGap + tw + kPad;
         const float x = (ui::kCanvasWidth - w) * 0.5f;
-        const float y = ui::kCanvasHeight - ui::kSafeInset - kPillH - 24.0f +
+        // Under the faces at Who's playing?, where a card's answer belongs to
+        // the question on the screen.
+        const float top = menuNotice.overAll && whoScreen.isOpen()
+                              ? screens::WhoScreen::kUnderFaces
+                              // Clear of the bar under a card's cover.
+                              : ui::kCanvasHeight - ui::kSafeInset - kPillH -
+                                    (nfcCover.covers() ? 0.0f : 24.0f);
+        const float y = top +
                         (1.0f - std::min(1.0f, menuNotice.age / 0.25f)) * 12.0f;
         ui::Color fill = look::surface();
         fill.a = 0.96f * na;

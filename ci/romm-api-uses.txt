@@ -164,6 +164,47 @@ GET /api/roms/{id}
   read files[].archive_members[].size number
   read files[].archive_members[].crc_hash text
 
+GET /api/roms/by-hash
+  query md5_hash
+  read id number
+  read platform_id number
+  read platform_slug text
+  read platform_fs_slug text
+  read platform_display_name text
+  read name text
+  read fs_name text
+  read name_sort_key text
+  read fs_size_bytes number
+  read channel_file_id number
+  read has_multiple_files yesno
+  read has_nested_single_file yesno
+  read title_id text
+  read ra_hash text
+  read md5_hash text
+  read path_cover_small text
+  read path_cover_large text
+  read path_manual text
+  read regions list
+  read languages list
+  read revision text
+  read tags list
+  read updated_at text
+  read rom_user object
+  read rom_user.last_played text
+  read metadatum.first_release_date number
+  read metadatum.companies list
+  read metadatum.player_count text
+  read files list
+  read files[].id number
+  read files[].file_name text
+  read files[].file_size_bytes number
+  read files[].category text
+  read files[].is_top_level yesno
+  read files[].archive_members list
+  read files[].archive_members[].name text
+  read files[].archive_members[].size number
+  read files[].archive_members[].crc_hash text
+
 GET /api/roms/identifiers
   read [] number
 

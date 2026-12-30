@@ -39,6 +39,7 @@ constexpr float kDotSpacing = 56.0f;
 constexpr float kBesideKeysX = 1045.0f;
 constexpr float kBesideKeysY = 240.0f;
 constexpr float kBesideDotsY = 785.0f;   // their middle
+constexpr float kRoomDotsY = 960.0f;       // with a card's cover over the face
 constexpr float kBesideDotSpacing = 58.0f;
 constexpr float kBesideDotRing = 3.0f;
 constexpr float kBesideTextW = 800.0f;
@@ -344,11 +345,12 @@ void PinScreen::drawBeside(Ctx& c) {
     const float sc = c.sc;
     using ui::TextStyle;
     c.r.setContentAlpha(a);
+    const float dotsY = kBesideDotsY + (kRoomDotsY - kBesideDotsY) * room_;
     // An empty one is a ring: there is no panel here to be faint against.
     for (int i = 0; i < kLength; ++i) {
         const float cx = kBesideX + (i - (kLength - 1) * 0.5f) * kBesideDotSpacing + shakeX();
         const bool on = i < static_cast<int>(typed_.size());
-        ui::Rect dot{cx - kDotSize * 0.5f, kBesideDotsY - kDotSize * 0.5f, kDotSize, kDotSize,
+        ui::Rect dot{cx - kDotSize * 0.5f, dotsY - kDotSize * 0.5f, kDotSize, kDotSize,
                      kDotSize * 0.5f, ui::Color::white(on ? 1.0f : 0.0f)};
         if (!on) {
             dot.border = kBesideDotRing;
@@ -362,7 +364,7 @@ void PinScreen::drawBeside(Ctx& c) {
         said = c.text.truncate(said, TextStyle::Callout, sc, kBesideTextW);
         c.text.draw(c.r, said,
                     kBesideX - c.text.measure(said, TextStyle::Callout, sc) * 0.5f,
-                    kBesideDotsY + kDotSize * 0.5f + 32.0f + c.text.ascent(TextStyle::Callout, sc),
+                    dotsY + kDotSize * 0.5f + 32.0f + c.text.ascent(TextStyle::Callout, sc),
                     TextStyle::Callout, ui::Color::white(0.85f), sc);
     }
     const Pad pad{170.0f, 120.0f, 18.0f, 20.0f, 1.07f, true};

@@ -44,6 +44,11 @@ constexpr float kBesideRoom = 780.0f;
 constexpr float kBesideSeconds = 0.5f;
 constexpr float kOthersSeconds = 0.28f;
 constexpr float kLeaveSeconds = 0.45f; // onto Home
+// With a card's cover over them.
+constexpr float kRoomRowY = 746.0f;
+constexpr float kRoomBesideY = 675.0f;
+constexpr float kTitleY = 533.0f;      // "Who's playing?", its middle
+constexpr float kRoomSeconds = 0.4f;
 
 }  // namespace
 
@@ -61,7 +66,11 @@ void WhoScreen::open(std::vector<AccountRow> names, int focus, bool alone) {
     left_.reset(slot_);
     beside_.settle(alone ? 1.0f : 0.0f);
     others_.settle(1.0f);
+    room_.smooth = true;
+    room_.settle(0.0f);
 }
+
+void WhoScreen::setRoom(bool on) { room_.retarget(on ? 1.0f : 0.0f, kRoomSeconds); }
 
 void WhoScreen::setBeside(bool on) {
     beside_.retarget(on ? 1.0f : 0.0f, kBesideSeconds);
@@ -104,6 +113,7 @@ void WhoScreen::tick(float dt) {
     left_.track(slot_, dt);
     beside_.tick(dt);
     others_.tick(dt);
+    room_.tick(dt);
 }
 
 void WhoScreen::drawName(Ctx& c, size_t i, float a) {
@@ -123,7 +133,10 @@ void WhoScreen::drawName(Ctx& c, size_t i, float a) {
     const float rowX = ui::kCanvasWidth * 0.5f + (static_cast<float>(i) - (n - 1.0f) * 0.5f) * step;
     const float rowD = kDisc * fit * (1.0f + (kDiscFocus - 1.0f) * f);
     const auto over = [t](float row, float beside) { return row + (beside - row) * t; };
-    const float cx = over(rowX, PinScreen::kBesideX), cy = over(kRowY, kBesideY);
+    const float down = room_.value();
+    const float cx = over(rowX, PinScreen::kBesideX),
+                cy = over(kRowY + (kRoomRowY - kRowY) * down,
+                          kBesideY + (kRoomBesideY - kBesideY) * down);
     const float d = over(rowD, kBesideDisc);
     const float x = cx - d * 0.5f, y = cy - d * 0.5f;
 
@@ -161,6 +174,14 @@ void WhoScreen::draw(Ctx& c) {
     for (size_t i = 0; i < names_.size(); ++i)
         if (static_cast<int>(i) != slot_) drawName(c, i, a);
     drawName(c, static_cast<size_t>(slot_), a);
+    // Named only with a cover over it: without one the faces say it.
+    if (const float t = a * others_.value() * room_.value(); t > 0.001f) {
+        c.r.setContentAlpha(t);
+        const char* title = "Who's playing?";
+        const ui::TextStyle st = ui::TextStyle::Title2;
+        c.text.draw(c.r, title, (ui::kCanvasWidth - c.text.measure(title, st, c.sc)) * 0.5f,
+                    kTitleY + c.text.ascent(st, c.sc) * 0.5f, st, ui::Color::white(0.94f), c.sc);
+    }
     if (!notice_.empty()) {
         c.r.setContentAlpha(a * others_.value());
         const ui::TextStyle st = ui::TextStyle::Callout;

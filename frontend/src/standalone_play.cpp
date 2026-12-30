@@ -671,6 +671,7 @@ bool App::watchStandalone(float dt) {
         followRemotesInGame();
         followGunsInGame();
         followKinect();
+        followNfc(dt);
         // Not once a hold above has paused it: the sticks were let go.
         if (session.gunProgram && !standalonePaused) gunsOnPads();
     }
@@ -747,6 +748,8 @@ bool App::watchStandalone(float dt) {
         }
         if (pinballCurtain) {
             followPinballCurtain(dt);
+        } else if (nfcCover.visible()) {
+            followNfcCoverOverProgram(dt);
         } else if (pointer.dirty > 0) {
             --pointer.dirty;
             drawOverGame();
@@ -1122,6 +1125,8 @@ void App::drawOverGame() {
         dot.shadowColor = ui::Color::black(0.4f);
         renderer.draw(dot);
     }
+    // A card's cover while the program comes up (followNfcCoverOverProgram).
+    drawNfcCover(renderer.scale());
     drawNotice(renderer.scale());
     drawDim(/*onOverlay=*/true);
     standaloneDimDrawn = dimLayer.value();
@@ -1164,11 +1169,18 @@ void App::followPinballCurtain(float dt) {
         curtain.retarget(0.0f, kCurtainUp);
     }
     curtain.tick(dt);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glDisable(GL_SCISSOR_TEST);
-    glClearColor(0, 0, 0, curtain.value());
-    glClear(GL_COLOR_BUFFER_BIT);
-    SDL_GL_SwapWindow(window);
+    if (nfcCover.visible()) {
+        // A card's cover in the black's place, gone with it.
+        if (curtain.to <= 0.0f) nfcCover.release(kCurtainUp);
+        nfcCover.tick(dt, images);
+        drawOverGame();
+    } else {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDisable(GL_SCISSOR_TEST);
+        glClearColor(0, 0, 0, curtain.value());
+        glClear(GL_COLOR_BUFFER_BIT);
+        SDL_GL_SwapWindow(window);
+    }
     if (curtain.to <= 0.0f && curtain.value() <= 0.001f) {
         pinballCurtain = false;
         standaloneClearFrames = 30;

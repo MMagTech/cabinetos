@@ -214,6 +214,7 @@ void App::libraryLoaded() {
 bool App::libraryMayChange() {
     return !playing && !standaloneRun.active() && !exitPending && !arriving && !switchPendingId &&
            leaving == Leave::None && !poweringDown && curtain.value() < 0.01f && !overlayOpen &&
+           nfcFlow.step == NfcFlow::Step::None && !nfcCover.visible() &&
            !accountsOpen && !whoScreen.isOpen() && !pinScreen.isOpen() &&
            !choiceScreen.isOpen() && !raList.isOpen() &&
            !downloadsPanel.isOpen() && !padWindowOpen &&

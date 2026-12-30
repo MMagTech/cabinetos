@@ -206,6 +206,10 @@ public:
     // person asking (a hidden platform or game, or an age limit), in the same
     // words, so it is "not there for this person" (gonegames.h).
     bool fetchGame(int romId, Game* out, std::string* err, bool* notFound = nullptr);
+    // The game RomM worked this md5 out for, by its own `md5_hash` or one of
+    // its files': the first it has. `notFound` as above. For a card whose game
+    // was given a new number (nfc.h).
+    bool fetchGameByHash(const std::string& md5, Game* out, std::string* err, bool* notFound);
 
     // EVERY GAME ID THIS PERSON CAN SEE, in one answer (`GET
     // /api/roms/identifiers`, RomM 5.0 and later, a JSON array of ids): 10.8 KB
@@ -460,6 +464,9 @@ private:
     // `report` false: a failure to connect is not told to serverAway, for
     // the first of setAddress's two schemes (#479); an answer still is.
     bool probe(const std::string& candidate, bool report = true);
+
+    // One game's own entry, from whichever path answers with one.
+    bool fetchOneGame(const std::string& path, Game* out, std::string* err, bool* notFound);
 
     // What a request is sent with, the address and the token, copied
     // together under the lock (romm_http.cpp). `hold` keeps the token in use

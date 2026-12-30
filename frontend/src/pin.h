@@ -65,6 +65,9 @@ public:
         // panel is gone at once.
         bool beside = false;
     };
+    // How far down, 0 to 1, whoever it is beside has moved to leave room for a
+    // card's cover (WhoScreen::room): the dots go with them.
+    void setRoom(float r) { room_ = r; }
     // The middle of the left side, in canvas points.
     static constexpr float kBesideX = 620.0f;
 
@@ -116,6 +119,7 @@ public:
     void draw(Ctx& c);
 
 private:
+    float room_ = 0.0f;
     struct Pad;   // the keys' look: the panel's, or beside somebody
     void drawPanel(Ctx& c);
     void drawBeside(Ctx& c);
