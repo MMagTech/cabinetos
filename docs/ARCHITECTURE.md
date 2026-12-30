@@ -396,7 +396,8 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    as Guest is picked again), and again with step 2 only while a row is not
    full. A worker (`toprated::pick`) asks for every game rated 80 or more
    without the sources' own data (`Client::fetchWellRated`), then the few it
-   drew with it (`Client::fetchHowKnown`). The answer goes on at once when
+   drew with it (`Client::fetchHowKnown`), and reads what a game needs off its
+   file only as that game's turn comes (`Client::fillCode`). The answer goes on at once when
    nobody sees Home (`App::homeUnseen`), else as step 4's does, and is kept in
    its order in `Library::topRatedAll`; `toprated::lay` takes the rows from it
    whenever `showPlayable` runs or a heart is pressed. With nothing else on

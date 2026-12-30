@@ -25,8 +25,8 @@ namespace toprated {
 // Both rows, and as many again as Recent can take out of them.
 constexpr size_t kEnough = 3 * kRecentGames;
 // How many of a system's more are asked for where some may need something
-// plugged in, which is read off the game's own file and so is known only once
-// it is asked for by itself (Client::fetchHowKnown).
+// plugged in, which is read off the game's own file on the server and so is
+// known only once that is done (Client::fillCode).
 constexpr size_t kInCase = 3;
 // The most ids RomM takes in one request.
 constexpr size_t kMostIds = 500;
@@ -35,11 +35,13 @@ static bool readOffItsFile(const std::string& slug) {
     return slug == "wii" || slug == "ngc" || slug == "wiiu" || slug == "xbox360";
 }
 
-// Every good game on a system played here, by its system. A library with more
+// Every good game on a system played here, by its system: RomM's slug for it,
+// so one kept in ten folders, as an arcade is, counts once. A library with more
 // than RomM sends at once is asked for again by name of the systems nothing
 // came of, so none is left out for coming late in the alphabet.
 static bool wellRated(romm::Client& client, const std::vector<romm::Platform>& platforms,
-                      std::map<int, std::vector<romm::Game>>* bySystem, std::string* err) {
+                      std::map<std::string, std::vector<romm::Game>>* bySystem,
+                      std::string* err) {
     std::set<int> played;
     for (const romm::Platform& p : platforms)
         if (p.romCount > 0 && catalog::playable(p)) played.insert(p.id);
@@ -53,7 +55,7 @@ static bool wellRated(romm::Client& client, const std::vector<romm::Platform>& p
         for (romm::Game& g : games) {
             came.insert(g.platformId);
             if (played.count(g.platformId) && (readOffItsFile(g.platformSlug) || playsAlways(g)))
-                (*bySystem)[g.platformId].push_back(std::move(g));
+                (*bySystem)[g.platformSlug].push_back(std::move(g));
         }
         for (const int id : came) played.erase(id);
         if (all || came.empty() || played.empty()) return true;
@@ -67,13 +69,13 @@ bool pick(romm::Client& client, const std::vector<romm::Platform>& platforms,
           const hiddensystems::List& hidden, std::mt19937 dice, std::vector<romm::Game>* out,
           std::string* err) {
     out->clear();
-    std::map<int, std::vector<romm::Game>> bySystem;
+    std::map<std::string, std::vector<romm::Game>> bySystem;
     if (!wellRated(client, platforms, &bySystem, err)) return false;
 
     // THE SYSTEMS IN AN ORDER OF THEIR OWN, and each one's games in another. A
     // second copy of a game on the same system is left out.
     std::vector<std::vector<romm::Game>> systems;
-    for (auto& [id, games] : bySystem) {
+    for (auto& [slug, games] : bySystem) {
         if (games.empty()) continue;
         std::set<std::string> names;
         std::erase_if(games, [&](const romm::Game& g) { return !names.insert(g.name).second; });
@@ -106,24 +108,35 @@ bool pick(romm::Client& client, const std::vector<romm::Platform>& platforms,
     std::map<int, romm::RatedGame*> byId;
     for (romm::RatedGame& r : rated) byId[r.game.id] = &r;
 
-    size_t rounds = 0;
     for (std::vector<romm::Game>& games : systems) {
         std::vector<romm::Game> known, others;
         for (const romm::Game& g : games) {
             const auto it = byId.find(g.id);
-            if (it == byId.end() || !playsAlways(it->second->game)) continue;
+            if (it == byId.end()) continue;
             const romm::RatedGame& r = *it->second;
             const bool well = r.votes >= kKnownVotes || r.critics >= kKnownCritics;
             (well ? known : others).push_back(r.game);
         }
         games = std::move(known);
         games.insert(games.end(), others.begin(), others.end());
-        rounds = std::max(rounds, games.size());
     }
-    // One of each system, then round them again.
-    for (size_t round = 0; round < rounds; ++round)
-        for (const std::vector<romm::Game>& games : systems)
-            if (round < games.size()) out->push_back(games[round]);
+    // ONE OF EACH SYSTEM, THEN ROUND THEM AGAIN, until there are enough. A game
+    // whose file has to be read is read as its turn comes, and no others: a new
+    // console has read none, and somebody is waiting.
+    std::vector<size_t> next(systems.size(), 0);
+    size_t shown = 0;
+    for (bool any = true; any && shown < kEnough;) {
+        any = false;
+        for (size_t s = 0; s < systems.size() && shown < kEnough; ++s)
+            for (bool found = false; !found && next[s] < systems[s].size();) {
+                romm::Game& g = systems[s][next[s]++];
+                if (readOffItsFile(g.platformSlug)) client.fillCode(&g);
+                if (!playsAlways(g)) continue;
+                found = any = true;
+                shown += !hiddensystems::hides(hidden, g.platformSlug);
+                out->push_back(std::move(g));
+            }
+    }
     return true;
 }
 

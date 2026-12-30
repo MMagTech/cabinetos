@@ -693,23 +693,22 @@ bool Client::fetchHowKnown(const std::vector<int>& ids, std::vector<RatedGame>* 
     for (const int id : ids) path += "&rom_ids=" + std::to_string(id);
     std::string body;
     if (!get(path, &body, err)) return false;
-    std::vector<Game> games;
-    if (!eachRom(body, [&](json_object* o) {
-            RatedGame r;
-            Game g;
-            if (!parseGame(o, &g)) return;
-            json_object* igdb = nullptr;
-            if (json_object_object_get_ex(o, "igdb_metadata", &igdb) && igdb) {
-                r.votes = static_cast<int>(jint(igdb, "total_rating_count"));
-                r.critics = jnumber(igdb, "aggregated_rating");
-            }
-            games.push_back(std::move(g));
-            out->push_back(std::move(r));
-        }, nullptr, err))
-        return false;
-    fillCodes(games);
-    for (size_t i = 0; i < games.size(); ++i) (*out)[i].game = std::move(games[i]);
-    return true;
+    return eachRom(body, [&](json_object* o) {
+        RatedGame r;
+        if (!parseGame(o, &r.game)) return;
+        json_object* igdb = nullptr;
+        if (json_object_object_get_ex(o, "igdb_metadata", &igdb) && igdb) {
+            r.votes = static_cast<int>(jint(igdb, "total_rating_count"));
+            r.critics = jnumber(igdb, "aggregated_rating");
+        }
+        out->push_back(std::move(r));
+    }, nullptr, err);
+}
+
+void Client::fillCode(Game* g) const {
+    std::vector<Game> one{std::move(*g)};
+    fillCodes(one);
+    *g = std::move(one.front());
 }
 
 bool Client::fetchFiltered(const std::string& filter, int limit, std::vector<Game>* out,

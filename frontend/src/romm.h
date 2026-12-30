@@ -274,12 +274,15 @@ public:
     // ("platform_ids=5&platform_ids=6"). Without what the sources said of each
     // (`with_provider_metadata=false`), which is most of an entry: 682 games
     // are 482 KB so, on RomM 5.5.2. And without the codes read off a game's own
-    // file (fillCodes), which would be a read of the server for each game: the
-    // few that are picked are asked for by fetchHowKnown, with theirs.
+    // file (fillCodes), which would be a read of the server for each game.
     bool fetchWellRated(int rating, const std::string& among, std::vector<Game>* out, int* total,
                         std::string* err);
-    // These games again, whole, with how well known IGDB says each is.
+    // These games again, whole, with how well known IGDB says each is. Without
+    // those codes too: fillCode reads them, for the ones that need it.
     bool fetchHowKnown(const std::vector<int>& ids, std::vector<RatedGame>* out, std::string* err);
+    // One game's codes, as every list's games have them: remembered, or read
+    // now off its file on the server.
+    void fillCode(Game* g) const;
 
     // Every firmware file a platform carries. Empty is a normal answer: most
     // platforms need none.

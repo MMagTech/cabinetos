@@ -59,8 +59,9 @@ std::vector<int> without(std::vector<int> ids, int id) {
 }
 
 // The stand-in's games are numbered by their system: 1xx NES, 2xx SNES, 3xx
-// Genesis, 4xx arcade, 5xx a system not played here, 6xx Wii.
-int systemOf(int id) { return id / 100; }
+// Genesis, 4xx arcade, 5xx a system not played here, 6xx Wii; and 700 is NES
+// as well, from a second folder of it.
+int systemOf(int id) { return id == 700 ? 1 : id / 100; }
 
 }  // namespace
 
@@ -93,15 +94,16 @@ int test() {
     // THE SERVER: three systems with 30 good games each, of which every third
     // is well known, by its votes or by its critics, and 20 that are not good;
     // the arcade with a good light-gun game and one more; a system not played;
-    // and the Wii with two good games, both only for a Wii Remote, which is read
-    // off a game's own code.
+    // a second folder of NES with one more; and the Wii with two good games,
+    // both only for a Wii Remote, which is read off a game's own code.
     StandIn romm;
     romm.systems = {{1, "nes", "NES"},
                     {2, "snes", "SNES"},
                     {3, "genesis", "Genesis"},
                     {4, "arcade", "Arcade"},
                     {5, "jaguar", "Jaguar"},
-                    {6, "wii", "Wii"}};
+                    {6, "wii", "Wii"},
+                    {7, "nes", "NES too"}};
     auto rate = [&](int id, int system, const std::string& name, int rating, int votes, int critics) {
         Rom r{id, system, name, false, ""};
         r.rating = rating;
@@ -116,6 +118,7 @@ int test() {
     rate(400, 4, "opwolf", 95, 500, 90);
     rate(401, 4, "sf2", 95, 500, 90);
     rate(500, 5, "Jaguar", 95, 500, 90);
+    rate(700, 7, "Another folder's", 95, 500, 90);
     for (const int id : {600, 601}) {
         rate(id, 6, "Remote " + std::to_string(id), 95, 500, 90);
         wii::rememberCode(id, "RSPE");
@@ -163,7 +166,8 @@ int test() {
         std::set<int> one, two;
         for (const int id : first(ids, 0, 4)) one.insert(systemOf(id));
         for (const int id : first(ids, 4, 7)) two.insert(systemOf(id));
-        check(one.size() == 4, "one of each system first");
+        check(one == std::set<int>{1, 2, 3, 4},
+              "one of each system first, a system in two folders once");
         check(two == std::set<int>{1, 2, 3}, "then round again, without the one that has no more");
         const std::vector<int> start = first(ids, 0, 4);
         check(std::all_of(start.begin(), start.end(),
@@ -178,7 +182,7 @@ int test() {
         romm.roms = every;
         // Two copies of one game.
         for (Rom& r : romm.roms)
-            if (r.system == 1) r.name = "Same";
+            if (r.system == 1 || r.system == 7) r.name = "Same";
         const std::vector<int> ids = idsOf(picked(4));
         check(std::count_if(ids.begin(), ids.end(), [](int id) { return systemOf(id) == 1; }) == 1,
               "one of the copies of a game on a system");
