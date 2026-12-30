@@ -62,9 +62,9 @@ Where the two folders go is in
 
 [Cemu](https://cemu.info), on a computer, makes the `.wua`.
 
-1. In Cemu, choose **File**, then **Install game title, update or DLC**. Open
-   the game's `meta` folder and pick `meta.xml`.
-2. Do the same for its update and its DLC, if you have them.
+1. In Cemu, choose **File**, then **Install game title, update or DLC**. Pick
+   the game's folder: the one with `code`, `content` and `meta` inside it.
+2. Do the same with the folders of its update and its DLC, if you have them.
 3. Choose **Tools**, then **Title Manager**. Right-click the game and choose
    **Convert to compressed Wii U archive (.wua)**. Cemu lists what it found: the
    game, its update and its DLC all go in the one file.
