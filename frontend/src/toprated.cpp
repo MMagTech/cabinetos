@@ -73,19 +73,25 @@ bool pick(romm::Client& client, const std::vector<romm::Platform>& platforms,
     // THE SYSTEMS IN AN ORDER OF THEIR OWN, and each one's games in another. A
     // second copy of a game on the same system is left out.
     std::vector<std::vector<romm::Game>> systems;
-    size_t shown = 0;
     for (auto& [id, games] : bySystem) {
         if (games.empty()) continue;
         std::set<std::string> names;
         std::erase_if(games, [&](const romm::Game& g) { return !names.insert(g.name).second; });
         std::shuffle(games.begin(), games.end(), dice);
-        shown += !hiddensystems::hides(hidden, games.front().platformSlug);
         systems.push_back(std::move(games));
     }
     std::shuffle(systems.begin(), systems.end(), dice);
 
-    // Of each, enough to fill the rows with the systems there are.
-    const size_t each = std::max(kOfASystem, (kEnough + shown) / std::max<size_t>(shown, 1));
+    // Of each, enough to fill the rows with what the systems that show have.
+    size_t each = kOfASystem;
+    for (size_t before = 0;; ++each) {
+        size_t have = 0;
+        for (const std::vector<romm::Game>& games : systems)
+            if (!hiddensystems::hides(hidden, games.front().platformSlug))
+                have += std::min(games.size(), each);
+        if (have >= kEnough || have == before) break;
+        before = have;
+    }
     std::vector<int> ids;
     for (std::vector<romm::Game>& games : systems) {
         const std::string& slug = games.front().platformSlug;

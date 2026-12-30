@@ -24,6 +24,7 @@
 #include "playtime.h"
 #include "romm_standin.h"
 #include "storage.h"
+#include "wii.h"
 
 namespace toprated {
 namespace {
@@ -58,7 +59,7 @@ std::vector<int> without(std::vector<int> ids, int id) {
 }
 
 // The stand-in's games are numbered by their system: 1xx NES, 2xx SNES, 3xx
-// Genesis, 4xx arcade, 5xx a system not played here.
+// Genesis, 4xx arcade, 5xx a system not played here, 6xx Wii.
 int systemOf(int id) { return id / 100; }
 
 }  // namespace
@@ -78,7 +79,7 @@ int test() {
     const std::string coreDir = std::string(root) + "/cores";
     storage::makeDirs(coreDir);
     catalog::setCoreDirectory(coreDir.c_str());
-    for (const char* slug : {"nes", "snes", "genesis"}) {
+    for (const char* slug : {"nes", "snes", "genesis", "wii"}) {
         romm::Platform p;
         p.slug = slug;
         if (const catalog::Coverage c = catalog::coverageFor(p); c.core)
@@ -91,13 +92,16 @@ int test() {
 
     // THE SERVER: three systems with 30 good games each, of which every third
     // is well known, by its votes or by its critics, and 20 that are not good;
-    // the arcade with a good light-gun game and one more; a system not played.
+    // the arcade with a good light-gun game and one more; a system not played;
+    // and the Wii with two good games, both only for a Wii Remote, which is read
+    // off a game's own code.
     StandIn romm;
     romm.systems = {{1, "nes", "NES"},
                     {2, "snes", "SNES"},
                     {3, "genesis", "Genesis"},
                     {4, "arcade", "Arcade"},
-                    {5, "jaguar", "Jaguar"}};
+                    {5, "jaguar", "Jaguar"},
+                    {6, "wii", "Wii"}};
     auto rate = [&](int id, int system, const std::string& name, int rating, int votes, int critics) {
         Rom r{id, system, name, false, ""};
         r.rating = rating;
@@ -112,6 +116,10 @@ int test() {
     rate(400, 4, "opwolf", 95, 500, 90);
     rate(401, 4, "sf2", 95, 500, 90);
     rate(500, 5, "Jaguar", 95, 500, 90);
+    for (const int id : {600, 601}) {
+        rate(id, 6, "Remote " + std::to_string(id), 95, 500, 90);
+        wii::rememberCode(id, "RSPE");
+    }
     const std::vector<Rom> every = romm.roms;
     if (!romm.open()) {
         check(false, "a stand-in RomM on loopback");
@@ -150,6 +158,8 @@ int test() {
         check(!std::count(ids.begin(), ids.end(), 500), "none on a system not played here");
         check(!std::count(ids.begin(), ids.end(), 400) && std::count(ids.begin(), ids.end(), 401),
               "none that needs a light gun, and the one beside it");
+        check(std::none_of(ids.begin(), ids.end(), [](int id) { return systemOf(id) == 6; }),
+              "nor a Wii Remote");
         std::set<int> one, two;
         for (const int id : first(ids, 0, 4)) one.insert(systemOf(id));
         for (const int id : first(ids, 4, 7)) two.insert(systemOf(id));
@@ -387,6 +397,7 @@ int test() {
 
     app.reset();
     romm.close();
+    storage::removeEntry(root);
     std::fprintf(stderr, "[top rated] %s\n", failed ? "FAILED" : "all passed");
     return failed ? 1 : 0;
 }
