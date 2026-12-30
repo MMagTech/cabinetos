@@ -356,6 +356,15 @@ struct Pairing {
     int intervalSeconds = 5;
 };
 
+// A game with how well known it is, as Client::fetchHowKnown hands it back
+// (romm.h): how many people rated it on IGDB, and IGDB's critics' score, 0 when
+// RomM has none.
+struct RatedGame {
+    Game game;
+    int votes = 0;
+    double critics = 0.0;
+};
+
 // A game's facts, as Client::fetchFacts hands them back (romm.h).
 struct Facts {
     int year = 0;

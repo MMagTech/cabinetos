@@ -144,13 +144,13 @@ void App::setHidden(hiddensystems::List hidden) {
     const storage::User who = storage::currentUser();
     if (!hiddensystems::keep(who, hidden))
         std::fprintf(stderr, "[library] what is hidden could not be kept for the next start\n");
-    const std::vector<int> recentWas = shelf, favoritesWas = favorites;
+    const libraryrefresh::Rows was = homeRows();
     hiddensystems::hide(lib, std::move(hidden));
     std::fprintf(stderr, "[library] %zu system(s) hidden\n", lib.hidden.size());
     dropLibraryRead();
     libraryRefresh.when.due();
     askHiddenGames();
-    keepHomePlace(recentWas, favoritesWas);
+    keepHomePlace(was);
     showTilesAgain();
 }
 

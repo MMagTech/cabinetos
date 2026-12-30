@@ -268,6 +268,22 @@ public:
     bool fetchFavorites(int limit, std::vector<Game>* out, std::string* err,
                         const std::string& since = "");
 
+    // THE GAMES RomM RATES THIS WELL OR BETTER, for Home's Top rated row
+    // (toprated.h), a thousand at most, in RomM's title order: `total` says how
+    // many there are. `among`, when given, names the platforms to look on
+    // ("platform_ids=5&platform_ids=6"). Without what the sources said of each
+    // (`with_provider_metadata=false`), which is most of an entry: 682 games
+    // are 482 KB so, on RomM 5.5.2. And without the codes read off a game's own
+    // file (fillCodes), which would be a read of the server for each game.
+    bool fetchWellRated(int rating, const std::string& among, std::vector<Game>* out, int* total,
+                        std::string* err);
+    // These games again, whole, with how well known IGDB says each is. Without
+    // those codes too: fillCode reads them, for the ones that need it.
+    bool fetchHowKnown(const std::vector<int>& ids, std::vector<RatedGame>* out, std::string* err);
+    // One game's codes, as every list's games have them: remembered, or read
+    // now off its file on the server.
+    void fillCode(Game* g) const;
+
     // Every firmware file a platform carries. Empty is a normal answer: most
     // platforms need none.
     bool fetchFirmware(int platformId, std::vector<Firmware>* out, std::string* err);

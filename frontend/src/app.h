@@ -100,6 +100,7 @@ struct json_object;
 #include "steam.h"
 #include "tailscale.h"
 #include "text.h"
+#include "toprated.h"
 #include "ui.h"
 #include "update.h"
 #include "vpad.h"
@@ -145,7 +146,7 @@ struct App {
     int shotAfterFrames = 30;
     int initialFocus = -1;
     // Which row to start on, so each of Home's rows can be photographed without
-    // a controller. 0 Recent, 1 Favorites. The bar is not a row any more — see
+    // a controller. 0 Recent, 1 Favorites, 2 and 3 Top rated. The bar is not a row any more — see
     // the Row enum — so a capture of it wants --focus-bar, not --focus-row 0.
     int initialRow = -1;
     // What to type into Search for a capture. See the route below.
@@ -549,8 +550,8 @@ struct App {
     // never a single index: `focused` used to index the shelf, and that is only
     // the same number while the shelf is the only thing on screen.
     //
-    // Home is two rows, Recent and Favorites (Row, below), and opens on the
-    // first card of Recent, which is what "resume-first" means: the thing you
+    // Home is two rows, Recent and Favorites, or Top rated where one is missing
+    // (Row, below), and opens on the first card of Recent, which is what "resume-first" means: the thing you
     // were playing is already under the cursor. The top bar is not one of
     // Home's rows: its focus is the app's (barFocused, barSlot, below), and
     // Home is its first item (#127).
@@ -586,13 +587,20 @@ struct App {
     // screens::Action::FocusBar. Two mechanisms for one piece of chrome is how
     // a shelf and a grid end up disagreeing about what focus looks like, which
     // is the same reason design.h exists.
-    enum Row { RowRecent = 0, RowFavorites = 1 };
+    //
+    // THE ROWS THAT ARE THERE ARE DRAWN IN THIS ORDER, two of them at most: Top
+    // rated (toprated.h) is under the one of Recent and Favorites there is, or
+    // is both of Home's rows, where only the first of them has the heading.
+    enum Row { RowRecent = 0, RowFavorites = 1, RowTopRated = 2, RowTopRatedMore = 3 };
+    static constexpr int kHomeRows = libraryrefresh::kHomeRows;
+    const std::vector<int>& rowCards(int row) const;
+    int rowAfter(int row, int delta) const;
     // HOW FAR EACH HOME ROW HAS SCROLLED, in points — 2026-09-23. There was
     // none: every card was drawn at its fixed slot, so moving right past the
     // edge of the screen put focus on a card nobody could see, and A launched
     // it. MMagTech, on the A9: *"this should scroll until the last one."* One
     // per row, and each row keeps its own when focus leaves it.
-    design::Animated shelfScroll[2];
+    design::Animated shelfScroll[kHomeRows];
     // THE CHIP IS A BAR SLOT NOW, and it is the only one that is not a
     // capsule: it is drawn as the avatar disc at the far right, so the label
     // loop below stops at BarSettings and the chip takes its own focus rim.
@@ -619,11 +627,10 @@ struct App {
     bool linkupBarRoomSet = false;
     size_t shelfSlots();
     bool haveResume();
-    bool haveFavorites();
     void playedJustNow(int romId, const playtime::Session& played);
     bool homeEmpty();
     size_t rowSlots(int row);
-    bool rowExists(int row);
+    bool rowExists(int row) const;
     design::Card* cardAt(int row, int slot);
 
     // FOCUS BELONGS TO A PLACE ON A SHELF, NOT TO A GAME — #125, 2026-09-27.
@@ -631,7 +638,7 @@ struct App {
     // one Card drawn on two shelves, so focusing it on Recent lifted its cover
     // on Favorites too. MMagTech: two covers looked focused at once. One lift
     // and one press per (row, slot), grown as a row is drawn.
-    std::vector<design::Animated> slotFocus[2], slotPress[2];
+    std::vector<design::Animated> slotFocus[kHomeRows], slotPress[kHomeRows];
     design::Animated& slotAnim(std::vector<design::Animated>* v, int row, int slot);
     // Home's rows gliding to what RomM's changes made of them (glide.h, #730),
     // and what each row was as they came: the card, its place from the row's
@@ -640,8 +647,28 @@ struct App {
         int card = -1;
         float x = 0.0f, lift = 0.0f;
     };
-    glide::Glide shelfGlide[2];
-    std::vector<ShelfWas> shelfWas[2];
+    glide::Glide shelfGlide[kHomeRows];
+    std::vector<ShelfWas> shelfWas[kHomeRows];
+    void shelfFresh(int row);
+    // HOME'S TWO PLACES FOR A ROW, from the top, and what each last drew. As
+    // another row takes a place while Home is showing, or a heading comes or
+    // goes, the new one fades in over the old one going (toprated::kFade).
+    struct ShelfDrawn {
+        int row = -1;              // none
+        const char* label = "";
+        std::vector<int> cards;
+        std::vector<float> lifts;
+        float scroll = 0.0f;
+        int focused = -1;          // the slot named beside the heading
+    };
+    struct ShelfPlace {
+        ShelfDrawn now, gone;
+        bool rowChanged = false;    // or only its heading
+        design::Animated in = {.from = 1, .to = 1, .elapsed = 1, .duration = 1, .smooth = true};
+    };
+    ShelfPlace shelfPlace[2];
+    int homeDrawnAt = -1;          // the frame Home was last drawn on
+    design::Animated homeEmptyShown;   // "Nothing played yet", fading the same way
 
     // RESUME-FIRST, and it is now one rule rather than a separate object:
     // Home opens on the first card of Recent, which is the most recently played
@@ -1191,6 +1218,20 @@ struct App {
         double inputSeen = 0.0;          // idleWatch's last press, as last looked at
     };
     LibraryRefresh libraryRefresh;
+    // HOME'S TOP RATED ROWS (toprated.h, #905): the pick asked for and not yet
+    // taken, and the answer waiting for a moment Home may change.
+    struct TopRatedAsk {
+        std::atomic<bool> stop{false};   // before the job, whose client reads it
+        cab::Job<std::vector<romm::Game>> job;
+        bool out = false;                // it is asked for and not yet taken
+        bool dropped = false;            // and nobody wants it any more
+        bool asked = false;              // for the library in hand
+        bool answered = false;           // and that has ended, or not come
+        int forUser = 0;                 // whose it is
+        std::optional<std::vector<romm::Game>> held;
+        double heldAt = 0.0;
+    };
+    TopRatedAsk topRatedAsk;
     // THE HIDDEN SYSTEMS' GAMES, asked for as what is hidden changes
     // (App::setHidden): whose, and the query, so an answer to anything else is
     // asked for again; and the panel's rows, by hiddensystems::keyOf.
@@ -1726,6 +1767,7 @@ struct App {
     // Somebody was, at Who's playing? or in the bar's list, and not locked since.
     bool chosenThisRun = false;
     bool switchDone = false;     // the switch has run; waiting out the hold
+    Uint64 switchReadAt = 0;     // and when it had
     bool switchOk = false;
     std::string switchWhy;
     // ARRIVING: THE STARTUP SCREEN LIFTS OFF HOME, #109. It used to be
@@ -1745,6 +1787,8 @@ struct App {
     bool arriveLifting = false;
     int arriveFrames = 0;
     Uint64 arriveHeldAt = 0;
+    // Until when it waited for Top rated, or 0.
+    Uint64 arriveFilledAt = 0;
 
     // HELD-DIRECTION REPEAT. One direction at a time, which is what a d-pad is:
     // pressing a second direction takes over rather than queueing, so a person
@@ -2959,9 +3003,20 @@ struct App {
     bool libraryMayChange();
     bool newCoversIn(const LibraryRead& read);
     void takeLibraryRead(LibraryRead read);
-    void keepHomePlace(const std::vector<int>& recentWas, const std::vector<int>& favoritesWas);
+    libraryrefresh::Rows homeRows();
+    void keepHomePlace(const libraryrefresh::Rows& was);
+    void keepHomeFocus(const libraryrefresh::Rows& was);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
     void followWhatPlaysOnScreen();
+    // toprated.cpp
+    bool topRatedWanted();
+    bool topRatedComing();
+    void newTopRated();
+    void followTopRated();
+    void startTopRated();
+    bool homeUnseen();
+    bool topRatedMayCome();
+    void takeTopRated();
     // hiddensystems.cpp
     void pressHideSystem();
     void setHidden(hiddensystems::List hidden);

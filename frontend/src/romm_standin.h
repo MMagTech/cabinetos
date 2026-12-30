@@ -1,5 +1,5 @@
 // A stand-in RomM on loopback, for the self-tests that ask one for a library
-// (--hidden-systems-test, --library-refresh-test): a few systems, games and
+// (--hidden-systems-test, --library-refresh-test, --top-rated-test): a few systems, games and
 // collections, listed, filtered and paged as RomM 5.5.2 did on the
 // maintainer's server. No other network.
 
@@ -32,6 +32,9 @@ struct Rom {
     bool favorite = false;
     std::string played;   // RomM's time, or never
     std::string file{};   // its file's name, or the game's with .zip
+    int rating = 0;       // RomM's average, of 100, or none
+    int votes = 0;        // on IGDB
+    int critics = 0;      // IGDB's critics' score, or none
 };
 struct Group {
     int id;
@@ -50,6 +53,10 @@ struct StandIn {
     std::atomic<int> idsAsked{0};
     std::atomic<int> recentAsked{0};
     std::atomic<int> recentFailsFrom{-1};   // what was played, from this offset on, is not answered
+    std::atomic<int> ratedAsked{0};     // the well rated games
+    std::atomic<int> knownAsked{0};     // games by their ids
+    std::atomic<bool> ratedFail{false};
+    std::atomic<int> mostAtOnce{1000};  // games in an answer, however many are asked for
     int fd = -1, port = 0;
     std::thread th;
     std::atomic<bool> stop{false};
@@ -114,7 +121,8 @@ struct StandIn {
         return v.empty() ? without : std::atoi(v.front().c_str());
     }
 
-    std::string entry(const Rom& r) const {
+    // What the sources said of a game is sent unless it is asked not to be.
+    std::string entry(const Rom& r, bool sources = true) const {
         const auto s = std::find_if(systems.begin(), systems.end(),
                                     [&](const System& x) { return x.id == r.system; });
         const std::string id = std::to_string(r.id), system = std::to_string(r.system);
@@ -123,7 +131,14 @@ struct StandIn {
                R"(","name":")" + r.name + R"(","fs_name":")" +
                (r.file.empty() ? r.name + ".zip" : r.file) + R"(","path_cover_small":"/assets/romm/resources/roms/)" + system + "/" + id +
                R"(/cover/small.png","updated_at":"2026-12-01T00:00:00+00:00","rom_user":{"last_played":)" +
-               (r.played.empty() ? "null" : "\"" + r.played + "\"") + "}}";
+               (r.played.empty() ? "null" : "\"" + r.played + "\"") +
+               R"(},"metadatum":{"average_rating":)" +
+               (r.rating ? std::to_string(r.rating) + ".0" : "null") + "}" +
+               (sources && r.rating ? R"(,"igdb_metadata":{"total_rating_count":)" +
+                                          std::to_string(r.votes) + R"(,"aggregated_rating":")" +
+                                          std::to_string(r.critics) + R"(.0"})"
+                                    : "") +
+               "}";
     }
 
     std::string lists(bool smart) const {
@@ -173,10 +188,14 @@ struct StandIn {
         }
         const bool ids = values(path, "with_rom_id_index") == std::vector<std::string>{"true"};
         const bool recent = !values(path, "last_played").empty();
+        const int rated = number(path, "average_rating_min", 0);
+        const auto byId = values(path, "rom_ids");
         idsAsked += ids;
+        ratedAsked += rated > 0;
+        knownAsked += !byId.empty();
         recentAsked += recent;
         const int failsFrom = recentFailsFrom;
-        if ((ids && idsFail) || (recent && failsFrom >= 0 && number(path, "offset", 0) >= failsFrom)) {
+        if ((ids && idsFail) || (rated > 0 && ratedFail) || (recent && failsFrom >= 0 && number(path, "offset", 0) >= failsFrom)) {
             *status = 500;
             return "{}";
         }
@@ -196,6 +215,10 @@ struct StandIn {
                 continue;
             if (!words.empty() && r.name.find(words.front()) == std::string::npos) continue;
             if (recent && r.played.empty()) continue;
+            if (r.rating < rated) continue;
+            if (!byId.empty() &&
+                std::find(byId.begin(), byId.end(), std::to_string(r.id)) == byId.end())
+                continue;
             if (!values(path, "favorite").empty() &&
                 (!r.favorite || !values(path, "updated_after").empty()))
                 continue;
@@ -206,9 +229,11 @@ struct StandIn {
                              [](const Rom* a, const Rom* b) { return a->played > b->played; });
         std::string items, index;
         const size_t first = static_cast<size_t>(number(path, "offset", 0));
-        const size_t limit = static_cast<size_t>(number(path, "limit", 50));
+        const size_t limit = static_cast<size_t>(std::min<int>(number(path, "limit", 50), mostAtOnce));
+        const bool sources =
+            values(path, "with_provider_metadata") != std::vector<std::string>{"false"};
         for (size_t i = first; i < found.size() && i < first + limit; ++i)
-            items += (items.empty() ? "" : ",") + entry(*found[i]);
+            items += (items.empty() ? "" : ",") + entry(*found[i], sources);
         if (ids)
             for (const Rom* r : found) index += (index.empty() ? "" : ",") + std::to_string(r->id);
         return R"({"items":[)" + items + R"(],"total":)" + std::to_string(found.size()) +

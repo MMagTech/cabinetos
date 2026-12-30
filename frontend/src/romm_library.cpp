@@ -15,6 +15,7 @@
 
 #include <cstdlib>
 #include <ctime>
+#include <functional>
 
 namespace romm {
 
@@ -639,6 +640,75 @@ bool Client::fetchRecent(int limit, std::vector<Game>* out, std::string* err,
     std::string filter = "&order_by=last_played&order_dir=desc&last_played=true" + among;
     if (offset > 0) filter += "&offset=" + std::to_string(offset);
     return fetchFiltered(filter, limit, out, err);
+}
+
+// A number RomM sends as one or as words ("86.67"), or not at all.
+static double jnumber(json_object* o, const char* key) {
+    return std::strtod(jstr(o, key).c_str(), nullptr);
+}
+
+// Each entry of a list of games, and how many RomM has in all.
+static bool eachRom(const std::string& body, const std::function<void(json_object*)>& take,
+                    int* total, std::string* err) {
+    json_object* root = json_tokener_parse(body.c_str());
+    json_object* items = nullptr;
+    const bool sent = root && json_object_object_get_ex(root, "items", &items) &&
+                      json_object_is_type(items, json_type_array);
+    if (sent) {
+        for (size_t i = 0, n = json_object_array_length(items); i < n; ++i)
+            take(json_object_array_get_idx(items, i));
+        if (total) *total = static_cast<int>(jint(root, "total"));
+    } else if (err) {
+        *err = "RomM sent no list of games";
+    }
+    if (root) json_object_put(root);
+    return sent;
+}
+
+bool Client::fetchWellRated(int rating, const std::string& among, std::vector<Game>* out,
+                            int* total, std::string* err) {
+    out->clear();
+    *total = 0;
+    std::string body;
+    if (!get("/api/roms?limit=1000&with_provider_metadata=false&average_rating_min=" +
+                 std::to_string(rating) + kLeanRoms + (among.empty() ? "" : "&" + among),
+             &body, err))
+        return false;
+    return eachRom(body, [&](json_object* o) {
+        // RomM's own number is looked at too: a server that did not know the
+        // filter would answer with the whole library.
+        json_object* meta = nullptr;
+        Game g;
+        if (json_object_object_get_ex(o, "metadatum", &meta) &&
+            jnumber(meta, "average_rating") >= rating && parseGame(o, &g))
+            out->push_back(std::move(g));
+    }, total, err);
+}
+
+bool Client::fetchHowKnown(const std::vector<int>& ids, std::vector<RatedGame>* out,
+                           std::string* err) {
+    out->clear();
+    if (ids.empty()) return true;
+    std::string path = "/api/roms?limit=" + std::to_string(ids.size()) + kLeanRoms;
+    for (const int id : ids) path += "&rom_ids=" + std::to_string(id);
+    std::string body;
+    if (!get(path, &body, err)) return false;
+    return eachRom(body, [&](json_object* o) {
+        RatedGame r;
+        if (!parseGame(o, &r.game)) return;
+        json_object* igdb = nullptr;
+        if (json_object_object_get_ex(o, "igdb_metadata", &igdb) && igdb) {
+            r.votes = static_cast<int>(jint(igdb, "total_rating_count"));
+            r.critics = jnumber(igdb, "aggregated_rating");
+        }
+        out->push_back(std::move(r));
+    }, nullptr, err);
+}
+
+void Client::fillCode(Game* g) const {
+    std::vector<Game> one{std::move(*g)};
+    fillCodes(one);
+    *g = std::move(one.front());
 }
 
 bool Client::fetchFiltered(const std::string& filter, int limit, std::vector<Game>* out,
