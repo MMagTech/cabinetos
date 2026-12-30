@@ -40,6 +40,7 @@
 - section: Games and systems
   pages:
     - { file: systems.md, title: "Systems, formats and BIOS" }
+    - { file: converting-games.md, title: Converting games }
     - { file: arcade.md, title: Arcade }
     - { file: linux-arcade.md, title: Linux Arcade }
     - { file: windows-arcade.md, title: Windows Arcade }

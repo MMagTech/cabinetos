@@ -33,6 +33,7 @@ New here? Flip through the [instruction booklet](booklet.pdf) first.
 ## Games and systems
 
 - [Systems, formats and BIOS](systems.md): what plays, which files, which BIOS.
+- [Converting games](converting-games.md): the games that need it, and the steps for each.
 - [Arcade](arcade.md): arcade folders in RomM, and what each arcade game gets.
 - [Linux Arcade](linux-arcade.md): Sega Lindbergh, Raw Thrills and other Linux boards: setting them up, and playing.
 - [Windows Arcade](windows-arcade.md): games from Windows-based arcade boards: setting them up, and playing.
