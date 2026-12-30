@@ -233,7 +233,15 @@ int64_t evictionTarget(const std::string& location, int64_t needBytes);
 // games filled the drive a save, a state or an update found none, and
 // nothing ever cleared any for them. A keep is refused against the same
 // room (mayKeep).
+//
+// WHILE A SYSTEM UPDATE COMES DOWN it is the update's own room when that is
+// more than the reserve (holdForUpdate): a new Fedora takes about 19 GB, and a
+// game fetched meanwhile must not have it.
 int64_t keptFree(const std::string& location);
+
+// The room the update under way takes at its peak (update::Status::room), from
+// the press of Download until root is done; 0 when none is (#900).
+void holdForUpdate(int64_t bytes);
 
 // THE ONE ROOM CHECK BEFORE ANYTHING IS WRITTEN, on every route: clears the
 // cache (evictUntilFree) so `needBytes`, what the step will peak at, are free
@@ -302,8 +310,10 @@ void touch(const std::string& entryPath);
 //   percentage because saves do not scale with the disk. The same person plays
 //   the same games on a 4 TB drive as on a 32 GB one.
 //
-//   THE SYSTEM RESERVE protects the machine's ability to update itself, which
-//   needs room for a whole image. 8 GB, and the larger of the two.
+//   THE SYSTEM RESERVE protects the machine's ability to update itself. 8 GB,
+//   and the larger of the two: the usual update many times over. One that
+//   replaces most of the system takes more, asked for when it comes
+//   (holdForUpdate).
 //
 // BOTH ON THE CONSOLE'S OWN DRIVE, AND ONLY THE SAVE FLOOR ON A GAMES DRIVE
 // (keptFree): the system and the upload queue are never on a games drive, so
@@ -315,13 +325,11 @@ void touch(const std::string& entryPath);
 // the disk with their own upload queue and no reserve helps. That is recorded
 // in docs/PROJECT.md as a conversation rather than a number.
 
-// Room for a whole system image. The reserve is a constant because an image is
-// a constant; it does not grow with the disk it sits on. 8 GiB since
-// 2026-11-30: the published image (`testing` and `latest`, read from GHCR's
-// manifests that day) was 146 layers, 6.25 GiB compressed, so a full
-// re-pull, which a change of base image makes, no longer fit in the 5 GiB
-// set on 2026-09-22 for a 5.0 GB image (docs/PROJECT.md). Today's image
-// with room to grow.
+// Room for the usual update. A constant, since an update does not grow with
+// the disk it lands on. It is not room for a whole system, which unpacks to
+// nearly three times its download and took 17.6 GB on 2026-12-29 (#900):
+// kept free at all times that would cost a small drive its games for an
+// update that comes twice a year.
 inline constexpr int64_t kSystemReserveBytes = 8LL << 30;
 
 // 2 GB, or 5% of this filesystem, whichever is smaller.

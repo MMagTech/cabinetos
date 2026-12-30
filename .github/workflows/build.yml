@@ -45,7 +45,9 @@ on:
     # `.github/**` is named because GitHub's documentation does not say `**`
     # reaches a folder whose name starts with a dot, and a workflow change
     # built before. `fork-kit/` is the kit for running a version of one's own
-    # in a fork (#860), never in the image. ci/promote-tested.sh ignores the
+    # in a fork (#860), never in the image; `tools/windows-arcade-admin.sh` is run by
+    # a RomM admin on their own computer, never in it either. The rest of
+    # `tools/` stays: the build runs some of it. ci/promote-tested.sh ignores the
     # same files, the push trigger below has the same list, and changelog.yml
     # filters the same way; keep all four the same.
     paths:
@@ -54,6 +56,7 @@ on:
       - '!**.md'
       - '!docs/**'
       - '!fork-kit/**'
+      - '!tools/windows-arcade-admin.sh'
       - 'docs/LICENCES.md'
   push:
     branches:
@@ -72,6 +75,7 @@ on:
       - '!**.md'
       - '!docs/**'
       - '!fork-kit/**'
+      - '!tools/windows-arcade-admin.sh'
       - 'docs/LICENCES.md'
   workflow_dispatch:
 
@@ -155,6 +159,11 @@ jobs:
       # boot menu's mark falls back to showing the menu.
       - name: Roll back and the boot menu, against stand-ins
         run: ci/check-rollback.sh
+
+      # The room an update takes (#900): none starts without it, and running
+      # out says so.
+      - name: The room a system update takes, against stand-ins
+        run: ci/check-update-room.sh
 
       # The Python that ships (the diagnostic report and its privacy scrubber,
       # cabinetos-steam-libraries) and the Python in the tree: parsed, so a
@@ -557,6 +566,17 @@ jobs:
           fi
           echo "Pushed ${digest}"
           echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+
+      # Consoles make room for three times an update's download (#900): a
+      # warning, never a failure, before the system outgrows that.
+      - name: What the system unpacks to
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/testing')
+        env:
+          DIGEST: ${{ steps.push-image.outputs.digest }}
+        run: |
+          ci/check-unpacked-size.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" ||
+            echo "::warning::could not compare the packed and unpacked sizes"
 
       - name: Sign image
         id: sign

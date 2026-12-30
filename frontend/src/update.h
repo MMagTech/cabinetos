@@ -36,6 +36,7 @@ struct Status {
     Op op = Op::Check;
     std::string version;       // 2026.09.28
     int64_t size = 0;          // Available: bytes a download will fetch
+    int64_t room = 0;          // Available, Failed: what it takes on the drive at its peak
     std::string romm;          // Available: the RomM it needs, "5.5"; empty, none named
     int64_t done = 0;          // Downloading
     int64_t total = 0;
@@ -91,7 +92,7 @@ Romm rommFor(const std::string& server, const std::string& needed);
 std::optional<int> compareVersions(const std::string& a, const std::string& b);
 
 // --update-romm-test: rommFor on RomM's versions, and the status file's
-// romm= line.
+// romm= and room= lines.
 int test();
 
 }  // namespace update

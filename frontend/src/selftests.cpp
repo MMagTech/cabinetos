@@ -992,6 +992,15 @@ int filesTest() {
           "the console's own drive keeps the save floor and the system reserve free");
     check(cache::keptFree(otherDrive) == cache::saveFloorBytes(otherDrive),
           "a games drive keeps the save floor only, for an Xbox game's saves");
+    // An update bigger than the reserve holds its own room while it comes
+    // down, a small one changes nothing, and neither touches a games drive.
+    cache::holdForUpdate(19LL * 1000 * 1000 * 1000);
+    check(cache::keptFree(root7) == cache::saveFloorBytes(root7) + 19LL * 1000 * 1000 * 1000 &&
+              cache::keptFree(otherDrive) == cache::saveFloorBytes(otherDrive),
+          "an update that takes more than the reserve has its room kept, on that drive only");
+    cache::holdForUpdate(500LL * 1000 * 1000);
+    check(cache::keptFree(root7) == floors, "a small update keeps the reserve as it is");
+    cache::holdForUpdate(0);
     const int64_t ask = 1000LL * 1000 * 1000;
     check(cache::evictionTarget(root7, ask) ==
                   ask + static_cast<int64_t>(static_cast<double>(ask) * cache::kMarginFraction) +

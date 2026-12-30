@@ -84,7 +84,8 @@ These days it's my kids on that couch. Same feeling.
 
 - **A small PC** with AMD Radeon graphics. CabinetOS is built and tested on the
   **GEEKOM A9 Max**.
-- **A drive of 128 GB or more**, or 256 GB or more to install Steam.
+- **A drive of 128 GB or more.** 256 GB is recommended, and needed for Steam;
+  512 GB or more for big games, such as PS4.
 - **A RomM server**, 5.5 or newer, with your games, BIOS and firmware.
 - **A controller**, Bluetooth or USB, and a USB keyboard for the first run.
 - **A TV.**

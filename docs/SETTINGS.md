@@ -1022,7 +1022,9 @@ Network, since 2026-11-15.
     smaller total. Installing… with the time taken and the amount written
     ("3m 12s, 1.4 GB written"), because unpacking has no honest percentage
     and a spinner would not show it is not frozen. Restart to update.
-    Couldn't update / "Stalled" or the reason; pressing retries. **A failed
+    Couldn't update / "Stalled" or the reason; pressing retries. With no room
+    for it, before it starts or partway, the reason is Play's: "Not enough
+    space. Remove some downloads" (#900). **A failed
     check says "Couldn't check"** / the reason ("No connection"), because it
     was not an update that failed.
   - **Held back for an older RomM (#346):** the console needs the RomM

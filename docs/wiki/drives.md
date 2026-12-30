@@ -64,4 +64,5 @@ at a time, or all at once. This removes them for every person on the console.
 - *Storage almost full* appears after a download when less than 10% is left.
 - The console keeps a reserve for itself (8 GB, for system updates) and for
   saves that downloads cannot use. Games you only played are cleared to keep it free, before each game
-  comes down and before a system update.
+  comes down and before a system update. A big system update takes more, up to
+  about 20 GB, and clears more of them for itself.
