@@ -9,6 +9,7 @@
 #include "covercache.h"
 #include "imagecodec.h"
 #include "romm.h"
+#include "storage.h"
 
 namespace covertiles {
 namespace {
@@ -59,6 +60,8 @@ std::vector<uint8_t> make(const std::string& tile, const Fetch& fetch) {
 }  // namespace
 
 std::string tileFor(const std::string& small, const std::string& large) {
+    // A Steam game's is a file on the console, drawn as it is (steamgames.h).
+    if (large.rfind(storage::root() + "/", 0) == 0) return large;
     std::string t = romm::coverOfSize(large, romm::CoverSize::Big, romm::CoverSize::Tile);
     if (!t.empty()) return t;
     return small.empty() ? large : small;

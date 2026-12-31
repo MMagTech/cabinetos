@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "cache.h"
+#include "steamgames.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -36,15 +37,32 @@ void App::showSearchResults(bool again) {
     // system that does not play here) is left out, and the heading's "12 of
     // 52" accounts for it.
     std::vector<int> idx = searchOrder(lib, a.found);
-    const int total = a.fromDrive ? static_cast<int>(idx.size()) : a.total;
+    // THE STEAM GAMES BESIDE RomM's (#908), each at its place by name among
+    // those that play; RomM's own keep the order they came in.
+    int steams = 0;
+    auto key = [&](int i) {
+        const Card& c = cards[static_cast<size_t>(i)];
+        std::string k = c.sortKey.empty() ? c.title : c.sortKey;
+        for (char& ch : k) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        return k;
+    };
+    if (!linkUp.picking)
+        for (const int i : steamgames::matching(lib, a.query)) {
+            const auto at = std::find_if(idx.begin(), idx.end(), [&](int o) {
+                return !cards[static_cast<size_t>(o)].unavailable.empty() || key(o) > key(i);
+            });
+            idx.insert(at, i);
+            ++steams;
+        }
+    const int total = a.fromDrive ? static_cast<int>(idx.size()) : a.total + steams;
     if (a.fromDrive)
         std::fprintf(stderr, "[search] %s: %d on the drive (offline)%s\n", a.query.c_str(), total,
                      again ? ", again" : "");
     else
         std::fprintf(stderr, "[search] %s: %zu of %d%s\n", a.query.c_str(), idx.size(), total,
                      again ? ", again" : "");
-    if (again) searchScreen.replaceResults(std::move(idx), total);
-    else searchScreen.setResults(a.query, std::move(idx), total);
+    if (again) searchScreen.replaceResults(std::move(idx), total, cards);
+    else searchScreen.setResults(a.query, std::move(idx), total, cards);
 }
 
 // What RomM is asked for what was typed: its answer, and the count beside it,

@@ -188,6 +188,8 @@ One line per file, under the area it belongs to, in the form `- [name](file.md):
 - [one-arcade-tile](2026-10-29-one-arcade-tile.md): every arcade folder is one Library tile, Arcade, whose grid names each game's folder; everywhere else an arcade game's system is Arcade.
 - [recent-is-always-full](2026-12-28-recent-is-always-full.md): Home's Recent never shows a gap: enough older games are read ahead that one is there the moment another can't be played.
 - [top-rated-fills-an-empty-row](2026-12-30-top-rated-fills-an-empty-row.md): a Home with no Recent or no Favorites shows well rated games from the library in that place, one from each system, picked anew at each start and switch.
+- [screenshots-on-steam-pages](2026-12-30-screenshots-on-steam-pages.md): a Steam game's page has three screenshots from Steam's store where Continue from is on every other, only to look at; no other game's page gets them.
+- [steam-games-for-the-owner](2026-12-30-steam-games-for-the-owner.md): the games installed in Steam are a system in the Library for the console's owner only, never another person or Guest, since Steam opens on whoever was last in it; hearts and Recent stay on the console.
 - [library-keeps-up-with-romm](2026-11-23-library-keeps-up-with-romm.md): Home and the Library ask RomM again as they come into view or somebody presses there, at most once a minute, and change in place.
 - [romm-owns-management](2026-10-21-romm-owns-management.md): the console uses what RomM offers and never manages it: no gallery, list or manager of its own.
 - [game-gone-from-romm](2026-11-01-game-gone-from-romm.md): a game deleted in RomM leaves the console at the next start with the server there, a played copy or a download, with its saves, states and screenshots.

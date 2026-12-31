@@ -48,6 +48,7 @@ struct Tile {
     // the platform last changed (App::startCoverFill).
     std::string coverWas;
     bool coverAsked = false;
+    float coverShape = design::kCoverShape;   // its width over its height
     bool enterable = true;
     // The heading the tile sits under, empty for none. Collections only: a
     // person's own come first with none, then each other person's shared ones

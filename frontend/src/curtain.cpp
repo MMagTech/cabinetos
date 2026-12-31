@@ -10,8 +10,10 @@
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
-void App::startLeaving(Leave what, const std::string& label) {
+void App::startLeaving(Leave what, const std::string& label, int game, bool page) {
     leaving = what;
+    leaveGame = game;
+    leaveGamePage = page;
     leaveLabel = label;
     leaveDownAt = 0;
     accountsOpen = false;
@@ -51,7 +53,7 @@ void App::pumpLeave() {
         // puts it back to balanced. Then the request, and out: the session
         // script does the rest.
         powerprofile::applyNow(true);
-        if (!steam::requestHandover()) {
+        if (!steam::requestHandover(leaveGame, leaveGamePage)) {
             std::fprintf(stderr, "[steam] could not ask the session to hand over\n");
             leaving = Leave::None;
             curtain.retarget(0.0f, kCurtainUp);

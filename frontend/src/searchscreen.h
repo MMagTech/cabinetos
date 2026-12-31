@@ -53,12 +53,13 @@ public:
     // The answer, once the server has given one. `total` is what the server
     // says matched, which is not the same as how many came back — a search
     // that matched four hundred shows the first page and says so.
-    void setResults(const std::string& forQuery, std::vector<int> results, int total);
+    void setResults(const std::string& forQuery, std::vector<int> results, int total,
+                    const std::vector<design::Card>& all);
     // THE SAME QUERY'S RESULTS AGAIN, as a game starts or stops playing here
     // (the controllers coming or going, App::followWhatPlaysOnScreen): focus stays on
     // the game it was on, wherever that has gone; a game no longer there
     // leaves it on the place it had.
-    void replaceResults(std::vector<int> results, int total);
+    void replaceResults(std::vector<int> results, int total, const std::vector<design::Card>& all);
 
     // Three states that must never read as one, which is the rule this file
     // keeps running into: nothing typed yet, waiting for the server, and the
@@ -108,10 +109,11 @@ private:
     design::Animated scroll_;
     // The row glides from what it showed to what it shows (glideFrom): a new
     // answer as the person types, or the same games regrouped as a controller
-    // comes or goes. Places are in covers; the draw scales them by its pitch.
+    // comes or goes. Places are in covers across, and in how much of a cover's
+    // width the ones before it left over (rowplaces.h); the draw scales both.
     glide::Glide glide_;
     std::vector<int> wasResults_;
-    void glideFrom(std::vector<int> wasResults);
+    void glideFrom(std::vector<int> wasResults, const std::vector<design::Card>& all);
 };
 
 }  // namespace screens

@@ -1,0 +1,110 @@
+#!/usr/bin/bash
+#
+# Beside Steam when the console started it for one game (#908): waits for the
+# game to start and to end, lets Steam's cloud save finish, and closes Steam,
+# so the console comes back by itself. docs/ARCHITECTURE.md, Steam.
+#
+#   cabinetos-steam-watch N        the game was asked for on Steam's command line
+#   cabinetos-steam-watch N ask    no internet: ask Steam for it once its home is up
+#   cabinetos-steam-watch N page   ask Steam for the game's page then, and no more:
+#                                  Steam stays open, as after Switch to Steam
+#
+# Started by the session script (cabinetos-session, steam_step), which stops it
+# when Steam ends. Never started by Switch to Steam on its own, so Steam then
+# stays open after a game as it always has.
+#
+# IT CLOSES STEAM ONLY AFTER THE GAME IT WAS STARTED FOR HAS RUN. When the game
+# cannot start, Steam says why on its own screen and stays, and the player is
+# in Steam. With another game running it leaves Steam alone.
+#
+# THE GAME'S START IS STEAM'S OWN RECORD OF IT, "Game process added : AppID N"
+# in logs/console_log.txt. The process alone will not do: a Windows game's
+# one-time set-up runs under the same name first (Broforce, 2026-12-30), and a
+# watcher that took it for the game closed Steam before the game opened.
+set -uo pipefail
+
+game="${1:-}"
+[[ "${game}" =~ ^[0-9]+$ ]] || { echo "cabinetos-steam-watch: not a game's number"; exit 2; }
+route="${2:-}"
+steam="${HOME}/.local/share/Steam"
+program="${CABINETOS_STEAM_PROGRAM:-/usr/bin/steam}"   # a stand-in, in ci/check-steam-games.sh
+console="${steam}/logs/console_log.txt"
+cloud="${steam}/logs/cloud_log.txt"
+interface="${steam}/logs/webhelper_js.txt"
+# What the console's Recent is told (steamgames.cpp): the game and when, once
+# Steam says it opened and again as it ends.
+played="${CABINETOS_STORAGE:-/var/lib/cabinetos}/steam-games/played"
+# A launcher can end a moment before it starts the game: 3 s apart was seen.
+readonly LAUNCHER_S=5
+readonly CLOUD_QUIET_S=2 CLOUD_MOST_S=90
+# The most to wait for Steam's log to say its home is up. With no internet it
+# took 34 s, 20 of them Steam's own wait for the network.
+readonly HOME_MOST_S=90
+
+say() { echo "cabinetos-steam-watch: $*"; }
+size() { stat -c %s "$1" 2>/dev/null || echo 0; }
+running() { pgrep -f "SteamLaunch AppId=$1 " >/dev/null; }
+
+# WHETHER A LOG OF STEAM'S HAS SAID SOMETHING SINCE THIS BEGAN. Steam starts a
+# log again from nothing when it grows long.
+declare -A from
+from[${console}]=$(size "${console}")
+from[${interface}]=$(size "${interface}")
+says() {
+    (( $(size "$1") < from[$1] )) && from[$1]=0
+    # -c, not -q: grep must read to the end, or tail's broken pipe is the answer.
+    tail -c "+$(( from[$1] + 1 ))" "$1" 2>/dev/null | grep -c "$2" >/dev/null
+}
+opened() { says "${console}" "Game process added : AppID ${game} "; }
+# STEAM'S HOME IS UP when its interface has finished what it does after its
+# login, which is the moment the pictures of its screen went from the spinner
+# to its home, with internet and without (the test console, 2026-12-30). Asked
+# before that, with no internet, Steam's home covers the game's own start and
+# the game waits for ever.
+home_up() { says "${interface}" "SteamApp Init - After Login total time"; }
+
+note() { echo "${game} $(date +%s)" >> "${played}"; }
+
+if [[ -n "${route}" ]]; then
+    until home_up || (( SECONDS >= HOME_MOST_S )); do sleep 0.5; done
+    home_up || say "Steam's log never said its home was up"
+    sleep 1
+    if [[ "${route}" == page ]]; then
+        say "asking Steam for ${game}'s page, ${SECONDS} s after its start"
+        exec "${program}" "steam://nav/games/details/${game}" >/dev/null 2>&1
+    fi
+    say "asking Steam for ${game}, ${SECONDS} s after its start"
+    "${program}" "steam://rungameid/${game}" >/dev/null 2>&1 &
+fi
+
+until opened; do sleep 0.5; done
+say "${game} opened, ${SECONDS} s after Steam's start"
+note
+
+while :; do
+    while running "${game}"; do sleep 0.5; done
+    back=0
+    for (( i = 0; i < LAUNCHER_S * 2; i++ )); do
+        sleep 0.5
+        running "${game}" && { back=1; break; }
+    done
+    (( back )) || break
+done
+say "${game} ended"
+note
+
+# THE CLOUD SAVE GOES FIRST: Steam's cloud log has been still for a moment.
+last=$(size "${cloud}")
+still=0
+for (( waited = 0; still < CLOUD_QUIET_S && waited < CLOUD_MOST_S; waited++ )); do
+    sleep 1
+    now=$(size "${cloud}")
+    if [[ "${now}" == "${last}" ]]; then (( still++ )); else still=0; last="${now}"; fi
+done
+
+if running "[0-9]+"; then
+    say "another game is running: Steam stays open"
+    exit 0
+fi
+say "closing Steam"
+exec "${program}" -shutdown >/dev/null 2>&1

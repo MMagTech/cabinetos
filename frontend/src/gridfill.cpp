@@ -10,6 +10,7 @@
 
 #include "catalog.h"
 #include "linkuprules.h"
+#include "steamgames.h"
 #include "users.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
@@ -166,8 +167,9 @@ void App::openTile(const screens::Result& res, bool quiet) {
     // away. A read that fails keeps the list there was, and its filler. A
     // collection's list is also read again after a system was hidden or
     // brought back (App::setHidden), which leaves it with no time.
+    // Steam's list is the console's own, and RomM has nothing to say of it.
     constexpr unsigned long long kRereadAfterMs = 60 * 1000;
-    if (!t->cards.empty() && !romm::serverAway() &&
+    if (!t->cards.empty() && !romm::serverAway() && t->slug != steamgames::kSlug &&
         (t->loadedAtMs == 0 || SDL_GetTicks() - t->loadedAtMs >= kRereadAfterMs)) {
         std::vector<int> before;
         before.swap(t->cards);

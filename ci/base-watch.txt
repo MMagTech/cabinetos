@@ -661,6 +661,7 @@ openssh-clients
 area: Steam
 log: Steam and its session are in the image :: command -v steam >/dev/null && [ -e /usr/share/gamescope-session-plus/sessions.d/steam ]
 tv: Steam: its tile opens Big Picture, a game starts, and leaving Steam returns to Home
+tv: Steam: Play on one of its games in the Library starts it, and quitting it returns to Home
 steam
 
 # --- Sinden light guns (#575) ---------------------------------------------

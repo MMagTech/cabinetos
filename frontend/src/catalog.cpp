@@ -7,6 +7,7 @@
 #include "players.h"
 
 #include "standalone.h"
+#include "steamgames.h"
 #include "wii.h"
 #include "wiiremote.h"
 #include "wiiu.h"
@@ -410,6 +411,8 @@ bool judgesEachGame(const std::string& slug) {
 }
 
 Coverage coverageFor(const romm::Game& g) {
+    // A game installed in Steam plays, with no emulator of the console's.
+    if (g.platformSlug == steamgames::kSlug) return {.support = Support::Playable};
     if (!judgesEachGame(g.platformSlug)) return answer(lookup(g.platformSlug));
     // AN ARCADE GAME'S EMULATOR COMES FROM ITS ZIP, in every arcade folder
     // and for a zip in Dreamcast's (arcadematch.h).

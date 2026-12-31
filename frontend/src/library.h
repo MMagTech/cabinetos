@@ -94,6 +94,9 @@ struct Library {
     std::vector<screens::Tile> hiddenTiles;
     hiddensystems::Games hiddenGames;
     int collectionsHidden = 0;
+    // The games installed in Steam that show now, in their tile's order
+    // (steamgames.h, #908): the owner's, with Steam shown and their drive in.
+    std::vector<int> steam;
     // Every platform the server listed, by its name as the console shows it
     // (catalog::displayName, "Arcade" for every arcade folder), for anything
     // that names a system outside a tile: Settings' Downloads groups by it.
@@ -129,12 +132,14 @@ int appendGame(Library& lib, const romm::Game& g);
 // not: the ones that keep Recent full as the others go (#896), and the only
 // ones on Top rated.
 bool playsAlways(const romm::Game& g);
-// Whether RomM, or the drive, gave no system at all: a library that did not
-// load. Never `platformTiles.empty()`, which is also every system hidden.
+// Whether RomM, or the drive, gave no system at all, Steam's tile aside: a
+// library that did not load. Never `platformTiles.empty()`, which is also
+// every system hidden.
 bool noSystems(const Library& lib);
 // The platforms' tiles in their order, those the person has hidden set aside
 // (Library::hiddenTiles): as they are built, and as one is hidden or brought
-// back. And the collections' tiles, from RomM's lists in hand.
+// back; Steam's among them (steamgames::putTile). And the collections' tiles,
+// from RomM's lists in hand.
 void arrangePlatformTiles(Library& lib);
 void buildCollectionTiles(Library& lib);
 // HOME'S ROWS FROM WHAT PLAYS NOW (#575 rule 8): Recent, the hero with it, and

@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "catalog.h"
+#include "rowplaces.h"
 #include "screenparts.h"
 #include "toprated.h"
 
@@ -211,9 +212,10 @@ void App::moveRow(int delta) {
     // the same place on screen, whatever each row has scrolled to, and the
     // last one when the other row is shorter. Going up to the bar and back
     // still returns to the same card: that is not a row move.
-    const float pitch = kShelfCoverWidth + kShelfSpacing;
-    const float x = static_cast<float>(focusSlot) * pitch - shelfScroll[focusRow].to;
-    const float slot = std::round((x + shelfScroll[row].to) / pitch);
+    const rowplaces::Places from(cards, rowCards(focusRow), kShelfCoverWidth, kShelfSpacing);
+    const rowplaces::Places to(cards, rowCards(row), kShelfCoverWidth, kShelfSpacing);
+    const float at = from.middle(static_cast<size_t>(focusSlot)) - shelfScroll[focusRow].to;
+    const size_t slot = to.nearest(at + shelfScroll[row].to);
     leaveFocus();
     sound::play(sound::Cue::Move);
     focusRow = row;
@@ -393,16 +395,17 @@ void App::drawHome(float dt, float sc) {
         text.lineHeight(ui::TextStyle::Title3, sc) + kShelfHeaderGap + kShelfHeadroom;
     // WHAT WAS IN A ROW'S PLACE, going: its covers as they were last drawn.
     auto drawGone = [&](const ShelfDrawn& s, float y, float alpha) {
+        const rowplaces::Places places(cards, s.cards, kShelfCoverWidth, kShelfSpacing);
         for (const bool lifted : {false, true})
             for (size_t i = 0; i < s.cards.size(); ++i) {
                 const float lift = i < s.lifts.size() ? s.lifts[i] : 0.0f;
                 if ((lift > 0.0f) != lifted) continue;
                 const float scale = 1.0f + lift * (kFocusScale - 1.0f);
-                const float w = kShelfCoverWidth * scale, h = kShelfCoverHeight * scale;
-                const float x = kContentInset +
-                                static_cast<float>(i) * (kShelfCoverWidth + kShelfSpacing) - s.scroll;
+                const float own = places.width(i);
+                const float w = own * scale, h = kShelfCoverHeight * scale;
+                const float x = kContentInset + places.x(i) - s.scroll;
                 if (x + w < 0.0f || x > ui::kCanvasWidth) continue;
-                drawAt(cards[static_cast<size_t>(s.cards[i])], x - (w - kShelfCoverWidth) * 0.5f,
+                drawAt(cards[static_cast<size_t>(s.cards[i])], x - (w - own) * 0.5f,
                        y + coversBelow - (h - kShelfCoverHeight) * 0.5f, w, h, scale, lift, alpha);
             }
     };
@@ -437,16 +440,17 @@ void App::drawHome(float dt, float sc) {
         // there is visibly more to come. Moving back left, it slides once
         // focus would cross the left inset. The last card rests against
         // the right edge; the first against the left inset.
-        const float pitch = kShelfCoverWidth + kShelfSpacing;
+        const rowplaces::Places places(cards, indices, kShelfCoverWidth, kShelfSpacing);
         Animated& rs = shelfScroll[rowId];
         if (rowFocused) {
-            const float left = kContentInset + static_cast<float>(focusSlot) * pitch;
+            const size_t on = static_cast<size_t>(focusSlot);
+            const float left = kContentInset + places.x(on);
             const bool last = focusSlot >= static_cast<int>(count) - 1;
-            const float peek = last ? 0.0f : kShelfSpacing + kShelfCoverWidth * 0.35f;
+            const float peek = last ? 0.0f : kShelfSpacing + places.width(on + 1) * 0.35f;
             const float rightEdge = ui::kCanvasWidth - kContentInset - peek;
             float target = rs.to;
-            if (left + kShelfCoverWidth - target > rightEdge)
-                target = left + kShelfCoverWidth - rightEdge;
+            if (left + places.width(on) - target > rightEdge)
+                target = left + places.width(on) - rightEdge;
             if (left - target < kContentInset) target = left - kContentInset;
             target = std::max(0.0f, target);
             rs.retarget(target, kFocusDuration * 1.6f);
@@ -458,9 +462,9 @@ void App::drawHome(float dt, float sc) {
         // direction runs at up to a dozen covers a second, faster than a
         // cover two places away can be fetched.
         const float travel = rs.to - scroll;
-        const float kAheadReach = pitch * 6.0f;
+        const float kAheadReach = (kShelfCoverWidth + kShelfSpacing) * 6.0f;
         auto cardBaseX = [&](size_t slot) {
-            return kContentInset + static_cast<float>(slot) * pitch - scroll;
+            return kContentInset + places.x(slot) - scroll;
         };
 
         // What left the row as RomM changed fades out where it was, under what
@@ -468,9 +472,10 @@ void App::drawHome(float dt, float sc) {
         for (const int k : shelfGlide[rowId].leaving()) {
             const ShelfWas& gone = shelfWas[rowId][static_cast<size_t>(k)];
             const float scale = 1.0f + gone.lift * (kFocusScale - 1.0f);
-            const float w = kShelfCoverWidth * scale, h = kShelfCoverHeight * scale;
-            drawAt(cards[static_cast<size_t>(gone.card)],
-                   gone.x - scroll - (w - kShelfCoverWidth) * 0.5f,
+            const Card& card = cards[static_cast<size_t>(gone.card)];
+            const float own = kShelfCoverWidth - rowplaces::spare(card, kShelfCoverWidth);
+            const float w = own * scale, h = kShelfCoverHeight * scale;
+            drawAt(card, gone.x - scroll - (w - own) * 0.5f,
                    shelfTop - (h - kShelfCoverHeight) * 0.5f, w, h, scale, gone.lift,
                    alpha * shelfGlide[rowId].leavingAlpha());
         }
@@ -485,13 +490,14 @@ void App::drawHome(float dt, float sc) {
             const glide::Look moving = shelfGlide[rowId].look(slot);
             if (pass != (isFocused ? 2 : moving.coming ? 0 : 1)) continue;
 
+            const float own = places.width(slot);
             const float cullX = cardBaseX(slot) + moving.dx;
-            if (cullX + kShelfCoverWidth < -kCullMargin || cullX > ui::kCanvasWidth + kCullMargin) {
+            if (cullX + own < -kCullMargin || cullX > ui::kCanvasWidth + kCullMargin) {
                 if (pass == 1 &&
                     ((travel > 0.5f && cullX > 0.0f &&
                       cullX <= ui::kCanvasWidth + kCullMargin + kAheadReach) ||
                      (travel < -0.5f && cullX < 0.0f &&
-                      cullX + kShelfCoverWidth >= -kCullMargin - kAheadReach)))
+                      cullX + own >= -kCullMargin - kAheadReach)))
                     screens::wantCover(coverCtx, cards[i]);
                 continue;
             }
@@ -513,9 +519,9 @@ void App::drawHome(float dt, float sc) {
                                 p * (kFocusScale - kPressScale);
 
             const float baseX = cullX;
-            const float w = kShelfCoverWidth * scale;
+            const float w = own * scale;
             const float h = kShelfCoverHeight * scale;
-            const float x = baseX - (w - kShelfCoverWidth) * 0.5f;
+            const float x = baseX - (w - own) * 0.5f;
             const float y = shelfTop - (h - kShelfCoverHeight) * 0.5f;
 
             // THE GRID'S COVER, NOT A COPY OF IT. Home had its own, which

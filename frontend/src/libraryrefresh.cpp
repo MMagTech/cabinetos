@@ -26,6 +26,7 @@
 #include "kinect.h"
 #include "lightgun.h"
 #include "players.h"
+#include "rowplaces.h"
 #include "storage.h"
 #include "toprated.h"
 #include "wiiremote.h"
@@ -284,41 +285,48 @@ void App::followWhatPlaysOnScreen() {
     const libraryrefresh::Rows was = homeRows();
     const bool home = showPlayable(lib);
     if (home) keepHomePlace(was);
-    bool grid = false;
-    if (std::find(stack.begin(), stack.end(), Screen::Grid) != stack.end())
-        for (auto* v : {&platformTiles, &collectionTiles})
-            for (screens::Tile& t : *v)
-                if (t.query == gridTileQuery && t.readId == gridReadId && !grid) {
-                    gridScreen.reorder(gridOrder(lib, t), cards);
-                    grid = true;
-                }
-    const bool search = !searchShown.query.empty() && searchShown.query == searchTyped;
-    if (search) showSearchResults(/*again=*/true);
+    const std::string lists = orderListsAgain();
     std::fprintf(stderr,
                  "[library] what plays changed (a light gun %s, Wii Remote %s, Kinect %s, RomM %s): Home's rows %s "
-                 "(Recent %zu, Favorites %zu)%s%s\n",
+                 "(Recent %zu, Favorites %zu)%s\n",
                  there ? "there" : "not there", wiiremote::anyOn() ? "on" : "off",
                  cab::kinect::here() == cab::kinect::Here::Ready ? "there" : "not there",
                  convert::on() ? "converts" : "does not convert",
                  home ? "changed" : "as they were",
-                 shelf.size(), favorites.size(), grid ? ", the grid again" : "",
-                 search ? ", Search again" : "");
+                 shelf.size(), favorites.size(), lists.c_str());
+}
+
+std::string App::orderListsAgain() {
+    std::string said;
+    if (std::find(stack.begin(), stack.end(), Screen::Grid) != stack.end())
+        for (auto* v : {&platformTiles, &collectionTiles})
+            for (screens::Tile& t : *v)
+                if (t.query == gridTileQuery && t.readId == gridReadId && said.empty()) {
+                    gridScreen.reorder(gridOrder(lib, t), cards);
+                    said = ", the grid again";
+                }
+    if (!searchShown.query.empty() && searchShown.query == searchTyped) {
+        showSearchResults(/*again=*/true);
+        said += ", Search again";
+    }
+    return said;
 }
 
 // One of Home's rows glides from what it was to what it is now, each cover
 // taking its lift with it: the row's lifts are by place (slotFocus), and the
 // games moved. drawHome carries the highlight's on from there.
 void App::glideRow(int row, const std::vector<int>& before, const std::vector<int>& now) {
-    const float pitch = kShelfCoverWidth + kShelfSpacing;
-    auto place = [&](size_t slot) {
-        return glide::Point{kContentInset + static_cast<float>(slot) * pitch, 0.0f};
+    const rowplaces::Places had(cards, before, kShelfCoverWidth, kShelfSpacing);
+    const rowplaces::Places has(cards, now, kShelfCoverWidth, kShelfSpacing);
+    auto place = [](const rowplaces::Places& row, size_t slot) {
+        return glide::Point{kContentInset + row.x(slot), 0.0f};
     };
     shelfWas[row].clear();
     std::vector<glide::Point> was, is;
     for (size_t k = 0; k < before.size(); ++k) {
         const float lift = k < slotFocus[row].size() ? slotFocus[row][k].value() : 0.0f;
-        shelfWas[row].push_back({before[k], place(k).x, lift});
-        was.push_back(place(k));
+        shelfWas[row].push_back({before[k], place(had, k).x, lift});
+        was.push_back(place(had, k));
     }
     std::vector<int> from;
     std::vector<design::Animated> lifts(now.size());
@@ -326,7 +334,7 @@ void App::glideRow(int row, const std::vector<int>& before, const std::vector<in
         const auto it = std::find(before.begin(), before.end(), now[i]);
         const size_t k = static_cast<size_t>(it - before.begin());
         from.push_back(it == before.end() ? -1 : static_cast<int>(k));
-        is.push_back(place(i));
+        is.push_back(place(has, i));
         if (from.back() >= 0 && k < slotFocus[row].size()) lifts[i] = slotFocus[row][k];
     }
     slotFocus[row] = std::move(lifts);
@@ -346,7 +354,6 @@ void App::keepHomePlace(const libraryrefresh::Rows& was) {
     const libraryrefresh::Rows now = homeRows();
     const libraryrefresh::Place to =
         libraryrefresh::homePlace({focusRow, focusSlot}, was, now, &newResume);
-    const float pitch = kShelfCoverWidth + kShelfSpacing;
     for (int row = 0; row < libraryrefresh::kHomeRows; ++row) {
         const std::vector<int>& after = now[static_cast<size_t>(row)];
         const std::vector<int>& before = was[static_cast<size_t>(row)];
@@ -358,7 +365,8 @@ void App::keepHomePlace(const libraryrefresh::Rows& was) {
         }
         glideRow(row, before, after);
         // A shorter row is not left scrolled past its end.
-        const float end = std::max(0.0f, 2.0f * kContentInset + static_cast<float>(after.size()) * pitch -
+        const rowplaces::Places places(cards, after, kShelfCoverWidth, kShelfSpacing);
+        const float end = std::max(0.0f, 2.0f * kContentInset + places.x(after.size()) -
                                              kShelfSpacing - ui::kCanvasWidth);
         if (shelfScroll[row].to > end) shelfScroll[row].retarget(end, kFocusDuration * 1.6f);
     }

@@ -15,6 +15,7 @@
 #include "cache.h"
 #include "catalog.h"
 #include "firstrun.h"
+#include "steamgames.h"
 
 using namespace design;   // NOLINT: the design system's names (design.h, motion.h, card.h)
 
@@ -22,8 +23,8 @@ std::optional<int> App::waitForServer(char** argv) {
     std::string err;
     constexpr double kOfferAfter = 10.0;
     // OFFLINE AFTER FIFTEEN SECONDS (#88, MMagTech 2026-10-05), when
-    // there is a game on the drive to play: the screen lifts onto
-    // Home with the games on the drive, and the server is tried in
+    // there is a game on the drive to play, or one of Steam's: the screen
+    // lifts onto Home with those, and the server is tried in
     // the background from then on. With none, this waits as before.
     constexpr double kOfflineAfter = 15.0;
     // THE TRIES ARE ON A CLIENT OF THEIR OWN, so going offline can
@@ -196,6 +197,7 @@ std::optional<int> App::waitForServer(char** argv) {
             if (waited >= kOfflineAfter && waited - driveCheckedAt >= 5.0 &&
                 !addrKeyboard.isOpen() && !pad.isOpen() && !question.isOpen()) {
                 driveCheckedAt = waited;
+                goOffline = steamgames::anyHere();
                 for (const cache::OnDrive& d : cache::onDrive()) {
                     romm::Game g;
                     if (!d.record.empty() && romm::gameFromJson(d.record, &g) &&

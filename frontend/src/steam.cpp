@@ -20,6 +20,7 @@
 #include "cache.h"
 #include "prefs.h"
 #include "proc.h"
+#include "steamgames.h"
 #include "storage.h"
 #include "unit.h"
 
@@ -27,11 +28,17 @@ namespace steam {
 
 namespace {
 
-constexpr const char* kSlice = "/var/lib/cabinetos-steam/steam.img";
 constexpr const char* kState = "/run/cabinetos-steam.state";
 // How long the helper may take. A grow checks the whole filesystem first,
 // which with hundreds of GB of games takes a while; nothing else comes close.
 constexpr int kHelperSeconds = 15 * 60;
+
+// Steam's slice. CABINETOS_STEAM_SLICE names a stand-in, for a console with no
+// Steam: --steam-games-test, and a look at its games on the TV.
+std::string slicePath() {
+    const char* stand = std::getenv("CABINETOS_STEAM_SLICE");
+    return stand && *stand ? stand : "/var/lib/cabinetos-steam/steam.img";
+}
 
 std::string runtimeDir() {
     const char* d = std::getenv("XDG_RUNTIME_DIR");
@@ -141,18 +148,18 @@ bool available() {
 
 bool isSetUp() {
     struct stat st;
-    return ::stat(kSlice, &st) == 0 && S_ISREG(st.st_mode);
+    return ::stat(slicePath().c_str(), &st) == 0 && S_ISREG(st.st_mode);
 }
 
 int64_t sliceBytes() {
     struct stat st;
-    if (::stat(kSlice, &st) != 0 || !S_ISREG(st.st_mode)) return 0;
+    if (::stat(slicePath().c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return 0;
     return static_cast<int64_t>(st.st_size);
 }
 
 bool sliceOn(const std::string& location) {
     struct stat a, b;
-    return ::stat(kSlice, &a) == 0 && S_ISREG(a.st_mode) &&
+    return ::stat(slicePath().c_str(), &a) == 0 && S_ISREG(a.st_mode) &&
            ::stat(location.c_str(), &b) == 0 && a.st_dev == b.st_dev;
 }
 
@@ -162,7 +169,7 @@ bool sliceOn(const std::string& location) {
 // is a new file, so it is never taken for a finished install.
 static std::string sliceMark() {
     struct stat st;
-    if (::stat(kSlice, &st) != 0 || !S_ISREG(st.st_mode)) return "";
+    if (::stat(slicePath().c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return "";
     return "slice-" + std::to_string(static_cast<unsigned long long>(st.st_ino));
 }
 
@@ -275,20 +282,24 @@ bool remove(std::string* why) {
         }
         ::closedir(d);
     }
+    steamgames::forget();
     std::fprintf(stderr, "[steam] removed\n");
     return true;
 }
 
-bool requestHandover() {
+bool requestHandover(int game, bool page) {
     const std::string path = runtimeDir() + "/cabinetos-next";
     const std::string tmp = path + ".tmp";
     {
         std::ofstream out(tmp, std::ios::trunc);
-        out << "steam\n";
+        out << "steam";
+        if (game > 0) out << ' ' << game << (page ? " page" : "");
+        out << '\n';
         if (!out) return false;
     }
     if (::rename(tmp.c_str(), path.c_str()) != 0) return false;
-    std::fprintf(stderr, "[steam] asked the session to hand over to Steam\n");
+    std::fprintf(stderr, "[steam] asked the session to hand over to Steam (game %d%s)\n", game,
+                 page ? ", its page" : "");
     return true;
 }
 

@@ -17,6 +17,7 @@
 #include "lindberghprograms.h"
 #include "manual.h"
 #include "savepush.h"
+#include "steamgames.h"
 #include "saves.h"
 #include "storage.h"
 #include "timewords.h"
@@ -172,6 +173,16 @@ void App::startDetailStates() {
 // Which emulator Play would run for this game decides whose states are
 // offered: another emulator's state does not load, it hangs.
 void App::loadDetailStates(int romId) {
+    // A STEAM GAME HAS NOTHING ON RomM, and Steam keeps its saves: what there
+    // is of it is on the drive already.
+    if (steamgames::owns(romId)) {
+        detailStates.wantRom = 0;
+        steamgames::Page p = steamgames::page(romId);
+        detailScreen.setFacts({std::move(p.year), std::move(p.maker), std::move(p.players), {}, {}});
+        detailScreen.setScreenshots(std::move(p.shots));
+        detailScreen.detailsArrived();
+        return;
+    }
     for (const auto& g : games) {
         if (g.id != romId) continue;
         const catalog::Coverage cov = catalog::coverageFor(g);
@@ -346,6 +357,7 @@ void App::openDetail(int cardIndex) {
     d.cover = cards[cardIndex].cover;
     d.coverLarge = cards[cardIndex].coverLarge;
     d.art = cards[cardIndex].art;
+    d.steam = steamgames::owns(d.romId);
     std::string raHash, raPlatform;
     bool raReadable = true;
     for (const auto& g : games) {

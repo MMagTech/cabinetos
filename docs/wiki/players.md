@@ -9,8 +9,9 @@ controllers, 1 to 4: see [Controllers](controllers.md#players).
 ## Who's playing
 
 With two or more people, the console asks who is playing when it starts, after
-Sleep and after the screen has turned itself off. Never over a game. Pick your
-face, and type your PIN if you have one.
+Sleep and after the screen has turned itself off. Never over a game, nor when
+you come back from one or from Steam. Pick your face, and type your PIN if you
+have one.
 
 - **Switch any time:** press Up to the top bar, then **A** on your name.
 - **Done playing:** press **Start** and choose **Lock**. The faces come up for

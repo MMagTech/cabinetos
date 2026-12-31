@@ -48,6 +48,7 @@
 #include "savepush.h"
 #include "selftests.h"
 #include "standalone.h"
+#include "steamgames.h"
 #include "storage.h"
 #include "sunshinelog.h"
 #include "tilt.h"
@@ -473,6 +474,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return libraryrefresh::test();
         } else if (SDL_strcmp(argv[i], "--hidden-systems-test") == 0) {
             return hiddensystems::test();
+        } else if (SDL_strcmp(argv[i], "--steam-games-test") == 0) {
+            return steamgames::test();
         } else if (SDL_strcmp(argv[i], "--top-rated-test") == 0) {
             return toprated::test();
         } else if (SDL_strcmp(argv[i], "--wii-board-test") == 0) {

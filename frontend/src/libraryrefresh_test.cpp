@@ -875,9 +875,9 @@ int test() {
         screens::SearchScreen search;
         search.open();
         search.setQuery("a");
-        search.setResults("a", {tile.cards[0], tile.cards[2]}, 2);
+        search.setResults("a", {tile.cards[0], tile.cards[2]}, 2, lib.cards);
         search.key(screens::Nav::Right);
-        search.replaceResults(tile.cards, 3);
+        search.replaceResults(tile.cards, 3, lib.cards);
         check(search.focusedCard() == beta && search.resultCount() == 3,
               "and Search's results too");
         arcadematch::setGunReady(nullptr);

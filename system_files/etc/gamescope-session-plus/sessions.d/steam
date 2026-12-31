@@ -14,3 +14,9 @@
 # (cabinetos-steam-libraries).
 STEAM_ALLOW_DRIVE_ADOPT=0
 STEAM_ALLOW_DRIVE_UNMOUNT=0
+
+# A GAME PICKED IN THE LIBRARY (#908), asked of Steam as it starts. The console's
+# session script sets the number, and only when a game was picked.
+if [[ "${CABINETOS_STEAM_GAME:-}" =~ ^[0-9]+$ ]]; then
+    CLIENTCMD="${CLIENTCMD} steam://rungameid/${CABINETOS_STEAM_GAME}"
+fi

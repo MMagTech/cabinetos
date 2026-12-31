@@ -168,12 +168,11 @@ int App::run(int argc, char** argv) {
     refreshKeeps();
 
     openScreenForCapture();
-    // After it, so it is what the start-up screen lifts onto.
-    askWhosPlaying("the start");
-
-    // BACK FROM STEAM (#223): Home, where the console starts anyway; the
-    // file is only taken so it is not read again.
-    if (!initialScreen) steam::takeReturned();
+    // BACK FROM STEAM (#223) is Home for whoever went, a guest included: like
+    // any game, it asks nothing when it is left (whosplaying.h, #908).
+    if (!initialScreen && steam::takeReturned()) chosenThisRun = true;
+    // After the screen above, so it is what the start-up screen lifts onto.
+    else askWhosPlaying("the start");
     parseDiscScript();
 
     borrowPowerButton();

@@ -13,6 +13,7 @@
 #include "linkuprules.h"
 #include "players.h"
 #include "screenparts.h"
+#include "steamgames.h"
 
 // ---- The top bar --------------------------------------------------------
 
@@ -92,6 +93,7 @@ void App::applyLinkUp(const screens::Result& res) {
 bool App::linkupFriendCanPlay(int cardIndex) const {
     if (cardIndex < 0 || cardIndex >= static_cast<int>(cards.size())) return false;
     const design::Card& c = cards[static_cast<size_t>(cardIndex)];
+    if (steamgames::owns(c.id)) return false;   // Steam has its own ways to play together
     return linkup::friendCanPlay(c.unavailable.empty(), c.needsRemote, c.lightGun);
 }
 

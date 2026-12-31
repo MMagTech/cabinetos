@@ -35,7 +35,8 @@ enum class Ask {
 
 // `names` is how many the console knows, `pinSet` whether the one name has a
 // PIN, where there is one. NEVER OVER A GAME: a paused one stays paused, and
-// nothing is asked when it is left either (MMagTech, 2026-12-25).
+// nothing is asked when it is left either (MMagTech, 2026-12-25). Steam is
+// left the same way, though the console starts again after it (main.cpp).
 Ask ask(int names, bool pinSet, bool gameUp);
 
 // Whether the screen coming from one idle level to the next came back from

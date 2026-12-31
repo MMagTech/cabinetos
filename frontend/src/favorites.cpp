@@ -11,6 +11,7 @@
 #include "fileio.h"
 
 #include "app.h"
+#include "steamgames.h"
 #include "toprated.h"
 
 // FAVOURITES NOT YET ON THE SERVER (#267). The heart on a game's page answers
@@ -100,6 +101,8 @@ void pressFavorite(const storage::User& u, int romId, bool on) {
     ids.erase(std::remove(ids.begin(), ids.end(), romId), ids.end());
     if (on) ids.insert(ids.begin(), romId);
     putListLocked(u, ids);
+    // A STEAM GAME'S HEART STAYS HERE (#908): RomM has no such game.
+    if (steamgames::owns(romId)) return;
     std::map<int, bool> m = favOwedLocked(u);
     m[romId] = on;
     putFavOwedLocked(u, m);
@@ -110,7 +113,8 @@ void pressFavorite(const storage::User& u, int romId, bool on) {
 // own: a heart pressed here goes first (pressFavorite), a favourite RomM has
 // that this list has never held was made elsewhere since it was last read
 // and comes next, in RomM's order, and the rest keep their places. One
-// RomM no longer has goes, unless a press here not yet sent says otherwise.
+// RomM no longer has goes, unless a press here not yet sent says otherwise,
+// or it is a Steam game, which only this list has.
 //
 // What is owed is read here, under the lock, rather than when the caller
 // fetched: a press made since then wins (#405).
@@ -122,6 +126,7 @@ static std::vector<int> orderLocked(const storage::User& u, const std::vector<in
     };
     auto wanted = [&](int id) {
         if (auto it = owed.find(id); it != owed.end()) return it->second;
+        if (steamgames::owns(id)) return true;
         return has(onServer, id);
     };
     std::vector<int> ids;
@@ -210,10 +215,11 @@ void App::toggleFavorite(const screens::Result& res) {
     slotFocus[RowFavorites].clear();
     slotPress[RowFavorites].clear();
     keepHomeFocus(was);
+    const bool steams = steamgames::owns(romId);   // nothing of it goes to RomM
     if (const storage::User& who = storage::currentUser(); who.valid()) {
         pressFavorite(who, romId, on);
-        uploader.sendFavorites();
+        if (!steams) uploader.sendFavorites();
     }
-    libraryRefresh.hearts[romId] = on;   // it wins over a read already out
+    if (!steams) libraryRefresh.hearts[romId] = on;   // it wins over a read already out
     std::fprintf(stderr, "[favorite] %d %s\n", romId, on ? "on" : "off");
 }

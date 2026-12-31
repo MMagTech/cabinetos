@@ -474,8 +474,15 @@ stop_leftovers() {
     done
 }
 
+# WITH A GAME'S NUMBER, Steam starts that game (#908) and is closed again as it
+# ends, by cabinetos-steam-watch. With internet the game is on Steam's own
+# command line (sessions.d/steam), and starts as Steam's home comes up.
+# Without, Steam forgets a game asked for that early, so the watcher asks once
+# its home is up. With `page` as well, Steam opens on that game's page and stays:
+# always asked by the watcher, since Steam forgets that one early too.
 steam_step() {
-    echo "cabinetos-session: handing the screen to Steam"
+    local game="$1" page="$2"
+    echo "cabinetos-session: handing the screen to Steam${game:+, for its game ${game}}${page:+, its page}"
     if ! systemctl --no-ask-password start cabinetos-steam@mount.service; then
         echo "cabinetos-session: Steam's slice could not be attached; back to the console"
         return
@@ -561,6 +568,20 @@ steam_step() {
         rp_watch=$!
     fi
 
+    local game_watch=""
+    unset CABINETOS_STEAM_GAME
+    if [[ -n "${game}" ]]; then
+        if [[ -n "${page}" ]]; then
+            /usr/libexec/cabinetos-steam-watch "${game}" page &
+        elif [[ "$(nmcli networking connectivity 2>/dev/null)" == full ]]; then
+            export CABINETOS_STEAM_GAME="${game}"
+            /usr/libexec/cabinetos-steam-watch "${game}" &
+        else
+            /usr/libexec/cabinetos-steam-watch "${game}" ask &
+        fi
+        game_watch=$!
+    fi
+
     ADAPTIVE_SYNC=1 \
     SRT_LOG_TO_JOURNAL=1 \
         setpriv --inh-caps=-all --ambient-caps=-all -- \
@@ -572,7 +593,16 @@ steam_step() {
         kill "${rp_watch}" 2>/dev/null
         wait "${rp_watch}" 2>/dev/null
     fi
+    unset CABINETOS_STEAM_GAME
+    if [[ -n "${game_watch}" ]]; then
+        kill "${game_watch}" 2>/dev/null
+        wait "${game_watch}" 2>/dev/null
+    fi
     stop_leftovers
+
+    # What is installed there now, for the Library (#908), while it can be read.
+    /usr/libexec/cabinetos-steam-games list \
+        || echo "cabinetos-session: Steam's games could not be listed"
 
     # The console sets its own controllers aside during a stream, inside the
     # app; it gets them all back first.
@@ -604,8 +634,8 @@ after_app() {
     local status="$1" request=""
     [[ -r "${REQUEST_FILE}" ]] && request=$(<"${REQUEST_FILE}")
     rm -f "${REQUEST_FILE}"
-    if [[ "${request}" == steam && -x /usr/share/gamescope-session-plus/gamescope-session-plus ]]; then
-        steam_step
+    if [[ "${request}" =~ ^steam(\ ([0-9]+)(\ page)?)?$ && -x /usr/share/gamescope-session-plus/gamescope-session-plus ]]; then
+        steam_step "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
         echo "cabinetos-session: back to the console"
         exec "$0"
     fi
@@ -624,6 +654,19 @@ rm -f "${REQUEST_FILE}"
 if mountpoint -q "${HOME}/.local/share/Steam" 2>/dev/null; then
     systemctl --no-ask-password start cabinetos-steam@unmount.service \
         && echo "cabinetos-session: Steam's slice was left attached; detached"
+fi
+
+# STEAM'S GAMES FOR THE LIBRARY (#908), on a console with Steam. Its list is
+# written as Steam closes; one that has none yet, as after the update that
+# brought this, is read once here. Then their covers and what their pages show,
+# beside the console.
+if [[ -e /var/lib/cabinetos-steam/steam.img ]]; then
+    if [[ ! -e "${CABINETOS_STORAGE:-/var/lib/cabinetos}/steam-games/games.json" ]] \
+        && systemctl --no-ask-password start cabinetos-steam@mount.service; then
+        /usr/libexec/cabinetos-steam-games list
+        systemctl --no-ask-password start cabinetos-steam@unmount.service
+    fi
+    /usr/libexec/cabinetos-steam-games covers &
 fi
 
 # NOR ARE THE TV'S CONTROLLERS LEFT SET ASIDE, by a session that ended inside

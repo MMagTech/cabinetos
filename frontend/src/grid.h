@@ -88,6 +88,7 @@ private:
     bool loadingMore_ = false;
     int columns() const;
     float coverWidth() const;
+    float ownWidth() const;
     // Where the cover in this slot sits, from the top left of the covers,
     // whatever the grid has scrolled to.
     glide::Point place(int slot) const;
@@ -102,6 +103,11 @@ private:
     std::string title_;
     LineNames names_ = LineNames::Nothing;
     std::vector<int> cards_;
+    // The covers' own shape, one for the whole grid (design::Card::shape): a
+    // narrower one is as tall, and its columns stand further apart, from one
+    // edge of the grid to the other.
+    float shape_ = design::kCoverShape;
+    void takeShape(const std::vector<design::Card>& all);
     // The distinct initials, in order, and the first slot of each. Built once
     // at open: a 141-game platform is scanned once rather than per keypress.
     std::vector<char> letters_;
