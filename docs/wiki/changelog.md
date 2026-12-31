@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2026.12.31 {#v2026-12-31}
 
 - **New:** start a game with a card. Plug in a USB card reader (a PN532), put a
   card on it, and the game's cover drops in and it starts, like a cartridge.
