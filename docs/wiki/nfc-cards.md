@@ -3,7 +3,10 @@
 Put a card on a small USB reader and its game starts, like a cartridge. Lift
 the card and the game pauses.
 
-<video src="../media/nfc-cards.mp4" poster="../media/nfc-cards-poster.webp" controls muted loop playsinline preload="none"></video>
+<div class="pair">
+<video width="400" src="../media/nfc-cards.mp4" poster="../media/nfc-cards-poster.webp" controls muted loop playsinline preload="none"></video>
+<img src="../media/nfc-reader.svg" alt="A card on a USB reader" width="400">
+</div>
 
 The screens are recorded from the console. The cards and the reader are drawn.
 
@@ -11,8 +14,6 @@ With no reader plugged in, nothing about the console changes, and there is
 nothing to turn on.
 
 ## What you need
-
-![A card on a USB reader](../media/nfc-reader.svg)
 
 - **A PN532 reader with USB.** Look for *PN532* and a USB port on it, and
   *CH340* in its description: that is the USB chip the console knows. A PN532
