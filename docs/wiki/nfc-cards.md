@@ -3,12 +3,10 @@
 Put a card on a small USB reader and its game starts, like a cartridge. Lift
 the card and the game pauses.
 
-<div class="pair">
-<video width="400" src="../media/nfc-cards.mp4" poster="../media/nfc-cards-poster.webp" controls muted loop playsinline preload="none"></video>
-<img src="../media/nfc-reader.svg" alt="A card on a USB reader" width="400">
-</div>
+<video class="small" src="../media/nfc-cards.mp4" poster="../media/nfc-cards-poster.webp" controls muted loop playsinline preload="none"></video>
 
-The screens are recorded from the console. The cards and the reader are drawn.
+The screens are recorded from the console. The TV, the cards and the reader are
+drawn.
 
 With no reader plugged in, nothing about the console changes, and there is
 nothing to turn on.
