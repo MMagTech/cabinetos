@@ -12,6 +12,8 @@ one you install, so you only ever install the newest.
   Recent, and Search finds them. Only the console's owner sees them, and only
   with a game installed ([Steam](steam.md#your-steam-games-in-the-library),
   #908).
+- **Changed:** coming back from Steam goes straight to Home as the same person.
+  It asked who's playing before (#908).
 
 ## 2026.12.31 {#v2026-12-31}
 

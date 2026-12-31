@@ -41,7 +41,8 @@ and remove games in Steam; the Library is up to date when you come back.
 
 After a game started from the Library the console comes back by itself. After
 **Switch to Steam**, close Steam from its own Power menu and the console comes
-back on Home. While the console runs, nothing of Steam runs.
+back on Home. Either way it is still you: it does not ask who's playing. While
+the console runs, nothing of Steam runs.
 
 ## On another device
 

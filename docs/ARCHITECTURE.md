@@ -301,7 +301,7 @@ is in the file named for its feature, and
 ### Who's playing?
 
 1. `App::askWhosPlaying` (`accountsflow.cpp`) is called at the start
-   (`main.cpp`), around Sleep (`App::pollPower`), when the screen comes
+   (`main.cpp`; not at the one after Steam, `steam::takeReturned`), around Sleep (`App::pollPower`), when the screen comes
    back from off (`startup.cpp`, `whosplaying::cameBack`) and by Lock in the
    Power menu (`power_menu.cpp`). `whosplaying::ask` decides
    (`App::whoToAsk`): two names or more, the names; one with a PIN, their PIN;
