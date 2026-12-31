@@ -200,6 +200,7 @@ footer.foot a { color: var(--text-dim); }
 .doc p, .doc li { color: rgba(244, 241, 250, 0.86); }
 .doc li { margin: 4px 0; }
 .doc img, .doc video { border-radius: 14px; border: 1px solid var(--line); margin: 18px 0; width: 100%; height: auto; }
+.doc video.small { max-width: 560px; }
 .doc table { border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 15.5px; display: block; overflow-x: auto; }
 .doc th, .doc td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .doc th { color: var(--text); background: rgba(255, 255, 255, 0.05); font-weight: 700; white-space: nowrap; }
