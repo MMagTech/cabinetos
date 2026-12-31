@@ -5,6 +5,8 @@ own drives stay as they are, and with the drive out your PC starts as it always
 did. When you want to keep it, [install it](install.md) on the PC's own drive,
 where it runs at its best.
 
+<img class="small" src="../media/usb-drive.webp" alt="A USB drive with CabinetOS on it, plugged into a small PC">
+
 ## What you need
 
 Everything on the [Install](install.md) page's list except the stick for the
