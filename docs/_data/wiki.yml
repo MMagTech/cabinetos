@@ -36,6 +36,7 @@
     - { file: controllers.md, title: Controllers and Bluetooth }
     - { file: light-guns.md, title: Sinden light guns }
     - { file: kinect.md, title: Kinect }
+    - { file: nfc-cards.md, title: NFC cards }
     - { file: navigation.md, title: Buttons and shortcuts }
 - section: Games and systems
   pages:

@@ -39,6 +39,8 @@ the second seat on your couch.
 - **Light-gun games.** Plug in one or two
   [Sinden light guns](docs/wiki/light-guns.md) and play the gun games of the
   arcades and of the home consoles that had a gun.
+- **Put a card down, play the game.** Set an [NFC card](docs/wiki/nfc-cards.md) on
+  a USB reader and its game starts. Lift it off and the game pauses.
 - **Play from your phone** with Moonlight, at home or away over Tailscale.
 - **Your Steam games too.** One press hands the TV to Steam's Big Picture, and
   quitting Steam brings you back to Home. Remote Play streams it to your phone.
