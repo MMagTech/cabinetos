@@ -32,6 +32,7 @@
 #include "romm.h"
 #include "saves.h"
 #include "standalone.h"
+#include "steamgames.h"
 #include "storage.h"
 #include "sysopts.h"
 #include "timewords.h"
@@ -445,6 +446,12 @@ auto App::launchById(int romId) -> bool {
     // can only be for the same game, from its own page; it counts as taken,
     // so a state or a Resume it asked for stays with the launch.
     if (launchJob.waiting()) return launchJob.romId == romId;
+    // A STEAM GAME IS STEAM'S TO START: false, since no launch of the
+    // console's own follows for a state or a Resume to go with.
+    if (steamgames::owns(romId)) {
+        startSteamGame(romId);
+        return false;
+    }
     const romm::Game* g = nullptr;
     for (const auto& x : games) if (x.id == romId) { g = &x; break; }
     if (!g) { std::fprintf(stderr, "[launch] no game with id %d\n", romId); return false; }

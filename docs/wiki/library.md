@@ -34,7 +34,9 @@ Every other cover opens the game's page.
 ![The Library](../media/library.webp)
 
 - **Platforms**: one tile per system on your server, with the number of games.
-  Every arcade folder is one tile, **Arcade**.
+  Every arcade folder is one tile, **Arcade**. The games installed in
+  [Steam](steam.md#your-steam-games-in-the-library) are a tile of their own,
+  for the console's owner.
 - **Collections**: your RomM collections and smart collections, your
   Favorites first, then A to Z. Below them, other accounts' public
   collections, under "From" and the account's name. Another account's
@@ -132,7 +134,7 @@ When the RomM server cannot be reached, the top bar says **Offline** and the
 console carries on with what is already on its drive:
 
 - Recent, Favorites, Library and Search show the games on the drive, downloaded
-  or fetched before. A game that cannot be played right now, such as a
+  or fetched before, and your Steam games. A game that cannot be played right now, such as a
   light-gun game with no gun plugged in, is greyed at the end of its system's
   list, as online.
 - Saves made while offline wait and go up when the server is back. The console

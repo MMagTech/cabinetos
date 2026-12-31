@@ -1,0 +1,254 @@
+#!/usr/bin/python3
+#
+# The games installed in Steam, written down for the console's Library, and
+# their covers. Issue #908; docs/SETTINGS.md, Steam.
+#
+#   cabinetos-steam-games list     with Steam's slice attached: games.json and
+#                                  the small covers, off Steam's own files
+#   cabinetos-steam-games covers   the big covers, from Steam's cover server
+#
+# WHY A LIST. Steam's storage is attached only while Steam runs
+# (cabinetos-session, steam_step), so the console could not read it when the
+# Library is drawn. The session script writes the list as Steam ends, before
+# the slice is detached, and once at start on a console that has Steam and no
+# list yet. The console reads what is in FOLDER and nothing else.
+#
+#   games.json          the games: Steam's number, name, size, and the library
+#                       folder of one that is on another drive
+#   covers/N-small.jpg  Steam's own small cover, 300x450, copied off the drive
+#   covers/N.jpg        the big one, 600x900, fetched once and kept
+#   covers/N.none       Steam's cover server has no big one: not asked again
+#
+# A GAME ON A DRIVE THAT IS OUT stays in the list (its library folder is not
+# there, which is how the console knows not to show it), so it is back as the
+# drive is.
+#
+# THE COVERS COME FROM ONE PLACE, Steam's own cover server, over https, with
+# the game's number and nothing else in the address. No sign-in, no cookies.
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.error
+import urllib.request
+
+STEAM = os.path.expanduser("~/.local/share/Steam")
+ROOT = os.environ.get("CABINETOS_STORAGE") or "/var/lib/cabinetos"
+FOLDER = os.path.join(ROOT, "steam-games")
+LIST = os.path.join(FOLDER, "games.json")
+COVERS = os.path.join(FOLDER, "covers")
+SERVER = "https://shared.steamstatic.com/store_item_assets/steam/apps/"
+BIGGEST = 8 * 1024 * 1024
+
+# WHAT STEAM INSTALLS LIKE A GAME AND IS NOT ONE. Its own tools by their
+# numbers' names, as Steam writes them in the manifests (seen on the test
+# console, 2026-12-30); anything else is a game.
+TOOLS = re.compile(r"Proton( \d.*| Experimental| Hotfix| Next| EasyAntiCheat Runtime| BattlEye Runtime)?"
+                   r"|Steam Linux Runtime.*"
+                   r"|Steamworks Common Redistributables"
+                   r"|Ubisoft Connect Services")
+
+
+def say(msg):
+    print(f"cabinetos-steam-games: {msg}", flush=True)
+
+
+# Steam's text format is read by the one reader there is, beside this file.
+def steam_text():
+    path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "cabinetos-steam-libraries")
+    loader = importlib.machinery.SourceFileLoader("steam_libraries", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("steam_libraries", loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module
+
+
+def write(path, data):
+    tmp = path + ".part"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+
+
+def number(text):
+    return int(text) if re.fullmatch(r"\d{1,18}", text or "") else 0
+
+
+# Every folder Steam keeps games in: its own, and each one it lists. The own
+# one is named "", because it is on the slice and so always in.
+def folders(text):
+    found = {os.path.realpath(STEAM): ""}
+    try:
+        with open(os.path.join(STEAM, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as fh:
+            doc = text.parse(fh.read())
+    except (OSError, ValueError) as e:
+        say(f"Steam's list of libraries was not read ({e}); its own only")
+        return found
+    for key, block in doc:
+        if key.lower() != "libraryfolders" or not isinstance(block, list):
+            continue
+        for _, one in block:
+            path = dict(one).get("path") if isinstance(one, list) else None
+            if isinstance(path, str) and path:
+                found.setdefault(os.path.realpath(path), path)
+    return found
+
+
+# One game from its manifest, or None: a tool, or one whose first download has
+# not finished. STATE FLAG 4 IS "INSTALLED", and a game with an update waiting
+# has others beside it or in its place, so size on the drive counts as well:
+# Steam writes it as 0 until the first download is whole.
+def game(text, path, library):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            doc = text.parse(fh.read())
+    except (OSError, ValueError) as e:
+        say(f"could not read {os.path.basename(path)} ({e})")
+        return None
+    state = next((dict(v) for k, v in doc if k.lower() == "appstate" and isinstance(v, list)), {})
+    plain = {k.lower(): v for k, v in state.items() if isinstance(v, str)}
+    app, name, size = number(plain.get("appid")), plain.get("name", "").strip(), number(plain.get("sizeondisk"))
+    if app <= 0 or app > 0x7FFFFFFF or not name or TOOLS.fullmatch(name):
+        return None
+    if not number(plain.get("stateflags")) & 4 and size == 0:
+        return None
+    return {"id": app, "name": name, "size": size, "library": library}
+
+
+# Steam's small cover, and what the newer kind of address needs: the folder it
+# is in under the game's own ("" for the plain layout).
+def small_cover(app):
+    base = os.path.join(STEAM, "appcache", "librarycache", str(app))
+    for at, _, files in os.walk(base):
+        for name in ("library_600x900.jpg", "library_capsule.jpg"):
+            if name in files:
+                under = os.path.relpath(at, base)
+                return os.path.join(at, name), "" if under == "." else under
+    return None, ""
+
+
+def known():
+    try:
+        with open(LIST, encoding="utf-8") as fh:
+            games = json.load(fh)["games"]
+        return [g for g in games if isinstance(g["id"], int) and isinstance(g["library"], str)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def write_list():
+    if not os.path.isdir(os.path.join(STEAM, "steamapps")):
+        games = []
+    else:
+        text = steam_text()
+        games = {}
+        for path, library in folders(text).items():
+            apps = os.path.join(path, "steamapps")
+            try:
+                names = sorted(os.listdir(apps))
+            except OSError:
+                continue
+            for name in names:
+                if not re.fullmatch(r"appmanifest_\d+\.acf", name):
+                    continue
+                one = game(text, os.path.join(apps, name), library)
+                if one:
+                    games.setdefault(one["id"], one)
+        for was in known():
+            if was["library"] and not os.path.isdir(os.path.join(was["library"], "steamapps")):
+                games.setdefault(was["id"], was)
+        games = [games[app] for app in sorted(games)]
+
+    os.makedirs(COVERS, exist_ok=True)
+    small = 0
+    for g in games:
+        cover, under = small_cover(g["id"])
+        if not cover:
+            continue
+        g["under"] = under
+        to = os.path.join(COVERS, f"{g['id']}-small.jpg")
+        try:
+            if not os.path.exists(to) or os.path.getsize(to) != os.path.getsize(cover):
+                with open(cover, "rb") as fh:
+                    write(to, fh.read(BIGGEST))
+            small += 1
+        except OSError as e:
+            say(f"the small cover of {g['id']} was not copied ({e})")
+    # The covers of games that are gone go too.
+    keep = {str(g["id"]) for g in games}
+    for name in os.listdir(COVERS):
+        if re.match(r"\d*", name).group() not in keep:
+            os.unlink(os.path.join(COVERS, name))
+    write(LIST, json.dumps({"games": games}, ensure_ascii=False, indent=1).encode())
+    say(f"{len(games)} game(s) installed in Steam, {small} with a small cover")
+    return 0
+
+
+# The bytes of a cover; None when the server has none at that address. Any
+# other fault is raised: it is the connection's, and says nothing of the cover.
+def fetch(address):
+    ask = urllib.request.Request(SERVER + address, headers={"User-Agent": "CabinetOS"})
+    try:
+        with urllib.request.urlopen(ask, timeout=20) as answer:
+            data = answer.read(BIGGEST + 1)
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 404, 410):
+            return None
+        raise
+    return data if data[:2] == b"\xff\xd8" and len(data) <= BIGGEST else None
+
+
+def fetch_covers():
+    missing = [g for g in known()
+               if not any(os.path.exists(os.path.join(COVERS, f"{g['id']}{end}")) for end in (".jpg", ".none"))]
+    if not missing:
+        return 0
+    if shutil.disk_usage(FOLDER).free < 1 << 30:
+        say("little room left: no covers fetched")
+        return 0
+    got = none = 0
+    tries = 0
+    while missing:
+        g = missing[0]
+        # The plain address first: some games' pages name only the small one
+        # and have the big one there all the same.
+        under = g.get("under") or ""
+        places = [f"{g['id']}/library_600x900_2x.jpg"]
+        if re.fullmatch(r"[0-9a-f]{16,64}", under):
+            places += [f"{g['id']}/{under}/library_capsule_2x.jpg", f"{g['id']}/{under}/library_600x900_2x.jpg"]
+        try:
+            data = next((d for d in map(fetch, places) if d), None)
+        except (OSError, ValueError) as e:
+            # At a start the network can be a little behind the console.
+            tries += 1
+            if tries >= 6:
+                say(f"the cover server did not answer ({e}); {len(missing)} left for the next start")
+                break
+            time.sleep(10)
+            continue
+        if data:
+            write(os.path.join(COVERS, f"{g['id']}.jpg"), data)
+            got += 1
+        else:
+            write(os.path.join(COVERS, f"{g['id']}.none"), b"")
+            none += 1
+        missing.pop(0)
+    say(f"{got} big cover(s) fetched, {none} the server does not have")
+    return 0
+
+
+if __name__ == "__main__":
+    what = sys.argv[1:]
+    if what == ["list"]:
+        sys.exit(write_list())
+    if what == ["covers"]:
+        sys.exit(fetch_covers())
+    print("usage: cabinetos-steam-games list | covers", file=sys.stderr)
+    sys.exit(2)

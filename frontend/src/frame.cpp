@@ -224,6 +224,7 @@ void App::runFrameLoop() {
         followTopRated();
         takeHiddenGames();
         followWhatPlaysOnScreen();
+        followSteamGames();
         tickLaunchBusy(dt);
         tickPauseMenu(dt);
         {

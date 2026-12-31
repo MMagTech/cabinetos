@@ -16,6 +16,9 @@ namespace design {
 
 // --- A card -----------------------------------------------------------------
 
+// A cover's width over its height: 3:4, every game's but a Steam game's.
+constexpr float kCoverShape = 0.75f;
+
 struct Card {
     // The RomM ROM id, and the only safe way to match a card to anything else.
     // Titles collide: "Altered Beast" is a Game & Watch entry AND a Genesis one
@@ -42,6 +45,9 @@ struct Card {
     // cover never shows its colour on the way (#730). Empty for none.
     std::string coverWas;
     std::string coverLargeWas;
+    // Its cover's own shape, which a row or a grid of its kind keeps whole
+    // (rowplaces.h; steamgames::kCoverShape).
+    float shape = kCoverShape;
     // What it runs on, for the one line under a shelf heading that names the
     // focused game. Titles collide across platforms — "Altered Beast" is a Game
     // & Watch entry AND a Genesis one — so the name alone is not an answer.

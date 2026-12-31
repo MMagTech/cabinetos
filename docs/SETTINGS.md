@@ -978,8 +978,8 @@ Network, since 2026-11-15.
   drive's own line leaves that slice out. Pressing it (PIN if set, once per
   visit) offers **Adjust storage**, which only grows it, 25 GB a press,
   clearing cached games and never kept ones, and **Remove Steam**, "Remove
-  Steam?" with Cancel focused, which gives the whole slice back. **Built on
-  `steam-handoff`.**
+  Steam?" with Cancel focused, which gives the whole slice back and takes its
+  games out of the Library. **Built on `steam-handoff`.**
 
 ## System
 
@@ -1158,7 +1158,8 @@ Network, since 2026-11-15.
 
 - **Steam · Hidden**, only while somebody has chosen Hide Steam on Steam's
   first screen (#223): pressing it (PIN if set) puts "Switch to Steam" back in
-  the Start menu and the row goes. Odd company for System update, and the
+  the Start menu, its games back in the owner's Library (#908), and the row
+  goes. Odd company for System update, and the
   least odd place (MMagTech, 2026-10-03). **Built on `steam-handoff`.**
 
 - **Hidden systems · 3** (#886,

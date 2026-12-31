@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "rowplaces.h"
 #include "screenparts.h"
 #include "sound.h"
 
@@ -69,24 +70,28 @@ void SearchScreen::setFailed(const std::string& why) {
 
 // The row glides from what it showed to what it shows now: games in both
 // slide, new ones fade in, gone ones fade out (glide.h).
-void SearchScreen::glideFrom(std::vector<int> wasResults) {
+void SearchScreen::glideFrom(std::vector<int> wasResults, const std::vector<design::Card>& all) {
     const std::vector<int> from =
         glide::follow(wasResults, results_, [](int a, int b) { return a == b; });
     if (!glide::moved(from, wasResults.size())) return;
-    std::vector<glide::Point> at, now;
-    for (size_t k = 0; k < wasResults.size(); ++k) at.push_back({static_cast<float>(k), 0.0f});
-    for (size_t i = 0; i < results_.size(); ++i) now.push_back({static_cast<float>(i), 0.0f});
-    glide_.start(from, at, now);
+    auto places = [&](const std::vector<int>& row) {
+        const rowplaces::Places p(all, row, 1.0f, 0.0f);
+        std::vector<glide::Point> out;
+        for (size_t k = 0; k < row.size(); ++k) out.push_back({static_cast<float>(k), p.left(k)});
+        return out;
+    };
+    glide_.start(from, places(wasResults), places(results_), /*acrossLines=*/true);
     wasResults_ = std::move(wasResults);
 }
 
-void SearchScreen::replaceResults(std::vector<int> results, int total) {
+void SearchScreen::replaceResults(std::vector<int> results, int total,
+                                  const std::vector<design::Card>& all) {
     if (state_ != State::Results && state_ != State::NoMatches) return;
     const int was = focusedCard();
     std::vector<int> wasResults = std::move(results_);
     results_ = std::move(results);
     total_ = total;
-    glideFrom(std::move(wasResults));
+    glideFrom(std::move(wasResults), all);
     state_ = results_.empty() ? State::NoMatches : State::Results;
     const auto it = std::find(results_.begin(), results_.end(), was);
     slot_ = it != results_.end()
@@ -95,14 +100,14 @@ void SearchScreen::replaceResults(std::vector<int> results, int total) {
 }
 
 void SearchScreen::setResults(const std::string& forQuery, std::vector<int> results,
-                              int total) {
+                              int total, const std::vector<design::Card>& all) {
     // AN ANSWER TO A QUESTION NOBODY IS ASKING ANY MORE IS DROPPED. Requests
     // can land out of order, and showing the results for "mar" under a box
     // that now reads "mario" is the failure this guard exists for.
     if (forQuery != query_) return;
     std::vector<int> wasResults = std::move(results_);
     results_ = std::move(results);
-    glideFrom(std::move(wasResults));
+    glideFrom(std::move(wasResults), all);
     resultsFor_ = forQuery;
     total_ = total;
     failure_.clear();
@@ -212,10 +217,12 @@ void SearchScreen::draw(Ctx& c) {
     // the keyboard is standing on.
     const float pitch = cw + design::kShelfSpacing;
     const float usable = ui::kCanvasWidth - design::kContentInset * 2.0f;
-    const float focusX = static_cast<float>(slot_) * pitch;
+    const rowplaces::Places places(*c.cards, results_, cw, design::kShelfSpacing);
+    const float focusX = places.x(static_cast<size_t>(slot_));
+    const float focusW = places.width(static_cast<size_t>(slot_));
     float want = scroll_.to;
     if (focusX - want < 0.0f) want = focusX;
-    if (focusX + cw - want > usable) want = focusX + cw - usable;
+    if (focusX + focusW - want > usable) want = focusX + focusW - usable;
     want = std::max(0.0f, want);
     if (std::fabs(want - scroll_.to) > 0.5f)
         scroll_.retarget(want, design::kFocusDuration);
@@ -223,13 +230,15 @@ void SearchScreen::draw(Ctx& c) {
 
     // What left fades out where it was, under what moves over it.
     const float whole = c.r.contentAlpha();
+    const rowplaces::Places wasPlaces(*c.cards, wasResults_, cw, design::kShelfSpacing);
     for (const int k : glide_.leaving()) {
         const int idx = k < static_cast<int>(wasResults_.size()) ? wasResults_[static_cast<size_t>(k)] : -1;
         if (idx < 0 || idx >= static_cast<int>(c.cards->size())) continue;
-        const float bx = design::kContentInset + static_cast<float>(k) * pitch - scroll;
-        if (bx + cw < -pitch || bx > ui::kCanvasWidth + pitch) continue;
+        const float own = wasPlaces.width(static_cast<size_t>(k));
+        const float bx = design::kContentInset + wasPlaces.x(static_cast<size_t>(k)) - scroll;
+        if (bx + own < -pitch || bx > ui::kCanvasWidth + pitch) continue;
         c.r.setContentAlpha(whole * glide_.leavingAlpha());
-        drawCover(c, (*c.cards)[static_cast<size_t>(idx)], bx, coversTop, cw, ch,
+        drawCover(c, (*c.cards)[static_cast<size_t>(idx)], bx, coversTop, own, ch,
                   design::kGridCoverRadius, 0.0f, 1.0f, /*rim=*/true);
     }
     c.r.setContentAlpha(whole);
@@ -241,17 +250,18 @@ void SearchScreen::draw(Ctx& c) {
             if (pass != (isFocused ? 2 : moving.coming ? 0 : 1)) continue;
             const int idx = results_[i];
             if (idx < 0 || idx >= static_cast<int>(c.cards->size())) continue;
-            const float bx = design::kContentInset +
-                             (static_cast<float>(i) + moving.dx) * pitch - scroll;
-            if (bx + cw < -pitch || bx > ui::kCanvasWidth + pitch) continue;
+            const float own = places.width(i);
+            const float bx = design::kContentInset + (static_cast<float>(i) + moving.dx) * pitch -
+                             (places.left(i) + moving.dy * cw) - scroll;
+            if (bx + own < -pitch || bx > ui::kCanvasWidth + pitch) continue;
             c.r.setContentAlpha(whole * moving.alpha);
 
             design::Card& card = (*c.cards)[static_cast<size_t>(idx)];
             card.focus.retarget(isFocused ? 1.0f : 0.0f, design::kFocusDuration);
             const float f = card.focus.value();
             const float s = 1.0f + f * (design::kFocusScale - 1.0f);
-            const float w = cw * s, h = ch * s;
-            drawCover(c, card, bx - (w - cw) * 0.5f, coversTop - (h - ch) * 0.5f, w, h,
+            const float w = own * s, h = ch * s;
+            drawCover(c, card, bx - (w - own) * 0.5f, coversTop - (h - ch) * 0.5f, w, h,
                       design::kGridCoverRadius * s, f, s, /*rim=*/true);
         }
     }

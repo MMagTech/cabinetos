@@ -27,6 +27,7 @@ void GridScreen::open(std::string title, LineNames names, std::vector<int> cards
     names_ = names;
     cards_ = std::move(cards);
     slot_ = 0;
+    takeShape(all);
     indexLetters(all);
     index_.from = index_.to = 0.0f;
     index_.elapsed = index_.duration;
@@ -55,6 +56,7 @@ void GridScreen::reorder(std::vector<int> cards, const std::vector<design::Card>
     const auto it = std::find(cards_.begin(), cards_.end(), was);
     slot_ = it != cards_.end() ? static_cast<int>(it - cards_.begin())
                                : std::clamp(slot_, 0, std::max(0, static_cast<int>(cards_.size()) - 1));
+    takeShape(all);
     indexLetters(all);
 }
 
@@ -155,9 +157,20 @@ glide::Point GridScreen::place(int slot) const {
     const int cols = columns();
     const float cw = coverWidth();
     const float rowPitch = cw * 4.0f / 3.0f + design::kGridCaptionGap + design::kGridRowSpacing;
-    return {static_cast<float>(slot % cols) * (cw + design::kGridColumnSpacing),
+    // What a narrower cover leaves over goes into the gaps, so the last
+    // column still ends where every grid's does.
+    const float more = cols > 1 ? (cw - ownWidth()) / static_cast<float>(cols - 1) : 0.0f;
+    return {static_cast<float>(slot % cols) * (cw + design::kGridColumnSpacing + more),
             static_cast<float>(slot / cols) * rowPitch};
 }
+
+void GridScreen::takeShape(const std::vector<design::Card>& all) {
+    if (!cards_.empty() && cards_[0] >= 0 && cards_[0] < static_cast<int>(all.size()))
+        shape_ = all[static_cast<size_t>(cards_[0])].shape;
+}
+
+// A cover as wide as its shape makes it, at the height of any grid's.
+float GridScreen::ownWidth() const { return coverWidth() * (shape_ / design::kCoverShape); }
 
 float GridScreen::coverWidth() const {
     const float usable = ui::kCanvasWidth - design::kLibraryInset * 2.0f;
@@ -328,6 +341,7 @@ void GridScreen::draw(Ctx& c) {
     const int cols = columns();
     const float cw = coverWidth();
     const float ch = cw * 4.0f / 3.0f;
+    const float own = ownWidth();
     const float rowPitch = ch + design::kGridCaptionGap + design::kGridRowSpacing;
 
     // THE HEADING STAYS (2026-10-13). It carries the focused game's name (no
@@ -381,7 +395,7 @@ void GridScreen::draw(Ctx& c) {
         const float by = gridTop + p.y - scroll;
         if (by + ch < -rowPitch || by > ui::kCanvasHeight + rowPitch) continue;
         c.r.setContentAlpha(appear * glide_.leavingAlpha());
-        drawCover(c, cards[idx], design::kLibraryInset + p.x, by, cw, ch, design::kGridCoverRadius,
+        drawCover(c, cards[idx], design::kLibraryInset + p.x, by, own, ch, design::kGridCoverRadius,
                   0.0f, 1.0f, /*rim=*/true);
     }
     c.r.setContentAlpha(appear);
@@ -416,8 +430,8 @@ void GridScreen::draw(Ctx& c) {
             // so a click still registers on a card that is already raised.
             const float s = 1.0f + f * (design::kFocusScale - 1.0f) -
                             p * (design::kFocusScale - design::kPressScale);
-            const float w = cw * s, h = ch * s;
-            const float x = bx - (w - cw) * 0.5f;
+            const float w = own * s, h = ch * s;
+            const float x = bx - (w - own) * 0.5f;
             const float y = by - (h - ch) * 0.5f;
 
             // WHILE THE LIST MOVES, a row sliding up under the heading fades by

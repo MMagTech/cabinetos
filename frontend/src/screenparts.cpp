@@ -425,10 +425,13 @@ void drawCover(Ctx& c, const Card& card, float x, float y, float w, float h,
     c.r.draw(panel);
     const bool madeUp = none;
     if (madeUp) drawMadeUp(c, card, x, y, w, h, zoom);
+    // In a box of its own shape (Card::shape) a cover fills it as it is, with
+    // no echo of itself behind it.
+    const ui::Fit fit = card.shape == design::kCoverShape ? ui::Fit::Fill : ui::Fit::Contain;
     if (img) {
         if (const ui::Image* under = coverUnder(c.images, *img, was))
-            ui::drawImage(c.r, *under, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
-        ui::drawImage(c.r, *img, x, y, w, h, ui::Fit::Fill, 1.0f, radius);
+            ui::drawImage(c.r, *under, x, y, w, h, fit, 1.0f, radius);
+        ui::drawImage(c.r, *img, x, y, w, h, fit, 1.0f, radius);
         if (gMeterOn && !large && onScreen && !img->failed)
             meter(key, img->ready);
     }

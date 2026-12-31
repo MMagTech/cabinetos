@@ -20,6 +20,8 @@
 //   ├── bios/<platform>/                     each system's firmware from RomM (firmware.h)
 //   ├── games/                               what the console knows of each game on its drives
 //   ├── covers/<server>/                     cover art
+//   ├── steam-games/                         the games installed in Steam, their covers, and when
+//   │                                        one was played (steamgames.h)
 //   ├── emulators/<name>/                    each separate emulator's own files
 //   ├── emulators/built-in/                  the system directory every built-in emulator shares
 //   ├── wii-remote-miis/                     the Wii bridge's Miis
@@ -30,6 +32,7 @@
 //   │   ├── screenshots/<romId>/
 //   │   ├── keeps/                           which games this person kept
 //   │   ├── pending/                         what has not reached RomM yet
+//   │   ├── steam-played.json                when the owner last played each Steam game
 //   │   ├── controls/<romId> - <name>.json   an arcade game's buttons moved (controls.h)
 //   │   └── server-saves/<romId>/            RomM's saves as last seen, for play offline,
 //   │                                        and the snapshot the console holds (savemirror.h)

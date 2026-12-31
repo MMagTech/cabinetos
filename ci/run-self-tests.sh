@@ -81,6 +81,7 @@ TESTS=(
     --arcade-tile-test
     --library-refresh-test
     --hidden-systems-test
+    --steam-games-test
     --top-rated-test
     --wii-board-test
     --rows-glide-test

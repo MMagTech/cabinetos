@@ -58,6 +58,7 @@ void DetailScreen::rebuildRows() {
         // "Download", not "Download and keep", MMagTech 2026-09-26: "and keep"
         // only told it apart from Play's fetch into the cache, which nobody
         // sees. One family of words: Download, Remove download, Downloads.
+        if (game_.steam) return;
         if (game_.kept)
             rows_.push_back({Action::RemoveDownload, "Remove download", ""});
         else
@@ -435,7 +436,8 @@ void DetailScreen::draw(Ctx& c) {
     statesY_ = blockTop + headToRows + rowsH + design::kStateShelfGap;
     if (c.cards && game_.cardIndex >= 0 &&
         game_.cardIndex < static_cast<int>(c.cards->size())) {
-        drawCover(c, (*c.cards)[game_.cardIndex], coverX, coverY, coverW, coverH,
+        const design::Card& card = (*c.cards)[game_.cardIndex];
+        drawCover(c, card, coverX, coverY, game_.steam ? coverH * card.shape : coverW, coverH,
                   design::kDetailRadius, /*f=*/1.0f, /*zoom=*/1.0f, /*rim=*/false,
                   /*large=*/true);
     } else {

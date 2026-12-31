@@ -48,6 +48,9 @@ struct GameDetail {
     // THE GAME HAS A MANUAL (#364): RomM has one, or one is on the drive.
     // A small book on the cover says so; R1 opens it.
     bool hasManual = false;
+    // A GAME INSTALLED IN STEAM (steamgames.h): Play and the heart, and no
+    // Download. Its cover is its own shape, in the place of any other's.
+    bool steam = false;
 };
 
 // One of the three states on the launch screen (docs/PROJECT.md, "The in-game

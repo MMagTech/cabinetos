@@ -1,5 +1,6 @@
 // A stand-in RomM on loopback, for the self-tests that ask one for a library
-// (--hidden-systems-test, --library-refresh-test, --top-rated-test): a few systems, games and
+// (--hidden-systems-test, --library-refresh-test, --steam-games-test,
+// --top-rated-test): a few systems, games and
 // collections, listed, filtered and paged as RomM 5.5.2 did on the
 // maintainer's server. No other network.
 
@@ -51,6 +52,7 @@ struct StandIn {
     std::atomic<int> person{7};         // who is asking, and whose the collections are
     std::atomic<bool> idsFail{false};   // the hidden systems' games are not answered
     std::atomic<int> idsAsked{0};
+    std::atomic<int> belowZero{0};      // requests naming a game by a number below zero
     std::atomic<int> recentAsked{0};
     std::atomic<int> recentFailsFrom{-1};   // what was played, from this offset on, is not answered
     std::atomic<int> ratedAsked{0};     // the well rated games
@@ -161,6 +163,7 @@ struct StandIn {
     }
 
     std::string page(const std::string& path, int* status) {
+        belowZero += path.find("/-") != std::string::npos || path.find("=-") != std::string::npos;
         const std::string at = path.substr(0, path.find('?'));
         if (at == "/api/heartbeat") return R"({"SYSTEM":{"VERSION":"5.5.2"}})";
         if (at == "/api/users/me") return R"({"id":)" + std::to_string(person) + "}";

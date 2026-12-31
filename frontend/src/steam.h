@@ -8,7 +8,8 @@
 // settings pages are Steam's, and Steam updates itself from Valve while it is
 // open. Nothing of Steam runs, or is even mounted, while the console does.
 //
-// THE HANDOVER: the frontend writes `steam` to $XDG_RUNTIME_DIR/cabinetos-next
+// THE HANDOVER: the frontend writes `steam`, or `steam 242680` for one of its
+// games (steamgames.h), to $XDG_RUNTIME_DIR/cabinetos-next
 // and quits; the session script (cabinetos-session, steam_step) attaches the
 // slice, runs Steam's session in the console's own login session, stops
 // everything left of Steam when it closes, detaches the slice, writes
@@ -90,12 +91,15 @@ bool create(int64_t bytes, std::string* why);
 bool grow(int64_t bytes, std::string* why);
 
 // Remove Steam: the slice with every game in it, and Steam's own files in the
-// home folder (its links, its login, the screen modes its session saved).
+// home folder (its links, its login, the screen modes its session saved), and
+// the console's list of its games.
 // Other drives are never touched: a Steam library someone put on one stays.
 bool remove(std::string* why);
 
-// Asks the session to hand the screen to Steam once the frontend quits.
-bool requestHandover();
+// Asks the session to hand the screen to Steam once the frontend quits: Steam
+// alone, or with one of its games to start, by Steam's own number (#908). That
+// goes back to the console by itself as the game ends.
+bool requestHandover(int game = 0);
 
 // True once, at the console's first start after Steam closed.
 bool takeReturned();

@@ -165,8 +165,13 @@ jobs:
       - name: The room a system update takes, against stand-ins
         run: ci/check-update-room.sh
 
+      # Steam's games in the Library (#908): which are listed, and Steam closed
+      # after the one it was started for and never otherwise.
+      - name: Steam's games in the Library, against stand-ins
+        run: ci/check-steam-games.sh
+
       # The Python that ships (the diagnostic report and its privacy scrubber,
-      # cabinetos-steam-libraries) and the Python in the tree: parsed, so a
+      # cabinetos-steam-libraries, cabinetos-steam-games) and the Python in the tree: parsed, so a
       # syntax slip fails here and not on a console making a report (#487,
       # SCRIPTS-21). Shipped files are picked by their shebang, as above.
       - name: Python syntax

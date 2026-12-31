@@ -466,7 +466,7 @@ void LibraryScreen::draw(Ctx& c) {
         // does not exist: that is the unplayable ones, which have the most
         // to say and had the least room to say it in.
         const float artH = t.cover.empty() ? 0.0f : design::kTileArtHeight * s;
-        const float artW = artH * 0.75f;      // 3:4
+        const float artW = artH * t.coverShape;
         const float artX = x + w - pad - artW;
         auto drawArt = [&](const ui::Image& img) {
             // The blurred echo behind everything, so the tile is the art's
@@ -480,7 +480,8 @@ void LibraryScreen::draw(Ctx& c) {
             // Centred against the tile rather than pinned to the padding,
             // now that it no longer spans the full height.
             ui::drawImage(c.r, img, artX, y + (h - artH) * 0.5f, artW, artH,
-                          ui::Fit::Fill, t.enterable ? 1.0f : 0.45f, 8.0f);
+                          t.coverShape == design::kCoverShape ? ui::Fit::Fill : ui::Fit::Contain,
+                          t.enterable ? 1.0f : 0.45f, 8.0f);
         };
         if (!t.cover.empty()) {
             const ui::Image& img = c.images.get(t.cover);

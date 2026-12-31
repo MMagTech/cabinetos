@@ -117,6 +117,8 @@ for expected in \
     /usr/lib/systemd/system/chronyd.service.d/50-cabinetos.conf \
     /usr/libexec/cabinetos-steam-download \
     /usr/libexec/cabinetos-steam-libraries \
+    /usr/libexec/cabinetos-steam-games \
+    /usr/libexec/cabinetos-steam-watch \
     /usr/libexec/cabinetos-report \
     /usr/bin/cabinetos-report \
     /etc/gamescope-session-plus/sessions.d/steam \

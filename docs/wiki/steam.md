@@ -1,7 +1,8 @@
 # Steam
 
 CabinetOS can hand the TV over to Steam's Big Picture for your PC games, and
-take it back when Steam closes.
+take it back when Steam closes. The games you install there are in the Library
+too, and start from it.
 
 ![Steam's Big Picture on the console](../media/steam-bigpicture.webp)
 
@@ -18,17 +19,35 @@ take it back when Steam closes.
 
 After that, **Switch to Steam** asks *Start Steam?* and goes straight in.
 
+## Your Steam games in the Library
+
+The Library has a **Steam** tile with every game installed in Steam. It is
+there for the console's owner only, and only once a game is installed. Install
+and remove games in Steam; the Library is up to date when you come back.
+
+- **Play** on a game's page starts it in Steam. Quit the game and the console
+  comes back by itself. The heart puts it in Favorites.
+- A game you started from the console is in Recent on Home, where **A** starts
+  it again. Search finds your Steam games by name.
+- Steam may ask something first, as it always does: which save to keep, or a
+  launcher's sign-in. Without internet it warns that it could not sync the
+  save, and **Play anyway** goes on.
+- If a game cannot start, Steam stays open.
+- It opens on the account Steam was last signed in to.
+- A game on a drive that is unplugged is not shown until the drive is back.
+- Hide the tile with **Y**, like any [system](library.md#hiding-a-system).
+
 ## Coming back
 
-Close Steam from its own Power menu and the console comes back on Home. While
-the console runs, nothing of Steam runs.
+After a game started from the Library the console comes back by itself. After
+**Switch to Steam**, close Steam from its own Power menu and the console comes
+back on Home. While the console runs, nothing of Steam runs.
 
 ## Space and hiding
 
 - Settings, Storage, **Steam** shows its space, with **Adjust storage** and
-  **Remove Steam** (behind the PIN).
-- Choose **Hide Steam** the first time to take it off the Power menu. Settings,
-  System, **Steam** (*Hidden*) brings it back.
+  **Remove Steam** (behind the PIN). Removing it takes its games off the
+  Library.
+- Choose **Hide Steam** the first time to take it off the Power menu and its
+  games off the Library. Settings, System, **Steam** (*Hidden*) brings it back.
 - With a PIN set, people other than the owner need it to use Steam.
-
-Your Steam games are played in Steam, not from the console's Library.

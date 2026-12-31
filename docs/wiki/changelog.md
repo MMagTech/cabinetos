@@ -4,6 +4,15 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **New:** the games you installed in Steam are in the Library, as a system of
+  their own. Pick one and press **Play**: it starts in Steam, and when you quit
+  it the console comes back by itself. They can be favorites, they show in
+  Recent, and Search finds them. Only the console's owner sees them, and only
+  with a game installed ([Steam](steam.md#your-steam-games-in-the-library),
+  #908).
+
 ## 2026.12.31 {#v2026-12-31}
 
 - **New:** start a game with a card. Plug in a USB card reader (a PN532), put a

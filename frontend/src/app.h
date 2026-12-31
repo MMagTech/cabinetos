@@ -1778,6 +1778,7 @@ struct App {
     enum class Leave { None, SignOut, NewAddress, Steam };
     Leave leaving = Leave::None;
     std::string leaveLabel;
+    int leaveGame = 0;
     Uint64 leaveDownAt = 0;
     bool restartSelf = false;
     std::string switchLabel;
@@ -2387,7 +2388,8 @@ struct App {
     void finishRemove(const accounts::Account& who);
     void startRemove(const accounts::Account& who);
     void startSignOut();
-    void startLeaving(Leave what, const std::string& label);
+    // `game`: the Steam game to start there, by Steam's number.
+    void startLeaving(Leave what, const std::string& label, int game = 0);
 
     // ---- Steam (#223) ------------------------------------------------------
     //
@@ -3069,6 +3071,14 @@ struct App {
     void keepHomeFocus(const libraryrefresh::Rows& was);
     void glideRow(int row, const std::vector<int>& before, const std::vector<int>& now);
     void followWhatPlaysOnScreen();
+    // The grid open or under a page, and Search's results, from what is in
+    // hand; what they are now, for the log.
+    std::string orderListsAgain();
+    // steamgames.cpp
+    void followSteamGames();
+    void startSteamGame(int id);
+    Uint64 steamGamesAt = 0;        // when they were last looked at
+    uint64_t steamGamesSign = 0;    // steamgames::sign, as the Library last followed it
     // toprated.cpp
     bool topRatedWanted();
     bool topRatedComing();
