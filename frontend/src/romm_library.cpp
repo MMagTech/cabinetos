@@ -400,10 +400,19 @@ bool Client::fetchRoms(const std::string& filter, int limit,
 }
 
 bool Client::fetchGame(int romId, Game* out, std::string* err, bool* notFound) {
+    return fetchOneGame("/api/roms/" + std::to_string(romId), out, err, notFound);
+}
+
+bool Client::fetchGameByHash(const std::string& md5, Game* out, std::string* err,
+                             bool* notFound) {
+    return fetchOneGame("/api/roms/by-hash?md5_hash=" + md5, out, err, notFound);
+}
+
+bool Client::fetchOneGame(const std::string& path, Game* out, std::string* err, bool* notFound) {
     if (notFound) *notFound = false;
     std::string body;
     long status = 0;
-    if (!get("/api/roms/" + std::to_string(romId), &body, err, &status)) {
+    if (!get(path, &body, err, &status)) {
         if (notFound) *notFound = status == 404;
         return false;
     }

@@ -120,6 +120,7 @@ TESTS=(
     --xbox-kinect-mark-test
     --kinect-test
     --kinect-people-test
+    --nfc-test
     --convert-test
     --token-revoke-test
     --dualsense-test

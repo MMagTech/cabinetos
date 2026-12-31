@@ -4,6 +4,14 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2026.12.31 {#v2026-12-31}
+
+- **New:** start a game with a card. Plug in a USB card reader (a PN532), put a
+  card on it, and the game's cover drops in and it starts, like a cartridge.
+  Lift the card to pause, put it back to go on. You write the cards yourself
+  with a phone. Without a reader nothing changes
+  ([NFC cards](nfc-cards.md), #892).
+
 ## 2026.12.30.2 {#v2026-12-30-2}
 
 - **New:** Home is no longer empty for somebody new, or for Guest. Where there

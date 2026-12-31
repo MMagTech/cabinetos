@@ -153,6 +153,7 @@ void App::runFrameLoop() {
         overlayHooks();
 
         pumpDiscChange();
+        followNfc(dt);
 
         runDiscScript();
 
@@ -192,6 +193,7 @@ void App::runFrameLoop() {
         scrollY.tick(dt);
         backdropMix.tick(dt);
         curtain.tick(dt);
+        nfcCover.tick(dt, images);
         switchText.tick(dt);
         menuNotice.tick(dt);
         tickRaToast(dt);
@@ -320,7 +322,8 @@ void App::runFrameLoop() {
             renderer.setContentAlpha(1.0f);
         }
 
-        drawNotice(sc);
+        const bool noticeLast = menuNotice.overAll || nfcCover.covers();
+        if (!noticeLast) drawNotice(sc);
 
         drawRaToast(sc);
 
@@ -362,6 +365,8 @@ void App::runFrameLoop() {
         drawCurtain(sc);
 
         drawKeyboardAndDissolve();
+        // A card's answer, over everything that is open.
+        if (noticeLast) drawNotice(sc);
 
         drawLinkUpGalleryCaption(sc);
 

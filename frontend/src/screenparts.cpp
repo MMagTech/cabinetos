@@ -267,6 +267,31 @@ std::string roomCover(ui::ImageCache& images, const Card& card) {
                                    : coverInHand(images, card.coverLarge, card.coverLargeWas);
 }
 
+void drawRoom(ui::Renderer& r, ui::ImageCache& images, const std::string& key, float alpha,
+              float fill, float texels) {
+    if (key.empty() || alpha <= 0.001f) return;
+    const ui::Image& art = images.get(key);
+    if (!art.ready) return;
+    // One cover, cropped to the screen rather than stretched across it.
+    // A 3:4 cover mapped 0..1 over 16:9 is a smear that is no longer
+    // the art's colours, which is the only thing it is here to be.
+    const float boxAspect = ui::kCanvasWidth / ui::kCanvasHeight;
+    const float imgAspect = art.aspect();
+    float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
+    if (imgAspect < boxAspect) {
+        const float span = imgAspect / boxAspect;
+        v0 = (1.0f - span) * 0.5f;
+        v1 = v0 + span;
+    } else {
+        const float span = boxAspect / imgAspect;
+        u0 = (1.0f - span) * 0.5f;
+        u1 = u0 + span;
+    }
+    r.drawTextured(0, 0, ui::kCanvasWidth, ui::kCanvasHeight, art.texture, u0, v0, u1, v1,
+                   ui::Color{1, 1, 1, alpha * art.fade * look::artFill(fill)}, false,
+                   design::blurToTexels(static_cast<float>(art.width) * (u1 - u0), texels));
+}
+
 namespace {
 
 bool gMeterOn = false;

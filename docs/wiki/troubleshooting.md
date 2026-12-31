@@ -22,6 +22,7 @@ The system's name in a message is RomM's name for the platform.
 | *Couldn't start this game* | Check the format against [Systems](systems.md#file-formats-in-short). A zipped Dreamcast, GameCube, Wii or Saturn disc will not start: use CHD, RVZ or ISO. |
 | *Disc can't be read* | A PS2 disc image that would not start. It may be damaged, or be a CD image made from a DVD. Replace it in RomM with a CHD or ISO made from the original disc. |
 | *Couldn't download this game* | The console could not fetch the game. Check that the server answers (the top bar says *Offline* when it does not) and try again. |
+| *Game not found*, *Not available offline* | An [NFC card](nfc-cards.md#when-something-is-wrong) whose game is not in RomM, or not on the console while RomM is away. |
 | *Needs a controller* | Only Wii Remotes are on, and this is not a Wii game. Turn on a pad, or see [Wii Remotes](controllers.md#wii-remotes). |
 | *No Chihiro BIOS on the server* | Add `chihiro.zip` and `seganetw.zip` as firmware for the Chihiro folder. See [Chihiro](arcade.md#chihiro). |
 | *No Triforce BIOS on the server* | Add `segaboot.gcm` as firmware for the Triforce folder. See [Triforce](arcade.md#triforce). |

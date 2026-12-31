@@ -28,6 +28,7 @@ New here? Flip through the [instruction booklet](booklet.pdf) first.
 - [Controllers and Bluetooth](controllers.md): pads, players, Wii Remotes, guitars and dance mats.
 - [Sinden light guns](light-guns.md): light-gun games, and using guns and controllers together.
 - [Kinect](kinect.md): Xbox 360 games played with a real Kinect: playing them, alone or together, and setting them up in RomM.
+- [NFC cards](nfc-cards.md): put a card on a USB reader and its game starts: what to buy, writing a card, and playing.
 - [Buttons and shortcuts](navigation.md): every screen, and the in-game shortcuts.
 
 ## Games and systems

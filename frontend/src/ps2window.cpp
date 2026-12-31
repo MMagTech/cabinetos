@@ -100,7 +100,8 @@ void App::closePs2Window() {
 bool App::frameOverPs2Window() {
     if (ps2Window && playing) {
         const bool over = overlayOpen || stateHold || overlayFade.value() > 0.001f ||
-                          curtain.value() > 0.001f || menuNotice.alpha() > 0.001f ||
+                          curtain.value() > 0.001f || nfcCover.visible() ||
+                          menuNotice.alpha() > 0.001f ||
                           raToast.alpha() > 0.001f || dimLayer.value() > 0.001f;
         if (overlayOpen != ps2InputOurs) {
             cab::overlaywin::mark(window, /*takeInput=*/overlayOpen);

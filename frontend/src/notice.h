@@ -43,6 +43,10 @@ struct MenuNotice {
     // A pill nobody may be there for: it stays until the next press (App::handleEvent),
     // then has what is left of its time, and goes soon if that has already passed.
     bool holdUntilPress = false;
+    // OVER EVERYTHING, an account list, a question, the PIN pad and a keyboard
+    // too: a card's two answers (nfcflow.cpp), which leave whatever is open as
+    // it is. Every other pill is under them.
+    bool overAll = false;
     // An invite's dot is the friend's own colour.
     bool ownDot = false;
     ui::Color dot;
@@ -53,6 +57,7 @@ struct MenuNotice {
     }
     void say(std::string t, Tone k) {
         holdUntilPress = false;
+        overAll = false;
         ownDot = false;
         text = std::move(t);
         tone = k;

@@ -1,0 +1,9 @@
+# An NFC card reader, a PN532 on a CH340 USB chip (#892): the console talks to
+# it over the chip's serial port (frontend/src/nfc.cpp), which is root's and
+# dialout's by default, so the seat's user gets it, as systemd gives a pad its
+# input node. The chip is a common one: the console asks what is behind it once,
+# and leaves anything but a PN532 alone. One line per chip, the same list as
+# kChips in nfc.cpp.
+# After 70-uaccess.rules; before 73-seat-late.rules, which turns the tag into
+# the grant.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", TAG+="uaccess"

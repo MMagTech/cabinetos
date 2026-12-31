@@ -125,6 +125,9 @@ void App::handleEvent(const SDL_Event& e) {
     if (touched && (idleWatch.input(clockSeconds()) || power::justWoke()) &&
         owner != InputOwner::Game && !powerKey)
         return;
+    // A CARD'S COVER takes every press while its game comes (nfcflow.cpp), and
+    // answers only B.
+    if (!powerKey && nfcTakes(e)) return;
     // THE LIGHT GUNS' CALIBRATION SCREEN takes every press while it is up
     // (guncalibration.cpp), the power key's aside.
     if (gunCalibrationTakes(e)) return;

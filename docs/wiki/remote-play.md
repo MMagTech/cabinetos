@@ -33,6 +33,8 @@ not open while a game is being played on the TV.
 - The device takes over the players, and a game being played on the TV pauses.
 - Controllers, Wii Remotes and light guns at the TV do nothing in the menus, and
   cannot open the pause menu, until the stream ends.
+- [NFC cards](nfc-cards.md) do nothing: putting one on starts no game, and
+  lifting one pauses none.
 - For 3 seconds after the first device connects, its buttons do nothing in
   the menus.
 - **Hold Select** on the device's controller for the console's

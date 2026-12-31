@@ -367,11 +367,15 @@ void App::pumpSwitch() {
     if (!switchPendingId) return;
     curtain.retarget(1.0f, kCurtainDown);
     if (curtain.value() < 0.995f) return;
+    // A card's cover grown to the middle stands in the name's place: who it is
+    // starting for was chosen under it. Still before the loop stops below.
+    const bool forCard = nfcCover.covers();
+    if (forCard && !nfcCover.still()) return;
     if (switchShownAt == 0) {
         whoScreen.close();
         switchShownAt = SDL_GetTicks();
         switchText.smooth = true;
-        switchText.retarget(1.0f, kSwitchTextFade);
+        if (!forCard) switchText.retarget(1.0f, kSwitchTextFade);
         // THE CURTAIN TURNS THEIR COLOUR while it says their name, rather
         // than the colour jumping behind it. A switch that fails puts it
         // back below.
@@ -408,10 +412,10 @@ void App::pumpSwitch() {
     // text flash to fast that it just seems like a glitch"*. A slow
     // switch is not held any longer than it took. Starting value.
     constexpr Uint64 kSwitchHoldMs = 700;
-    if (SDL_GetTicks() - switchShownAt < kSwitchHoldMs) return;
+    if (!forCard && SDL_GetTicks() - switchShownAt < kSwitchHoldMs) return;
     // Nor does it lift onto a Home whose only rows are on their way, as the
     // start-up screen does not (pumpArrive).
-    if (switchOk && homeEmpty() && topRatedComing() &&
+    if (!forCard && switchOk && homeEmpty() && topRatedComing() &&
         SDL_GetTicks() - switchReadAt < toprated::kWaitMs)
         return;
     // The name goes before the curtain does.
@@ -428,6 +432,7 @@ void App::pumpSwitch() {
         // Back to where they were chosen, saying why, with the old person
         // still in.
         if (switchFromWho) {
+            nfcCover.to(NfcCover::Place::Who);
             askWhosPlaying("the switch did not happen");
             whoScreen.setNotice(why);
         } else {
@@ -440,6 +445,8 @@ void App::pumpSwitch() {
         }
         sound::play(sound::Cue::Edge);
     }
+    // A CARD THAT WAITED FOR THEM starts now, under the same curtain.
+    if (ok && nfcPersonIsIn(/*switched=*/true)) return;
     curtain.retarget(0.0f, kCurtainUp);
 }
 
@@ -689,7 +696,7 @@ void App::pressSwitchAccount(const screens::Result& res) {
 // in. Back leaves the choice of person where it was.
 void App::askKeepGuestSaves(std::function<void()> carryOn) {
     if (!guest::hasSaves()) { carryOn(); return; }
-    askChoice("Keep the last guest's saves?", "",
+    askChoice(kKeepGuestTitle, "",
               {"Keep", "Delete"}, 0, [this, carryOn = std::move(carryOn)](int i) {
                   if (i == 0) { carryOn(); return; }
                   std::string err;
@@ -755,32 +762,16 @@ whosplaying::Ask App::whoToAsk() {
                                 linkupSessionOpen());
 }
 
-void App::askWhosPlaying(const char* why, bool pressed) {
-    if ((!pressed && !whoAsksHere()) || whoScreen.isOpen() || switchPendingId || leaving != Leave::None ||
-        poweringDown)
-        return;
-    // The console at work with its own panel up, which Back would stop: Steam
-    // on its way in, or a drive being formatted.
-    if (choiceScreen.isOpen() && (choiceScreen.busy() || steamInstall)) return;
-    const std::vector<screens::AccountRow> names = everybody();
-    const whosplaying::Ask asks = whoToAsk();
-    std::fprintf(stderr, "[who] %s: %zu name(s): %s\n", why, names.size(),
-                 asks == whosplaying::Ask::Names ? "asking"
-                 : asks == whosplaying::Ask::Pin ? "asking for the PIN"
-                                                 : "not asked");
-    if (asks == whosplaying::Ask::Nothing) return;
-    // Locked, for whoever is next: a guest then is not taken for the last one.
-    if (pressed) chosenThisRun = false;
-
-    // HOME IS WHAT IT FADES ONTO, for the same person as for another, with
-    // nothing left open over it: whatever was up is backed out of.
+// WHATEVER IS OPEN OVER THE SCREENS CLOSES AS B CLOSES IT: a PIN, a question,
+// a list, the Power menu, a keyboard. For Who's playing? and for a card's game.
+void App::closeWhatIsOpen(const char* why) {
     if (pinScreen.isOpen()) pinOutcome(screens::PinScreen::Outcome::Cancelled);
     for (int i = 0; i < 4 && choiceScreen.isOpen(); ++i)   // one can go back to another
         choiceOutcome(screens::ChoiceScreen::Outcome::Cancelled);
     if (raList.isOpen()) raList.close();
     if (downloadsPanel.isOpen()) downloadsPanel.close();
     if (overlayOpen) closeOverlay(false);
-    closeGunCalibration("who is playing is asked");
+    closeGunCalibration(why);
     if (keyboard.isOpen()) {
         keyboard.cancel();
         if (auto then = std::move(keyboardThen)) then(ui::KeyboardResult::Cancelled);
@@ -793,6 +784,30 @@ void App::askWhosPlaying(const char* why, bool pressed) {
     pendingScreen = nullptr;
     forgetManual();
     letGoOfHeld();
+}
+
+void App::askWhosPlaying(const char* why, bool pressed) {
+    if ((!pressed && !whoAsksHere()) || whoScreen.isOpen() || switchPendingId || leaving != Leave::None ||
+        poweringDown)
+        return;
+    // The console at work with its own panel up, which Back would stop: Steam
+    // on its way in, or a drive being formatted.
+    if (choiceScreen.isOpen() && (choiceScreen.busy() || steamInstall)) return;
+    // Nor over a card's game on its way: whoever it is starting for was asked.
+    if (nfcCover.covers()) return;
+    const std::vector<screens::AccountRow> names = everybody();
+    const whosplaying::Ask asks = whoToAsk();
+    std::fprintf(stderr, "[who] %s: %zu name(s): %s\n", why, names.size(),
+                 asks == whosplaying::Ask::Names ? "asking"
+                 : asks == whosplaying::Ask::Pin ? "asking for the PIN"
+                                                 : "not asked");
+    if (asks == whosplaying::Ask::Nothing) return;
+    // Locked, for whoever is next: a guest then is not taken for the last one.
+    if (pressed) chosenThisRun = false;
+
+    // HOME IS WHAT IT FADES ONTO, for the same person as for another, with
+    // nothing left open over it: whatever was up is backed out of.
+    closeWhatIsOpen("who is playing is asked");
     goToDestination(BarHome);
     // Guest picked again has another pick, made behind the names (toprated.h).
     if (storage::currentUser().guest()) newTopRated();
@@ -837,9 +852,10 @@ void App::whoOutcome(screens::WhoScreen::Outcome o) {
                      id == accounts::activeId() ? ", who the console is already" : "");
         const bool already = id == accounts::activeId();
         const auto go = [this, id, already]() {
-            if (!already) { startSwitch(id); return; }
+            if (!already) { nfcCover.to(NfcCover::Place::Middle); startSwitch(id); return; }
             chosenThisRun = true;
-            whoScreen.leave();
+            // A card's cover over the names: its game, not Home.
+            if (!nfcPersonIsIn(/*switched=*/false)) whoScreen.leave();
         };
         // The guest who was playing as the screen went off is still that guest.
         // At the start, and after Lock, it can be another.
@@ -862,6 +878,8 @@ void App::pumpWho() {
 void App::drawWho(float sc) {
     screens::Ctx ctx{renderer, text, images, sc, &cards};
     whoScreen.draw(ctx);
+    pinScreen.setRoom(whoScreen.room());
+    if (nfcCover.overNames()) drawNfcCover(sc);
     if (pinScreen.beside()) pinScreen.draw(ctx);
 }
 

@@ -93,6 +93,12 @@ void App::pumpLeave() {
 // screen on it.
 void App::pumpArrive() {
     if (!arriving) return;
+    // A CARD'S COVER (nfccover.h) comes down over the start-up screen itself:
+    // Home never shows in between.
+    if (nfcCover.covers()) {
+        if (nfcCover.full()) arriving = false;
+        return;
+    }
     if (launchJob.stage.load() != LaunchJob::Stage::Idle || switchPendingId ||
         leaving != Leave::None || poweringDown || (arriveLifting && curtain.to > 0.0f)) {
         arriving = false;
@@ -161,7 +167,8 @@ void App::drawCurtain(float sc) {
             // were drawn here first and left a line under the name where
             // they met; MMagTech saw it on the TV.
             renderer.drawBackdrop(look::backdrop(), c);
-        } else if (c > 0.001f) {
+        } else if (c > 0.001f && !(nfcCover.covers() || (nfcCover.visible() && curtain.to <= 0.0f))) {
+            // Not under a card's cover, whose own background is in its place.
             renderer.draw(ui::Rect{0, 0, ui::kCanvasWidth, ui::kCanvasHeight, 0,
                                    ui::Color::black(c)});
         }
@@ -178,4 +185,6 @@ void App::drawCurtain(float sc) {
             switchLabel.clear();
         }
     }
+    // Over the names it is that screen's own (drawWho).
+    if (!nfcCover.overNames() || !whoScreen.visible()) drawNfcCover(sc);
 }

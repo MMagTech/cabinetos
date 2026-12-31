@@ -74,6 +74,14 @@ public:
     int chosen() const;
     // Under the names: why a switch did not happen.
     void setNotice(std::string s) { notice_ = std::move(s); }
+    // ROOM OVER THE FACES for a card's cover (nfccover.h), "Who's playing?"
+    // under it: the faces glide down, and back up when it goes.
+    void setRoom(bool on);
+    // How far down they are, 0 to 1, for the pad beside somebody (pin.h).
+    float room() const { return room_.value(); }
+    bool besidePad() const { return beside_.to > 0.5f; }
+    // Where a line under the faces begins, in canvas points.
+    static constexpr float kUnderFaces = 762.0f;
 
     Outcome key(Nav n);
     void tick(float dt);
@@ -92,6 +100,7 @@ private:
     design::LeftFocus left_;   // the name focus just left
     design::Animated beside_;  // 0 in the row, 1 beside the pad
     design::Animated others_;  // how much the rest of the row is there
+    design::Animated room_;    // 1 with a card's cover over the faces
 };
 
 }  // namespace screens

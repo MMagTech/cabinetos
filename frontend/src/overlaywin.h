@@ -43,6 +43,13 @@ bool mark(SDL_Window* window, bool takeInput);
 // its own has the screen (standalone.h) and is Home again afterwards.
 bool unmark(SDL_Window* window);
 
+// WHAT gamescope SHOWS UNDER THE OVERLAY: a program's window, or nothing yet.
+// Its own word, `GAMESCOPE_FOCUSED_WINDOW` on the root window; Unknown with no
+// gamescope to say it. For the cover held over a program until it is up
+// (nfcflow.cpp).
+enum class Under { Unknown, Nothing, Program };
+Under under(SDL_Window* window);
+
 // Whether mark() has ever succeeded on this window, for reporting.
 bool active();
 

@@ -500,6 +500,8 @@ std::optional<int> App::parseCommandLine(int argc, char** argv) {
             return cab::xex::test();
         } else if (SDL_strcmp(argv[i], "--kinect-test") == 0) {
             return cab::kinect::test();
+        } else if (SDL_strcmp(argv[i], "--nfc-test") == 0) {
+            return cab::nfc::test();
         } else if (SDL_strcmp(argv[i], "--kinect-people-test") == 0) {
             return kinectpeople::test();
         } else if (SDL_strcmp(argv[i], "--convert-test") == 0) {

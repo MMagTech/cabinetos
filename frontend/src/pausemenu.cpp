@@ -413,7 +413,8 @@ void App::drawPauseMenu(float sc) {
     // with it (ChoiceScreen::closeWithMenu): Resume, Save State and Load State
     // showed for the length of the fade, as if the menu had come back.
     const bool question = choiceScreen.isOpen() || choiceScreen.fadingWithMenu();
-    if (ovl > 0.001f && !(inGame && question && !level)) {
+    // Nor once Yes has left for another card's game (nfcflow.cpp).
+    if (ovl > 0.001f && !(inGame && ((question && !level) || nfcCover.covers()))) {
         const int ovN = ovCount();
         const float panelH = pauseMenuHeight();
         const float px = (ui::kCanvasWidth - kOverlayPanelWidth) * 0.5f;

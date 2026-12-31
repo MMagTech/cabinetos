@@ -183,7 +183,10 @@ searched for drives) at an empty folder separate both. The console's
 Sinden light guns are looked for too, and drawn in the top bar:
 `CABINETOS_LIGHT_GUNS` at an empty folder keeps them out. A console's Kinect
 is switched off by any run that finds one, a game in play or not:
-`CABINETOS_KINECT` at an empty folder keeps the run away from it. Which home games
+`CABINETOS_KINECT` at an empty folder keeps the run away from it. An NFC
+reader is one console's at a time: `CABINETOS_NFC` at a name with nothing
+behind it keeps the run away from it, and at a pretend reader's port tries
+cards without one (`tools/nfc-pretend-reader.py`). Which home games
 take a gun is read from `/usr/share/cabinetos/light-gun-games.txt`;
 `CABINETOS_LIGHT_GUN_GAMES` names another, such as the repository's
 `frontend/data/light-gun-games.txt` on an image built without it; which

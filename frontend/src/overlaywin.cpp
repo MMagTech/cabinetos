@@ -32,6 +32,10 @@ using PFN_XChangeProperty = int (*)(XDisplay*, XID, XAtom, XAtom, int, int,
                                     const unsigned char*, int);
 using PFN_XFlush = int (*)(XDisplay*);
 using PFN_XDeleteProperty = int (*)(XDisplay*, XID, XAtom);
+using PFN_XDefaultRootWindow = XID (*)(XDisplay*);
+using PFN_XGetWindowProperty = int (*)(XDisplay*, XID, XAtom, long, long, int, XAtom, XAtom*, int*,
+                                       unsigned long*, unsigned long*, unsigned char**);
+using PFN_XFree = int (*)(void*);
 
 struct Xlib {
     void* handle = nullptr;
@@ -39,6 +43,9 @@ struct Xlib {
     PFN_XChangeProperty ChangeProperty = nullptr;
     PFN_XFlush Flush = nullptr;
     PFN_XDeleteProperty DeleteProperty = nullptr;
+    PFN_XDefaultRootWindow DefaultRootWindow = nullptr;
+    PFN_XGetWindowProperty GetWindowProperty = nullptr;
+    PFN_XFree Free = nullptr;
     bool ok = false;
 };
 
@@ -56,7 +63,13 @@ Xlib& xlib() {
         r.Flush = reinterpret_cast<PFN_XFlush>(dlsym(r.handle, "XFlush"));
         r.DeleteProperty =
             reinterpret_cast<PFN_XDeleteProperty>(dlsym(r.handle, "XDeleteProperty"));
-        r.ok = r.InternAtom && r.ChangeProperty && r.Flush && r.DeleteProperty;
+        r.DefaultRootWindow =
+            reinterpret_cast<PFN_XDefaultRootWindow>(dlsym(r.handle, "XDefaultRootWindow"));
+        r.GetWindowProperty =
+            reinterpret_cast<PFN_XGetWindowProperty>(dlsym(r.handle, "XGetWindowProperty"));
+        r.Free = reinterpret_cast<PFN_XFree>(dlsym(r.handle, "XFree"));
+        r.ok = r.InternAtom && r.ChangeProperty && r.Flush && r.DeleteProperty &&
+               r.DefaultRootWindow && r.GetWindowProperty && r.Free;
         if (!r.ok) std::fprintf(stderr, "[overlay] libX11 is missing a symbol\n");
         return r;
     }();
@@ -68,6 +81,29 @@ bool g_active = false;
 } // namespace
 
 bool active() { return g_active; }
+
+Under under(SDL_Window* window) {
+    Xlib& x = xlib();
+    if (!x.ok) return Under::Unknown;
+    SDL_PropertiesID props = SDL_GetWindowProperties(window);
+    auto* dpy = static_cast<XDisplay*>(
+        SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr));
+    const auto own =
+        static_cast<XID>(SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
+    if (!dpy || !own) return Under::Unknown;
+    XAtom type = 0;
+    int format = 0;
+    unsigned long count = 0, after = 0;
+    unsigned char* data = nullptr;
+    if (x.GetWindowProperty(dpy, x.DefaultRootWindow(dpy),
+                            x.InternAtom(dpy, "GAMESCOPE_FOCUSED_WINDOW", 0), 0, 1, 0,
+                            kXA_Cardinal, &type, &format, &count, &after, &data) != 0 ||
+        !data)
+        return Under::Unknown;
+    const XID shown = count == 1 ? *reinterpret_cast<unsigned long*>(data) : 0;
+    x.Free(data);
+    return shown && shown != own ? Under::Program : Under::Nothing;
+}
 
 bool mark(SDL_Window* window, bool takeInput) {
     Xlib& x = xlib();

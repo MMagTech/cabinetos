@@ -11861,6 +11861,134 @@
     ]
    }
   },
+  "/api/roms/by-hash": {
+   "get": {
+    "description": "Find a rom by the hash of the rom or one of its files.",
+    "operationId": "get_rom_by_hash_api_roms_by_hash_get",
+    "parameters": [
+     {
+      "description": "CRC hash value",
+      "in": "query",
+      "name": "crc_hash",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "CRC hash value",
+       "title": "Crc Hash"
+      }
+     },
+     {
+      "description": "MD5 hash value",
+      "in": "query",
+      "name": "md5_hash",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "MD5 hash value",
+       "title": "Md5 Hash"
+      }
+     },
+     {
+      "description": "SHA1 hash value",
+      "in": "query",
+      "name": "sha1_hash",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "SHA1 hash value",
+       "title": "Sha1 Hash"
+      }
+     },
+     {
+      "description": "RetroAchievements hash value",
+      "in": "query",
+      "name": "ra_hash",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "RetroAchievements hash value",
+       "title": "Ra Hash"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DetailedRomSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "description": "No hash is given."
+     },
+     "401": {
+      "description": "The request has no valid credentials."
+     },
+     "403": {
+      "description": "The token lacks a scope this route needs."
+     },
+     "404": {
+      "description": "No rom the caller can see matches the hashes."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "OAuth2PasswordBearer": [
+       "roms.read"
+      ]
+     },
+     {
+      "HTTPBasic": []
+     }
+    ],
+    "summary": "Get Rom By Hash",
+    "tags": [
+     "roms"
+    ]
+   }
+  },
   "/api/roms/identifiers": {
    "get": {
     "description": "Retrieve rom identifiers.",
