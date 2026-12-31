@@ -609,7 +609,8 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    is a visit of its own. `App::followNfc` (`nfcflow.cpp`) takes a new one once
    a frame, from `frame.cpp` or from `watchStandalone`. One there before the
    reader was counts only on the first start after a power on
-   (`App::startNfc`, by the boot's id in the settings).
+   (`App::startNfc`, by the boot's id in the settings), and none while a device
+   streams (`players::streaming`).
 2. `App::nfcWhere` says what is up and `nfc::whatItDoes` answers. Which game it
    is comes from the store or the drive, else from RomM on a worker
    (`nfc::find`): by its number, and on a 404 by what `nfc-cards.txt` keeps of

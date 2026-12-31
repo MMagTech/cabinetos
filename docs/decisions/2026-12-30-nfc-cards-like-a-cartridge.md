@@ -10,5 +10,6 @@
 - **Turned on, not started again:** a card already there starts its game only on the console's first start after it is turned on. A game that crashes the console would otherwise start itself for ever.
 - **The cover drops** only for a card, and it only ever means a game is on its way. Play keeps its black curtain.
 - **Waiting for a download:** the cover waits with a bar and B stops it. Going on in the background was turned down: a game that starts by itself later, over something else, is worse than a wait.
+- **Not during a stream:** while a device streams, a card starts, pauses and asks nothing, as the room's controllers do nothing: the console is whoever streams. Tried on the television first, where "Switch games?" came up in the stream.
 - **Numbers:** #892
 - **Replaces:** none

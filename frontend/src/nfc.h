@@ -78,7 +78,7 @@ bool turnedOn(const std::string& lastBoot, const std::string& boot);
 
 // What the console is doing as a card is put on.
 struct Where {
-    bool closed = false;      // LinkUp, an update, a format, a calibration
+    bool closed = false;      // a stream, LinkUp, an update, a format, a calibration
     bool gameUp = false;      // a game is running, paused or not
     bool ownCard = false;     // and this is its card
     bool loading = false;     // a game is on its way onto the screen

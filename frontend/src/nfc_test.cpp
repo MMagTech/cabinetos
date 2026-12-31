@@ -441,7 +441,7 @@ int test() {
             Where all{true, (i & 1) != 0, (i & 2) != 0, (i & 4) != 0, (i & 8) != 0, (i & 16) != 0};
             never = never && whatItDoes(all) == D::Nothing;
         }
-        check(never, "LinkUp, an update, a format or a calibration: nothing, whatever else is up");
+        check(never, "a stream, LinkUp, an update, a format or a calibration: nothing, whatever else is up");
     }
     {
         Holding h;

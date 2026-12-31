@@ -14,6 +14,7 @@
 #include "cache.h"
 #include "catalog.h"
 #include "overlaywin.h"
+#include "players.h"
 #include "prefs.h"
 #include "storage.h"
 
@@ -98,6 +99,14 @@ void App::followNfc(float dt) {
 void App::takeNfcCard() {
     const nfc::Card c = nfc::now();
     if (c.visit == nfcFlow.seen) return;
+    // A DEVICE IS STREAMING: the console is its, as with every controller in
+    // the room (players.h). Before the wake below, so a card neither lights the
+    // device's dimmed picture nor keeps its stream from ending by itself.
+    if (players::streaming()) {
+        nfcFlow.seen = c.visit;
+        std::fprintf(stderr, "[nfc] a device is streaming: a card does nothing\n");
+        return;
+    }
     // THERE BEFORE THE READER WAS: only a console just turned on starts it, not
     // one back from Sleep or Steam or started again, nor a reader plugged in
     // with a card on it.
@@ -124,9 +133,10 @@ void App::takeNfcCard() {
 nfc::Where App::nfcWhere(int number, int romId) {
     using Step = NfcFlow::Step;
     nfc::Where w;
-    // LINKUP FROM THE INVITE TO THE END, the console at work on itself, and
-    // the light gun's calibration screen. Afterwards the card is put on again.
-    w.closed = linkupSessionOpen() || linkUp.picking || linkupNextOpen ||
+    // A STREAM, LINKUP FROM THE INVITE TO THE END, the console at work on
+    // itself, and the light gun's calibration screen. Afterwards the card is
+    // put on again.
+    w.closed = players::streaming() || linkupSessionOpen() || linkUp.picking || linkupNextOpen ||
                !linkupAnswering.empty() || poweringDown || leaving != Leave::None ||
                upd.state == update::State::Installing || drives::formatting() || steamInstall ||
                gunCal.open();
@@ -348,6 +358,11 @@ void App::nfcStep() {
         nfcFlow.next.reset();
         nfcStop(false);
     }
+    // A STREAM BEGAN while a card waited for somebody to be chosen: whoever
+    // streams chooses a person, not that card's game.
+    if (players::streaming() && !switchPendingId &&
+        (nfcFlow.step == Step::AtWho || nfcFlow.step == Step::AfterSwitch))
+        nfcStop(false);
     const bool gameUp = playing || standaloneRun.active();
     switch (nfcFlow.step) {
         case Step::None:

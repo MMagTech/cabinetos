@@ -48,9 +48,9 @@ if your server's address changes.
 - **Turning the console on** with a card there starts its game. Waking it from
   Sleep doesn't.
 
-A card does nothing during [LinkUp](linkup.md), a system update, formatting a
-drive, or setting up a light gun, and none is read in Steam. Lift it and put it
-back afterwards.
+A card does nothing while a device [streams](remote-play.md), during
+[LinkUp](linkup.md), a system update, formatting a drive, or setting up a light
+gun, and none is read in Steam. Lift it and put it back afterwards.
 
 ## When something is wrong
 
