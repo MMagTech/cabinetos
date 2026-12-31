@@ -3,7 +3,7 @@
 <h1 align="center">CabinetOS</h1>
 
 <p align="center"><b>Your whole game library, on the TV, as a console.</b><br>
-39 systems, from the Atari 2600 to the Switch, played from your own
+39 systems, from the Atari 2600 to the PlayStation 4 and Switch, played from your own
 <a href="https://github.com/rommapp/romm">RomM</a> server, up to four players at once.</p>
 
 <p align="center">
@@ -39,6 +39,15 @@ the second seat on your couch.
 - **Light-gun games.** Plug in one or two
   [Sinden light guns](docs/wiki/light-guns.md) and play the gun games of the
   arcades and of the home consoles that had a gun.
+- **Put a card down, play the game.** Set an [NFC card](docs/wiki/nfc-cards.md) on
+  a USB reader and its game starts. Lift it off and the game pauses.
+- **The good stuff in the closet still works.** A real [Kinect](docs/wiki/kinect.md) for Xbox
+  360 games, the [Wii Balance Board](docs/wiki/controllers.md#wii-balance-board),
+  [guitars](docs/wiki/controllers.md#guitars) and
+  [dance mats](docs/wiki/controllers.md#dance-mats).
+- **The arcade, and the pinball table.** Classic boards, newer
+  [Windows](docs/wiki/windows-arcade.md) and [Linux](docs/wiki/linux-arcade.md)
+  arcade games, and [Visual Pinball](docs/wiki/pinball.md) tables.
 - **Play from your phone** with Moonlight, at home or away over Tailscale.
 - **Your Steam games too.** One press hands the TV to Steam's Big Picture, and
   quitting Steam brings you back to Home. Remote Play streams it to your phone.

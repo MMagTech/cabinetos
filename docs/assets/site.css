@@ -147,6 +147,8 @@ p.sub { color: var(--text-dim); font-size: 18px; max-width: 720px; margin: 0; }
 .tile .t { padding: 14px 16px 16px; }
 .tile h4 { margin: 0 0 4px; font-size: 17px; }
 .tile p { margin: 0; color: var(--text-dim); font-size: 15px; }
+a.tile { color: inherit; text-decoration: none; }
+a.tile:hover, .systems a:hover { border-color: var(--cyan); }
 
 .gallery { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-top: 30px; }
 .gallery figure { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
@@ -154,7 +156,8 @@ p.sub { color: var(--text-dim); font-size: 18px; max-width: 720px; margin: 0; }
 .gallery figcaption { padding: 9px 12px; font-size: 14px; color: var(--text-dim); background: rgba(36, 26, 61, 0.85); }
 
 .systems { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
-.systems span { padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-size: 14.5px; font-weight: 600; }
+.systems span, .systems a { padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-size: 14.5px; font-weight: 600; }
+.systems a { color: var(--cyan); text-decoration: none; }
 
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .swatches i { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); }
