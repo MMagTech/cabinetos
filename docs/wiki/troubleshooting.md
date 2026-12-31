@@ -109,7 +109,8 @@ graphics under Linux:
 
 ## Remote Play
 
-- **Steam looks washed out on the device.** Turn on HDR in Moonlight's settings.
+- **Steam looks washed out on the device.** Turn on HDR in Moonlight's settings
+  and connect again.
 - **The device cannot find the console.** Check the TV is on (Remote Play
   needs a screen to stream), that Remote Play is on, and that the device is on
   the same network (or on Tailscale, using the Tailscale address).

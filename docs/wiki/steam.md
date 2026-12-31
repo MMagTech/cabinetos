@@ -43,6 +43,12 @@ After a game started from the Library the console comes back by itself. After
 **Switch to Steam**, close Steam from its own Power menu and the console comes
 back on Home. While the console runs, nothing of Steam runs.
 
+## On another device
+
+Steam and its games stream over [Remote Play](remote-play.md#streaming-steam).
+If they look washed out there, turn on **HDR** in Moonlight's settings and
+connect again.
+
 ## Space and hiding
 
 - Settings, Storage, **Steam** shows its space, with **Adjust storage** and

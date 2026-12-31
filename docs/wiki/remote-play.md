@@ -116,6 +116,7 @@ leaves Tailscale on; turn it off in Network.
 
 ## Streaming Steam
 
-Steam's Big Picture streams too, after **Switch to Steam** (see [Steam](steam.md)).
-Steam's screen is in HDR: turn on **HDR** in Moonlight's settings, or Steam looks
-washed out on the device.
+Steam streams too, after **Switch to Steam** or a Steam game started from the
+Library (see [Steam](steam.md)). Steam's screen is in HDR: turn on **HDR** in
+Moonlight's settings, or it looks washed out on the device. A change there
+counts from the next time you connect.
