@@ -67,6 +67,11 @@ public:
     // CONTINUE FROM: the game's states, arriving after the screen opens because
     // RomM has to be asked. None, and the section is not drawn at all.
     void setStates(std::vector<StateChoice> states);
+    // A STEAM GAME'S SCREENSHOTS, where Continue from is on any other game:
+    // Steam keeps its saves, so it never has states. Only to look at, never
+    // focused. The two are never mixed, and no other game has them
+    // (docs/decisions/2026-12-30-screenshots-on-steam-pages.md).
+    void setScreenshots(std::vector<std::string> shots) { shots_ = std::move(shots); }
     // THE GAME'S OWN SAVE, when there is one: "Saved today, 8:17 PM", shown as
     // the Play row's value, because that save is what Play starts from.
     void setSaveWhen(std::string when);
@@ -215,6 +220,7 @@ private:
     GameDetail game_;
     std::vector<Row> rows_;
     std::vector<StateChoice> states_;
+    std::vector<std::string> shots_;
     std::string saveWhen_;
     Facts facts_;
     // The line, fitted to `width`: if it is too long, the maker is what gets

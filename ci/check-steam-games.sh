@@ -68,6 +68,58 @@ is "and its cover with it" "./*" "$(covers)"
 rm -r "${steam}/steamapps"; list
 is "nothing of Steam there: an empty list" "" "$(games)"
 
+# WHAT IS FETCHED, with Steam's two servers played by the few lines below:
+# the script's own code runs, and every address it asks is written down.
+echo "--- the covers and the pages"
+export CABINETOS_STORAGE="${T}/fetching"
+kept="${CABINETOS_STORAGE}/steam-games/covers"
+mkdir -p "${kept}"
+echo '{"games": [{"id": 10, "name": "a", "size": 1, "library": ""}, {"id": 20, "name": "b", "size": 1, "library": ""},
+                 {"id": 30, "name": "c", "size": 1, "library": ""}]}' >"${CABINETOS_STORAGE}/steam-games/games.json"
+fetching() { python3 -I - "${LIBEXEC}/cabinetos-steam-games" "${T}/addresses" <<'PY' >>"${T}/said" 2>&1 || touch "${T}/failed"; }
+import importlib.machinery, importlib.util, io, json, sys, urllib.error, urllib.request
+sys.dont_write_bytecode = True
+def shot(app, n, host="https://shared.akamai.steamstatic.com"):
+    return {"path_thumbnail": f"{host}/store_item_assets/steam/apps/{app}/ss_{n}.600x338.jpg?t=1"}
+PAGES = {
+    "10": {"success": True, "data": {"release_date": {"date": "Jun 20, 2017"}, "developers": ["A Maker", "Another"],
+           "categories": [{"id": 2}, {"id": 22}], "screenshots": [shot(10, n) for n in "abcdef"]}},
+    "20": {"success": True, "data": {"release_date": {"date": "Coming soon"}, "developers": [],
+           "categories": [{"id": 2}, {"id": 1}],
+           "screenshots": [shot(20, "a"), shot(99, "b"), shot("20/../99", "c"), {"path_thumbnail": "file:///etc/passwd"}]}},
+    "30": {"success": False},
+}
+def urlopen(ask, timeout):
+    address = ask.full_url
+    print(address, file=open(sys.argv[2], "a"))
+    if address.startswith("https://store.steampowered.com/api/appdetails?"):
+        app = address.rpartition("appids=")[2]
+        return io.BytesIO(json.dumps({app: PAGES[app]}).encode())
+    if "/30/" in address:
+        raise urllib.error.HTTPError(address, 404, "no", {}, None)
+    return io.BytesIO(b"\xff\xd8" + address.encode())
+urllib.request.urlopen = urlopen
+loader = importlib.machinery.SourceFileLoader("games", sys.argv[1])
+module = importlib.util.module_from_spec(importlib.util.spec_from_loader("games", loader))
+loader.exec_module(module)
+sys.exit(module.fetch_missing())
+PY
+fetching
+is "covers, facts, and three screenshots at most" \
+    "./10-1.jpg ./10-2.jpg ./10-3.jpg ./10.jpg ./10.json ./20-1.jpg ./20.jpg ./20.json ./30.json ./30.none" \
+    "$(cd "${kept}" && echo ./*)"
+is "the facts" '{"year": "2017", "maker": "A Maker", "players": "1 player"}' "$(cat "${kept}/10.json")"
+is "what the store does not say is left out" '{"year": "", "maker": "", "players": "Multiplayer"}' "$(cat "${kept}/20.json")"
+is "a game the store has no page of" '{"year": "", "maker": "", "players": ""}' "$(cat "${kept}/30.json")"
+is "the first screenshot, where the advertisement is, is left out" 0 "$(grep -c "10/ss_a" "${T}/addresses")"
+is "only Steam's two servers, and only for the games that are here" "" \
+    "$(grep -vE '^https://(shared\.steamstatic\.com/store_item_assets/steam/apps/(10|20|30)/[a-z0-9_.]+$|store\.steampowered\.com/api/appdetails\?[a-z_=&,]+=(10|20|30)$)' "${T}/addresses")"
+: >"${T}/addresses"; fetching
+is "nothing is asked twice" "" "$(cat "${T}/addresses")"
+mkdir -p "${steam}/steamapps"; manifest "${steam}" 20 "b" 4 1; list
+is "a game deleted in Steam takes its cover, its facts and its screenshots along" \
+    "./20-1.jpg ./20.jpg ./20.json" "$(cd "${kept}" && echo ./*)"
+
 echo "--- a game on Steam's command line"
 client() { (export CABINETOS_STEAM_GAME="$1"; CLIENTCMD="steam -gamepadui"
             # shellcheck disable=SC1091

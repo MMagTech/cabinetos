@@ -56,6 +56,13 @@ bool here(const Game& g);
 // here now.
 romm::Game entry(const Game& g);
 
+// What a game's page shows of it, from Steam's store: empty until it is here.
+struct Page {
+    std::string year, maker, players;
+    std::vector<std::string> shots;   // its screenshots, three at most
+};
+Page page(int id);
+
 // Whether `who` is somebody who may see them, and whether they show now.
 bool forPerson(const storage::User& who);
 bool shown(const storage::User& who);

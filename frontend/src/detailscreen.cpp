@@ -23,6 +23,7 @@ void DetailScreen::open(GameDetail d) {
     notice_.clear();
     slot_ = 0;
     states_.clear();
+    shots_.clear();
     saveWhen_.clear();
     facts_ = {};
     details_.settle(0.0f);
@@ -313,6 +314,8 @@ void DetailScreen::draw(Ctx& c) {
         if (ready && !game_.coverLarge.empty()) ready = c.images.get(game_.coverLarge).ready;
         for (const StateChoice& st : states_)
             if (ready && !st.picture.empty()) ready = c.images.get(st.picture).ready;
+        for (const std::string& shot : shots_)
+            if (ready) ready = c.images.get(shot).ready;
         // And never before the old screen has mostly dissolved away (the
         // copy of it drawn over this one, as the top-bar switch does).
         if ((ready && waited_ >= design::kDetailMinWait) || waited_ >= design::kDetailsWait) {
@@ -695,20 +698,24 @@ void DetailScreen::drawGlass(Ctx& c) {
     // states, newest first, each with the picture it was saved with and when.
     // Picking one plays from there; Play itself still starts the game from
     // its own save. Cards rather than rows because the picture is how a
-    // person tells three moments in one game apart.
-    if (!states_.empty() && game_.playable) {
+    // person tells three moments in one game apart. A Steam game's screenshots
+    // are the same cards, with nothing to pick (setScreenshots).
+    const bool shots = states_.empty();
+    const size_t cards = shots ? shots_.size() : states_.size();
+    if (cards > 0 && game_.playable) {
         const float rowsEnd = y;
         // The shelf in RomM's fade; `a` below is only ever used as an alpha.
         const float a = appear_.value() * details_.value();
         y = statesY_;
-        c.text.draw(c.r, "Continue from", statesX_,
+        c.text.draw(c.r, shots ? "Screenshots" : "Continue from", statesX_,
                     y + c.text.ascent(ui::TextStyle::Callout, c.sc), ui::TextStyle::Callout,
                     ui::Color::white(0.60f * a), c.sc);
         y += c.text.lineHeight(ui::TextStyle::Callout, c.sc) + design::kDetailRowGap;
         const float cardH = cardH_;
         const float cardW = cardW_;
         float x = statesX_;
-        for (size_t i = 0; i < states_.size(); ++i) {
+        for (size_t i = 0; i < cards; ++i) {
+            const std::string& picture = shots ? shots_[i] : states_[i].picture;
             const bool on = inStates_ && static_cast<int>(i) == stateSlot_;
             const float f = on ? focus_.value() : left_.of(1000 + static_cast<int>(i));
             const float s = 1.0f + f * (design::kFocusScale - 1.0f);
@@ -721,8 +728,8 @@ void DetailScreen::drawGlass(Ctx& c) {
             // an odd shape is drawn: a tall arcade screen keeps its shape and
             // the sides are its own colours rather than bars. The ones not
             // focused sit a little darker, so the focused one reads as chosen.
-            if (!states_[i].picture.empty()) {
-                const ui::Image& img = c.images.get(states_[i].picture);
+            if (!picture.empty()) {
+                const ui::Image& img = c.images.get(picture);
                 if (img.ready) {
                     const float ew = w * 1.3f, eh = h * 1.3f;
                     c.r.drawTextured(cx - (ew - w) * 0.5f, cy - (eh - h) * 0.5f, ew, eh,
@@ -735,15 +742,16 @@ void DetailScreen::drawGlass(Ctx& c) {
                 ui::drawImage(c.r, img, cx, cy, w, h, ui::Fit::Contain, a,
                               design::kRowRadius);
             }
+            x += cardW + design::kStateCardGap;
+            if (shots) continue;
             c.r.draw(ui::Rect{cx, cy, w, h, design::kRowRadius,
                               ui::Color::black(0.30f * (1.0f - f) * a)});
             const float labelY = y + cardH + design::kDetailRowGap * 0.75f +
                                  c.text.ascent(ui::TextStyle::Callout, c.sc);
             c.text.draw(c.r,
                         c.text.truncate(states_[i].when, ui::TextStyle::Callout, c.sc, cardW),
-                        x, labelY, ui::TextStyle::Callout,
+                        cx + (w - cardW) * 0.5f, labelY, ui::TextStyle::Callout,
                         ui::Color::white((0.60f + 0.40f * f) * a), c.sc);
-            x += cardW + design::kStateCardGap;
         }
         // A notice goes under the rows, where it always went, not under the
         // shelf.

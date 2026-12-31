@@ -88,6 +88,22 @@ romm::Game entry(const Game& g) {
     return e;
 }
 
+Page page(int id) {
+    Page p;
+    const std::string of = coversDir() + "/" + std::to_string(numberOf(id));
+    json_object* o = json_object_from_file((of + ".json").c_str());
+    if (o && json_object_is_type(o, json_type_object)) {
+        for (const auto& [key, to] : {std::pair{"year", &p.year}, {"maker", &p.maker}, {"players", &p.players}})
+            if (json_object* v = nullptr; json_object_object_get_ex(o, key, &v) && v)
+                *to = json_object_get_string(v);
+    }
+    json_object_put(o);
+    for (int i = 1; i <= 3; ++i)
+        if (std::string shot = of + "-" + std::to_string(i) + ".jpg"; storage::exists(shot))
+            p.shots.push_back(std::move(shot));
+    return p;
+}
+
 bool forPerson(const storage::User& who) { return who.valid() && who.id == accounts::ownerId(); }
 
 bool shown(const storage::User& who) {

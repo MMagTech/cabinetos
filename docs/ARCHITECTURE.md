@@ -635,7 +635,10 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    `steam-games/games.json`, before Steam's space is detached: the console
    can read none of it afterwards. A start on a console that has Steam and no
    list yet attaches the space and does the same once. Each start then fetches
-   the big covers still missing (`covers`), beside the console.
+   what is still missing (`covers`), beside the console: the big covers, and
+   each game's facts and three screenshots, which its page shows where
+   Continue from is on others (`steamgames::page`,
+   `DetailScreen::setScreenshots`). All of it goes as the game is deleted.
 2. `steamgames::load` puts the games into the library as it is made
    (`library.cpp`), for the owner only: a card each, its id Steam's number
    below zero, so no request about one ever goes to RomM, and `arrange` says

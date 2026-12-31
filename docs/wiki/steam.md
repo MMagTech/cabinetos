@@ -25,6 +25,8 @@ The Library has a **Steam** tile with every game installed in Steam. It is
 there for the console's owner only, and only once a game is installed. Install
 and remove games in Steam; the Library is up to date when you come back.
 
+- A game's page shows its year, its maker and three screenshots from Steam's
+  store. They come over the internet once and stay until the game is deleted.
 - **Play** on a game's page starts it in Steam. Quit the game and the console
   comes back by itself. The heart puts it in Favorites.
 - A game you started from the console is in Recent on Home, where **A** starts

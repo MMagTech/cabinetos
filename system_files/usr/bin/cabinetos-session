@@ -655,7 +655,8 @@ fi
 
 # STEAM'S GAMES FOR THE LIBRARY (#908), on a console with Steam. Its list is
 # written as Steam closes; one that has none yet, as after the update that
-# brought this, is read once here. Then their covers, beside the console.
+# brought this, is read once here. Then their covers and what their pages show,
+# beside the console.
 if [[ -e /var/lib/cabinetos-steam/steam.img ]]; then
     if [[ ! -e "${CABINETOS_STORAGE:-/var/lib/cabinetos}/steam-games/games.json" ]] \
         && systemctl --no-ask-password start cabinetos-steam@mount.service; then

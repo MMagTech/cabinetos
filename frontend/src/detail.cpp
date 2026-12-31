@@ -173,9 +173,13 @@ void App::startDetailStates() {
 // Which emulator Play would run for this game decides whose states are
 // offered: another emulator's state does not load, it hangs.
 void App::loadDetailStates(int romId) {
-    // A STEAM GAME HAS NOTHING ON RomM: no facts, save or states to wait for.
+    // A STEAM GAME HAS NOTHING ON RomM, and Steam keeps its saves: what there
+    // is of it is on the drive already.
     if (steamgames::owns(romId)) {
         detailStates.wantRom = 0;
+        steamgames::Page p = steamgames::page(romId);
+        detailScreen.setFacts({std::move(p.year), std::move(p.maker), std::move(p.players), {}, {}});
+        detailScreen.setScreenshots(std::move(p.shots));
         detailScreen.detailsArrived();
         return;
     }

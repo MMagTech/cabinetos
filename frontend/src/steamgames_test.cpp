@@ -19,6 +19,7 @@
 
 #include "accounts.h"
 #include "catalog.h"
+#include "detailscreen.h"
 #include "favorites.h"
 #include "fileio.h"
 #include "glide.h"
@@ -105,6 +106,27 @@ int test() {
               "one until that is there");
         check(catalog::playable(e) && !catalog::coverageFor(e).core,
               "it plays, with no core of the console's");
+    }
+
+    // ---- What its page shows ------------------------------------------------
+    {
+        const std::vector<std::string> shots = {covers + "/10-1.jpg", covers + "/10-2.jpg"};
+        cab::writeBytes(covers + "/10.json",
+                        std::string(R"({"year":"2017","maker":"A Maker","players":"1 player"})"));
+        for (const std::string& shot : shots) cab::writeBytes(shot, std::string("shot"));
+        const Page p = page(-10), none = page(-30);
+        check(p.year == "2017" && p.maker == "A Maker" && p.players == "1 player" && p.shots == shots,
+              "its page has the year, the maker, the players and its screenshots");
+        check(none.year.empty() && none.maker.empty() && none.players.empty() && none.shots.empty(),
+              "and nothing where Steam's store was not asked yet");
+        screens::DetailScreen screen;
+        screens::GameDetail d;
+        d.steam = true;
+        screen.open(d);
+        screen.setScreenshots(p.shots);
+        screen.key(screens::Nav::Down);
+        check(screen.key(screens::Nav::Activate).action == screens::Action::Play,
+              "the screenshots are only to look at: Down stays on Play");
     }
 
     // ---- RomM, and two people --------------------------------------------
