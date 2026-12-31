@@ -6,6 +6,10 @@ of the TV and the game sees you.
 **This is experimental.** Some games may not start, or may lose sight of you,
 until the emulator improves.
 
+**See [which games we've tried](https://github.com/MMagTech/xenia-edge/blob/kinect/docs/kinect-games.md)**
+and how each went. The list is kept with the emulator, so CabinetOS can be a
+little behind it.
+
 ## What you need
 
 - **A Kinect for Xbox 360, model 1414,** with its power supply, plugged into
