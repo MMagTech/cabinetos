@@ -123,7 +123,12 @@ Your PC's own drives stay as they are.
 
 ## Thanks
 
-CabinetOS stands on other people's work.
+**To everyone who tested it:** you plugged in your own gear, tried things out and
+told me what broke. CabinetOS is better for everyone because of you. Thank you.
+
+**DalVan** · **danblu3** · **dark matte** · **yaboi**
+
+CabinetOS stands on other people's work too.
 
 - **[RomM](https://github.com/rommapp/romm)** keeps the library: every game,
   cover, BIOS and save the console shows comes from it. Without RomM there is
