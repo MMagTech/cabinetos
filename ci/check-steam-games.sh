@@ -192,6 +192,14 @@ no_internet() {
     is "and the game is asked for once it is" "steam://rungameid/10;" "$(asked)"
     kill "${watcher}"
 }
+its_page() {
+    begin its_page 10 page
+    is "Open in Steam: nothing asked before Steam's home is up" "" "$(asked)"
+    echo "SteamApp Init - After Login total time 9" >>"${logs}/webhelper_js.txt"; wait "${watcher}"
+    is "then the game's page is asked for" "steam://nav/games/details/10;" "$(asked)"
+    run_game 10; opened 10; sleep 1; end_games; sleep 6
+    is "and Steam stays open after a game played from there" "steam://nav/games/details/10;" "$(asked)"
+}
 new_log() {
     begin new_log 10
     echo "Game process added : AppID 10 " >"${logs}/console_log.txt"; run_game 10; sleep 1.5
@@ -210,7 +218,7 @@ never_opens() {
     is "and is not written down" "" "$(notes)"
     kill "${watcher}"
 }
-for one in a_game set_up_first launcher no_internet new_log another never_opens; do
+for one in a_game set_up_first launcher no_internet its_page new_log another never_opens; do
     ( "${one}" ) >"${T}/${one}.said" 2>/dev/null &
     cases+=("$!")
 done

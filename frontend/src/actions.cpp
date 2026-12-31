@@ -117,6 +117,9 @@ void App::apply(const screens::Result& res) {
             sound::play(sound::Cue::Activate);
             downloadById(res.value);
             break;
+        case screens::Action::OpenInSteam:
+            startSteamGame(res.value, true);
+            break;
         case screens::Action::ShowAchievements:
             if (detailAchRom == res.value && detailAch.known && !detailAch.items.empty()) {
                 raList.open(detailScreen.game().title, detailAch);

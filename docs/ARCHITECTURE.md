@@ -658,6 +658,10 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    program and for the cloud save, and closes Steam, which brings the console
    back. A game that never opens leaves the player in Steam. After Switch to
    Steam on its own there is no watcher.
+6. Open in Steam, where Download is on another game's page, writes `steam N
+   page`. The watcher then asks for the game's page
+   (`steam://nav/games/details/N`) once Steam's home is up, since on the command
+   line Steam forgets it even with internet, and ends. Steam stays open.
 
 ### Leaving a game
 

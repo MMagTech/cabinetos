@@ -124,9 +124,14 @@ int test() {
         d.steam = true;
         screen.open(d);
         screen.setScreenshots(p.shots);
-        screen.key(screens::Nav::Down);
         check(screen.key(screens::Nav::Activate).action == screens::Action::Play,
-              "the screenshots are only to look at: Down stays on Play");
+              "Play is the first button on its page");
+        screen.key(screens::Nav::Down);
+        const auto second = [&] { return screen.key(screens::Nav::Activate).action; };
+        check(second() == screens::Action::OpenInSteam, "and Open in Steam is where Download is");
+        screen.key(screens::Nav::Down);
+        check(second() == screens::Action::OpenInSteam,
+              "the screenshots are only to look at: Down goes no further than the buttons");
     }
 
     // ---- RomM, and two people --------------------------------------------
@@ -209,8 +214,10 @@ int test() {
               !canStart(10, me) && !canStart(0, me),
           "a game on the list with its drive in starts, and no other number does");
     check(steam::requestHandover(10) && read(root + "/cabinetos-next") == "steam 10\n" &&
+              steam::requestHandover(10, true) && read(root + "/cabinetos-next") == "steam 10 page\n" &&
               steam::requestHandover() && read(root + "/cabinetos-next") == "steam\n",
-          "the session is asked for Steam with the game's number, and Switch to Steam for Steam alone");
+          "the session is asked for Steam with the game's number, with its page for Open in Steam, "
+          "and for Steam alone for Switch to Steam");
 
     // ---- Hearts --------------------------------------------------------------
     pressFavorite(me, -10, true);

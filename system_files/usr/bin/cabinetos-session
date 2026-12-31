@@ -478,10 +478,11 @@ stop_leftovers() {
 # ends, by cabinetos-steam-watch. With internet the game is on Steam's own
 # command line (sessions.d/steam), and starts as Steam's home comes up.
 # Without, Steam forgets a game asked for that early, so the watcher asks once
-# its home is up.
+# its home is up. With `page` as well, Steam opens on that game's page and stays:
+# always asked by the watcher, since Steam forgets that one early too.
 steam_step() {
-    local game="$1"
-    echo "cabinetos-session: handing the screen to Steam${game:+, for its game ${game}}"
+    local game="$1" page="$2"
+    echo "cabinetos-session: handing the screen to Steam${game:+, for its game ${game}}${page:+, its page}"
     if ! systemctl --no-ask-password start cabinetos-steam@mount.service; then
         echo "cabinetos-session: Steam's slice could not be attached; back to the console"
         return
@@ -570,7 +571,9 @@ steam_step() {
     local game_watch=""
     unset CABINETOS_STEAM_GAME
     if [[ -n "${game}" ]]; then
-        if [[ "$(nmcli networking connectivity 2>/dev/null)" == full ]]; then
+        if [[ -n "${page}" ]]; then
+            /usr/libexec/cabinetos-steam-watch "${game}" page &
+        elif [[ "$(nmcli networking connectivity 2>/dev/null)" == full ]]; then
             export CABINETOS_STEAM_GAME="${game}"
             /usr/libexec/cabinetos-steam-watch "${game}" &
         else
@@ -631,8 +634,8 @@ after_app() {
     local status="$1" request=""
     [[ -r "${REQUEST_FILE}" ]] && request=$(<"${REQUEST_FILE}")
     rm -f "${REQUEST_FILE}"
-    if [[ "${request}" =~ ^steam(\ ([0-9]+))?$ && -x /usr/share/gamescope-session-plus/gamescope-session-plus ]]; then
-        steam_step "${BASH_REMATCH[2]}"
+    if [[ "${request}" =~ ^steam(\ ([0-9]+)(\ page)?)?$ && -x /usr/share/gamescope-session-plus/gamescope-session-plus ]]; then
+        steam_step "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
         echo "cabinetos-session: back to the console"
         exec "$0"
     fi

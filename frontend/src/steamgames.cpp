@@ -267,8 +267,9 @@ void App::followSteamGames() {
 }
 
 // PLAY ON A STEAM GAME hands the screen to Steam with the game's number, once
-// it is sure there is a game to start (docs/SETTINGS.md, Steam).
-void App::startSteamGame(int id) {
+// it is sure there is a game to start (docs/SETTINGS.md, Steam). Open in Steam
+// is the same with `page`: Steam on the game's own page.
+void App::startSteamGame(int id, bool page) {
     const auto it = lib.byRomId.find(id);
     if (it == lib.byRomId.end()) return;
     const std::string& name = cards[static_cast<size_t>(it->second)].title;
@@ -283,5 +284,5 @@ void App::startSteamGame(int id) {
         sound::play(sound::Cue::Edge);
         return;
     }
-    startLeaving(Leave::Steam, "Starting " + name, steamgames::numberOf(id));
+    startLeaving(Leave::Steam, "Starting " + (page ? "Steam" : name), steamgames::numberOf(id), page);
 }

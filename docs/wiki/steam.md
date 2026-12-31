@@ -29,6 +29,8 @@ and remove games in Steam; the Library is up to date when you come back.
   store. They come over the internet once and stay until the game is deleted.
 - **Play** on a game's page starts it in Steam. Quit the game and the console
   comes back by itself. The heart puts it in Favorites.
+- **Open in Steam**, under it, opens Steam on that game's page, to uninstall it
+  or change how it runs. Steam then stays open until you close it.
 - A game you started from the console is in Recent on Home, where **A** starts
   it again. Search finds your Steam games by name.
 - Steam may ask something first, as it always does: which save to keep, or a

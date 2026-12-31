@@ -98,8 +98,9 @@ bool remove(std::string* why);
 
 // Asks the session to hand the screen to Steam once the frontend quits: Steam
 // alone, or with one of its games to start, by Steam's own number (#908). That
-// goes back to the console by itself as the game ends.
-bool requestHandover(int game = 0);
+// goes back to the console by itself as the game ends. With `page`, Steam opens
+// on the game's page and stays.
+bool requestHandover(int game = 0, bool page = false);
 
 // True once, at the console's first start after Steam closed.
 bool takeReturned();

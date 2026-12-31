@@ -1779,6 +1779,7 @@ struct App {
     Leave leaving = Leave::None;
     std::string leaveLabel;
     int leaveGame = 0;
+    bool leaveGamePage = false;   // Steam on that game's page, not playing it
     Uint64 leaveDownAt = 0;
     bool restartSelf = false;
     std::string switchLabel;
@@ -2389,7 +2390,7 @@ struct App {
     void startRemove(const accounts::Account& who);
     void startSignOut();
     // `game`: the Steam game to start there, by Steam's number.
-    void startLeaving(Leave what, const std::string& label, int game = 0);
+    void startLeaving(Leave what, const std::string& label, int game = 0, bool page = false);
 
     // ---- Steam (#223) ------------------------------------------------------
     //
@@ -3076,7 +3077,7 @@ struct App {
     std::string orderListsAgain();
     // steamgames.cpp
     void followSteamGames();
-    void startSteamGame(int id);
+    void startSteamGame(int id, bool page = false);
     Uint64 steamGamesAt = 0;        // when they were last looked at
     uint64_t steamGamesSign = 0;    // steamgames::sign, as the Library last followed it
     // toprated.cpp

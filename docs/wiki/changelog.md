@@ -10,9 +10,9 @@ one you install, so you only ever install the newest.
   their own. Pick one and press **Play**: it starts in Steam, and when you quit
   it the console comes back by itself. They can be favorites, they show in
   Recent, and Search finds them. A game's page has screenshots from Steam's
-  store. Only the console's owner sees them, and only
-  with a game installed ([Steam](steam.md#your-steam-games-in-the-library),
-  #908).
+  store, and **Open in Steam** for the rest, such as uninstalling it. Only the
+  console's owner sees them, and only with a game installed
+  ([Steam](steam.md#your-steam-games-in-the-library), #908).
 - **Changed:** coming back from Steam goes straight to Home as the same person.
   It asked who's playing before (#908).
 

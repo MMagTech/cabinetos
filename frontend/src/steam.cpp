@@ -287,18 +287,19 @@ bool remove(std::string* why) {
     return true;
 }
 
-bool requestHandover(int game) {
+bool requestHandover(int game, bool page) {
     const std::string path = runtimeDir() + "/cabinetos-next";
     const std::string tmp = path + ".tmp";
     {
         std::ofstream out(tmp, std::ios::trunc);
         out << "steam";
-        if (game > 0) out << ' ' << game;
+        if (game > 0) out << ' ' << game << (page ? " page" : "");
         out << '\n';
         if (!out) return false;
     }
     if (::rename(tmp.c_str(), path.c_str()) != 0) return false;
-    std::fprintf(stderr, "[steam] asked the session to hand over to Steam (game %d)\n", game);
+    std::fprintf(stderr, "[steam] asked the session to hand over to Steam (game %d%s)\n", game,
+                 page ? ", its page" : "");
     return true;
 }
 

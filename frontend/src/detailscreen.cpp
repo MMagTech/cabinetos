@@ -59,8 +59,12 @@ void DetailScreen::rebuildRows() {
         // "Download", not "Download and keep", MMagTech 2026-09-26: "and keep"
         // only told it apart from Play's fetch into the cache, which nobody
         // sees. One family of words: Download, Remove download, Downloads.
-        if (game_.steam) return;
-        if (game_.kept)
+        //
+        // A STEAM GAME IS STEAM'S TO KEEP OR REMOVE, so its page in Steam is
+        // the button here (#908).
+        if (game_.steam)
+            rows_.push_back({Action::OpenInSteam, "Open in Steam", ""});
+        else if (game_.kept)
             rows_.push_back({Action::RemoveDownload, "Remove download", ""});
         else
             rows_.push_back({Action::Download, "Download", ""});

@@ -6,6 +6,8 @@
 #
 #   cabinetos-steam-watch N        the game was asked for on Steam's command line
 #   cabinetos-steam-watch N ask    no internet: ask Steam for it once its home is up
+#   cabinetos-steam-watch N page   ask Steam for the game's page then, and no more:
+#                                  Steam stays open, as after Switch to Steam
 #
 # Started by the session script (cabinetos-session, steam_step), which stops it
 # when Steam ends. Never started by Switch to Steam on its own, so Steam then
@@ -63,10 +65,14 @@ home_up() { says "${interface}" "SteamApp Init - After Login total time"; }
 
 note() { echo "${game} $(date +%s)" >> "${played}"; }
 
-if [[ "${route}" == ask ]]; then
+if [[ -n "${route}" ]]; then
     until home_up || (( SECONDS >= HOME_MOST_S )); do sleep 0.5; done
     home_up || say "Steam's log never said its home was up"
     sleep 1
+    if [[ "${route}" == page ]]; then
+        say "asking Steam for ${game}'s page, ${SECONDS} s after its start"
+        exec "${program}" "steam://nav/games/details/${game}" >/dev/null 2>&1
+    fi
     say "asking Steam for ${game}, ${SECONDS} s after its start"
     "${program}" "steam://rungameid/${game}" >/dev/null 2>&1 &
 fi
