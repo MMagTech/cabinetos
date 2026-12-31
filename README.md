@@ -41,7 +41,7 @@ the second seat on your couch.
   arcades and of the home consoles that had a gun.
 - **Put a card down, play the game.** Set an [NFC card](docs/wiki/nfc-cards.md) on
   a USB reader and its game starts. Lift it off and the game pauses.
-- **More than a controller.** A real [Kinect](docs/wiki/kinect.md) for Xbox
+- **The good stuff in the closet still works.** A real [Kinect](docs/wiki/kinect.md) for Xbox
   360 games, the [Wii Balance Board](docs/wiki/controllers.md#wii-balance-board),
   [guitars](docs/wiki/controllers.md#guitars) and
   [dance mats](docs/wiki/controllers.md#dance-mats).
