@@ -137,11 +137,21 @@ p.sub { color: var(--text-dim); font-size: 18px; max-width: 720px; margin: 0; }
 .feature li { margin: 4px 0; }
 .feature a.more { font-weight: 600; text-decoration: none; }
 @media (max-width: 860px) {
-  .feature, .feature.flip { grid-template-columns: 1fr; gap: 18px; margin-top: 40px; }
-  .feature.flip .media { order: 0; }
+  .feature, .feature.flip { grid-template-columns: 1fr; gap: 12px; margin-top: 44px; }
+  /* One column: the title, then its picture, then the words. */
+  .feature > div:not(.media) { display: contents; }
+  .feature h3, .feature.flip h3 { order: -2; margin: 0; }
+  .feature .media, .feature.flip .media { order: -1; }
+  .feature p, .feature ul { margin: 0; }
 }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 30px; }
+/* Rows that always come out full: four tiles, and the six kinds of gear. */
+.grid.four { grid-template-columns: repeat(4, 1fr); }
+.grid.gear { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1000px) { .grid.four { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 860px) { .grid.gear { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .grid.four, .grid.gear { grid-template-columns: 1fr; } }
 .tile { background: rgba(36, 26, 61, 0.72); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .tile img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .tile .t { padding: 14px 16px 16px; }
