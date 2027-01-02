@@ -75,7 +75,8 @@ room it keeps for converted games, 20 GB as it comes, so an NSZ over about
 (GB)** in the same settings (`cache_max_size_gb` in `config.yml`) to at least
 four times your biggest game.
 
-A Switch game's updates and DLC are not converted: keep those as `.nsp`
+A Switch game's updates and DLC are converted too. One the server can't
+convert is left out, and the game starts without it
 ([Game updates and DLC](game-updates-and-dlc.md)).
 
 ## What the console reads and writes

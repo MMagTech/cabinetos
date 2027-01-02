@@ -64,9 +64,14 @@ const char* refusal(const std::string& platformSlug, const std::string& fileName
 const romm::RomFile* pick(const std::vector<romm::RomFile>& files,
                           const std::string& platformSlug, const std::string& validExts);
 
-// What the game's record says of a converted file; all zero when nothing.
+// What the game's record says of a converted file; all zero when nothing. A
+// file is named as RomM names it, an update or DLC with its folder
+// (updates::place), which may hold a file of the same name as the game's.
 romm::ConvertedFile kept(int romId, const std::string& fileName);
-void keep(int romId, const romm::ConvertedFile& file);
+// Notes one. `beside` names the game's other converted files RomM still lists;
+// what the record holds of any other is dropped, so a file renamed on the
+// server leaves nothing behind.
+void keep(int romId, const romm::ConvertedFile& file, const std::vector<std::string>& beside = {});
 // Whether `path` holds the converted copy of a file RomM now gives as `from`
 // bytes. With no server, or one that no longer converts, the copy here is
 // played whatever RomM's file has become since.

@@ -4,6 +4,13 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## Next
+
+- **Fixed:** Switch updates and DLC kept as `.nsz` or `.xcz` are used. They
+  were left out without a word, and the game started without them. RomM
+  converts them as they download, as it does the game, so it needs conversion
+  turned on ([Games RomM converts](romm.md#games-romm-converts), #922).
+
 ## 2027.01.02 {#v2027-01-02}
 
 - **Fixed:** some PSP saves from other apps were refused with *Couldn't use the

@@ -130,12 +130,14 @@ romm::ConvertedFile kept(int romId, const std::string& fileName) {
     return {};
 }
 
-void keep(int romId, const romm::ConvertedFile& file) {
+void keep(int romId, const romm::ConvertedFile& file, const std::vector<std::string>& beside) {
     romm::Game g;
     if (!romm::gameFromJson(cache::gameRecord(romId), &g)) return;
-    // One a game, since one file of a game is converted: a file renamed on the
-    // server leaves nothing behind.
-    g.converted = {file};
+    std::erase_if(g.converted, [&](const romm::ConvertedFile& c) {
+        return c.file == file.file ||
+               std::find(beside.begin(), beside.end(), c.file) == beside.end();
+    });
+    g.converted.push_back(file);
     cache::rememberGame(romId, gameRecordJson(g));
 }
 

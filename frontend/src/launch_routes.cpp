@@ -754,16 +754,19 @@ static void windowsFolder(LaunchJob& job, romm::Client& client, const int id,
 
 // A GAME'S FILE FETCHED CONVERTED (convert.h, #877), to `dest`, and noted in
 // the game's record. `path` is the file's own content path; `more` is what the
-// game's other files still to come weigh. False when the job has ended, Failed
-// with its words or cancelled.
+// game's other files still to come weigh, `here` what those already down do,
+// and `beside` the names of its other converted files (convert::keep). False
+// with `why` for the player, or when the job was cancelled; the caller decides
+// whether the game can start without it.
 //
 // THE ROOM IS ASKED WHEN RomM SAYS HOW BIG THE CONVERTED FILE IS, which it
 // knows only once it has made it: a 0.6 GB CIA comes down as 1.07 GB. A
 // Download is asked again whether it may be kept, at that size.
-static bool fetchConverted(LaunchJob& job, romm::Client& client, const int id,
-                           const std::string& path, const std::string& format,
-                           const romm::ConvertedFile& from, const std::string& dest,
-                           const std::string& location, const int64_t more) {
+static bool convertTo(LaunchJob& job, romm::Client& client, const int id,
+                      const std::string& path, const std::string& format,
+                      const romm::ConvertedFile& from, const std::string& dest,
+                      const std::string& location, const int64_t more, const int64_t here,
+                      const std::vector<std::string>& beside, std::string* why) {
     job.converts = true;
     job.got = 0;
     job.total = 0;
@@ -781,7 +784,8 @@ static bool fetchConverted(LaunchJob& job, romm::Client& client, const int id,
                 roomAsked = true;
                 const int64_t all = total + more;
                 if (job.keepWhenReady)
-                    if (const cache::KeepVerdict v = cache::mayKeep(location, id, all); !v.allowed)
+                    if (const cache::KeepVerdict v = cache::mayKeep(location, id, all + here);
+                        !v.allowed)
                         noRoom = "Needs " + App::gigabytes(v.shortfallBytes) + " more space";
                 if (noRoom.empty() &&
                     !cache::makeRoom(location,
@@ -801,19 +805,34 @@ static bool fetchConverted(LaunchJob& job, romm::Client& client, const int id,
     if (got == convert::Fetched::Done) {
         struct stat st;
         const int64_t size = ::stat(dest.c_str(), &st) == 0 ? st.st_size : 0;
-        convert::keep(id, {from.file, from.from, size});
+        convert::keep(id, {from.file, from.from, size}, beside);
         std::fprintf(stderr, "[convert] %s came as %s, %lld bytes from %lld\n", from.file.c_str(),
                      format.c_str(), static_cast<long long>(size),
                      static_cast<long long>(from.from));
         return true;
     }
-    if (cancelled(job)) return false;
+    if (job.cancel.load()) return false;
     std::fprintf(stderr, "[convert] %s as %s: %s\n", from.file.c_str(), format.c_str(),
                  noRoom.empty() ? err.c_str() : noRoom.c_str());
-    job.message = !noRoom.empty()                          ? noRoom
-                  : got == convert::Fetched::NoRoom        ? "Not enough space"
-                  : got == convert::Fetched::Refused       ? convert::kCouldNotConvert
-                                                           : "Couldn't download this game";
+    *why = !noRoom.empty()                    ? noRoom
+           : got == convert::Fetched::NoRoom  ? "Not enough space"
+           : got == convert::Fetched::Refused ? convert::kCouldNotConvert
+                                              : "Couldn't download this game";
+    return false;
+}
+
+// The same for the file the game starts from: without it the job has ended,
+// Failed with its words or cancelled.
+static bool fetchConverted(LaunchJob& job, romm::Client& client, const int id,
+                           const std::string& path, const std::string& format,
+                           const romm::ConvertedFile& from, const std::string& dest,
+                           const std::string& location, const int64_t more,
+                           const std::vector<std::string>& beside = {}) {
+    std::string why;
+    if (convertTo(job, client, id, path, format, from, dest, location, more, 0, beside, &why))
+        return true;
+    if (cancelled(job)) return false;
+    job.message = why;
     job.stage = LaunchJob::Stage::Failed;
     return false;
 }
@@ -1259,7 +1278,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
         const std::vector<romm::RomFile> extras = updates::of(files, job.platformSlug);
         if (listed) {
             cab::standalone::reinstallIfGone(*emu, entryPath, updates::noteLines(extras));
-            updates::dropGone(entryPath, extras);
+            updates::dropGone(entryPath, extras, job.platformSlug);
         } else if (updates::handles(job.platformSlug)) {
             updates::say(entryPath, "", "played offline: the updates and DLC installed before, "
                                         "unchecked against the server");
@@ -1492,9 +1511,35 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
             // `dlc/`, where its emulator is pointed at them (updates.h,
             // #181); one the server no longer lists goes.
             const std::vector<romm::RomFile> extras = updates::of(files, job.platformSlug);
-            updates::dropGone(entry, extras);
+            updates::dropGone(entry, extras, slug);
+            std::vector<const romm::RomFile*> extrasToConvert;
+            std::vector<std::string> convertedNames;   // as convert::keep knows them
+            if (convertedOf) convertedNames.push_back(convertedOf->fileName);
             for (const romm::RomFile& f : extras) {
                 storage::makeDirs(entry + "/" + f.category);
+                // ONE ITS EMULATOR CANNOT READ COMES DOWN CONVERTED (#922), or
+                // not at all: as it is, it would only take room. It never
+                // stops the game, which starts without it, and the log says so.
+                if (const std::string to = updates::placeHere(f, slug); to != updates::place(f)) {
+                    const std::string name = updates::place(f);
+                    if (::unlink((entry + "/" + name).c_str()) == 0)
+                        std::fprintf(stderr, "[convert] removed %s, which nothing here opens\n",
+                                     name.c_str());
+                    if (std::any_of(extras.begin(), extras.end(), [&](const romm::RomFile& o) {
+                            return updates::place(o) == to;
+                        })) {
+                        updates::say(entry, name, "left out: RomM has " + to + " too");
+                        continue;
+                    }
+                    convertedNames.push_back(name);
+                    if (convert::isHere(entry + "/" + to, convert::kept(id, name), f.sizeBytes))
+                        continue;
+                    if (const char* why = convert::refusal(slug, f.fileName))
+                        updates::say(entry, name, std::string("left out: ") + why);
+                    else
+                        extrasToConvert.push_back(&f);
+                    continue;
+                }
                 const std::string d = entry + "/" + updates::place(f);
                 struct stat st;
                 if (::stat(d.c_str(), &st) == 0 && st.st_size == f.sizeBytes) continue;
@@ -1532,7 +1577,7 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                 if (!fetchConverted(job, client, id, romm::Client::romFilePath(id, *convertedOf),
                                     convert::formatFor(slug, convertedOf->fileName),
                                     {convertedOf->fileName, convertedOf->sizeBytes, 0},
-                                    convertedTo, location, fetchBytes))
+                                    convertedTo, location, fetchBytes, convertedNames))
                     return;
                 struct stat st;
                 done = ::stat(convertedTo.c_str(), &st) == 0 ? st.st_size : 0;
@@ -1562,9 +1607,23 @@ void launchWorker(LaunchJob& job, romm::Client& client, const int id, const int 
                 }
                 done += f->sizeBytes;
             }
+            // The updates and DLC RomM converts, once the game itself is here.
+            for (const romm::RomFile* f : extrasToConvert) {
+                const std::string name = updates::place(*f);
+                const std::string to = entry + "/" + updates::placeHere(*f, slug);
+                std::string why;
+                if (convertTo(job, client, id, romm::Client::romFilePath(id, *f),
+                              convert::formatFor(slug, f->fileName), {name, f->sizeBytes, 0}, to,
+                              location, 0, storage::treeBytes(entry), convertedNames, &why))
+                    continue;
+                if (cancelled(job)) return;
+                updates::say(entry, name,
+                             (::access(to.c_str(), F_OK) == 0 ? "the copy from before is used: "
+                                                              : "left out: ") + why);
+            }
             job.got = 0;
             job.total = 0;
-            if (fetch.empty() && convertedTo.empty())
+            if (fetch.empty() && convertedTo.empty() && extrasToConvert.empty())
                 std::fprintf(stderr, "[launch] already downloaded, %zu files\n", mine.size());
             else
                 std::fprintf(stderr, "[launch] fetched %zu of the game's %zu files\n",

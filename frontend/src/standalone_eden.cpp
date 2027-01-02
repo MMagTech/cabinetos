@@ -422,8 +422,8 @@ bool prepareEden(const Emulator& e, const std::string& romPath, const std::strin
             const std::string rel = std::string(sub) + "/" + f;
             const std::string path = gameDir + "/" + rel;
             // Eden reads only these from the folder (registered_cache.cpp,
-            // ScanDirectory); an .nsz, which the console does not take as a
-            // game either, is left out and said so.
+            // ScanDirectory). RomM's .nsz and .xcz come down as these
+            // (launch_routes.cpp, #922); anything else is left out and said so.
             if (f[0] == '.') continue;
             if (!endsWithNoCase(f, ".nsp") && !endsWithNoCase(f, ".xci")) {
                 said.emplace_back(rel, "left out: not .nsp or .xci");
