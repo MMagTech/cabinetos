@@ -4,7 +4,7 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
-## Next
+## 2027.01.02.2 {#v2027-01-02-2}
 
 - **Fixed:** Switch updates and DLC kept as `.nsz` or `.xcz` are used. They
   were left out without a word, and the game started without them. RomM
