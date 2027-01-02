@@ -17,6 +17,10 @@
 // and "already downloaded" goes by them: without them the game would come down
 // again at every Play. A file changed on the server has another size, so it is
 // converted again.
+//
+// A SWITCH GAME'S UPDATES AND DLC come down converted too (#922), each noted
+// beside the game's own file. One that cannot be is left out, and the game
+// starts without it (launch_routes.cpp; where they go is updates.h).
 
 #pragma once
 

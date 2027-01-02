@@ -4,7 +4,8 @@
 // fetching one converted, against a stand-in RomM on loopback inside the test
 // and no other network: converted while the console waits, refused, stopped,
 // played again with nothing fetched, changed on the server, one file of a
-// folder, and a folder's updates and DLC (#922). The stand-in answers as RomM 5.5.2 did on the write-test server.
+// folder, and a folder's updates and DLC (#922). The stand-in answers as RomM
+// 5.5.2 did on the write-test server.
 
 #include "convert.h"
 
