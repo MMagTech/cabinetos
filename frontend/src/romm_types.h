@@ -124,8 +124,8 @@ struct ChannelFiles {
 };
 
 // A FILE OF A GAME THIS CONSOLE HOLDS CONVERTED (convert.h, #877): its name on
-// RomM (an update or DLC with its folder, `update/<name>`), its size there, and the size RomM's converter made of it, which is what is on
-// the disk.
+// RomM (an update or DLC with its folder, `update/<name>`), its size there, and
+// the size RomM's converter made of it, which is what is on the disk.
 struct ConvertedFile {
     std::string file;
     int64_t from = 0;
