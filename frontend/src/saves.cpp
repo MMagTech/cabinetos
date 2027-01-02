@@ -230,6 +230,33 @@ bool sfoAt(const std::vector<cab::ZipFile>& files, const std::string& path) {
     return false;
 }
 
+std::string lowered(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// Whether `top`, a PSP save folder, holds its PARAM.SFO with its mark, in any
+// letter case: a memory stick's names have none, and a save that has been on
+// a PSP and a phone can come as `PARAM.sfo` (#917). PPSSPP reads either.
+bool pspSfoIn(const std::vector<cab::ZipFile>& files, const std::string& top) {
+    for (const cab::ZipFile& f : files)
+        if (f.relPath.compare(0, top.size() + 1, top + "/") == 0 &&
+            lowered(f.relPath.substr(top.size() + 1)) == "param.sfo")
+            return sfoAt(files, f.relPath);
+    return false;
+}
+
+// What a refused PSP save held, for the log: the names are what tells one
+// fault from another (#917).
+std::string namesIn(const std::vector<cab::ZipFile>& files) {
+    constexpr size_t kMost = 24;
+    std::string out;
+    for (size_t i = 0; i < files.size() && i < kMost; ++i)
+        out += (i ? ", " : "") + files[i].relPath;
+    if (files.size() > kMost) out += " and " + std::to_string(files.size() - kMost) + " more";
+    return out;
+}
+
 // A FOLDER SAVE IN THIS CONSOLE'S SHAPE FOR ITS SYSTEM (the head of
 // dirsave.h, and each emulator's own layout), the check of another
 // emulator's (#346, step 8): every file where the system keeps a save, with
@@ -241,13 +268,24 @@ bool folderFits(const OwnForm& own, const std::vector<cab::ZipFile>& files, std:
         return false;
     };
     if (files.empty()) return no("it holds no file");
+    std::set<std::string> pspNames;
     for (const cab::ZipFile& f : files) {
         const std::string& p = f.relPath;
         const size_t slash = p.find('/');
         const std::string top = slash == std::string::npos ? std::string() : p.substr(0, slash);
-        if (core == "ppsspp" || core == "rpcs3") {
-            // A PSP's or a PS3's save folder holds PARAM.SFO, which starts
-            // with `\0PSF`.
+        if (core == "ppsspp") {
+            // A PSP's save folder holds PARAM.SFO, which starts with `\0PSF`.
+            // Two names that differ only in letter case are one file to a
+            // PSP, and which of them is the save cannot be told.
+            if (top.empty()) return no(p + " is in no save folder; it holds " + namesIn(files));
+            if (!pspSfoIn(files, top))
+                return no(top + " holds no PARAM.SFO with its mark; the save holds " +
+                          namesIn(files));
+            if (!pspNames.insert(lowered(p)).second)
+                return no(p + " is there twice, in two letter cases; the save holds " +
+                          namesIn(files));
+        } else if (core == "rpcs3") {
+            // A PS3's holds it too, under that name exactly.
             if (top.empty()) return no(p + " is in no save folder");
             if (!sfoAt(files, top + "/PARAM.SFO")) return no(top + " holds no PARAM.SFO with its mark");
         } else if (core == "dolphin" && own.platform == "ngc") {
@@ -348,6 +386,7 @@ bool toOwnForm(const romm::SaveAnswer& answer, bool plain, const OwnForm& own,
             if (!asStored && !own.form.answerRoot.empty() &&
                 !underRoot(own.form.answerRoot, f.relPath, &rel)) {
                 *why = f.relPath + " is outside where this emulator keeps its saves";
+                if (own.form.sigil == "ppsspp") *why += "; the save holds " + namesIn(sent);
                 return false;
             }
             mine.push_back({rel, std::move(f.bytes)});
@@ -702,10 +741,10 @@ static From sourceOf(const SaveFetch& f) {
 // a save of this console's only when RomM holds a newer one that differs, so
 // a console that is the only place a game is played never has a copy. Never
 // sent anywhere; it is put back by hand. A file already there with these
-// bytes is left.
-static void keepAside(StartNotes* notes, const std::string& name,
+// bytes is left. False only when a copy was due and could not be written.
+static bool keepAside(StartNotes* notes, const std::string& name,
                       const std::vector<uint8_t>& bytes) {
-    if (!notes || notes->asideDir.empty() || bytes.empty()) return;
+    if (!notes || notes->asideDir.empty() || bytes.empty()) return true;
     const std::string path = notes->asideDir + "/" + name;
     const bool first = notes->keptAside.empty();
     notes->keptAside.push_back(name);
@@ -713,15 +752,16 @@ static void keepAside(StartNotes* notes, const std::string& name,
         if (!cab::writeBytes(path, bytes)) {
             std::fprintf(stderr, "[save] could not keep %s aside\n", path.c_str());
             notes->keptAside.pop_back();
-            return;
+            return false;
         }
         std::fprintf(stderr, "[save] a newer save from RomM replaces this console's; its own "
                              "(%zu bytes) is kept at %s\n", bytes.size(), path.c_str());
     }
     // What an earlier start kept, and this one has not: one copy, the newest.
-    if (!first) return;
+    if (!first) return true;
     for (const cab::DirEntry& e : cab::listTree(notes->asideDir))
         if (e.relPath != name) cab::removeFile(notes->asideDir + "/" + e.relPath);
+    return true;
 }
 
 // What unpacking a save's files over `root` would change: `present`, the
@@ -746,6 +786,24 @@ static TreeChange changeToTree(const std::vector<cab::ZipFile>& files, const std
             ++c.differing;
     }
     return c;
+}
+
+// THE SAME FILE UNDER ANOTHER LETTER CASE, which only a PSP save has (#917):
+// names on a memory stick have no letter case and this console's drive has
+// one, so `PARAM.sfo` unpacked beside this console's `PARAM.SFO` would leave
+// both, and PPSSPP opens the old one. The files under `root` that one of
+// `files` would leave that way; none for a save whose names match.
+static std::vector<std::string> inOtherCase(const std::vector<cab::ZipFile>& files,
+                                            const std::string& root) {
+    std::set<std::string> exact, folded;
+    for (const cab::ZipFile& f : files) {
+        exact.insert(f.relPath);
+        folded.insert(lowered(f.relPath));
+    }
+    std::vector<std::string> out;
+    for (const cab::DirEntry& e : cab::listTree(root))
+        if (!exact.count(e.relPath) && folded.count(lowered(e.relPath))) out.push_back(e.relPath);
+    return out;
 }
 
 // The row's bytes as the worker fetched them; empty when it got none, which
@@ -887,7 +945,12 @@ void restoreDirSave(const SaveFetch& fetched, const char* tag, const std::string
             }
         }
         const std::vector<uint8_t>& unpack = shape != cab::ZipShape::Folder ? reshaped : data;
-        const TreeChange change = changeToTree(files, root);
+        TreeChange change = changeToTree(files, root);
+        std::vector<std::string> otherCase;
+        if (const char* psp = catalog::saveTag("ppsspp"); tag && psp && std::string(tag) == psp)
+            otherCase = inOtherCase(files, root);
+        change.present.insert(change.present.end(), otherCase.begin(), otherCase.end());
+        change.differing += static_cast<int>(otherCase.size());
         if (change.differing == 0 && change.added == 0) {
             std::fprintf(stderr, "[save] %s already holds %s (%zu file(s)); nothing to "
                                  "unpack\n", root.c_str(), fileName.c_str(), files.size());
@@ -895,11 +958,22 @@ void restoreDirSave(const SaveFetch& fetched, const char* tag, const std::string
             if (change.differing > 0) {
                 std::vector<uint8_t> own;
                 std::string zerr;
-                if (cab::zipTree(root, change.present, &own, &zerr))
-                    keepAside(notes, dirSaveZipName(title), own);
+                bool kept = cab::zipTree(root, change.present, &own, &zerr);
+                if (kept)
+                    kept = keepAside(notes, dirSaveZipName(title), own);
                 else
                     std::fprintf(stderr, "[save] could not archive the save folder to keep it "
                                          "aside: %s\n", zerr.c_str());
+                // Before the new files: on a drive with no letter case they
+                // are the same ones.
+                for (const std::string& p : otherCase) {
+                    if (!kept || !cab::removeFile(root + "/" + p)) {
+                        std::fprintf(stderr, "[save] %s is left out: this console's %s has the "
+                                             "same name in another letter case and could not be "
+                                             "moved aside\n", fileName.c_str(), p.c_str());
+                        return;
+                    }
+                }
             }
             if (!cab::unzipTree(unpack, root, &uerr)) {
                 std::fprintf(stderr, "[save] %s would not unpack: %s\n", fileName.c_str(),

@@ -579,7 +579,9 @@ thread, once a frame (`App::followLibrary`, `libraryrefresh.cpp`):
    writes the save the worker picked;
    a save of this console's that it replaces with another is copied to
    `saves/<platform>/<romId>/replaced/` first, one copy a game
-   (`keepAside` in `saves.cpp`).
+   (`keepAside` in `saves.cpp`). A PSP file whose name
+   differs from the save's only in letter case makes way for it
+   (`inOtherCase`, #917).
 6. The core loads the game (`loadLaunchedGame`); `setUpLoadedGame` sets up
    the session; then the battery save is written into the core, and onto
    the console's own copy of it when it came from RomM and differs, with a

@@ -875,6 +875,78 @@ int savePickTest() {
               "a snapshot's save that is no zip is never unpacked over a save folder");
     }
 
+    // 2b. A PSP save whose names differ from this console's only in letter
+    //     case (#917): the console's are kept aside and make way.
+    {
+        const std::string psp = storage::savesDir(u, "PSP", 902, "ppsspp") + "/PSP/SAVEDATA";
+        const std::string aside = storage::replacedSaveDir(u, "PSP", 902);
+        const std::string dir = psp + "/ULUS105840000";
+        auto names = [&](const std::string& under) {
+            std::string all;
+            for (const cab::DirEntry& e : cab::listTree(under)) all += e.relPath + " ";
+            return all;
+        };
+        auto holding = [&](int id, const std::string& sfo, const std::string& sav) {
+            std::vector<uint8_t> zip;
+            std::string zerr;
+            cab::zipFiles({{"ULUS105840000/" + sfo, theirs}, {"ULUS105840000/" + sav, theirs}},
+                          &zip, &zerr);
+            SaveFetch f = fromChannel(id, zip, true);
+            f.romId = 902;
+            return f;
+        };
+        auto start = [&](const SaveFetch& f, const std::string& keep) {
+            StartNotes n;
+            n.asideDir = keep;
+            restoreDirSave(f, "ppsspp-native", psp, "Persona", std::string(), &n);
+            return n;
+        };
+        cab::writeBytes(dir + "/PARAM.SFO", own);
+        cab::writeBytes(dir + "/P2PTUMI.SAV", own);
+        cab::writeBytes(dir + "/EXTRA.BIN", own);
+        const SaveFetch small = holding(43, "PARAM.sfo", "P2PTUMI.sav");
+        const SaveFetch capitals = holding(44, "PARAM.SFO", "P2PTUMI.SAV");
+        // A file where the folder for copies would go: no copy can be kept.
+        cab::writeBytes(aside + "-blocked", own);
+        const StartNotes blocked = start(small, aside + "-blocked");
+        check(!blocked.tookPick && !blocked.changedOwn &&
+                  names(dir) == "EXTRA.BIN P2PTUMI.SAV PARAM.SFO " &&
+                  cab::readBytes(dir + "/PARAM.SFO") == own,
+              "PSP: when the console's save cannot be kept aside, it stays and RomM's is not used");
+        const StartNotes n = start(small, aside);
+        std::vector<cab::ZipFile> kept;
+        std::string zerr;
+        cab::readZip(cab::readBytes(aside + "/Persona.zip"), &kept, &zerr);
+        check(n.tookPick && n.changedOwn && names(dir) == "EXTRA.BIN P2PTUMI.sav PARAM.sfo " &&
+                  cab::readBytes(dir + "/PARAM.sfo") == theirs &&
+                  cab::readBytes(dir + "/EXTRA.BIN") == own,
+              "PSP: PARAM.sfo takes PARAM.SFO's place, names as sent, and a file the save does "
+              "not name is left");
+        check(kept.size() == 2 && kept[0].relPath == "ULUS105840000/P2PTUMI.SAV" &&
+                  kept[1].relPath == "ULUS105840000/PARAM.SFO" && kept[1].bytes == own,
+              "and both files that made way are kept aside");
+        const StartNotes again = start(small, aside);
+        check(again.tookPick && !again.changedOwn && again.keptAside.empty(),
+              "and the same save at the next start changes nothing");
+        const StartNotes back = start(capitals, aside);
+        check(back.tookPick && names(dir) == "EXTRA.BIN P2PTUMI.SAV PARAM.SFO ",
+              "and a save in capitals takes its place the same way");
+        // Names that match: as it has always been, a copy kept or not.
+        cab::writeBytes(dir + "/PARAM.SFO", own);
+        const StartNotes plain = start(capitals, aside + "-blocked");
+        check(plain.tookPick && cab::readBytes(dir + "/PARAM.SFO") == theirs &&
+                  names(dir) == "EXTRA.BIN P2PTUMI.SAV PARAM.SFO ",
+              "PSP: a save in capitals over one in capitals is written over it as before");
+        // Another system's folder is written into as before.
+        const std::string ps3 = storage::savesDir(u, "PS3", 903, "rpcs3") + "/savedata";
+        cab::writeBytes(ps3 + "/ULUS105840000/PARAM.SFO", own);
+        StartNotes other;
+        restoreDirSave(small, "rpcs3", ps3, "Persona", std::string(), &other);
+        check(other.tookPick && names(ps3) == "ULUS105840000/P2PTUMI.sav "
+                                              "ULUS105840000/PARAM.SFO ULUS105840000/PARAM.sfo ",
+              "another system's save folder keeps both letter cases");
+    }
+
     // 3. A start that took RomM's saves from before channels brings them into
     //    a channel (#346, step 7): the game's push, owed, aimed and queued.
     std::printf("\nsaves from before channels, brought in by the start\n");
@@ -1548,6 +1620,31 @@ int savePickTest() {
                   !takes(zipped({"elsewhere/PARAM.SFO", sfo(4912)}), false, psp) &&
                   !takes(answer("", {}), false, psp),
               "PSP: a PARAM.SFO without its mark, a file outside PSP/SAVEDATA, empty: refused");
+        // A save that has been on a PSP, a phone and a computer (#917): one
+        // folder's extensions are in lower case.
+        const std::string at = "PSP/SAVEDATA/ULUS10584";
+        romm::SaveAnswer mixed;
+        mixed.status = 200;
+        std::vector<cab::ZipFile> sent;
+        for (const char* f : {"0000/PARAM.sfo", "0000/P2PTUMI.sav", "0000/ICON0.png",
+                              "0000/PIC1.png", "SYSI/PARAM.SFO", "SYSI/P2PTUMI.SAV",
+                              "SYSI/ICON0.PNG", "SYSI/PIC1.PNG", "0001/PARAM.SFO",
+                              "0001/P2PTUMI.SAV", "0001/ICON0.PNG", "0001/PIC1.PNG"})
+            sent.push_back({at + f, std::strstr(f, "PARAM") ? sfo(4912) : unmarked(64)});
+        cab::zipFiles(sent, &mixed.bytes, &zerr);
+        check(takes(mixed,
+                    false, psp, &out) &&
+                  cab::readZip(out, &files, &zerr) && files.size() == 12 &&
+                  files[0].relPath == "ULUS105840000/PARAM.sfo" &&
+                  files[1].relPath == "ULUS105840000/P2PTUMI.sav",
+              "PSP: PARAM.sfo is PARAM.SFO, and every name stays as it was sent");
+        check(!takes(zipped({at + "0000/PARAM.sfo", unmarked(4912)}), false, psp) &&
+                  !takes(zipped({at + "0000/" + "ULUS105840000/PARAM.SFO", sfo(4912)}), false, psp) &&
+                  !takes(zipped({at + "0001/PARAM.SFO", sfo(4912)}, {at + "0000/P2PTUMI.SAV", unmarked(64)}),
+                         false, psp) &&
+                  !takes(zipped({at + "0000/PARAM.SFO", sfo(4912)}, {at + "0000/PARAM.sfo", sfo(4912)}),
+                         false, psp),
+              "PSP: damaged, a folder inside a folder, a folder without one, both cases: refused");
         const OwnForm gc = form("dolphin", "ngc", "", true);
         std::vector<uint8_t> gci = unmarked(64 + 8192 * 4);
         gci[0] = 'G'; gci[1] = 'I'; gci[2] = 'K'; gci[3] = 'E';
@@ -1605,6 +1702,9 @@ int savePickTest() {
                          false, ps3) &&
                   !takes(answer("", {}), false, ps3),
               "PS3: save folders with PARAM.SFO; one without its mark, empty: refused");
+        check(!takes(zipped({"dev_hdd0/home/00000001/savedata/NPUB30046-SAVE/PARAM.sfo", sfo(64)}),
+                     false, ps3),
+              "PS3: PARAM.SFO under that name exactly");
         const OwnForm vita = form("vita3k", "psvita", "", true);
         check(takes(zipped({"ux0/user/00/savedata/PCSE00640/sdslot.dat", unmarked(64)}), false,
                     vita) &&

@@ -4,6 +4,12 @@ Every update that reached consoles, newest first. To update: Settings,
 **System**, **System update**. An update you skipped is included in the next
 one you install, so you only ever install the newest.
 
+## 2027.01.02 {#v2027-01-02}
+
+- **Fixed:** some PSP saves from other apps were refused with *Couldn't use the
+  newest save*, when a file in the save had its name partly in small letters.
+  They load now (#917).
+
 ## 2026.12.31.2 {#v2026-12-31-2}
 
 - **New:** the games you installed in Steam are in the Library, as a system of
