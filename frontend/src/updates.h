@@ -29,6 +29,9 @@ std::vector<romm::RomFile> of(const std::vector<romm::RomFile>& files,
 // Where one goes, relative to the game's folder: "update/<name>" or
 // "dlc/<name>", the name made safe as every file the console writes.
 std::string place(const romm::RomFile& f);
+// The same under the name it has on this console: a Switch `.nsz` or `.xcz`
+// comes down converted by RomM (convert.h, #922), as `.nsp` or `.xci`.
+std::string placeHere(const romm::RomFile& f, const std::string& platformSlug);
 
 // THE ONES THE SERVER NO LONGER LISTS, removed from `update/` and `dlc/` in
 // the game's folder: the console follows RomM, as it does for games. Only
@@ -36,7 +39,8 @@ std::string place(const romm::RomFile& f);
 // and stays; a PS3 game whose installed update left is installed again,
 // standalone::reinstallIfGone). Returns what it removed, as "update/<name>".
 std::vector<std::string> dropGone(const std::string& entry,
-                                  const std::vector<romm::RomFile>& listed);
+                                  const std::vector<romm::RomFile>& listed,
+                                  const std::string& platformSlug);
 
 // "<size> update/<name>" for each, the form a PS3 game's installed note
 // keeps a file in (standalone_rpcs3.cpp).

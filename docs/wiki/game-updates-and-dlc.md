@@ -54,7 +54,8 @@ roms/ps3/Rock Band 3/
 - **The newest update and every DLC.** The console always uses the newest
   update made for the game and every DLC. There is no setting: if it is in
   RomM, it is used.
-- **Switch:** `.nsp` or `.xci` only. Keep updates and DLC as their own
+- **Switch:** `.nsp` or `.xci`, or `.nsz` and `.xcz` with
+  [conversion turned on in RomM](romm.md#games-romm-converts). Keep updates and DLC as their own
   files rather than one bundle: a bundle replaced by a newer one is a
   different file, and RomM no longer connects the game to its saves until
   the old one is back.

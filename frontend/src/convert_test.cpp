@@ -3,8 +3,9 @@
 // and missing, and what they grey; and the launch worker (launch_routes.cpp)
 // fetching one converted, against a stand-in RomM on loopback inside the test
 // and no other network: converted while the console waits, refused, stopped,
-// played again with nothing fetched, changed on the server, and one file of a
-// folder. The stand-in answers as RomM 5.5.2 did on the write-test server.
+// played again with nothing fetched, changed on the server, one file of a
+// folder, and a folder's updates and DLC (#922). The stand-in answers as RomM
+// 5.5.2 did on the write-test server.
 
 #include "convert.h"
 
@@ -34,6 +35,7 @@
 #include "romm_internal.h"
 #include "standalone.h"
 #include "storage.h"
+#include "updates.h"
 
 namespace convert {
 namespace {
@@ -429,6 +431,148 @@ int test() {
         check(job.stage == LaunchJob::Stage::Failed && job.message == kNeedsConversion &&
                   server.asked().empty(),
               "with conversion off, Play says what it needs and nothing comes down");
+    }
+
+    std::printf("Updates and DLC kept as NSZ\n");
+    hear(kOn, kAllowed);
+    auto fileJson = [](int fileId, const char* name, int size, const char* category) {
+        return std::string(R"({"id":)") + std::to_string(fileId) + R"(,"file_name":")" + name +
+               R"(","file_size_bytes":)" + std::to_string(size) + R"(,"category":")" + category +
+               R"(","is_top_level":)" +
+               (std::string(category) == "game" ? "true" : "false") + "}";
+    };
+    auto lists = [&](const std::vector<std::string>& files) {
+        std::lock_guard<std::mutex> lk(server.m);
+        server.files.clear();
+        for (const std::string& f : files) server.files += (server.files.empty() ? "" : ",") + f;
+    };
+    // The update has the game's own file name, as some libraries have it.
+    const std::string base = fileJson(91, "Base.nsz", 700, "game"),
+                      up = fileJson(92, "Base.nsz", 500, "update"),
+                      dlcA = fileJson(93, "A.nsz", 300, "dlc"),
+                      dlcB = fileJson(94, "B.xcz", 200, "dlc"),
+                      dlcC = fileJson(95, "C.nsp", 100, "dlc");
+    const std::string upMade(3100, 'u'), aMade(3200, 'a'), bMade(3300, 'b'), cAsIs(100, 'p');
+    auto playFolder = [&](std::deque<StandIn::Answer> answers, LaunchJob& job) {
+        server.answers(std::move(answers));
+        play(job, folder);
+        return server.asked();
+    };
+    auto holds = [&](const char* name, const std::string& bytes) {
+        const std::vector<uint8_t> b = cab::readBytes(in + "/" + name);
+        return std::string(b.begin(), b.end()) == bytes;
+    };
+    {
+        storage::makeDirs(in + "/update");
+        cab::writeBytes(in + "/update/Base.nsz", raw);   // an earlier version's
+        lists({base, up, dlcA, dlcB, dlcC});
+        LaunchJob job;
+        const auto asked =
+            playFolder({{200, madeAgain}, {200, cAsIs}, {202, ""}, {200, upMade}, {200, aMade},
+                        {200, bMade}},
+                       job);
+        check(job.stage == LaunchJob::Stage::Ready && job.romPath == in + "/Base.nsp" &&
+                  holds("Base.nsp", madeAgain) && holds("update/Base.nsp", upMade) &&
+                  holds("dlc/A.nsp", aMade) && holds("dlc/B.xci", bMade) &&
+                  holds("dlc/C.nsp", cAsIs),
+              "the game, its update and its DLC come down as their own files, in their own "
+              "folders (" + job.message + ")");
+        check(asked.size() == 6 && asked[1] == "/api/roms/9/content/C.nsp?file_ids=95" &&
+                  asked[3] == "/api/roms/9/content/Base.nsz?file_ids=92&format=nsp" &&
+                  asked[4] == "/api/roms/9/content/A.nsz?file_ids=93&format=nsp" &&
+                  asked[5] == "/api/roms/9/content/B.xcz?file_ids=94&format=xci",
+              "each asked for converted by its id, and the DLC that is an NSP as it is");
+        check(sizeOf(in + "/update/Base.nsz") == -1, "the NSZ an earlier version left is gone");
+        check(sizeHere(folder) ==
+                  900 + (5000 - 700) + (3100 - 500) + (3200 - 300) + (3300 - 200),
+              "its size here counts each converted file");
+    }
+    {
+        LaunchJob job;
+        const auto asked = playFolder({{500, ""}}, job);
+        check(job.stage == LaunchJob::Stage::Ready && asked.empty() &&
+                  holds("update/Base.nsp", upMade) && holds("dlc/B.xci", bMade),
+              "a second Play downloads nothing, and removes nothing");
+    }
+    hear(kOn, kNotAllowed);
+    {
+        LaunchJob job;
+        const auto asked = playFolder({{500, ""}}, job);
+        check(job.stage == LaunchJob::Stage::Ready && asked.empty() &&
+                  holds("update/Base.nsp", upMade),
+              "with conversion turned off since, the copies here are still used");
+    }
+    hear(kOn, kAllowed);
+    {
+        lists({base, fileJson(96, "Base.nsz", 550, "update"), dlcA});
+        LaunchJob job;
+        const auto asked = playFolder({{406, "{}"}}, job);
+        check(job.stage == LaunchJob::Stage::Ready && asked.size() == 1 &&
+                  holds("update/Base.nsp", upMade) && sizeOf(in + "/dlc/B.xci") == -1 &&
+                  sizeOf(in + "/dlc/C.nsp") == -1 && holds("dlc/A.nsp", aMade),
+              "an update changed on the server that RomM cannot convert leaves the one here, and "
+              "DLC gone from the server goes");
+        LaunchJob again;
+        check(playFolder({{200, made}}, again).size() == 1 && holds("update/Base.nsp", made) &&
+                  kept(9, "update/Base.nsz").from == 550 && kept(9, "dlc/B.xcz").size == 0 &&
+                  kept(9, "dlc/A.nsz").size == 3200 && kept(9, "Base.nsz").size == 5000,
+              "asked again at the next Play, and the record forgets only what left");
+    }
+    storage::removeEntry(in);
+    for (const int status : {406, 500}) {
+        lists({base, up, dlcA});
+        LaunchJob job;
+        const auto asked = playFolder({{200, madeAgain}, {status, "{}"}, {200, aMade}}, job);
+        check(job.stage == LaunchJob::Stage::Ready && job.romPath == in + "/Base.nsp" &&
+                  asked.size() == 3 && sizeOf(in + "/update/Base.nsp") == -1 &&
+                  sizeOf(in + "/update/Base.nsp.part") == -1 && holds("dlc/A.nsp", aMade),
+              "an update answered " + std::to_string(status) +
+                  " is left out, and the game still starts with its DLC");
+        storage::removeEntry(in);
+    }
+    {
+        lists({base, up});
+        LaunchJob job;
+        std::thread presser([&] {
+            for (int i = 0; i < 500 && server.asked().size() < 2; ++i) ::usleep(10 * 1000);
+            job.cancel = true;
+        });
+        playFolder({{200, madeAgain}, {202, ""}}, job);
+        presser.join();
+        check(job.stage == LaunchJob::Stage::Failed && job.message == "cancelled",
+              "stopped while an update converts, the start is stopped, not played without it");
+        storage::removeEntry(in);
+    }
+    hear(kOn, kNotAllowed);
+    {
+        lists({fileJson(91, "Base.nsp", 700, "game"), up, dlcC});
+        LaunchJob job;
+        const auto asked = playFolder({{200, raw}, {200, cAsIs}}, job);
+        check(job.stage == LaunchJob::Stage::Ready && asked.size() == 2 &&
+                  sizeOf(in + "/update/Base.nsz") == -1 && holds("dlc/C.nsp", cAsIs),
+              "with conversion off, a game that plays as it is starts without its NSZ update, "
+              "which is not fetched");
+        storage::removeEntry(in);
+    }
+    hear(kOn, kAllowed);
+    {
+        lists({fileJson(91, "Base.nsp", 700, "game"), up, fileJson(97, "Base.nsp", 100, "update")});
+        LaunchJob job;
+        const auto asked = playFolder({{200, raw}, {200, cAsIs}}, job);
+        check(job.stage == LaunchJob::Stage::Ready && asked.size() == 2 &&
+                  holds("update/Base.nsp", cAsIs),
+              "the same update as NSZ and as NSP: the NSP is used, and the NSZ is not asked for");
+        storage::removeEntry(in);
+    }
+    {
+        romm::RomFile f;
+        f.category = "update";
+        f.fileName = "T.nsz";
+        check(updates::placeHere(f, "switch") == "update/T.nsp" &&
+                  updates::placeHere(f, "xbox360") == updates::place(f) &&
+                  updates::placeHere(f, "ps3") == updates::place(f) &&
+                  updates::placeHere(f, "ps4") == updates::place(f),
+              "only a Switch game's is named another way here");
     }
 
     server.close();

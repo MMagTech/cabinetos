@@ -9,6 +9,7 @@
 #include <ctime>
 #include <sstream>
 
+#include "convert.h"
 #include "fileio.h"
 #include "storage.h"
 
@@ -32,10 +33,20 @@ std::string place(const romm::RomFile& f) {
     return f.category + "/" + storage::safeSegment(f.fileName);
 }
 
+std::string placeHere(const romm::RomFile& f, const std::string& platformSlug) {
+    const std::string format = convert::formatFor(platformSlug, f.fileName);
+    if (format.empty()) return place(f);
+    return f.category + "/" + storage::safeSegment(convert::nameAs(f.fileName, format));
+}
+
 std::vector<std::string> dropGone(const std::string& entry,
-                                  const std::vector<romm::RomFile>& listed) {
+                                  const std::vector<romm::RomFile>& listed,
+                                  const std::string& platformSlug) {
     std::vector<std::string> keep, removed;
-    for (const romm::RomFile& f : listed) keep.push_back(place(f));
+    for (const romm::RomFile& f : listed) {
+        keep.push_back(place(f));
+        keep.push_back(placeHere(f, platformSlug));
+    }
     for (const char* sub : {"update", "dlc"}) {
         const std::string dir = entry + "/" + sub;
         DIR* d = ::opendir(dir.c_str());
